@@ -4,7 +4,7 @@ What `installment_management` is and how its pieces fit. For dev conventions rea
 AGENTS.md; for the roadmap PLAN.md; for the work log TASKS.md; for manual testing
 QA_GUIDE.md.
 
-**Version 19.0.2.0.31 · Odoo 19 CE · ~30,000 lines · 60+ models**
+**Version 19.0.2.0.32 · Odoo 19 CE · ~30,000 lines · 60+ models**
 Accounting sits on standard `account` (works with the free `om_account_accountant` suite).
 
 ## What it does (business view)
@@ -128,6 +128,11 @@ when the backing money is confirmed in accounting:
 | Investment year-1 (sale + referral + in-charge) | investment confirm | **every year-1 royalty payment posted** (funding approves nothing) |
 | Investment renewal year N (employee + in-charge) | investment confirm (whole tenure generated up front) | **every royalty payment of year N (and all earlier years) is posted** |
 | Royalty staff share / investor royalty | royalty payment | royalty payment posted |
+
+The investor's own royalty payout is `commission_type = 'investor_royalty'`
+("Investor Royalty"), distinct from `'direct'` ("Direct Sales", an
+employee's own sale) since v19.0.2.0.32 — it has no `employee_id` and no
+longer shows under a "None" group or inflates Direct-Sales analytics.
 
 Renewal commissions link to the backing royalty line (`royalty_line_id`) and are
 listed on the royalty schedule form ("Linked Commissions" page). Approving them

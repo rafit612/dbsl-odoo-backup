@@ -141,6 +141,8 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
   are backfilled at FUNDING because they need the initial split. A partially
   royalty-paid year shows commission state 'partial'. Approved commissions get
   `royalty_line_id` of the latest backing royalty line.
+  `commission.record._check_related_royalty_payment_confirmed` enforces the gate
+  server-side for royalty-linked, renewal-linked AND year-1 records.
 
 - **Renewal years must never outnumber royalty years (v19.0.2.0.31)** —
   `_generate_renewal_schedule` anchors due dates on `royalty_start_date` (the
@@ -150,8 +152,22 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
   year with no royalty backing — commissions that could never be approved
   (found via Pritom's CSV exports, INV/2026/00059). Regression scenarios 24–25
   in tests/shell/test_royalty_approval.py.
-  `commission.record._check_related_royalty_payment_confirmed` enforces the gate
-  server-side for royalty-linked, renewal-linked AND year-1 records.
+
+- **`commission_type` values are not interchangeable with `stream_type` or
+  `is_direct_sale` (v19.0.2.0.32)** — the investor's own royalty payout
+  (partner-payee, `employee_id=False`) must use `commission_type=
+  'investor_royalty'`, never `'direct'` — `'direct'` means "this specific
+  employee made the sale" and is filtered on directly (dashboard analytics,
+  employee portal badges). Reusing it for a no-employee record silently
+  mixes investor money into employee "Direct Sales" totals and groups it
+  under "None" when a list is grouped by Employee.
+
+- **List view `sum=` on `investment.amount.split.total_amount` was removed
+  on purpose** — every split row (Initial + each Renewal-Year Company
+  Adjustment) repeats the SAME investment amount for context; it is not
+  new money each row. Do not re-add a `sum=` there; the Company/Agency/
+  Commission/In-charge columns are fine to sum because those are real
+  incremental amounts per period.
 - `_ensure_and_approve_employee_commissions` must decide whether to call
   `distribute_royalty` from records WITHOUT `renewal_line_id` only — renewal
   commissions share the royalty link, and counting them would silently skip the

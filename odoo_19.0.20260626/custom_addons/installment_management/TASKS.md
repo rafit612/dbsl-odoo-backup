@@ -608,3 +608,19 @@ renewal-adjustment splits. (2) ChatGPT arithmetic correct (11,200 paid vs
 (2× Joint Director, 2× Board Director) — the parked pool-overrun warning
 (PLAN #16), not a rate bug. Royalty suite now 25/25 (2 new regression
 scenarios), master 27/27, live odoo19ce upgraded.
+
+## 2026-07-20 — v19.0.2.0.32 (owner live screenshots: two UI-confusion bugs)
+
+Owner asked "why total investment shows 120,000 when customer invested
+40,000" and "why does the commission list show a None group with Direct
+Sales and no employee". Both real, both fixed: (1) the Amount Splits list
+footer summed `total_amount`, a reference field repeated on every split row
+(Initial + each Renewal-Year Company Adjustment), not additive money —
+removed the `sum=` aggregator from that column only. (2) the investor's own
+royalty payout commission record (no employee, partner-payee) reused
+`commission_type='direct'`, the same value as an employee's own direct sale,
+so it grouped under "None" when grouped by Employee and inflated the
+dashboard's Direct-Sales analytics with investor money — added a distinct
+`investor_royalty` type and a migration to relabel existing rows. Royalty
+suite 26/26 (new assertion on the type), master 27/27, live odoo19ce
+upgraded to 19.0.2.0.32.

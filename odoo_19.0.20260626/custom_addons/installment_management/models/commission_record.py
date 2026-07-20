@@ -85,6 +85,7 @@ class CommissionRecord(models.Model):
     # Commission Calculation
     commission_type = fields.Selection([
         ('direct', 'Direct Sales'),
+        ('investor_royalty', 'Investor Royalty'),
         ('hierarchy', 'Hierarchical Commission'),
         ('incharge', 'In-Charge Commission'),
         ('product', 'Product-Based Commission'),

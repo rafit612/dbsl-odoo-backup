@@ -143,6 +143,9 @@ investor_row = roy1.commission_record_ids.filtered(lambda c: not c.employee_id)
 assert investor_row and investor_row.commission_amount == roy1.expected_amount
 ok('investor royalty record still created for the full expected amount')
 
+assert investor_row.commission_type == 'investor_royalty', investor_row.commission_type
+ok('investor royalty record is labeled Investor Royalty, not Direct Sales (v19.0.2.0.32)')
+
 # ── 3b. Royalty Withdraw: posting accrues to the investor balance ──
 payable_id = int(ICP.get_param('installment_management.investor_royalty_payable_account_id'))
 pay_lines = roy1.payment_move_id.line_ids.filtered(lambda l: l.account_id.id == payable_id)

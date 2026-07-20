@@ -120,6 +120,11 @@ Separately from the 100% split:
   generated at CONFIRM. Installment commissions approve when the plan invoice is
   paid/in-payment. Nothing else auto-approves.
 
+- The investor's own royalty payout is `commission_type='investor_royalty'`
+  (v19.0.2.0.32), kept distinct from `'direct'` ("Direct Sales", an
+  employee's own sale) — it has no `employee_id` and must never be counted
+  in employee-facing "Direct Sales" totals or groupings.
+
 - Sale commission fires at **CONFIRM** (investor pays full money up front), not funding/activation.
 - Snapshot-first engines; live rules only for pre-snapshot records.
 - `expected_amount` on royalty lines = investor payout; staff share ON TOP via ratio.

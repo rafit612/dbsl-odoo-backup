@@ -1,3 +1,25 @@
+## 19.0.2.0.32 (2026-07-20)
+
+### Fixed — investor royalty commission mislabeled as "Direct Sales"
+- Owner spotted it live: Commissions grouped by Employee showed a "None"
+  group holding a "Direct Sales" record with no employee. Root cause: the
+  investor's own royalty payout (partner-payee, no employee) reused
+  `commission_type='direct'` — the same value used for an employee's own
+  sale. Added a distinct `investor_royalty` type ("Investor Royalty") and
+  switched `distribute_royalty` to use it. Migration relabels existing rows.
+  Side effect fixed too: this record was previously counted in the
+  dashboard's "Direct Sales" analytics bucket, inflating it with investor
+  money that no employee earned.
+
+### Fixed — Amount Splits list footer summed a non-additive column
+- Owner spotted a 40,000 investment showing "Investment Amount" total
+  120,000 on the Amount Splits page. Cause: every split row (Initial +
+  each Renewal-Year Company Adjustment) repeats the SAME investment amount
+  for reference — it isn't new money added each row — but the list footer
+  summed it anyway. Removed the `sum=` aggregator from that column; the
+  Company/Agency/Commission/In-charge columns keep their sums since those
+  genuinely accumulate real money across periods.
+
 ## 19.0.2.0.31 (2026-07-20)
 
 ### Fixed — one extra renewal year beyond the royalty tenure

@@ -195,6 +195,20 @@ Lives on the INVESTMENT, not the project (project only holds an optional policy 
    Cancelled with a chatter note, its commissions Cancelled, and its
    Renewal-Year Company Adjustment split removed.
 
+### 2.4i Investor royalty labeling + split totals (v19.0.2.0.32)
+1. Post a royalty payment → open the resulting commission record for the
+   investor (no employee).
+   - ☐ Type shows "Investor Royalty", not "Direct Sales".
+   - ☐ Commissions list grouped by Employee does NOT bucket it under "None"
+     next to real employee direct-sale records.
+   - ☐ Dashboard's Direct Sales analytics total does not include this amount.
+2. Open Investments → an investment's Amount Splits (Initial + at least one
+   Renewal-Year Company Adjustment row).
+   - ☐ The Investment Amount column footer is NOT a sum of every row (it no
+     longer shows a multiple of the real invested amount).
+   - ☐ Company/Agency/Commission/In-charge column footers still sum
+     correctly (those are real incremental amounts).
+
 ### 2.5 Terminate
 1. Click Terminate. ☐ Pending royalty AND renewal lines become Cancelled.
 

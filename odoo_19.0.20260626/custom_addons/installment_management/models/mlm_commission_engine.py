@@ -551,7 +551,7 @@ class MlmCommissionEngine(models.AbstractModel):
                 'royalty_line_id': royalty_line.id,
                 'project_id': record.project_id.id,
                 'commission_amount': investor_amount,
-                'commission_type': 'direct',
+                'commission_type': 'investor_royalty',
                 'commission_rate': 0.0,
                 'base_amount': royalty_line.expected_amount or 0.0,
                 'is_direct_sale': False,

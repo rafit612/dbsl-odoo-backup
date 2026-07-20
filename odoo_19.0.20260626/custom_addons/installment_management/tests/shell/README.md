@@ -35,7 +35,7 @@ Dr Expense/Cr Retention/Cr Advances entry, negative balance + auto-recovery on
 new commission approval, credit (bonus) grant + payout through a withdrawal
 with the clearing line, clearing account netting to zero, guards. Last green: 2026-07-19.
 
-`test_royalty_approval.py` — 25-scenario verification of royalty-driven
+`test_royalty_approval.py` — 26-scenario verification of royalty-driven
 commission approval (v19.0.2.0.24): onchange shows project default in-charge
 people + live pool preview before saving; split in-charge % always matches the
 resolved config owner; year-1 commissions Pending at confirm → auto-approved at
@@ -45,4 +45,6 @@ royalty payment posting auto-approves + links (royalty_line_id) the year's
 employee and in-charge commissions; investor royalty row still created; retry
 idempotency; later years stay gated; confirm+funding survive a polluted default_state context (v19.0.2.0.25 hotfix); an implementation delay never
 adds a renewal year past the royalty tenure (v19.0.2.0.31 regression — renewal
-years exactly [2, 3] on a 3-year tenure, no orphan commissions). Last green: 2026-07-20.
+years exactly [2, 3] on a 3-year tenure, no orphan commissions); the
+investor's own royalty payout is labeled `investor_royalty`, not
+`direct`/"Direct Sales" (v19.0.2.0.32). Last green: 2026-07-20.

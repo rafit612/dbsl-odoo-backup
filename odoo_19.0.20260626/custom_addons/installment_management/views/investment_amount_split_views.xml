@@ -16,7 +16,11 @@
                 <field name="percent_source" optional="hide"/>
                 <field name="split_type" optional="show"/>
                 <field name="year_number" optional="hide"/>
-                <field name="total_amount" sum="Total"/>
+                <!-- No sum= here: every split row (initial + each renewal-year
+                     adjustment) repeats the SAME investment amount for context,
+                     it does not add new invested money each row. Summing it
+                     across rows would show a multiple of the real investment. -->
+                <field name="total_amount"/>
                 <field name="company_amount" sum="Company"/>
                 <field name="agency_amount" sum="Agency"/>
                 <field name="commission_amount" sum="Commission"/>
