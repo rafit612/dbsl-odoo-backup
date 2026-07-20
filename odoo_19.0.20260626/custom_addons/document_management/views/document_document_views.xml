@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Kanban -->
+    <record id="document_document_view_kanban" model="ir.ui.view">
+        <field name="name">document.document.kanban</field>
+        <field name="model">document.document</field>
+        <field name="arch" type="xml">
+            <kanban js_class="document_management_kanban" class="o_dm_document_kanban" sample="1" quick_create="false" highlight_color="color">
+                <field name="type"/>
+                <field name="mimetype"/>
+                <field name="attachment_id"/>
+                <field name="lock_uid"/>
+                <field name="preview_type"/>
+                <field name="can_preview"/>
+                <field name="file_extension"/>
+                <field name="file_size"/>
+                <field name="file_size_display"/>
+                <field name="is_shared"/>
+                <templates>
+                    <t t-name="card">
+                        <div t-attf-class="o_dm_card d-flex flex-column #{record.type.raw_value == 'folder' ? 'o_dm_folder_card' : ''}" t-att-data-document-id="record.id.raw_value" t-att-data-document-type="record.type.raw_value" draggable="true" style="min-height: 178px;">
+                            <div class="text-center py-3 bg-100 rounded-top position-relative"
+                                 style="cursor: pointer;">
+                                <t t-if="record.type.raw_value == 'folder'">
+                                    <i class="fa fa-folder fa-4x text-warning" title="Folder"/>
+                                </t>
+                                <t t-elif="record.type.raw_value == 'url'">
+                                    <i class="fa fa-link fa-4x text-info" title="Link"/>
+                                </t>
+                                <t t-elif="record.mimetype.raw_value and record.mimetype.raw_value.indexOf('image') === 0">
+                                    <img t-att-src="'/web/image/document.document/' + record.id.raw_value + '/datas'"
+                                         class="o_image_64_max" style="max-height: 64px;"
+                                         alt="Preview"/>
+                                </t>
+                                <t t-elif="record.mimetype.raw_value == 'application/pdf'">
+                                    <i class="fa fa-file-pdf-o fa-4x text-danger" title="PDF"/>
+                                </t>
+                                <t t-elif="!record.attachment_id.raw_value">
+                                    <i class="fa fa-upload fa-4x text-muted" title="Requested document"/>
+                                </t>
+                                <t t-else="">
+                                    <i class="fa fa-file-text-o fa-4x text-primary" title="File"/>
+                                </t>
+                                <div class="o_dm_card_actions position-absolute top-0 end-0 m-1 d-flex gap-1">
+                                    <button type="object" name="action_open_form"
+                                            class="btn btn-sm btn-light" title="Edit">
+                                        <i class="fa fa-pencil"/>
+                                    </button>
+                                    <field name="is_favorited" widget="boolean_favorite" nolabel="1"/>
+                                </div>
+                            </div>
+                            <div class="p-2">
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                    <field name="name" class="fw-bold text-truncate d-block"/>
+                                    <span t-if="record.is_shared.raw_value" class="badge rounded-pill text-bg-info">Shared</span>
+                                </div>
+                                <div t-if="record.folder_id.value" class="text-muted small text-truncate">
+                                    In <field name="folder_id" readonly="1"/>
+                                </div>
+                                <field name="tag_ids" widget="many2many_tags"
+                                       options="{'color_field': 'color'}"/>
+                                <div class="d-flex justify-content-between align-items-center mt-1 text-muted small">
+                                    <field name="owner_id" widget="many2one_avatar_user"/>
+                                    <span>
+                                        <i t-if="record.lock_uid.raw_value" class="fa fa-lock me-1 text-danger" title="Locked"/>
+                                        <field name="file_size_display" invisible="type != 'binary'"/>
+                                        <field name="children_count" invisible="type != 'folder'"/>
+                                        <t t-if="record.type.raw_value == 'folder'"> items</t>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- List -->
+    <record id="document_document_view_list" model="ir.ui.view">
+        <field name="name">document.document.list</field>
+        <field name="model">document.document</field>
+        <field name="arch" type="xml">
+            <list multi_edit="1" sample="1">
+                <field name="name"/>
+                <field name="type" optional="show"/>
+                <field name="folder_id" optional="show"/>
+                <field name="tag_ids" widget="many2many_tags"
+                       options="{'color_field': 'color'}" optional="show"/>
+                <field name="owner_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="file_size_display" optional="show"/>
+                <field name="is_shared" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="write_date" string="Last Modified" optional="show"/>
+                <button name="action_preview_window" type="object" icon="fa-eye"
+                        title="Preview" invisible="type == 'folder'"/>
+                <button name="action_download" type="object" icon="fa-download"
+                        title="Download" invisible="type != 'binary'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form -->
+    <record id="document_document_view_form" model="ir.ui.view">
+        <field name="name">document.document.form</field>
+        <field name="model">document.document</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_preview_window" type="object" string="Preview"
+                            class="btn-primary" invisible="type == 'folder'"/>
+                    <button name="action_download" type="object" string="Download"
+                            invisible="type != 'binary' or not attachment_id"/>
+                    <button name="action_share" type="object" string="Share"
+                            invisible="type == 'folder' or is_shared"/>
+                    <button name="action_stop_sharing" type="object" string="Stop Sharing"
+                            invisible="not is_shared"/>
+                    <button name="action_lock" type="object" string="Lock"
+                            invisible="lock_uid"/>
+                    <button name="action_lock" type="object" string="Unlock"
+                            invisible="not lock_uid"/>
+                    <button name="action_move_to_trash" type="object"
+                            string="Move to Trash" invisible="not active"
+                            confirm="Move this document (and its contents) to the trash?"/>
+                    <button name="action_restore" type="object" string="Restore"
+                            class="btn-primary" invisible="active"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="In Trash" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <widget name="web_ribbon" title="Locked" bg_color="text-bg-warning"
+                            invisible="not lock_uid"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Contract 2026"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="datas" filename="file_name"
+                                   invisible="type != 'binary'"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="url" widget="url" invisible="type != 'url'"
+                                   placeholder="https://..."/>
+                            <field name="folder_id"/>
+                            <field name="tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}"/>
+                        </group>
+                        <group>
+                            <field name="owner_id" widget="many2one_avatar_user"/>
+                            <field name="partner_id"/>
+                            <field name="requestee_partner_id"
+                                   invisible="type != 'binary' or attachment_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="file_size_display"
+                                   invisible="type != 'binary'"/>
+                            <field name="mimetype" invisible="type != 'binary'"/>
+                            <field name="preview_type" readonly="1" invisible="type == 'folder'"/>
+                            <field name="can_preview" readonly="1" invisible="1"/>
+                            <field name="file_extension" readonly="1" invisible="type != 'binary'"/>
+                            <field name="lock_uid" readonly="1" invisible="not lock_uid"/>
+                            <field name="deletion_date" readonly="1"
+                                   invisible="active or not deletion_date"/>
+                            <field name="active" invisible="1"/>
+                            <field name="attachment_id" invisible="1"/>
+                            <field name="is_shared" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Sharing" invisible="not is_shared">
+                        <field name="share_url" widget="CopyClipboardChar" readonly="1"/>
+                        <field name="share_deadline"/>
+                    </group>
+                    <group string="Email Upload" invisible="type != 'folder'"
+                           groups="document_management.group_document_manager">
+                        <label for="alias_name" string="Email Alias"/>
+                        <div class="o_row" name="alias_row">
+                            <field name="alias_name" placeholder="e.g. inbox"
+                                   class="oe_inline"/>
+                            <span>@</span>
+                            <field name="alias_domain_id" class="oe_inline"
+                                   placeholder="e.g. mycompany.com"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </div>
+                    </group>
+                    <notebook>
+                        <page string="Access" name="access">
+                            <group>
+                                <field name="access_internal" widget="radio"
+                                       options="{'horizontal': true}"/>
+                                <field name="user_permission" invisible="1"/>
+                            </group>
+                            <field name="access_ids">
+                                <list editable="bottom">
+                                    <field name="partner_id"/>
+                                    <field name="role"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Version History" name="versions"
+                              invisible="type != 'binary' or not previous_attachment_ids">
+                            <field name="previous_attachment_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="file_size"/>
+                                    <field name="create_date" string="Uploaded on"/>
+                                    <field name="create_uid" string="Uploaded by"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Quick-create dialog form (New Folder / Link / Request from kanban) -->
+    <record id="document_document_view_form_dialog" model="ir.ui.view">
+        <field name="name">document.document.form.dialog</field>
+        <field name="model">document.document</field>
+        <field name="priority">200</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="type" invisible="1"/>
+                    <field name="name" placeholder="e.g. Finance"/>
+                    <field name="url" widget="url" placeholder="https://..."
+                           invisible="type != 'url'" required="type == 'url'"/>
+                    <field name="datas" filename="file_name"
+                           invisible="type != 'binary'"/>
+                    <field name="file_name" invisible="1"/>
+                    <field name="requestee_partner_id" string="Request From"
+                           invisible="type != 'binary'"/>
+                    <field name="folder_id"/>
+                    <field name="tag_ids" widget="many2many_tags"
+                           options="{'color_field': 'color'}"
+                           invisible="type == 'folder'"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Share dialog form (Enterprise-style: people with access + general access) -->
+    <record id="document_document_view_form_share" model="ir.ui.view">
+        <field name="name">document.document.form.share</field>
+        <field name="model">document.document</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form>
+                <group string="People with access">
+                    <field name="access_ids" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="partner_id" string="Member"
+                                   options="{'no_create_edit': True}"/>
+                            <field name="role"/>
+                        </list>
+                    </field>
+                </group>
+                <group string="General Access">
+                    <field name="access_internal" string="Internal users"
+                           widget="radio" options="{'horizontal': true}"/>
+                    <field name="is_shared" string="Access through link"
+                           widget="boolean_toggle"/>
+                    <field name="share_url" string="Link"
+                           widget="CopyClipboardChar" readonly="1"
+                           invisible="not is_shared"/>
+                    <field name="share_deadline" string="Valid until"
+                           invisible="not is_shared"/>
+                </group>
+                <footer>
+                    <button string="Done" special="save" class="btn-primary"/>
+                    <button string="Discard" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search with searchpanel (folders + tags, like Enterprise) -->
+    <record id="document_document_view_search" model="ir.ui.view">
+        <field name="name">document.document.search</field>
+        <field name="model">document.document</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('file_name', 'ilike', self)]"/>
+                <field name="index_content" string="Document Content"/>
+                <field name="tag_ids"/>
+                <field name="owner_id"/>
+                <field name="partner_id"/>
+                <filter string="My Drive" name="my_documents"
+                        domain="[('owner_id', '=', uid)]"/>
+                <filter string="Shared with me" name="shared_with_me"
+                        domain="[('access_ids.partner_id.user_ids', 'in', [uid])]"/>
+                <filter string="Recent" name="recent"
+                        domain="[('write_date', '&gt;=', 'today -7d')]"/>
+                <filter string="My Favorites" name="my_favorites"
+                        domain="[('favorited_ids', 'in', uid)]"/>
+                <separator/>
+                <filter string="Files" name="binary" domain="[('type', '=', 'binary')]"/>
+                <filter string="URLs" name="url" domain="[('type', '=', 'url')]"/>
+                <filter string="Folders" name="folder" domain="[('type', '=', 'folder')]"/>
+                <separator/>
+                <filter string="Shared" name="shared" domain="[('is_shared', '=', True)]"/>
+                <filter string="Requested Documents" name="requested"
+                        domain="[('is_request', '=', True)]"/>
+                <separator/>
+                <filter string="Trash" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Folder" name="group_folder" context="{'group_by': 'folder_id'}"/>
+                    <filter string="Owner" name="group_owner" context="{'group_by': 'owner_id'}"/>
+                    <filter string="Type" name="group_type" context="{'group_by': 'type'}"/>
+                </group>
+                <searchpanel>
+                    <field name="folder_id" string="Folders" icon="fa-folder"
+                           hierarchize="1" enable_counters="1"/>
+                    <field name="tag_ids" string="Tags" icon="fa-tag"
+                           select="multi" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <!-- Trash: archived documents awaiting deletion -->
+    <record id="document_document_view_list_trash" model="ir.ui.view">
+        <field name="name">document.document.list.trash</field>
+        <field name="model">document.document</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <list create="false" sample="1">
+                <field name="name"/>
+                <field name="type"/>
+                <field name="folder_id"/>
+                <field name="owner_id" widget="many2one_avatar_user"/>
+                <field name="file_size_display"/>
+                <field name="deletion_date" string="Deleted Forever On"
+                       decoration-danger="1"/>
+                <button name="action_restore" type="object" icon="fa-undo"
+                        string="Restore" title="Restore"/>
+                <button name="unlink" type="object" icon="fa-times"
+                        title="Delete permanently"
+                        confirm="Permanently delete this document? This cannot be undone."/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_document_trash" model="ir.actions.act_window">
+        <field name="name">Trash</field>
+        <field name="res_model">document.document</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('active', '=', False)]</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="view_id" ref="document_document_view_list_trash"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Trash is empty</p>
+            <p>Documents moved to the trash stay here until their deletion
+               date, then they are removed forever. You can restore them
+               anytime before that.</p>
+        </field>
+    </record>
+
+    <!-- Main action -->
+    <record id="action_document_document" model="ir.actions.act_window">
+        <field name="name">Documents</field>
+        <field name="res_model">document.document</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="domain">[]</field>
+        <field name="search_view_id" ref="document_document_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Upload your first document
+            </p>
+            <p>Organize your files in folders, tag them and share them securely.</p>
+        </field>
+    </record>
+</odoo>

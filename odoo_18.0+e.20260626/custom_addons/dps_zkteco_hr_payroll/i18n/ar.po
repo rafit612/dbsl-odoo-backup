@@ -1,0 +1,3223 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* dps_zkteco_hr_payroll
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 17.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-26 05:56+0000\n"
+"PO-Revision-Date: 2025-12-26 05:56+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.report_last_month_overtime
+msgid "<strong>Employee:</strong>"
+msgstr "<strong>الموظف:</strong>"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/add_missing_logs.py:0
+#, python-format
+msgid "A pending attendance fetch already exists."
+msgstr "يوجد بالفعل طلب معلّق لجلب سجلات الحضور."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_device_operation_stamplogs__name
+msgid "A short descriptive title for the log entry."
+msgstr "عنوان وصفي قصير لإدخال السجل."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "ACTIVE"
+msgstr "نشط"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__is_adms
+msgid "ADMS"
+msgstr "نظام ADMS"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__device_id
+msgid "ADMS biometric device from which attendance logs will be re-fetched."
+msgstr "جهاز البصمة ADMS الذي سيتم إعادة جلب سجلات الحضور منه."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_attendance_reports__report_type__absence_report
+msgid "Absence Report"
+msgstr "تقرير الغياب"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Absent]"
+msgstr "غائب]"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Absents"
+msgstr "الغياب"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_needaction
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_needaction
+msgid "Action Needed"
+msgstr "الإجراء مطلوب"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__active
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__device_status__active
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_search_view
+msgid "Active"
+msgstr "نشط"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_ids
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_ids
+msgid "Activities"
+msgstr "أنشطة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_exception_decoration
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "زخرفة استثناء النشاط"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_state
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_state
+msgid "Activity State"
+msgstr "حالة النشاط"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__activity_type
+msgid "Activity Type"
+msgstr "نوع النشاط"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_type_icon
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "رمز نوع النشاط"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__actual_worked_hours_ms
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__actual_worked_hours
+msgid "Actual Worked Hours"
+msgstr "ساعات العمل الفعلية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_states__description
+msgid ""
+"Additional details or notes describing the purpose or usage of this state."
+msgstr "تفاصيل أو ملاحظات إضافية تصف غرض أو استخدام هذه الحالة."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__3
+msgid "Alarm"
+msgstr "إنذار"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "All Departments"
+msgstr "جميع الأقسام"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "All Employees"
+msgstr "جميع الموظفين"
+
+#. module: dps_zkteco_hr_payroll
+#: model:res.groups,name:dps_zkteco_hr_payroll.group_allow_acess_attendance_dashboard
+msgid "Allow to Access Attendance Dashboard"
+msgstr "السماح بالوصول إلى لوحة تحكم الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "Already in machine: %s"
+msgstr "موجود بالفعل في الجهاز: %s"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_device_attendance_report.py:0
+#, python-format
+msgid ""
+"An error occurred while generating the attendance report. Please try again "
+"or contact the administrator. Details: %s"
+msgstr ""
+"حدث خطأ أثناء إنشاء تقرير الحضور. الرجاء المحاولة مرة أخرى أو الاتصال "
+"بالمسؤول. التفاصيل: %s"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_device_attendance_report.py:0
+#, python-format
+msgid ""
+"An error occurred while updating the attendance report date range. Please "
+"try again or contact support. Details: %s"
+msgstr ""
+"حدث خطأ أثناء تحديث نطاق تواريخ تقرير الحضور. الرجاء المحاولة مرة أخرى أو "
+"الاتصال بالدعم. التفاصيل: %s"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__34
+msgid "Anti-submarine"
+msgstr "مضاد للغواصات"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_shifts
+msgid "Apply timezone conversion while calculating attendance."
+msgstr "تطبيق تحويل المنطقة الزمنية أثناء احتساب الحضور."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_form_view
+msgid "Are you sure you want to delete this fingerprint record?"
+msgstr "هل أنت متأكد أنك تريد حذف سجل بصمة الإصبع هذا؟"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_employee_leave_assign_wizard
+msgid "Assign Leave"
+msgstr "تعيين الإجازة"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_leave_apply_wizard_form
+msgid "Assign Leave to Employees"
+msgstr "تعيين إجازة للموظفين"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_attachment_count
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_attachment_count
+msgid "Attachment Count"
+msgstr "عدد المرفقات"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_hr_attendance
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__attendance_id
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.attendance_view_calendar
+#, python-format
+msgid "Attendance"
+msgstr "الحاضرين "
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_calculation_from_view_wizard
+msgid "Attendance Calculation"
+msgstr "حساب الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.client,name:dps_zkteco_hr_payroll.dps_action_attendance_dashboard
+msgid "Attendance Dashboard"
+msgstr ""
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_logs_data_form_view
+msgid "Attendance Data Log Details"
+msgstr "تفاصيل سجل بيانات الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_logs_data_tree_view
+msgid "Attendance Data Logs"
+msgstr "سجلات بيانات الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_attendance_logs_no
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_attendance_logs
+msgid "Attendance Logs"
+msgstr "سجلات الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_attendance_reports__report_type__attendance_report
+msgid "Attendance Report"
+msgstr "تقرير الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_user_report
+msgid "Attendance Report Wizard"
+msgstr "معالج تقرير الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_shifts
+msgid "Attendance Shift Settings"
+msgstr "إعدادات نوبات الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_state_form_view
+msgid "Attendance State"
+msgstr "حالة الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_attendance_device_status_ids
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_attendance_states
+msgid "Attendance States"
+msgstr "دول الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Attendance Time Rules"
+msgstr "قواعد وقت الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/add_missing_logs.py:0
+#, python-format
+msgid ""
+"Attendance fetch queued.\n"
+"Requested range: %s → %s\n"
+"Note: Extra logs may be returned and will be filtered."
+msgstr ""
+"تمت إضافة طلب جلب الحضور إلى قائمة الانتظار.\n"
+"النطاق المطلوب: %s → %s\n"
+"ملاحظة: قد يتم إرجاع سجلات إضافية وسيتم تصفيتها."
+
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_stamp_logs
+msgid "Attendance stamp logs recorded by the device."
+msgstr "سجلات ختم الحضور المسجلة بواسطة الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_attendance_device_status_ids
+msgid "Attendance state logs for the device."
+msgstr "سجلات حالة الحضور للجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__2
+msgid "Authentication Failure"
+msgstr "فشل المصادقة"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_user_report
+msgid "Back"
+msgstr "خلف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__employee_badge_barcode_id
+msgid "Badge ID"
+msgstr "معرف الشارة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_attendance_report__attendance_excel_sheet_name__badge_id
+msgid "Badge Id"
+msgstr "معرف الشارة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_res_config_settings__based_on_status
+msgid "Based On Status"
+msgstr "بناءً على الحالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.actions.act_window,help:dps_zkteco_hr_payroll.action_zkteco_device_fingerprint_templates
+msgid "Begin by enrolling a new fingerprint template for an employee."
+msgstr "ابدأ بتسجيل نموذج بصمة إصبع جديد للموظف."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__face_template
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__face_template_128
+msgid ""
+"Binary data representing the employee's face template, typically Base64 "
+"encoded."
+msgstr ""
+"بيانات ثنائية تمثل قالب وجه الموظف، وعادةً ما تكون مشفّرة بصيغة Base64."
+
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__template_data
+msgid "Binary data representing the employee's fingerprint template."
+msgstr "بيانات ثنائية تمثل قالب بصمة الموظف."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__device_id
+msgid "Biometric Attendance Device"
+msgstr "جهاز الحضور البيومتري"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_form
+msgid "Biometric Data"
+msgstr "البيانات البيومترية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__device_id
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_filter_views
+msgid "Biometric Device"
+msgstr "جهاز البيومترية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_device_states
+msgid "Biometric Device Attendance State"
+msgstr "حالة حضور الجهاز البيومتري"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_biometric_commands
+msgid "Biometric Device Commands"
+msgstr "أوامر الأجهزة البيومترية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_settings_view
+msgid "Biometric Device Configurations"
+msgstr "تكوينات الأجهزة البيومترية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_employee__biometric_device_ids
+msgid "Biometric Devices"
+msgstr "الأجهزة البيومترية"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#, python-format
+msgid "Booking"
+msgstr "الحجز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__check_option__both
+msgid "Both (Check In & Check Out)"
+msgstr "كلاهما (تسجيل الدخول والخروج)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__check_option__both_multi
+msgid "Both (Multiple Shifts – Check In/Out)"
+msgstr "كلاهما (عدة نوبات – تسجيل دخول/خروج)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__break_time
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__break_time_ms
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__break_time
+msgid "Break Time"
+msgstr "وقت الاستراحة"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_state_search_view
+msgid "By Device"
+msgstr "حسب الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_calculation_from_view_wizard
+msgid "Calculate"
+msgstr "احسب"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_device_calculation
+msgid "Calculate Attendance"
+msgstr "حساب الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_attendance_reports__report_type__calculate_attendance_difference
+msgid "Calculate Attendance Difference"
+msgstr "حساب فرق الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_calculation_from_view_wizard
+msgid "Calculate Attendance Records"
+msgstr "حساب سجلات الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_shifts
+msgid "Calculate Attendance by Status"
+msgstr "حساب الحضور حسب الحالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_calculate_attendance_device_wizard
+msgid "Calculate User Attendance"
+msgstr "حساب حضور المستخدم"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_shifts
+msgid "Calculate attendance based on punch log status (Check-In / Check-Out)."
+msgstr "حساب الحضور بناءً على حالة سجلات البصمة (تسجيل الدخول / تسجيل الخروج)."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_minimal_attendance
+msgid "Calculate attendance for each day."
+msgstr "احسب الحضور لكل يوم."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_shifts
+msgid "Calculate multiple shifts and punching times for each day."
+msgstr "احسب التحولات المتعددة وأوقات العمل لكل يوم."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_add_missing_logs_wizard
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_attendance_reports_wizard_form
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_leave_apply_wizard_form
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_attendance_device_form_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_calculation_from_view_wizard
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_user_report
+msgid "Cancel"
+msgstr "يلغي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__card
+msgid "Card"
+msgstr "بطاقة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_device_card
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_list_view
+msgid "Card Data"
+msgstr "بيانات البطاقة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__card_number
+msgid "Card Number"
+msgstr "رقم البطاقة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__31
+msgid "Change Fingerprint Properties"
+msgstr "تغيير خصائص بصمة الإصبع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__5
+msgid "Change Settings"
+msgstr "تغيير الإعدادات"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Check Connection"
+msgstr "تحقق من الاتصال"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__check_in
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_logs__status__0
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__check_option__check_in
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.report_last_month_overtime
+#, python-format
+msgid "Check In"
+msgstr "تحقق في"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__check_option
+msgid "Check Option"
+msgstr "خيار التحقق"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__check_out
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_logs__status__1
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__check_option__check_out
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.report_last_month_overtime
+msgid "Check Out"
+msgstr "الدفع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_states__activity_type__check_in
+msgid "Check-In"
+msgstr "تحقق في"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkin_time_from
+msgid "Check-In From"
+msgstr "بداية تسجيل الدخول"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkin_time_from_2
+msgid "Check-In From (Shift 2)"
+msgstr "بداية تسجيل الدخول (الوردية الثانية)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkin_time_to
+msgid "Check-In To"
+msgstr "نهاية تسجيل الدخول"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkin_time_to_2
+msgid "Check-In To (Shift 2)"
+msgstr "نهاية تسجيل الدخول (الوردية الثانية)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_states__activity_type__check_out
+msgid "Check-Out"
+msgstr "الدفع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkout_time_from
+msgid "Check-Out From"
+msgstr "بداية تسجيل الخروج"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkout_time_from_2
+msgid "Check-Out From (Shift 2)"
+msgstr "بداية تسجيل الخروج (الوردية الثانية)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkout_time_to
+msgid "Check-Out To"
+msgstr "نهاية تسجيل الخروج"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkout_time_to_2
+msgid "Check-Out To (Shift 2)"
+msgstr "نهاية تسجيل الخروج (الوردية الثانية)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__24
+msgid "Clear Administrator Permissions"
+msgstr "مسح أذونات المسؤول"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__13
+msgid "Clear Data"
+msgstr "مسح البيانات"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__18
+msgid "Clear MF Card Content"
+msgstr "مسح محتوى بطاقة MF"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__code
+msgid "Code"
+msgstr "شفرة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_command_no_count
+msgid "Command Count"
+msgstr "عدد الأوامر"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__name
+msgid "Command Name"
+msgstr "اسم الأمر"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/add_missing_logs.py:0
+#, python-format
+msgid "Command Queued"
+msgstr "تمت إضافة الأمر إلى قائمة الانتظار"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/hr_employee.py:0
+#: code:addons/dps_zkteco_hr_payroll/models/hr_employee.py:0
+#, python-format
+msgid "Command already created."
+msgstr "تم إنشاء الأمر بالفعل."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__company_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__company_id
+msgid "Company"
+msgstr "شركة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__company_id
+msgid "Company this device is linked to."
+msgstr "الشركة التي يرتبط بها هذا الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_res_config_settings
+msgid "Config Settings"
+msgstr "تهيئة الإعدادات "
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.actions.act_window,help:dps_zkteco_hr_payroll.action_zkteco_device_attendance_states
+msgid "Configure ZKTeco Attendance States for mapping device logs with Odoo."
+msgstr "قم بتكوين حالات حضور ZKTeco لربط سجلات الأجهزة مع Odoo."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.success_wizard_views
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.sync_employee_wizard_view
+msgid "Confirm"
+msgstr "يتأكد"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__state__connected
+msgid "Connected"
+msgstr "متصل"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "Connection failed for %s"
+msgstr "فشل الاتصال بـ %s"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__state
+msgid "Connection status of the device."
+msgstr "حالة اتصال الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__20
+msgid "Copy Data from Card to Machine"
+msgstr "نسخ البيانات من البطاقة إلى الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__count
+msgid "Count"
+msgstr "عدد"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_leave_apply_wizard_form
+msgid "Create"
+msgstr "يخلق"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__14
+msgid "Create MF Card"
+msgstr "إنشاء بطاقة MF"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__user_id
+msgid "Created By"
+msgstr "تم الإنشاء بواسطة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__op_time
+msgid "Created On"
+msgstr "تم الإنشاء بتاريخ"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_sync_wizard__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_calculation_wizard__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__create_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_success__create_uid
+msgid "Created by"
+msgstr "تم الإنشاء بواسطة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_sync_wizard__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_calculation_wizard__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__create_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_success__create_date
+msgid "Created on"
+msgstr "تم الإنشاء بتاريخ"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_filter_views
+msgid "Current Month"
+msgstr "الشهر الحالي"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "DISCONNECTED"
+msgstr "غير متصل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_employee_attendance_reports
+msgid "Daily Reports"
+msgstr "التقارير اليومية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_attendance_reports__report_type__daily_summary_report
+msgid "Daily Summary Report"
+msgstr "تقرير ملخص يومي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.attendance_dashboard
+msgid "Dashboard"
+msgstr "لوحة القيادة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__date
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.report_last_month_overtime
+msgid "Date"
+msgstr "تاريخ"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__enrollment_date
+msgid "Date and time when the face template was enrolled."
+msgstr "التاريخ والوقت الذي تم فيه تسجيل نموذج الوجه."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__issue_date
+msgid "Date when the card was issued to the employee."
+msgstr "تاريخ إصدار البطاقة للموظف."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Days"
+msgstr "أيام"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_states__activity_type
+msgid ""
+"Defines whether this state represents an employee Check-In or Check-Out "
+"event."
+msgstr "يحدد ما إذا كانت هذه الحالة تمثل حدث تسجيل دخول أو تسجيل خروج للموظف."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__delay
+msgid "Delay"
+msgstr "تأخير"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__delay
+msgid "Delay interval (in seconds) for polling the device."
+msgstr "فترة التأخير (بالثواني) لاستطلاع الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__error_delay
+msgid "Delay interval (in seconds) when device errors occur."
+msgstr "فترة التأخير (بالثواني) عند حدوث أخطاء في الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_form_view
+msgid "Delete"
+msgstr "يمسح"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__35
+msgid "Delete Attendance Photo"
+msgstr "حذف صورة الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__23
+msgid "Delete Entry/Exit Records"
+msgstr "حذف سجلات الدخول/الخروج"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__10
+msgid "Delete Fingerprint"
+msgstr "حذف بصمة الإصبع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__17
+msgid "Delete MF Card Registration"
+msgstr "حذف تسجيل بطاقة MF"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__11
+msgid "Delete Password"
+msgstr "حذف كلمة المرور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__12
+msgid "Delete RF Card"
+msgstr "حذف بطاقة الترددات اللاسلكية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__9
+msgid "Delete User"
+msgstr "حذف المستخدم"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Department:"
+msgstr "قسم:"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__description
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__description
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__description
+#, python-format
+msgid "Description"
+msgstr "وصف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__description
+msgid "Description Log Code"
+msgstr "وصف رمز السجل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_device_operation_stamplogs__log_text
+msgid "Detailed description or notes regarding this log entry."
+msgstr "وصف مفصل أو ملاحظات بخصوص إدخال السجل هذا."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__device_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__device_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__device_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__device_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__device_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__device_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__device
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__device_id
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_search_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_search_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_search_view
+msgid "Device"
+msgstr "جهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Device Adms Config"
+msgstr "تكوين جهاز ADMS"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_data_logs
+msgid "Device Attendance Data Logs"
+msgstr "سجلات بيانات حضور الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_dcmmand
+msgid "Device Command"
+msgstr "أمر الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_stamp_logs_form_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_stamp_logs_tree_view
+msgid "Device Command Execution Logs"
+msgstr "سجلات تنفيذ أوامر الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_biometric_device_commands_tree_view
+msgid "Device Commands"
+msgstr "أوامر الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_device_configuration
+msgid "Device Configuration"
+msgstr "تكوين الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_device_ip_address
+msgid "Device IP"
+msgstr "IP الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_attendance_logs_main
+msgid "Device Logs"
+msgstr "سجلات الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_s_logs_form_view
+msgid "Device Operation Stamp Log"
+msgstr "سجل ختم عمليات الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_s_logs_tree_view
+msgid "Device Operation Stamp Logs"
+msgstr "سجلات ختم عمليات الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_device_pass
+msgid "Device Password"
+msgstr "كلمة مرور الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Device Reference"
+msgstr "مرجع الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_device_settings
+msgid "Device Settings"
+msgstr "إعدادات الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_status
+msgid "Device Status"
+msgstr "حالة الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__zketco_duser_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__zketco_duser_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__zketco_duser_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__zketco_duser_id
+msgid "Device User"
+msgstr "مستخدم الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__zkteco_device_attend_id
+msgid "Device User ID"
+msgstr "معرف مستخدم الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__zketco_duser_name
+msgid "Device User Name"
+msgstr "اسم مستخدم الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__zkteco_device_username
+msgid "Device Username"
+msgstr "اسم مستخدم الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Device Users"
+msgstr "مستخدمي الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__serial_number
+msgid "Device serial number for identification."
+msgstr "الرقم التسلسلي للجهاز للتعريف."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__device_status__disconnected
+msgid "Disconnected"
+msgstr "غير متصل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_sync_wizard__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_calculation_wizard__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__display_name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_success__display_name
+msgid "Display Name"
+msgstr "اسم العرض"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__33
+msgid "Doorbell Call"
+msgstr "نداء جرس الباب"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Download Attendance Logs"
+msgstr "تنزيل سجلات الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Download Attendance in Excel"
+msgstr "تنزيل سجل الحضور بصيغة Excel"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Download Device Users"
+msgstr "تنزيل مستخدمي الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.server,name:dps_zkteco_hr_payroll.cron_schedule_action_download_attendance_ir_actions_server
+msgid "Download Existing Attendance"
+msgstr "تنزيل الحضور الحالي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.server,name:dps_zkteco_hr_payroll.action_download_zkteco_device_users
+msgid "Download Users from ZKTeco Device"
+msgstr "تنزيل المستخدمين من جهاز ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.constraint,message:dps_zkteco_hr_payroll.constraint_zkteco_device_face_unique_face_per_device_user
+msgid "Each employee can only have one face record per device and face index."
+msgstr "يمكن لكل موظف أن يمتلك سجل وجه واحد فقط لكل جهاز ولكل مؤشر وجه."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.constraint,message:dps_zkteco_hr_payroll.constraint_zkteco_device_card_unique_card_per_device_user
+msgid "Each employee can only have one record per card number per device."
+msgstr "يمكن لكل موظف أن يمتلك سجلًا واحدًا فقط لكل رقم بطاقة في كل جهاز."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_hr_employee
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__employee_ids
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__employee_ids
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__employee_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__employee_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__employee_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__employee_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__employee_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__employee_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__employee_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__employee_id
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_filter_views
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_search_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_search_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_search_view
+#, python-format
+msgid "Employee"
+msgstr "الموظف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_device_attendance_report
+msgid "Employee Attendance Report"
+msgstr "تقرير حضور الموظف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_employee_attendance_report
+msgid "Employee Attendance Report Wizard"
+msgstr "معالج تقرير حضور الموظفين"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_employee_attendance_reports
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_attendance_reports_wizard_form
+msgid "Employee Attendance Reports"
+msgstr "تقرير حضور الموظف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_device_card
+msgid "Employee Card Data for ZKTeco Devices"
+msgstr "بيانات بطاقة الموظف لأجهزة ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.success_wizard_views
+msgid "Employee Data Download Completed"
+msgstr "تم تنزيل بيانات الموظف"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.sync_employee_wizard_view
+msgid "Employee Data Sync Completed"
+msgstr "تم الانتهاء من مزامنة بيانات الموظف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_device_face
+msgid "Employee Face Templates for ZKTeco Devices"
+msgstr "قوالب وجوه الموظفين لأجهزة ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_device_fingerprints
+msgid "Employee Fingerprint Templates for ZKTeco Devices"
+msgstr "قوالب بصمات أصابع الموظفين لأجهزة ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_employee_leave_line
+msgid "Employee Leave Line"
+msgstr "خط إجازة الموظف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_employee_leave_wizard
+msgid "Employee Leave Wizard"
+msgstr "معالج إجازة الموظف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__name
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__employee_name
+msgid "Employee Name"
+msgstr "اسم الموظف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_employee__emp_id
+msgid "Employee Numeric ID"
+msgstr "رقم الموظف الرقمي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_employee_sync_wizard
+msgid "Employee Sync Wizard"
+msgstr "معالج مزامنة الموظفين"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__employee_id
+msgid "Employee associated with this card."
+msgstr "الموظف المرتبط بهذه البطاقة."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__employee_id
+msgid "Employee associated with this face template."
+msgstr "الموظف المرتبط بقالب الوجه هذا."
+
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__employee_id
+msgid "Employee associated with this fingerprint template."
+msgstr "الموظف المرتبط بنموذج بصمة الإصبع هذا."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__employee_badge_barcode_id
+msgid ""
+"Employee badge barcode, automatically fetched from the employee record."
+msgstr "رمز شريطي لشارة الموظف، يتم جلبه تلقائيًا من سجل الموظف."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__employee_id
+msgid "Employee linked to this device user."
+msgstr "الموظف مرتبط بمستخدم هذا الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/hr_employee.py:0
+#, python-format
+msgid "Employee not registered on the device."
+msgstr "الموظف غير مسجّل على الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Employee:"
+msgstr "الموظف:"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__employee_ids
+#, python-format
+msgid "Employees"
+msgstr "الموظفون"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_form_view
+msgid "Enable or disable this card record."
+msgstr "تمكين أو تعطيل سجل هذه البطاقة."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_device_real_time
+msgid "Enable real-time attendance capture from the device."
+msgstr "تمكين التقاط الحضور في الوقت الحقيقي من الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_shifts
+msgid ""
+"Enable this option to calculate attendance using punch log status\n"
+"                                (Check-In / Check-Out) instead of relying only on punch time windows."
+msgstr ""
+"قم بتمكين هذا الخيار لحساب الحضور باستخدام حالة سجلات البصمة\n"
+"                                (تسجيل الدخول / تسجيل الخروج) بدلاً من الاعتماد فقط على نوافذ وقت البصمة."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_shifts
+msgid "Enable timezone conversion while processing attendance punches."
+msgstr "تمكين تحويل المنطقة الزمنية أثناء معالجة سجلات الحضور."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__att_end_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__att_end_date
+msgid "End"
+msgstr "نهاية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__end_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__end_date
+msgid "End Date"
+msgstr "تاريخ الانتهاء"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkin_time_to
+msgid "End time for first shift check-in"
+msgstr "وقت انتهاء تسجيل الدخول للوردية الأولى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkout_time_to
+msgid "End time for first shift check-out"
+msgstr "وقت انتهاء تسجيل الخروج للوردية الأولى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkin_time_to_2
+msgid "End time for second shift check-in"
+msgstr "وقت انتهاء تسجيل الدخول للوردية الثانية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkout_time_to_2
+msgid "End time for second shift check-out (same day)"
+msgstr "وقت انتهاء تسجيل الخروج للوردية الثانية (في نفس اليوم)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__6
+msgid "Enroll Fingerprint"
+msgstr "تسجيل بصمة الإصبع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__8
+msgid "Enroll HID Card"
+msgstr "تسجيل بطاقة HID"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__15
+msgid "Enroll MF Card"
+msgstr "تسجيل بطاقة MF"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__30
+msgid "Enroll New User"
+msgstr "تسجيل مستخدم جديد"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__7
+msgid "Enroll Password"
+msgstr "تسجيل كلمة المرور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__enrollment_date
+msgid "Enrollment Date"
+msgstr "تاريخ التسجيل"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "Enrollment command sent to ADMS device. It will be processed shortly."
+msgstr "تم إرسال أمر التسجيل إلى جهاز ADMS، وسيتم معالجته قريبًا."
+
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__4
+msgid "Enter Menu"
+msgstr "ادخل القائمة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__name
+msgid "Enter a descriptive name for the ZKTeco device."
+msgstr "أدخل اسمًا وصفيًا لجهاز ZKTeco."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__error_delay
+msgid "Error Delay"
+msgstr "تأخير الخطأ"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_dcmmand__status__executed
+msgid "Executed"
+msgstr "تم التنفيذ"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__execution_log
+msgid "Execution Log"
+msgstr "سجل التنفيذ"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_biometric_device_commands_form_view
+msgid "Execution details or logs..."
+msgstr "تفاصيل التنفيذ أو السجلات..."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__expiry_date
+msgid "Expiry Date"
+msgstr "تاريخ الانتهاء"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_user_report
+msgid "Export Attendance"
+msgstr "تصدير الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Export Employees to Device"
+msgstr "تصدير الموظفين إلى الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.report_last_month_overtime
+msgid "Extra Hours"
+msgstr "ساعات إضافية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.report,name:dps_zkteco_hr_payroll.action_report_extra_hours
+msgid "Extra Hours Report"
+msgstr "تقرير الساعات الإضافية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__face
+msgid "Face"
+msgstr "الوجه"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__face_index
+msgid "Face Index"
+msgstr "مؤشر الوجه"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__face_template
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__face_template_128
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_form_view
+msgid "Face Template Data"
+msgstr "بيانات قالب الوجه"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_employee__biometric_face_ids
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_device_face_root
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_form
+msgid "Face Templates"
+msgstr "قوالب الوجه"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_hr_employee__biometric_face_ids
+msgid "Face templates linked to this employee from ZKTeco devices."
+msgstr "قوالب الوجه المرتبطة بهذا الموظف من أجهزة ZKTeco."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__22
+msgid "Factory Reset"
+msgstr "إعادة ضبط المصنع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_dcmmand__status__failed
+msgid "Failed"
+msgstr "فشل"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "Failed to establish a connection with the biometric device."
+msgstr "فشل في إنشاء اتصال مع جهاز القياسات الحيوية."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/zkteco_device_settings.py:0
+#, python-format
+msgid "Failed to establish connection with the ZKTeco device."
+msgstr "فشل في إنشاء اتصال مع جهاز ZKTeco."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Fetch Face Data"
+msgstr "جلب بيانات الوجه"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_add_missing_logs_wizard
+msgid "Fetch Logs"
+msgstr "جلب السجلات"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/zkteco_device_settings.py:0
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_add_missing_logs_wizard
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_add_missing_logs_wizard
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+#, python-format
+msgid "Fetch Missing Logs"
+msgstr "جلب السجلات المفقودة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__employee_attendance_report_file_store
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__report_file_store
+msgid "File"
+msgstr "ملف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__employee_attendance_report_name
+msgid "File Name"
+msgstr "اسم الملف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__report_file_name
+msgid "Filename"
+msgstr "اسم الملف"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__finger
+msgid "Finger"
+msgstr "الإصبع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__finger_number
+msgid "Finger Number"
+msgstr "رقم الإصبع"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_form
+msgid "Fingerprint Data"
+msgstr "بيانات بصمة الإصبع"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_form_view
+msgid "Fingerprint Template"
+msgstr "قالب بصمة الإصبع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_device_fingerprints
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_list_view
+msgid "Fingerprint Templates"
+msgstr "قوالب بصمات الأصابع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_hr_employee__biometric_fingerprint_ids
+msgid "Fingerprint templates linked to this employee from ZKTeco devices."
+msgstr "قوالب بصمات الأصابع المرتبطة بهذا الموظف من أجهزة ZKTeco."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_employee__biometric_fingerprint_ids
+msgid "Fingerprints"
+msgstr "بصمات الأصابع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_follower_ids
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_follower_ids
+msgid "Followers"
+msgstr "المتابعون"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_partner_ids
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "المتابعون (الشركاء)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__activity_type_icon
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr "أيقونة فونت أوسم مثال: fa-tasks"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__32
+msgid "Forced Alarm"
+msgstr "إنذار قسري"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__report_date_start_from
+msgid "From"
+msgstr "من"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_attendance_report__attendance_report_format__attend
+msgid "From Attendance"
+msgstr "من الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__date_from
+#, python-format
+msgid "From Date"
+msgstr "من تاريخ"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/add_missing_logs.py:0
+#, python-format
+msgid "From Date cannot be after To Date."
+msgstr "لا يمكن أن يكون تاريخ البدء بعد تاريخ الانتهاء."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_attendance_report__attendance_report_format__log
+msgid "From Log"
+msgstr "من السجل"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/add_missing_logs.py:0
+#, python-format
+msgid "Full attendance re-sync queued."
+msgstr "تمت إضافة عملية إعادة مزامحة بيانات الحضور الكامل إلى قائمة الانتظار."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_employee_attendance_reports
+msgid "Generate Attendance Report"
+msgstr "إنشاء تقرير الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_attendance_reports_wizard_form
+msgid "Generate Report"
+msgstr "إنشاء التقرير"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_filter_views
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_search_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_search_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_search_view
+msgid "Group By"
+msgstr "تجميع حسب"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_shifts
+msgid "Handle multiple shift records and punches daily."
+msgstr "التعامل مع سجلات الورديات المتعددة وطابع الحضور يوميًا."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__has_message
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__has_message
+msgid "Has Message"
+msgstr "يوجد رسالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_leave_line__leave_type__holiday
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_leave_wizard__leave_type__holiday
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__hr_attendance__leave_type__holiday
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__37
+msgid "Holiday"
+msgstr "إجازة"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Holiday]"
+msgstr "إجازة"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#, python-format
+msgid "Holidays"
+msgstr "إجازة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_sync_wizard__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_calculation_wizard__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_success__id
+msgid "ID"
+msgstr "بطاقة تعريف"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "INACTIVE"
+msgstr "غير نشط"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_device_ip_address
+msgid "IP address used to connect to the ZKTeco device."
+msgstr "عنوان الـ IP المستخدم للاتصال بجهاز ZKTeco."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_exception_icon
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_exception_icon
+msgid "Icon"
+msgstr "أيقونة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__activity_exception_icon
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "أيقونة للإشارة إلى نشاط استثنائي."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__number
+msgid "Identifier number from the device."
+msgstr "رقم التعريف من الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__message_needaction
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "إذا تم التحديد، الرسائل الجديدة تتطلب انتباهك."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__message_has_error
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__message_has_sms_error
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_has_error
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "إذا تم التحديد، بعض الرسائل بها خطأ في التسليم."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__active
+msgid ""
+"If unchecked, this card is disabled and cannot be used for attendance or "
+"access."
+msgstr "إذا لم يتم تحديد هذا الخيار، فسيتم تعطيل هذه البطاقة ولا يمكن استخدامها للحضور أو الدخول."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__device_status__inactive
+msgid "Inactive"
+msgstr "غير نشط"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__face_index
+msgid ""
+"Index number of the face template on the ZKTeco device (used when multiple "
+"faces per user are stored)."
+msgstr "رقم فهرس قالب الوجه على جهاز ZKTeco (يُستخدم عند تخزين وجوه متعددة لكل مستخدم)."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__password_configured
+msgid "Indicates if a password has been configured for the device."
+msgstr "يشير إلى ما إذا تم إعداد كلمة مرور للجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__validity
+msgid "Indicates if this face template is active and valid on the device."
+msgstr "يشير إلى ما إذا كان قالب الوجه هذا نشطًا وصالحًا على الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__is_adms
+msgid "Indicates whether the device supports ADMS."
+msgstr "يشير إلى ما إذا كان الجهاز يدعم ADMS."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__user_punch_calculated
+msgid ""
+"Indicates whether this record has already been processed in attendance "
+"calculations."
+msgstr "يشير إلى ما إذا تم معالجة هذا السجل بالفعل في حسابات الحضور."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_t_interval
+msgid "Interval between transactions fetched from the device."
+msgstr "الفاصل الزمني بين العمليات المسترجعة من الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/zkteco_device_settings.py:0
+#, python-format
+msgid ""
+"Invalid Device Password: The password must contain only numeric characters."
+msgstr "كلمة مرور الجهاز غير صالحة: يجب أن تحتوي كلمة المرور على أرقام فقط."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_search_view
+msgid "Invalid Faces"
+msgstr "وجوه غير صالحة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_is_follower
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_is_follower
+msgid "Is Follower"
+msgstr "متابع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__is_multiple_shift
+msgid "Is Multiple Shift"
+msgstr "هل هي ورديات متعددة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__password_configured
+msgid "Is Password Set"
+msgstr "هل تم إعداد كلمة المرور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__issue_date
+msgid "Issue Date"
+msgstr "تاريخ الإصدار"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__last_seen
+msgid "Last Seen"
+msgstr "آخر ظهور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_sync_wizard__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_calculation_wizard__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__write_uid
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_success__write_uid
+msgid "Last Updated by"
+msgstr "آخر تحديث بواسطة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_sync_wizard__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_calculation_wizard__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_card__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__write_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_success__write_date
+msgid "Last Updated on"
+msgstr "آخر تحديث بتاريخ"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#, python-format
+msgid "Leave"
+msgstr "يترك"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_employee__leave_line_ids
+msgid "Leave Lines"
+msgstr "سجلات الإجازات"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_employee_leave_wizard
+msgid "Leave Request Form"
+msgstr "نموذج طلب الإجازة"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Leave Summary"
+msgstr "ملخص الإجازة"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_form
+msgid "Leave Tracking"
+msgstr "متابعة الإجازات"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__leave_type
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__leave_type
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__leave_type
+#, python-format
+msgid "Leave Type"
+msgstr "نوع الإجازة"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Leave]"
+msgstr "إجازة]"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/js/attendanceDashboard.js:0
+#, python-format
+msgid "Leaves"
+msgstr "الإجازات"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_search_view
+msgid "Left Hand"
+msgstr "اليد اليسرى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__3
+msgid "Left Index Finger"
+msgstr "السبابة اليسرى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__0
+msgid "Left Little Finger"
+msgstr "الخنصر الأيسر"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__2
+msgid "Left Middle Finger"
+msgstr "الوسطى اليسرى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__1
+msgid "Left Ring Finger"
+msgstr "البنصر الأيسر"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__4
+msgid "Left Thumb"
+msgstr "الإبهام الأيسر"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_hr_employee__biometric_device_ids
+msgid "List of biometric devices linked to this employee."
+msgstr "قائمة الأجهزة البيومترية المرتبطة بهذا الموظف."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_device_user_ids
+msgid "List of users registered on the device."
+msgstr "قائمة المستخدمين المسجلين على الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__log_code
+msgid "Log Code"
+msgstr "رمز السجل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__log_date
+msgid "Log Date"
+msgstr "تاريخ السجل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__log_text
+msgid "Log Details"
+msgstr "تفاصيل السجل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__log_text
+msgid "Log Text"
+msgstr "نص السجل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__log_date
+msgid "Log Timestamp"
+msgstr "الطابع الزمني للسجل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__name
+msgid "Log Title"
+msgstr "عنوان السجل"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Logs"
+msgstr "السجلات"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_leave_line__leave_type__medical
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_leave_wizard__leave_type__medical
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__hr_attendance__leave_type__medical
+msgid "Medical Leave"
+msgstr "إجازة طبية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_has_error
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_has_error
+msgid "Message Delivery error"
+msgstr "خطأ في تسليم الرسالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_ids
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_ids
+msgid "Messages"
+msgstr "الرسائل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__25
+msgid "Modify Access Group Settings"
+msgstr "تعديل إعدادات مجموعة الوصول"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__27
+msgid "Modify Access Time Zones"
+msgstr "تعديل مناطق أوقات الوصول"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__28
+msgid "Modify Unlocking Combination Settings"
+msgstr "تعديل إعدادات تركيبة الفتح"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__26
+msgid "Modify User Access Settings"
+msgstr "تعديل إعدادات وصول المستخدم"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__36
+msgid "Modify User Other Information"
+msgstr "تعديل معلومات أخرى للمستخدم"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_filter_views
+msgid "Month"
+msgstr "الشهر"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Month:"
+msgstr "الشهر:"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__19
+msgid "Move Enrollment Data to Card"
+msgstr "نقل بيانات التسجيل إلى البطاقة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__multiple_checkin_ids
+msgid "Multiple Checkins"
+msgstr "تسجيلات دخول متعددة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_multiple_punch
+msgid "Multiple Punch"
+msgstr "تسجيل متعدد"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.dps_hr_attendance_form_view_inherit
+msgid "Multiple Punch Entries"
+msgstr "سجلات متعددة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_res_config_settings__multiple_shift
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.dps_hr_attendance_form_view_inherit
+msgid "Multiple Shift"
+msgstr "ورديات متعددة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__my_activity_date_deadline
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "الموعد النهائي لنشاطي"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_filter_views
+msgid "My Attendances"
+msgstr "حضوري"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__-1
+msgid "N/A"
+msgstr "غير متاح"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__name
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_attendance_report__attendance_excel_sheet_name__emp_name
+msgid "Name"
+msgstr "الاسم"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__zketco_duser_name
+msgid "Name of the device user linked to this card."
+msgstr "اسم مستخدم الجهاز المرتبط بهذه البطاقة."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__employee_name
+msgid "Name of the employee fetched from the linked employee record."
+msgstr "اسم الموظف المسترجع من سجل الموظف المرتبط."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__name
+msgid "Name of the employee linked to this card record."
+msgstr "اسم الموظف المرتبط بسجل هذه البطاقة."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__name
+msgid "Name of the employee linked to this face template."
+msgstr "اسم الموظف المرتبط بقالب الوجه هذا."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__name
+msgid "Name of the employee linked to this fingerprint template."
+msgstr "اسم الموظف المرتبط بقالب البصمة هذا."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__port
+msgid "Network port used for connecting to the device."
+msgstr "منفذ الشبكة المستخدم للاتصال بالجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_calendar_event_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_calendar_event_id
+msgid "Next Activity Calendar Event"
+msgstr "الحدث التالي في تقويم الأنشطة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_date_deadline
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "الموعد النهائي للنشاط التالي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_summary
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_summary
+msgid "Next Activity Summary"
+msgstr "ملخص النشاط التالي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_type_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_type_id
+msgid "Next Activity Type"
+msgstr "نوع النشاط التالي"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "No user record found for this employee on the selected ADMS device."
+msgstr "لم يتم العثور على أي سجل مستخدم لهذا الموظف على جهاز ADMS المحدد."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "No user records found on the biometric device."
+msgstr "لم يتم العثور على سجلات مستخدمين على الجهاز البيومتري."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_leave_line__leave_type__none
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_leave_wizard__leave_type__none
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__hr_attendance__leave_type__none
+msgid "None"
+msgstr "لا شيء"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__state__not_connected
+msgid "Not Connected"
+msgstr "غير متصل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__number
+msgid "Number"
+msgstr "الرقم"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_needaction_counter
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_needaction_counter
+msgid "Number of Actions"
+msgstr "عدد الإجراءات"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_command_no_count
+msgid "Number of commands sent to the device."
+msgstr "عدد الأوامر المرسلة إلى الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_has_error_counter
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_has_error_counter
+msgid "Number of errors"
+msgstr "عدد الأخطاء"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__message_needaction_counter
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "عدد الرسائل التي تتطلب إجراء"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__message_has_error_counter
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "عدد الرسائل التي بها خطأ في التسليم"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_hr_employee__emp_id
+msgid "Numeric employee ID to be used as Biometric PIN"
+msgstr "يتم استخدام رقم تعريف الموظف الرقمي كرقم تعريف شخصي (PIN) لنظام القياسات الحيوية."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__timestamp
+msgid "Numeric timestamp representation of the punch."
+msgstr "تمثيل رقمي للطابع الزمني للتسجيل."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_device_operation_stamplogs__opStamp
+msgid "Numerical stamp value representing the operation performed."
+msgstr "قيمة الطابع الرقمي التي تمثل العملية المنفذة."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "On Leaves"
+msgstr "على الأوراق"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__opStamp
+msgid "OpStamp"
+msgstr "طابع العملية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_operation_stamplogs__opStamp
+msgid "Operation Stamp"
+msgstr "طابع العملية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_operation_stamplogs
+msgid "Operation Stamp Logs"
+msgstr "سجلات طوابع العمليات"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__operation_type
+msgid "Operation Type"
+msgstr "نوع العملية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__opStamp
+msgid "Operation stamp number used for synchronization and ordering."
+msgstr "رقم طابع العملية المستخدم للمزامنة والترتيب."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_operation_stamplogs
+msgid "Operational stamp logs retrieved from the device."
+msgstr "سجلات طوابع العمليات المسترجعة من الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__operator
+msgid "Operator"
+msgstr "المشغل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__expiry_date
+msgid "Optional expiry date for the card."
+msgstr "تاريخ انتهاء صلاحية اختياري للبطاقة."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__value_1
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__value_2
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__value_3
+msgid "Optional parameter provided by the device for additional context."
+msgstr "معامل اختياري يقدمه الجهاز لمزيد من السياق."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__overtime_hours_ms
+msgid "Overtime Hours"
+msgstr "ساعات العمل الإضافية"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.report_last_month_overtime
+msgid "Overtime Report - Last Month"
+msgstr "تقرير العمل الإضافي - الشهر الماضي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__pin
+msgid "PIN"
+msgstr "الرمز السري"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Page"
+msgstr "صفحة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__paid_medical_leave
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__paid_medical_leave
+msgid "Paid"
+msgstr "مدفوع"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_device_pass
+msgid "Password required to connect to the device if configured."
+msgstr "كلمة المرور المطلوبة للاتصال بالجهاز إذا تم تكوينها."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_dcmmand__status__pending
+msgid "Pending"
+msgstr "قيد الانتظار"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "Please configure a valid IP address for the device '%s'."
+msgstr "يرجى تكوين عنوان IP صالح للجهاز '%s'."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid ""
+"Please place your finger on the biometric device to complete enrollment."
+msgstr "يرجى وضع إصبعك على الجهاز البيومتري لإكمال التسجيل."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__port
+msgid "Port"
+msgstr "المنفذ"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__1
+msgid "Power Off"
+msgstr "إيقاف التشغيل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__0
+msgid "Power On"
+msgstr "تشغيل"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Present]"
+msgstr "حاضر]"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Presents"
+msgstr "الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__is_printed
+msgid "Printed"
+msgstr "مطبوعة"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_minimal_attendance
+msgid "Process attendance data on a per-day basis."
+msgstr "معالجة بيانات الحضور على أساس يومي."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__pull_data_from_device
+msgid "Pull Data From Device"
+msgstr "سحب البيانات من الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__user_punch_calculated
+msgid "Punch Calculated"
+msgstr "تم احتساب التسجيل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__punch_date
+msgid "Punch Date"
+msgstr "تاريخ التسجيل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_logs__status__2
+msgid "Punched"
+msgstr "تم التسجيل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__check_in_check_out_difference
+msgid "Punching Difference"
+msgstr "فرق التسجيل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__user_punch_time
+msgid "Punching Time"
+msgstr "وقت التسجيل"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.view_employee_form
+msgid "RFID Card Data"
+msgstr "بيانات بطاقة RFID"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_employee__biometric_card_ids
+msgid "RFID Cards"
+msgstr "بطاقات RFID"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_hr_employee__biometric_card_ids
+msgid "RFID card records linked to this employee from ZKTeco devices."
+msgstr "سجلات بطاقات RFID المرتبطة بهذا الموظف من أجهزة ZKTeco."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__status_number
+msgid "Raw status code received from the device."
+msgstr "رمز الحالة الخام المستلم من الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_add_missing_logs_wizard
+msgid "Re-Fetch Attendance Logs Wizard (ADMS Mode)"
+msgstr "معالج إعادة جلب سجلات الحضور (وضع ADMS)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_device_real_time
+msgid "Real Time"
+msgstr "الوقت الفعلي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__device_id
+msgid "Reference to the biometric device that generated this log."
+msgstr "مرجع للجهاز البيومتري الذي أنشأ هذا السجل."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__zketco_duser_id
+msgid "Reference to the device user linked to this punch record."
+msgstr "مرجع لمستخدم الجهاز المرتبط بهذا السجل."
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Refresh Connection"
+msgstr "تحديث الاتصال"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__16
+msgid "Register MF Card"
+msgstr "تسجيل بطاقة MF"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_wizard__operation_type__remove
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_attendance_device_form_view
+msgid "Remove"
+msgstr "إزالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_remove_with_biometric
+msgid "Remove User from ZKTeco Device"
+msgstr "إزالة المستخدم من جهاز ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__attendance_report_format
+msgid "Report"
+msgstr "تقرير"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__report_type
+msgid "Report Type"
+msgstr "نوع التقرير"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_attendance_report
+msgid "Reports"
+msgstr "التقارير"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__status
+msgid "Represents the type of punch recorded from the device."
+msgstr "يمثل نوع التسجيل المسجل من الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__reserved
+msgid "Reserved"
+msgstr "محجوز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__reserved
+msgid "Reserved field for future device-specific data."
+msgstr "حقل محجوز لبيانات الجهاز المستقبلية الخاصة."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_resource_calendar
+msgid "Resource Working Time"
+msgstr "فترة عمل المَورِد "
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__activity_user_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_user_id
+msgid "Responsible User"
+msgstr "المستخدم المسؤول"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__38
+msgid "Restore Data"
+msgstr "استعادة البيانات"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_search_view
+msgid "Right Hand"
+msgstr "اليد اليمنى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__6
+msgid "Right Index Finger"
+msgstr "السبابة اليمنى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__9
+msgid "Right Little Finger"
+msgstr "الخنصر الأيمن"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__7
+msgid "Right Middle Finger"
+msgstr "الوسطى اليمنى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__8
+msgid "Right Ring Finger"
+msgstr "البنصر الأيمن"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_fingerprints__finger_number__5
+msgid "Right Thumb"
+msgstr "الإبهام الأيمن"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.server,name:dps_zkteco_hr_payroll.cron_schedule_action_calculate_attendance_ir_actions_server
+msgid "Run Attendance Calculation"
+msgstr "تشغيل حساب الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__message_has_sms_error
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "خطأ في تسليم الرسائل القصيرة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_wizard__operation_type__scan
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_attendance_device_form_view
+msgid "Scan"
+msgstr "مسح"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_scan_with_biometric
+msgid "Scan User with ZKTeco Device"
+msgstr "مسح المستخدم باستخدام جهاز ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_filter_views
+msgid "Search Attendance Logs"
+msgstr "بحث في سجلات الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_search_view
+msgid "Search Cards"
+msgstr "البحث عن البطاقات"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_search_view
+msgid "Search Face Templates"
+msgstr "البحث عن قوالب الوجه"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_fingerprints_search_view
+msgid "Search Fingerprints"
+msgstr "البحث عن بصمات الأصابع"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_attendance_device_form_view
+msgid "Select ZKTeco Device"
+msgstr "اختر جهاز ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Send Attendance Email"
+msgstr "إرسال بريد إلكتروني للحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__serial_number
+msgid "Serial Number"
+msgstr "الرقم التسلسلي"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__21
+msgid "Set Time"
+msgstr "ضبط الوقت"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.actions.act_window,help:dps_zkteco_hr_payroll.action_zkteco_device_settings_view
+msgid "Setup a new ZKTeco device to start syncing attendance data."
+msgstr "إعداد جهاز ZKTeco جديد لبدء مزامنة بيانات الحضور."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__attendance_excel_sheet_name
+msgid "Sheet name"
+msgstr "اسم الورقة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__shortfall
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__shortfall_hours_ms
+msgid "Shortfall Hours"
+msgstr "ساعات النقص"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__finger_number
+msgid ""
+"Specifies which finger this template belongs to, as per ZKTeco MB360 "
+"numbering."
+msgstr ""
+"يحدد أي إصبع ينتمي إليه هذا القالب، وفق ترقيم جهاز ZKTeco MB360."
+
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__stamp
+msgid "Stamp"
+msgstr "الختم"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_stamp_logs
+msgid "Stamp Log"
+msgstr "سجل الأختام"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_device_stamp_logs__name
+msgid "Stamp Name"
+msgstr "اسم الختم"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_line__att_start_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__att_start_date
+msgid "Start"
+msgstr "بداية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_reports__start_date
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_leave_wizard__start_date
+msgid "Start Date"
+msgstr "تاريخ البداية"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_device_attendance_report.py:0
+#, python-format
+msgid "Start date cannot be greater than end date."
+msgstr "لا يمكن أن يكون تاريخ البداية أكبر من تاريخ النهاية."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkin_time_from
+msgid "Start time for first shift check-in (e.g. 9.5 = 09:30)"
+msgstr "وقت بدء تسجيل الدخول للوردية الأولى (مثال: 9.5 = 09:30)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkout_time_from
+msgid "Start time for first shift check-out"
+msgstr "وقت بدء تسجيل الخروج للوردية الأولى"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkin_time_from_2
+msgid "Start time for second shift check-in"
+msgstr "وقت بدء تسجيل الدخول للوردية الثانية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__checkout_time_from_2
+msgid "Start time for second shift check-out"
+msgstr "وقت بدء تسجيل الخروج للوردية الثانية"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__state
+#, python-format
+msgid "State"
+msgstr "الحالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_states__name
+msgid "State Name"
+msgstr "اسم الحالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_dcmmand__status
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__status
+msgid "Status"
+msgstr "الحالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_setting__check_option__status_code
+msgid "Status Code"
+msgstr "رمز الحالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Status Codes"
+msgstr "رموز الحالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__status_number
+msgid "Status Number"
+msgstr "رقم الحالة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__punch_status_in_string
+msgid "Status String"
+msgstr "الحالة كنص"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__activity_state
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+"الحالة بناءً على الأنشطة\n"
+"متأخر: تم تجاوز تاريخ الاستحقاق\n"
+"اليوم: تاريخ النشاط هو اليوم\n"
+"مخطط: الأنشطة المستقبلية."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__punch_status_in_string
+msgid "Status text representation captured from the device."
+msgstr "تمثيل الحالة كنص تم التقاطه من الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_dcmmand__status__success
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.sync_employee_wizard_view
+msgid "Success"
+msgstr "نجاح"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.success_wizard_views
+msgid "Success Message"
+msgstr "رسالة نجاح"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_success
+msgid "Success Wizard"
+msgstr "معالج النجاح"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.server,name:dps_zkteco_hr_payroll.action_synchronize_all_employee_to_zkteco_device
+msgid "Sync All Employees to All Devices"
+msgstr "مزامنة جميع الموظفين مع جميع الأجهزة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_sync
+msgid "Synchronization"
+msgstr "المزامنة"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Synchronize Employees"
+msgstr "مزامنة الموظفين"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_res_config_settings__tz_update
+msgid "TZ Update"
+msgstr "تحديث TZ"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__template_data
+msgid "Template Data"
+msgstr "بيانات القالب"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Test Connection"
+msgstr "اختبار الاتصال"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_device_operation_stamplogs__device_id
+msgid "The biometric attendance device from which this log originates."
+msgstr "جهاز الحضور البيومتري الذي تم إنشاء هذا السجل منه."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__device_id
+msgid "The biometric device this face template belongs to."
+msgstr "جهاز القياسات الحيوية الذي ينتمي إليه هذا القالب الخاص بالوجه."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__company_id
+msgid "The company associated with this attendance log."
+msgstr "الشركة المرتبطة بسجل الحضور هذا."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_device_operation_stamplogs__log_date
+msgid "The date and time when the log entry was created."
+msgstr "تاريخ ووقت إنشاء سجل الحضور."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_states__name
+msgid ""
+"The descriptive name of the attendance state. Example: 'Morning Check-In'."
+msgstr "الاسم الوصفي لحالة الحضور. مثال: 'تسجيل الحضور الصباحي'."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__device
+msgid "The device from which this punch was captured."
+msgstr "الجهاز الذي تم تسجيل هذه البصمة منه."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__device_id
+msgid "The device this card is registered on."
+msgstr "الجهاز الذي تم تسجيل هذه البطاقة عليه."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__zketco_duser_id
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_face__zketco_duser_id
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_fingerprints__zketco_duser_id
+msgid ""
+"The device user entry associated with this employee on the biometric device."
+msgstr "سجل المستخدم على الجهاز المرتبط بهذا الموظف على الجهاز البيومتري."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/hr_employee.py:0
+#, python-format
+msgid "The employee is not registered on the device."
+msgstr "الموظف غير مسجل على الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "The employee is not registered on the selected biometric device."
+msgstr "الموظف غير مسجل على الجهاز البيومتري المحدد."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__employee_id
+msgid "The employee linked to this biometric device user."
+msgstr "الموظف المرتبط بمستخدم الجهاز البيومتري هذا."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "The employee record was not found on the biometric device."
+msgstr "لم يتم العثور على سجل الموظف على الجهاز البيومتري."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_logs__user_punch_time
+msgid "The exact datetime when the punch action was recorded."
+msgstr "التاريخ والوقت الدقيق عند تسجيل البصمة."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__device_id
+msgid "The specific biometric attendance device for this user."
+msgstr "جهاز الحضور البيومتري المحدد لهذا المستخدم."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__operator
+msgid "The user or system responsible for triggering the log event."
+msgstr "المستخدم أو النظام المسؤول عن تسجيل حدث السجل."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__zkteco_device_username
+msgid "The username associated with the employee on the biometric device."
+msgstr "اسم المستخدم المرتبط بالموظف على الجهاز البيومتري."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_logs__timestamp
+msgid "Timestamp"
+msgstr "الطابع الزمني"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__op_time
+msgid "Timestamp when the log was created on the device."
+msgstr "الطابع الزمني عند إنشاء السجل على الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__time_zone
+msgid "Timezone"
+msgstr "المنطقة الزمنية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__time_zone
+msgid "Timezone of the device for attendance logging."
+msgstr "المنطقة الزمنية للجهاز لتسجيل الحضور"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_employee_attendance_report__report_date_end_to
+msgid "To"
+msgstr "إلى"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_add_missing_logs_wizard__date_to
+#, python-format
+msgid "To Date"
+msgstr "حتى الآن"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_filter_views
+msgid "Today"
+msgstr "اليوم"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Today's Attendance Summary"
+msgstr "ملخص حضور اليوم"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_form_view
+msgid "Toggle Active"
+msgstr "تفعيل / تعطيل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_multiple_punch__worked_hours
+msgid "Total Worked Hours"
+msgstr "إجمالي ساعات العمل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_attendance_logs_no
+msgid "Total number of attendance logs captured by the device."
+msgstr "إجمالي عدد سجلات الحضور التي تم التقاطها بواسطة الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_resource_calendar__working_hours
+msgid "Total working hours defined for this resource calendar."
+msgstr "إجمالي ساعات العمل المحددة لهذا جدول الموارد."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__device_t_interval
+msgid "Transaction Interval"
+msgstr "فترة المعاملة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__description
+msgid "Type of log event captured from the device."
+msgstr "نوع حدث السجل الذي تم التقاطه من الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_employee_leave_line__activity_exception_decoration
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_setting__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "نوع نشاط الاستثناء في السجل."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid ""
+"Unable to communicate with biometric device %s.\n"
+"\n"
+"Error details:\n"
+"%s"
+msgstr ""
+"تعذّر الاتصال بجهاز البصمة %s.\n"
+"\n"
+"تفاصيل الخطأ:\n"
+"%s"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_attendance_device.py:0
+#, python-format
+msgid "Unable to establish a connection with the biometric device."
+msgstr "غير قادر على إنشاء اتصال مع جهاز القياسات الحيوية."
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/wizard/zkteco_device_attendance_report.py:0
+#, python-format
+msgid ""
+"Unable to navigate back to the report view. Please try again or contact "
+"support. Details: %s"
+msgstr ""
+"غير قادر على الرجوع إلى عرض التقرير. يرجى المحاولة مرة أخرى أو الاتصال "
+"بالدعم. التفاصيل: %s"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_card__card_number
+msgid "Unique RFID card number assigned to the employee."
+msgstr "رقم فريد لبطاقة تحديد الهوية بموجب تقنية RFID مُخصص للموظف."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_event_log__log_code
+msgid "Unique identifier for the log event as provided by the device."
+msgstr "معرف فريد لحدث السجل كما يقدمه الجهاز."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_device_states__code
+msgid ""
+"Unique technical code to identify the state internally. Example: "
+"'CHK_IN_AM'."
+msgstr "رمز تقني فريد لتحديد الحالة داخلياً. مثال: 'CHK_IN_AM'."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,help:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__zkteco_device_attend_id
+msgid "Unique user ID on the ZKTeco attendance device."
+msgstr "معرف مستخدم فريد على جهاز الحضور ZKTeco."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_event_log__description__29
+msgid "Unlock"
+msgstr "فتح القفل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__zkteco_device_wizard__operation_type__update
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_attendance_device_form_view
+msgid "Update"
+msgstr "تحديث"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_update_with_biometric
+msgid "Update User to ZKTeco Device"
+msgstr "تحديث المستخدم على جهاز ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__update_with_bio_data
+msgid "Update With Biometric Data"
+msgstr "التحديث باستخدام البيانات البيومترية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_res_config_settings__minimal_attendance
+msgid "User Minimal Attendance"
+msgstr "الحد الأدنى لحضور المستخدم"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/hr_employee.py:0
+#, python-format
+msgid "User delete command already created."
+msgstr "تم إنشاء أمر حذف المستخدم بالفعل."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_setting__zkteco_device_user_ids
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "Users"
+msgstr "المستخدمون"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_leave_line__leave_type__vacation
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__employee_leave_wizard__leave_type__vacation
+#: model:ir.model.fields.selection,name:dps_zkteco_hr_payroll.selection__hr_attendance__leave_type__vacation
+msgid "Vacation"
+msgstr "إجازة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_face__validity
+msgid "Valid"
+msgstr "صالح"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_search_view
+msgid "Valid Faces"
+msgstr "الوجوه الصالحة"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__value_1
+msgid "Value 1"
+msgstr "القيمة 1"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__value_2
+msgid "Value 2"
+msgstr "القيمة 2"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_event_log__value_3
+msgid "Value 3"
+msgstr "القيمة 3"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Weekend Day]"
+msgstr "يوم عطلة]"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Welcome to your Zkteco Attendance Dashboard."
+msgstr "مرحبًا بك في لوحة تحكم حضور ZKTeco."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_hr_attendance__worked_hours_ms
+msgid "Worked Hours"
+msgstr "ساعات العمل"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_resource_calendar__working_hours
+msgid "Working Hours"
+msgstr "ساعات العمل"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "Year:"
+msgstr "سنة:"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/zkteco_device_punching_logs.py:0
+#, python-format
+msgid ""
+"You cannot delete attendance logs that are already processed. Please contact"
+" your administrator if you believe this is incorrect."
+msgstr ""
+"لا يمكنك حذف سجلات الحضور التي تم معالجتها بالفعل. يرجى الاتصال بمسؤولك إذا "
+"كنت تعتقد أن هذا غير صحيح."
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.ui.menu,name:dps_zkteco_hr_payroll.menu_zkteco_root
+msgid "ZKTeco"
+msgstr "زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zk_rc_form_view_inherit_minimal_attendance
+msgid "ZKTeco Attendance Biometric Device"
+msgstr "جهاز الحضور البيومتري زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "ZKTeco Attendance Device"
+msgstr "جهاز حضور زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_list_view
+msgid "ZKTeco Attendance Devices"
+msgstr "أجهزة حضور زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_attendance_states
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_state_list_view
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_state_search_view
+msgid "ZKTeco Attendance States"
+msgstr "حالات حضور زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.employees_form_view_inherit_zk
+msgid "ZKTeco Bio Devices"
+msgstr "أجهزة زد كيه تيكو البيومترية"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_card_data
+msgid "ZKTeco Card Data"
+msgstr "بيانات بطاقة ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_card_form_view
+msgid "ZKTeco Card Record"
+msgstr "سجل بطاقة ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_attendance_machine__device_id
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__zkteco_device_id
+msgid "ZKTeco Device"
+msgstr "جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_attendance_logs
+msgid "ZKTeco Device Attendance Log"
+msgstr "سجل حضور جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_attendance_logs_list_view
+msgid "ZKTeco Device Attendance Logs"
+msgstr "سجلات حضور أجهزة زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_biometric_device_commands_form_view
+msgid "ZKTeco Device Command Details"
+msgstr "تفاصيل أوامر جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_device_event_log
+msgid "ZKTeco Device Operation Logs"
+msgstr "سجلات عمليات جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "ZKTeco Device Operation Stamp Log"
+msgstr "سجل ختم عمليات جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_device_setting
+msgid "ZKTeco Device Setting Configuration"
+msgstr "إعدادات تكوين جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "ZKTeco Device Stamp Log"
+msgstr "سجل ختم جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_settings_form_view
+msgid "ZKTeco Device Status Code"
+msgstr "رمز حالة جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_device_wizard
+msgid "ZKTeco Device Wizard"
+msgstr "معالج جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-python
+#: code:addons/dps_zkteco_hr_payroll/models/zkteco_device_settings.py:0
+#, python-format
+msgid "ZKTeco Device connection established successfully."
+msgstr "تم إنشاء اتصال جهاز زد كيه تيكو بنجاح"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model.fields,field_description:dps_zkteco_hr_payroll.field_zkteco_device_wizard__zkteco_device_ids
+msgid "ZKTeco Devices"
+msgstr "أجهزة زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_form_view
+msgid "ZKTeco Face Template"
+msgstr "قالب وجه ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_face
+#: model_terms:ir.ui.view,arch_db:dps_zkteco_hr_payroll.zkteco_device_face_list_view
+msgid "ZKTeco Face Templates"
+msgstr "قوالب وجوه ZKTeco"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_fingerprint_templates
+msgid "ZKTeco Fingerprint Templates"
+msgstr "بصمات مستخدمي جهاز زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.act_window,name:dps_zkteco_hr_payroll.action_zkteco_device_report_dps
+msgid "ZKTeco User Attendance Report"
+msgstr "تقرير حضور مستخدمي زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.actions.server,name:dps_zkteco_hr_payroll.ir_cron_zkteco_device_status_ir_actions_server
+msgid "ZKTeco: Update Device Status"
+msgstr "ZKTeco: تحديث حالة الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_device_operation_stamplogs
+msgid "device.operation.stamplogs"
+msgstr "سجلات عمليات الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_device_stamp_logs
+msgid "device.stamp.logs"
+msgstr "سجلات ختم الجهاز"
+
+#. module: dps_zkteco_hr_payroll
+#. odoo-javascript
+#: code:addons/dps_zkteco_hr_payroll/static/src/xml/attendance_dashboard.xml:0
+#, python-format
+msgid "of"
+msgstr "من"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_report_dps_zkteco_hr_payroll_overtime_pdf_template
+msgid "report.dps_zkteco_hr_payroll.overtime_pdf_template"
+msgstr "تقرير الساعات الإضافية (PDF)"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_attendance_machine
+msgid "zkteco.attendance.machine"
+msgstr "جهاز حضور زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_calculation_wizard
+msgid "zkteco.calculation.wizard"
+msgstr "معالج حسابات زد كيه تيكو"
+
+#. module: dps_zkteco_hr_payroll
+#: model:ir.model,name:dps_zkteco_hr_payroll.model_zkteco_device_logs
+msgid "zkteco.device.logs"
+msgstr "سجلات جهاز زد كيه تيكو"

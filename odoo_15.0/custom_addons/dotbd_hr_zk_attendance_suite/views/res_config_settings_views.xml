@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Settings View to add Late Check-in Configuration
+         (Odoo 15/16 layout: o_setting_box divs + attrs= expressions) -->
+    <record id="res_config_settings_view_form_inherit_hr_zk" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.hr.zk.attendance</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="hr_attendance.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='overtime_settings']" position="after">
+                <!-- has_accounting must be declared here (outside the invisible block)
+                     so the renderer knows its value before evaluating block visibility -->
+                <field name="has_accounting" invisible="1"/>
+
+                <h2>Attendance UI Preferences</h2>
+                <div class="row mt16 o_settings_container" name="dotbd_attendance_ui_prefs">
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane"/>
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Default Landing Page</span>
+                            <div class="text-muted">
+                                Choose which page opens first when entering the Attendance module.
+                            </div>
+                            <field name="attendance_landing_page" widget="radio"/>
+                            <div class="text-muted mt4">
+                                <b>Dashboard</b>: our custom attendance summary dashboard.<br/>
+                                <b>Overview</b>: Odoo's built-in attendance records list.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2>Shift &amp; Auto-Close</h2>
+                <div class="row mt16 o_settings_container" name="dotbd_shift_autoclose_container">
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="enable_auto_close"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="enable_auto_close" string="Enable Shift-Aware Auto-Close"/>
+                            <div class="text-muted">
+                                Master switch. When OFF, stuck open attendance records must be closed manually via Attendance → Open Attendance (No Check-Out).
+                            </div>
+                            <div class="mt16" attrs="{'invisible': [('enable_auto_close', '=', False)]}">
+                                <label for="auto_close_checkout_offset_hours" class="o_form_label"/>
+                                <div class="text-muted">
+                                    Hours added to the shift end when auto-closing. 0 = strict (check-out = exact shift end). Any positive integer (1, 2, 5, ...) gives grace so brief overtime is still credited. Also delays the cron by the same amount.
+                                </div>
+                                <field name="auto_close_checkout_offset_hours" class="text-center" style="width: 5ch;"/>
+                                <span class="ml-2">hours</span>
+                                <br/><br/>
+
+                                <label for="max_shift_hours" class="o_form_label"/>
+                                <div class="text-muted">
+                                    Fallback window when an employee has no fixed schedule. A check-out punch within this many hours of the last check-in is paired as the same shift (covers night shifts that cross midnight).
+                                </div>
+                                <field name="max_shift_hours" class="text-center" style="width: 5ch;"/>
+                                <span class="ml-2">hours</span>
+                                <br/><br/>
+
+                                <label for="max_open_attendance_hours" class="o_form_label"/>
+                                <div class="text-muted">
+                                    If a check-in has no check-out for longer than this, the hourly cron auto-closes it at the shift end. Prevents stuck open records from blocking future punches.
+                                </div>
+                                <field name="max_open_attendance_hours" class="text-center" style="width: 5ch;"/>
+                                <span class="ml-2">hours</span>
+                                <br/><br/>
+
+                                <label for="shift_hours_default" class="o_form_label"/>
+                                <div class="text-muted">
+                                    Fallback shift length used when auto-closing a record for an employee with no work schedule.
+                                </div>
+                                <field name="shift_hours_default" class="text-center" style="width: 5ch;"/>
+                                <span class="ml-2">hours</span>
+                                <br/><br/>
+
+                                <label for="native_fallback_hours" class="o_form_label"/>
+                                <div class="text-muted">
+                                    Safety net for Odoo native Automatic Check-Out. Normally we defer fixed-schedule employees to Odoo's own cron. If a record stays open longer than this (native cron failed, schedule was changed mid-shift, manual edit, etc.), our module closes it as a backup. Set 0 to disable the safety net.
+                                </div>
+                                <field name="native_fallback_hours" class="text-center" style="width: 5ch;"/>
+                                <span class="ml-2">hours</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Plan 2: HR Review of Auto-Closed / Flagged Attendance ── -->
+                <h2>Attendance Review (Missing Punches)</h2>
+                <div class="row mt16 o_settings_container" name="dotbd_hr_review_container">
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="enable_hr_review"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="enable_hr_review" string="Enable HR Review of Auto-Closed Attendance"/>
+                            <div class="text-muted">
+                                Flags any attendance whose check-in or check-out the module had to fabricate, for HR review on Attendance → Attendance Review. Payroll is untouched.
+                            </div>
+                            <div class="mt16" attrs="{'invisible': [('enable_hr_review', '=', False)]}">
+                                <div><field name="flag_suspect_direction"/>
+                                    <label for="flag_suspect_direction" string="Flag suspected wrong-direction punches (Auto mode)"/></div>
+                                <div><field name="flag_no_schedule"/>
+                                    <label for="flag_no_schedule" string="Flag employees with no work schedule"/></div>
+                                <div class="mt16"><field name="flag_over_max_late"/>
+                                    <label for="flag_over_max_late" string="Flag check-ins beyond Maximum Late Time (no penalty counted)"/></div>
+                                <div class="text-muted">
+                                    Past the Maximum Late Time no late fine is deducted. Turn this on to
+                                    send such records to the Attendance Review page instead — HR then
+                                    decides: absent, half-day, or excused.
+                                </div>
+                                <div class="mt16"><field name="enable_review_digest"/>
+                                    <label for="enable_review_digest" string="Send daily digest email to HR managers"/></div>
+                                <div class="mt16" attrs="{'invisible': [('enable_review_digest', '=', False)]}">
+                                    <label for="review_digest_subject" class="o_form_label"/>
+                                    <field name="review_digest_subject" class="w-75"/>
+                                    <label for="review_digest_intro" class="o_form_label"/>
+                                    <field name="review_digest_intro" class="w-75"/>
+                                    <div class="text-muted" style="font-size:0.8em;">Subject supports {count}.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Plan 1/3: Roster / Shift Scheduling ── -->
+                <h2>Roster / Shift Scheduling</h2>
+                <div class="row mt16 o_settings_container" name="dotbd_roster_container">
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="enable_roster"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="enable_roster" string="Enable Roster / Shift Scheduling"/>
+                            <div class="text-muted">
+                                Shows the Roster menu and makes auto-close and pairing consult each employee's rostered shift before the work schedule.
+                            </div>
+                            <div class="mt16" attrs="{'invisible': [('enable_roster', '=', False)]}">
+                                <div><field name="roster_sync_calendar"/>
+                                    <label for="roster_sync_calendar" string="Sync roster to a per-employee Working Schedule (never touches shared calendars)"/></div>
+                                <div><field name="flag_off_schedule"/>
+                                    <label for="flag_off_schedule" string="Flag punches far outside the rostered shift (needs HR Review)"/></div>
+                                <div class="mt16" attrs="{'invisible': [('flag_off_schedule', '=', False)]}">
+                                    <label for="off_schedule_margin_hours" class="o_form_label"/>
+                                    <field name="off_schedule_margin_hours" class="text-center" style="width:5ch;"/>
+                                    <span> hours margin</span>
+                                </div>
+                                <div class="mt16"><field name="enable_night_per_day"/>
+                                    <label for="enable_night_per_day" string="Night-shift safe pairing for the two Per-Day modes"/>
+                                    <div class="text-muted" style="font-size:0.8em;">Fixes 10 PM-5 AM shifts in Per-Day modes: ONE record closing at 05:00 instead of splitting at 23:59. Reads the night shift from the employee's Roster or Working Schedule.</div>
+                                </div>
+                                <div class="text-muted mt16">Build rosters under Attendance &#8594; Roster (day-wise, weekly, or rotating A/B). Export to XLSX from the roster list.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Native Payroll Integration ───────────────────── -->
+                <h2>Payroll Integration</h2>
+                <div class="row mt16 o_settings_container" name="native_payroll_container">
+                    <field name="native_payroll_installed" invisible="1"/>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="enable_native_payroll"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="enable_native_payroll" string="Use Native Odoo Payroll for Attendance Statements"/>
+                            <div class="text-muted">
+                                When ON, the Attendance Statement wizard reads wage, housing, transport and deductions from native Odoo payroll (hr.contract / hr.payslip). Works with Community and Enterprise. When OFF, uses our own salary assignment system.
+                            </div>
+                            <div class="text-muted mt-2" style="font-size:0.85em;"
+                                 attrs="{'invisible': [('native_payroll_installed', '=', False)]}">
+                                <i class="fa fa-check text-success" title="Check" aria-label="Check"/>
+                                Native payroll is installed. Salary data will be auto-filled from
+                                <strong>confirmed payslips → contracts → salary rules</strong>
+                                (in that priority order).
+                            </div>
+                            <div class="alert alert-warning mt-2 py-2 px-3 mb-0" role="alert"
+                                 style="font-size:0.85em;"
+                                 attrs="{'invisible': [('native_payroll_installed', '!=', False)]}">
+                                <i class="fa fa-exclamation-triangle" title="Exclamation triangle" aria-label="Exclamation triangle"/>
+                                Native payroll (<code>hr_payroll</code> or <code>hr_payroll_community</code>)
+                                is <strong>not installed</strong>. This setting has no effect —
+                                salary data will always come from our own salary assignment system.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2>Late Check-in</h2>
+                <div class="row mt16 o_settings_container" name="late_checkin_penalties_container">
+                    <div class="col-12 col-lg-6 o_setting_box" id="enable_late_penalties_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="enable_late_penalties"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="enable_late_penalties" string="Enable Late Check-in Penalties"/>
+                            <div class="text-muted">
+                                Enable automatic tracking and penalty calculation for late check-ins
+                            </div>
+                            <div class="mt16" attrs="{'invisible': [('enable_late_penalties', '=', False)]}">
+                                <label for="deduction_amount" class="o_form_label">
+                                    Deduction Amount
+                                </label>
+                                <div class="text-muted">
+                                    Amount to be deducted from payslip. If 'Per Minute' is chosen, this amount is deducted for each minute late. If 'Per Total' is chosen, this fixed amount is deducted once per late check-in.
+                                </div>
+                                <field name="dotbd_currency_id" invisible="1"/>
+                                <field name="deduction_amount" class="text-center" style="width: 10ch;"/>
+                                <span class="ml-2">৳</span>
+                                <br/><br/>
+
+                                <label for="deduction_type" class="o_form_label">
+                                    Deduction Type
+                                </label>
+                                <field name="deduction_type" widget="radio"/>
+                                <br/><br/>
+
+                                <label for="late_check_in_after" class="o_form_label">
+                                    Late Check-in Starts After
+                                </label>
+                                <div class="text-muted">
+                                    Grace period before considering check-in as late (tolerance time)
+                                </div>
+                                <span class="mr-2">Time Period</span>
+                                <field name="late_check_in_after" class="text-center" style="width: 5ch;"/>
+                                <span class="ml-2">Minutes</span>
+                                <br/><br/>
+
+                                <label for="maximum_minutes" class="o_form_label">
+                                    Maximum Late Minute
+                                </label>
+                                <div class="text-muted">
+                                    Maximum threshold for recording late check-ins. Beyond this, the attendance may be treated as absence. For example, if set to 100, a 99-minute late check-in will be recorded, but a 101-minute late check-in will not.
+                                </div>
+                                <span class="mr-2">Time Period</span>
+                                <field name="maximum_minutes" class="text-center" style="width: 5ch;"/>
+                                <span class="ml-2">Minutes</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2>Payroll</h2>
+                <div class="row mt16 o_settings_container" name="dotbd_payroll_settings_container">
+                    <div class="col-12 col-lg-6 o_setting_box" id="enable_auto_payslip_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="enable_auto_payslip"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="enable_auto_payslip" string="Auto Monthly Payslip Generation"/>
+                            <div class="text-muted">
+                                Automatically generate payslips on the 1st of each month for all employees with an active salary assignment.
+                            </div>
+                            <div class="mt16" attrs="{'invisible': [('enable_auto_payslip', '=', False)]}">
+                                <label for="payslip_notify_hr" class="o_form_label" string="Notify HR Manager on Auto Generation"/>
+                                <div class="text-muted mb8">Send an internal message to HR managers after automatic payslip generation completes.</div>
+                                <field name="payslip_notify_hr"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="payslip_auto_email"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="payslip_auto_email" string="Auto-Email Payslip to Employee on Confirm"/>
+                            <div class="text-muted">
+                                When a payslip is confirmed, automatically send the PDF payslip to the employee's work email.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="enable_hr_payroll_sync"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="enable_hr_payroll_sync" string="Sync Deductions to Odoo Payroll (if installed)"/>
+                            <div class="text-muted">
+                                Push attendance deduction totals to hr.payslip input lines when hr_payroll or hr_payroll_community is detected.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="enable_absence_fine_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="enable_absence_fine"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="enable_absence_fine" string="Enable Absence Fine"/>
+                            <div class="text-muted">
+                                Automatically deduct an amount per absent day on the payslip. Useful when the Time Off module is not used.
+                            </div>
+                            <div class="mt16" attrs="{'invisible': [('enable_absence_fine', '=', False)]}">
+                                <label for="absence_fine_amount" class="o_form_label" string="Absence Fine Per Day"/>
+                                <div class="text-muted mb8">Amount deducted per absent day. Set to 0 to auto-calculate (daily wage = basic_wage ÷ total_working_days).</div>
+                                <field name="absence_fine_amount" class="text-center" style="width: 10ch;"/>
+                                <span class="ml-2">per day (0 = auto daily wage)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2>Weekend Days</h2>
+                <div class="row mt16 o_settings_container" name="weekend_days_container">
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="weekend_monday"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="weekend_monday" string="Monday"/>
+                            <div class="text-muted">Mark Monday as a non-working (weekend) day for your company</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="weekend_tuesday"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="weekend_tuesday" string="Tuesday"/>
+                            <div class="text-muted">Mark Tuesday as a non-working (weekend) day for your company</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="weekend_wednesday"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="weekend_wednesday" string="Wednesday"/>
+                            <div class="text-muted">Mark Wednesday as a non-working (weekend) day for your company</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="weekend_thursday"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="weekend_thursday" string="Thursday"/>
+                            <div class="text-muted">Mark Thursday as a non-working (weekend) day for your company</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="weekend_friday"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="weekend_friday" string="Friday"/>
+                            <div class="text-muted">Mark Friday as a non-working (weekend) day for your company</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="weekend_saturday"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="weekend_saturday" string="Saturday"/>
+                            <div class="text-muted">Mark Saturday as a non-working (weekend) day for your company</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane">
+                            <field name="weekend_sunday"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="weekend_sunday" string="Sunday"/>
+                            <div class="text-muted">Mark Sunday as a non-working (weekend) day for your company</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Payroll Accounting (record IDs — functional only when account module present) ── -->
+                <h2>Payroll Accounting</h2>
+                <div class="row mt16 o_settings_container" name="dotbd_payroll_accounting">
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane"/>
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Salary Journal (Record ID)</span>
+                            <div class="text-muted">Record ID of the journal used to post salary entries. Set to 0 to disable.</div>
+                            <field name="dotbd_salary_journal_id"/>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane"/>
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Salary Expense Account (Record ID)</span>
+                            <div class="text-muted">Record ID of the debit account for salary expense.</div>
+                            <field name="dotbd_salary_expense_account_id"/>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane"/>
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Salary Payable Account (Record ID)</span>
+                            <div class="text-muted">Record ID of the credit account for net salary payable.</div>
+                            <field name="dotbd_salary_payable_account_id"/>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box">
+                        <div class="o_setting_left_pane"/>
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Deduction Payable Account (Record ID, optional)</span>
+                            <div class="text-muted">Record ID of the separate credit account for deductions. 0 = combined into Payable.</div>
+                            <field name="dotbd_salary_deduction_account_id"/>
+                        </div>
+                    </div>
+                    <div class="col-12 o_setting_box">
+                        <div class="text-muted" style="font-size:12px; padding:4px 0 8px 0;">
+                            <i class="fa fa-info-circle mr-1" title="Info circle" aria-label="Info circle"/>
+                            These fields store <b>record IDs</b> of accounting objects.
+                            On <b>Confirm</b>: DR Salary Expense → CR Salary Payable (+ Deduction Payable if configured).
+                            On <b>Reset to Draft</b>: the entry is automatically cancelled.
+                            If IDs are 0 or the Accounting module is not installed, payslips work standalone without posting.
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

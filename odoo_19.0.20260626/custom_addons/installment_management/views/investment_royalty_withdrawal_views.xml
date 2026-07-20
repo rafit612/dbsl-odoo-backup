@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════ Royalty Withdrawal records ══════════ -->
+
+    <record id="view_investment_royalty_withdrawal_list" model="ir.ui.view">
+        <field name="name">investment.royalty.withdrawal.list</field>
+        <field name="model">investment.royalty.withdrawal</field>
+        <field name="arch" type="xml">
+            <list default_order="date desc">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="journal_id" optional="show"/>
+                <field name="payment_move_id" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'paid'"
+                       decoration-muted="state == 'cancelled'"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_investment_royalty_withdrawal_form" model="ir.ui.view">
+        <field name="name">investment.royalty.withdrawal.form</field>
+        <field name="model">investment.royalty.withdrawal</field>
+        <field name="arch" type="xml">
+            <form string="Royalty Withdrawal">
+                <header>
+                    <button name="action_pay" string="Pay Withdrawal" type="object" class="oe_highlight"
+                            groups="installment_management.group_installment_manager"
+                            invisible="state != 'draft'"
+                            confirm="This pays the investor from their accrued royalty balance and posts the journal entry (Dr Investor Royalty Payable / Cr Bank-Cash). Continue?"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="amount" readonly="state != 'draft'"/>
+                            <field name="available_balance"/>
+                        </group>
+                        <group>
+                            <field name="journal_id" readonly="state != 'draft'"
+                                   placeholder="Default: configured royalty payment journal"/>
+                            <field name="payment_move_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="note" placeholder="Optional note (e.g. investor came in person, cheque no...)"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_investment_royalty_withdrawal_search" model="ir.ui.view">
+        <field name="name">investment.royalty.withdrawal.search</field>
+        <field name="model">investment.royalty.withdrawal</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Paid" name="paid" domain="[('state', '=', 'paid')]"/>
+                <group>
+                    <filter string="Investor" name="group_partner" domain="[]" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Status" name="group_state" domain="[]" context="{'group_by': 'state'}"/>
+                    <filter string="Month" name="group_month" domain="[]" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_investment_royalty_withdrawal" model="ir.actions.act_window">
+        <field name="name">Royalty Withdrawals</field>
+        <field name="res_model">investment.royalty.withdrawal</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No royalty withdrawals yet</p>
+            <p>When a royalty payment is posted it accrues to the investor's balance
+               (Investor Royalty Payable). Record a withdrawal here when the investor
+               comes to collect — paying it posts Dr Investor Royalty Payable /
+               Cr Bank-Cash.</p>
+        </field>
+    </record>
+
+    <!-- ══════════ Investor Royalty Balances page ══════════ -->
+
+    <record id="view_investor_royalty_balance_list" model="ir.ui.view">
+        <field name="name">res.partner.royalty.balance.list</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <list string="Investor Royalty Balances" create="0" delete="0" edit="0"
+                  decoration-success="royalty_ready &gt; 0">
+                <field name="name"/>
+                <field name="phone" optional="show"/>
+                <field name="royalty_accrued" string="Royalty Accrued"/>
+                <field name="royalty_withdrawn" string="Withdrawn"/>
+                <field name="royalty_ready" string="Ready to Withdraw"/>
+                <field name="royalty_periods_remaining" string="Royalties Remaining"/>
+                <field name="royalty_currency_id" column_invisible="1"/>
+                <button name="action_withdraw_royalty" type="object" string="Withdraw"
+                        class="btn btn-sm btn-primary" icon="fa-money"
+                        groups="installment_management.group_installment_manager"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_investor_royalty_balance" model="ir.actions.act_window">
+        <field name="name">Royalty Withdraw — Investor Balances</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_investor_royalty_balance_list"/>
+        <field name="domain">[('investment_ids', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No investors yet</p>
+            <p>Every investor appears here with their accrued royalty, what they already
+               withdrew, what is ready to collect now, and how many royalty periods
+               remain unpaid. Click Withdraw to pay an investor who comes to collect.</p>
+        </field>
+    </record>
+
+    <!-- ══════════ Menus (under Investments) ══════════ -->
+
+    <menuitem id="menu_royalty_withdraw_root"
+              name="Royalty Withdraw"
+              parent="menu_investments_root"
+              sequence="33"/>
+    <menuitem id="menu_investor_royalty_balances"
+              name="Investor Balances"
+              parent="menu_royalty_withdraw_root"
+              action="action_investor_royalty_balance"
+              sequence="1"/>
+    <menuitem id="menu_investment_royalty_withdrawals"
+              name="Withdrawals"
+              parent="menu_royalty_withdraw_root"
+              action="action_investment_royalty_withdrawal"
+              sequence="2"/>
+
+</odoo>

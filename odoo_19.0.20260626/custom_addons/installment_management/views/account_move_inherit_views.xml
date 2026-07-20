@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Installment Invoice List View with Reschedule header button -->
+    <record id="view_installment_invoice_list" model="ir.ui.view">
+        <field name="name">account.move.installment.invoice.list</field>
+        <field name="model">account.move</field>
+        <field name="arch" type="xml">
+            <list string="Installment Invoices"
+                  default_order="invoice_date_due asc, id asc"
+                  decoration-success="payment_state == 'paid'"
+                  decoration-muted="state == 'cancel'">
+                <field name="name" string="Invoice No."/>
+                <field name="installment_schedule_id" string="Installment"/>
+                <field name="invoice_date_due" string="Due Date"/>
+                <field name="amount_untaxed_signed" string="Amount" widget="monetary"/>
+                <field name="amount_residual_signed" string="Amount Due" widget="monetary"/>
+                <field name="payment_state" string="Payment" widget="badge"
+                       decoration-success="payment_state == 'paid'"
+                       decoration-warning="payment_state == 'partial'"
+                       decoration-muted="payment_state == 'not_paid'"
+                       decoration-info="payment_state == 'in_payment'"/>
+                <field name="state" string="Doc. Status" widget="badge"
+                       decoration-success="state == 'posted'"
+                       decoration-warning="state == 'draft'"
+                       decoration-muted="state == 'cancel'"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Server Action: Generate Commission Manually -->
+    <record id="action_invoice_generate_commission" model="ir.actions.server">
+        <field name="name">Generate Commission</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">
+if records:
+    action = records.action_generate_commission_manual()
+        </field>
+    </record>
+
+    <!-- Search View for Commission Generation -->
+    <record id="view_invoice_commission_generation_search" model="ir.ui.view">
+        <field name="name">account.move.commission.generation.search</field>
+        <field name="model">account.move</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="installment_plan_id"/>
+                <filter string="Not Generated" name="not_generated"
+                        domain="[('commission_status', '=', 'not_generated')]"/>
+                <filter string="Already Generated" name="generated"
+                        domain="[('commission_status', '=', 'generated')]"/>
+                <filter string="Paid" name="paid"
+                        domain="[('payment_state', '=', 'paid')]"/>
+                <filter string="In Payment" name="in_payment"
+                        domain="[('payment_state', '=', 'in_payment')]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Custom Tree View for Commission Generation -->
+    <record id="view_invoice_commission_generation_tree" model="ir.ui.view">
+        <field name="name">account.move.commission.generation.tree</field>
+        <field name="model">account.move</field>
+        <field name="arch" type="xml">
+            <list string="Generate Commissions" create="false" edit="false"
+                  decoration-muted="commission_status == 'generated'"
+                  decoration-bf="commission_status == 'not_generated'">
+                <header>
+                    <button name="%(action_invoice_generate_commission)d"
+                            type="action"
+                            string="Generate Commission"
+                            class="btn-primary"
+                            groups="installment_management.group_installment_manager"/>
+                </header>
+                <field name="name" string="Invoice"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="installment_plan_id" string="Installment Plan"/>
+                <field name="amount_total" string="Total"/>
+                <field name="payment_state" string="Payment Status" widget="badge"
+                       decoration-success="payment_state == 'paid'"
+                       decoration-warning="payment_state == 'in_payment'"
+                       decoration-info="payment_state == 'partial'"
+                       decoration-danger="payment_state == 'not_paid'"/>
+                <field name="commission_status" string="Commission Status" widget="badge"
+                       decoration-success="commission_status == 'generated'"
+                       decoration-warning="commission_status == 'not_generated'"/>
+                <field name="commission_count" string="Commissions"/>
+                <field name="invoice_date" string="Invoice Date"/>
+                <field name="state" string="Status" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-success="state == 'posted'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action: Invoice List for Commission Generation -->
+    <record id="action_invoice_commission_generation" model="ir.actions.act_window">
+        <field name="name">Generate Commissions</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_invoice_commission_generation_tree"/>
+        <field name="search_view_id" ref="view_invoice_commission_generation_search"/>
+        <field name="domain">[('move_type', '=', 'out_invoice'), ('payment_state', 'in', ['in_payment', 'paid']), ('installment_plan_id', '!=', False)]</field>
+        <field name="context">{'search_default_not_generated': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Generate commissions for paid/in-payment invoices
+            </p>
+            <p>
+                Select invoices linked to installment plans and click "Generate Commission" button.<br/>
+                <strong>Green badge</strong> = Commission already generated<br/>
+                <strong>Orange badge</strong> = Commission not yet generated
+            </p>
+        </field>
+    </record>
+
+    <!-- Inherit Invoice Form View to add Installment Tab -->
+    <record id="view_move_form_inherit_installment" model="ir.ui.view">
+        <field name="name">account.move.form.inherit.installment</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Add Smart Buttons -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="commission_count" invisible="1"/>
+
+                <button name="action_view_installment_plan" type="object"
+                        class="oe_stat_button" icon="fa-calendar-check-o"
+                        invisible="not installment_plan_id"
+                        groups="installment_management.group_installment_user">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">Installment</span>
+                        <span class="o_stat_text">Plan</span>
+                    </div>
+                </button>
+
+                <button name="action_view_commissions" type="object"
+                        class="oe_stat_button" icon="fa-percent"
+                        invisible="not installment_plan_id"
+                        groups="installment_management.group_installment_user">
+                    <field name="commission_count" widget="statinfo" string="Commissions"/>
+                </button>
+            </xpath>
+
+            <!-- Add Installment Tab -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Installments" name="installments"
+                      invisible="not installment_plan_id"
+                      groups="installment_management.group_installment_user">
+
+                    <field name="has_installments" invisible="1"/>
+                    <field name="is_down_payment_invoice" invisible="1"/>
+                    <field name="installment_count" invisible="1"/>
+
+                    <!-- Down Payment Invoice Indicator -->
+                    <div class="alert alert-info" role="alert" invisible="not is_down_payment_invoice">
+                        <strong>Down Payment Invoice</strong><br/>
+                        This invoice is for the down payment of the installment plan.
+                    </div>
+
+                    <!-- Installment Plan Information -->
+                    <group string="Installment Plan Details">
+                        <field name="installment_plan_id" readonly="1"/>
+                        <field name="installment_schedule_id" readonly="1" invisible="not installment_schedule_id"/>
+                    </group>
+
+                    <div class="alert alert-success" role="alert">
+                        <strong>Note:</strong> Click the "Installment Plan" button at the top to view full payment schedule and details.
+                    </div>
+
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

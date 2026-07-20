@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Comprehensive Installment Report Action -->
+    <record id="action_report_installment_comprehensive" model="ir.actions.report">
+        <field name="name">Comprehensive Installment Report</field>
+        <field name="model">installment.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.report_installment_comprehensive</field>
+        <field name="report_file">installment_management.report_installment_comprehensive</field>
+        <field name="binding_model_id" ref="model_installment_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- Comprehensive Report Template -->
+    <template id="report_installment_comprehensive">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <h2>COMPREHENSIVE INSTALLMENT REPORT</h2>
+                                <h4><span t-field="o.name"/></h4>
+                                <p class="text-muted">
+                                    Status: <span class="badge" t-att-class="{'badge-info': o.state == 'draft', 'badge-success': o.state in ['confirmed','in_progress'], 'badge-primary': o.state == 'completed', 'badge-danger': o.state == 'cancelled'}">
+                                        <t t-out="dict(o._fields['state'].selection).get(o.state)"/>
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Customer & Plan Information -->
+                        <div class="row mt-4">
+                            <div class="col-6">
+                                <h5>Customer Information</h5>
+                                <table class="table table-sm table-borderless">
+                                    <tr><td><strong>Name:</strong></td><td><span t-field="o.partner_id"/></td></tr>
+                                    <tr><td><strong>Email:</strong></td><td><span t-field="o.partner_email"/></td></tr>
+                                    <tr><td><strong>Phone:</strong></td><td><span t-field="o.partner_phone"/></td></tr>
+                                    <tr><td><strong>Mobile:</strong></td><td><span t-field="o.partner_mobile"/></td></tr>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <h5>Plan Summary</h5>
+                                <table class="table table-sm table-borderless">
+                                    <tr><td><strong>Total Amount:</strong></td><td><span t-field="o.total_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td></tr>
+                                    <tr><td><strong>Down Payment:</strong></td><td><span t-field="o.down_payment" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td></tr>
+                                    <tr><td><strong>Financed Amount:</strong></td><td><span t-field="o.financed_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td></tr>
+                                    <tr><td><strong>Interest Rate:</strong></td><td><span t-field="o.interest_rate"/>% per annum</td></tr>
+                                    <tr><td><strong>Total Interest:</strong></td><td><span t-field="o.total_interest" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td></tr>
+                                    <tr class="table-primary"><td><strong>Total Payable:</strong></td><td><strong><span t-field="o.total_with_interest" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></strong></td></tr>
+                                    <tr><td><strong>Monthly Installment:</strong></td><td><span t-field="o.monthly_installment" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td></tr>
+                                    <tr><td><strong>Duration:</strong></td><td><span t-field="o.installment_months"/> Months</td></tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Detailed Payment Schedule -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5>Detailed Payment Schedule</h5>
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th class="text-center">#</th>
+                                            <th class="text-center">Due Date</th>
+                                            <th class="text-right">Principal</th>
+                                            <th class="text-right">Interest</th>
+                                            <th class="text-right">Late Fee</th>
+                                            <th class="text-right">Total Due</th>
+                                            <th class="text-right">Paid</th>
+                                            <th class="text-right">Balance</th>
+                                            <th class="text-center">Paid Date</th>
+                                            <th class="text-center">Method</th>
+                                            <th class="text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-set="total_principal" t-value="0"/>
+                                        <t t-set="total_interest" t-value="0"/>
+                                        <t t-set="total_late_fee" t-value="0"/>
+                                        <t t-set="total_due" t-value="0"/>
+                                        <t t-set="total_paid" t-value="0"/>
+                                        <t t-set="total_balance" t-value="0"/>
+
+                                        <t t-foreach="o.installment_schedule_ids" t-as="schedule">
+                                            <tr t-att-class="{'table-success': schedule.state == 'paid', 'table-warning': schedule.state == 'partial', 'table-danger': schedule.state == 'overdue'}">
+                                                <td class="text-center"><strong><span t-field="schedule.installment_number"/></strong></td>
+                                                <td class="text-center"><span t-field="schedule.due_date" t-options="{'widget': 'date'}"/></td>
+                                                <td class="text-right"><span t-field="schedule.principal_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                                <td class="text-right"><span t-field="schedule.interest_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                                <td class="text-right">
+                                                    <span t-if="schedule.late_fee > 0" t-field="schedule.late_fee" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                                    <span t-if="schedule.late_fee == 0">-</span>
+                                                </td>
+                                                <td class="text-right"><strong><span t-field="schedule.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></strong></td>
+                                                <td class="text-right"><span t-field="schedule.paid_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                                <td class="text-right"><span t-field="schedule.remaining_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                                <td class="text-center">
+                                                    <span t-if="schedule.paid_date" t-field="schedule.paid_date" t-options="{'widget': 'date'}"/>
+                                                    <span t-if="not schedule.paid_date">-</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span t-if="schedule.payment_method">
+                                                        <t t-out="dict(schedule._fields['payment_method'].selection).get(schedule.payment_method)"/>
+                                                    </span>
+                                                    <span t-if="not schedule.payment_method">-</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge" t-att-class="{'badge-secondary': schedule.state == 'pending', 'badge-danger': schedule.state == 'overdue', 'badge-warning': schedule.state == 'partial', 'badge-success': schedule.state == 'paid'}">
+                                                        <t t-out="dict(schedule._fields['state'].selection).get(schedule.state)"/>
+                                                    </span>
+                                                </td>
+                                            </tr>
+
+                                            <t t-set="total_principal" t-value="total_principal + schedule.principal_amount"/>
+                                            <t t-set="total_interest" t-value="total_interest + schedule.interest_amount"/>
+                                            <t t-set="total_late_fee" t-value="total_late_fee + schedule.late_fee"/>
+                                            <t t-set="total_due" t-value="total_due + schedule.amount"/>
+                                            <t t-set="total_paid" t-value="total_paid + schedule.paid_amount"/>
+                                            <t t-set="total_balance" t-value="total_balance + schedule.remaining_amount"/>
+                                        </t>
+
+                                        <!-- Totals Row -->
+                                        <tr class="table-primary">
+                                            <td colspan="2" class="text-right"><strong>TOTALS:</strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_principal"/></strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_interest"/></strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_late_fee"/></strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_due"/></strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_paid"/></strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_balance"/></strong></td>
+                                            <td colspan="3"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Payment Summary -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5>Payment Summary</h5>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td width="50%"><strong>Total Installments:</strong></td>
+                                        <td><span t-out="o.installment_months"/></td>
+                                    </tr>
+                                    <tr class="table-success">
+                                        <td><strong>Paid Installments:</strong></td>
+                                        <td><strong><span t-out="o.paid_installments"/></strong></td>
+                                    </tr>
+                                    <tr class="table-warning">
+                                        <td><strong>Pending Installments:</strong></td>
+                                        <td><strong><span t-out="o.pending_installments"/></strong></td>
+                                    </tr>
+                                    <tr class="table-info">
+                                        <td><strong>Total Amount Paid:</strong></td>
+                                        <td><strong><t t-out="'%.2f' % total_paid"/> <span t-field="o.currency_id.symbol"/></strong></td>
+                                    </tr>
+                                    <tr class="table-danger">
+                                        <td><strong>Total Balance Remaining:</strong></td>
+                                        <td><strong><t t-out="'%.2f' % total_balance"/> <span t-field="o.currency_id.symbol"/></strong></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="row mt-5">
+                            <div class="col-12 text-center">
+                                <p class="text-muted">
+                                    <small>Generated on <span t-out="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M:%S')"/> | This is a computer-generated document.</small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

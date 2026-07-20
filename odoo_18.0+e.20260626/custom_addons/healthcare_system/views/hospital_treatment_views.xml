@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Treatment Form View -->
+    <record id="view_hospital_treatment_form" model="ir.ui.view">
+        <field name="name">hospital.treatment.form</field>
+        <field name="model">hospital.treatment</field>
+        <field name="arch" type="xml">
+            <form string="Treatment Plan">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="indication" placeholder="Select Patient's Condition"/>
+                        </h1>
+                        <h3>
+                            Treatment: <field name="treatment_name" class="oe_inline"/>
+                        </h3>
+                    </div>
+
+                    <group>
+                        <group string="Treatment Details">
+                            <field name="patient_id" readonly="1"/>
+                            <field name="treatment_area"/>
+                            <field name="intensity_level"/>
+                            <field name="treatment_status"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="sessions"/>
+                            <field name="time_intervals"/>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                        </group>
+                    </group>
+
+                    <group string="Treatment Information">
+                        <field name="expected_results" placeholder="What results to expect..."/>
+                        <field name="side_effects" placeholder="Possible side effects to monitor..."/>
+                        <field name="notes" placeholder="Additional treatment notes..."/>
+                    </group>
+
+                    <group string="Tracking">
+                        <field name="created_by" readonly="1"/>
+                    </group>
+
+                    <!-- Save Button -->
+                    <div class="oe_button_box" name="buttons" style="text-align: center; margin-top: 20px;">
+                        <button name="action_save_treatment"
+                                type="object"
+                                string="💾 Save Treatment Plan"
+                                class="btn-primary"
+                                style="padding: 10px 20px; font-size: 16px;"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Treatment List View -->
+    <record id="view_hospital_treatment_list" model="ir.ui.view">
+        <field name="name">hospital.treatment.list</field>
+        <field name="model">hospital.treatment</field>
+        <field name="arch" type="xml">
+            <list string="Treatment Plans" editable="bottom">
+                <field name="patient_id"/>
+                <field name="indication"/>
+                <field name="treatment_name"/>
+                <field name="sessions"/>
+                <field name="time_intervals"/>
+                <field name="treatment_area"/>
+                <field name="intensity_level"/>
+                <field name="treatment_status"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Treatment Search View -->
+    <record id="view_hospital_treatment_search" model="ir.ui.view">
+        <field name="name">hospital.treatment.search</field>
+        <field name="model">hospital.treatment</field>
+        <field name="arch" type="xml">
+            <search string="Treatment Plans">
+                <field name="patient_id"/>
+                <field name="indication"/>
+                <field name="treatment_name"/>
+                <field name="treatment_status"/>
+
+                <!-- Filters -->
+                <filter string="Active Treatments" name="active"
+                        domain="[('treatment_status', 'in', ['planned', 'ongoing'])]"/>
+                <filter string="Completed Treatments" name="completed"
+                        domain="[('treatment_status', '=', 'completed')]"/>
+                <filter string="This Month" name="this_month"
+                        domain="[('start_date', '>=', time.strftime('%Y-%m-01'))]"/>
+
+                <!-- Group By -->
+                <group expand="0" string="Group By">
+                    <filter string="Patient" name="group_patient" context="{'group_by': 'patient_id'}"/>
+                    <filter string="Indication" name="group_indication" context="{'group_by': 'indication'}"/>
+                    <filter string="Treatment Type" name="group_treatment" context="{'group_by': 'treatment_name'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'treatment_status'}"/>
+                    <filter string="Start Date" name="group_start_date" context="{'group_by': 'start_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Optional: Standalone Menu (uncomment if you want direct access) -->
+    <!--
+    <menuitem id="menu_hospital_treatment"
+              name="Treatment Plans"
+              parent="hospital_main_menu"
+              action="action_hospital_treatment"
+              sequence="25"/>
+    -->
+</odoo>

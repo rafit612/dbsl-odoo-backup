@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Pharma Medicine Database Main Action -->
+    <record id="action_pharma_medicine_database" model="ir.actions.act_window">
+        <field name="name">Pharma Medicine Database</field>
+        <field name="res_model">pharma.medicine.database</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{
+            'search_default_filter_active': 1
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first medicine entry!
+            </p>
+            <p>
+                Build a comprehensive database of medicines with detailed information including:<br/>
+                • Brand names, generic names, and manufacturers<br/>
+                • Strength, dosage descriptions, and pricing<br/>
+                • Medical uses and administration records<br/>
+                • Safety information and contraindications
+            </p>
+        </field>
+    </record>
+
+    <!-- Medicine Database - All Records -->
+    <record id="action_pharma_medicine_database_all" model="ir.actions.act_window">
+        <field name="name">All Pharma Medicines</field>
+        <field name="res_model">pharma.medicine.database</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No medicines found in database!
+            </p>
+            <p>
+                Start building your medicine database by adding medicine information.
+            </p>
+        </field>
+    </record>
+
+    <!-- Medicine Database - By Category -->
+    <record id="action_pharma_medicine_database_antibiotic" model="ir.actions.act_window">
+        <field name="name">Pharma Antibiotics</field>
+        <field name="res_model">pharma.medicine.database</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('category', '=', 'antibiotic'), ('is_active', '=', True)]</field>
+        <field name="context">{
+            'default_category': 'antibiotic',
+            'search_default_filter_active': 1
+        }</field>
+    </record>
+
+    <record id="action_pharma_medicine_database_analgesic" model="ir.actions.act_window">
+        <field name="name">Pharma Pain Relief Medicines</field>
+        <field name="res_model">pharma.medicine.database</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('category', '=', 'analgesic'), ('is_active', '=', True)]</field>
+        <field name="context">{
+            'default_category': 'analgesic',
+            'search_default_filter_active': 1
+        }</field>
+    </record>
+
+    <record id="action_pharma_medicine_database_cardiac" model="ir.actions.act_window">
+        <field name="name">Pharma Cardiac Medicines</field>
+        <field name="res_model">pharma.medicine.database</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('category', '=', 'cardiac'), ('is_active', '=', True)]</field>
+        <field name="context">{
+            'default_category': 'cardiac',
+            'search_default_filter_active': 1
+        }</field>
+    </record>
+
+    <!-- Medicine Database - Frequently Used -->
+    <record id="action_pharma_medicine_database_frequently_used" model="ir.actions.act_window">
+        <field name="name">Frequently Prescribed Pharma</field>
+        <field name="res_model">pharma.medicine.database</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('usage_count', '>', 0), ('is_active', '=', True)]</field>
+        <field name="context">{
+            'search_default_filter_active': 1
+        }</field>
+    </record>
+
+    <!-- Medicine Database - Search Action for Doctors -->
+    <record id="action_pharma_medicine_search" model="ir.actions.act_window">
+        <field name="name">Pharma Medicine Search</field>
+        <field name="res_model">pharma.medicine.database</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_active', '=', True)]</field>
+        <field name="context">{
+            'search_default_filter_active': 1,
+            'search_view_ref': 'healthcare_system.view_pharma_medicine_database_search'
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Search medicines by brand name or generic name!
+            </p>
+            <p>
+                Use the search bar to quickly find medicines by:<br/>
+                • Brand name (e.g., "Panadol", "Napa")<br/>
+                • Generic name (e.g., "Paracetamol", "Omeprazole")<br/>
+                • Manufacturer name<br/>
+                • Medical conditions
+            </p>
+        </field>
+    </record>
+
+</odoo>

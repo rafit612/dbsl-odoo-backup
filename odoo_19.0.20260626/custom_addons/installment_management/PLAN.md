@@ -1,0 +1,148 @@
+# PLAN.md — Investment & Commission Roadmap
+
+Business goal: full real-estate investment lifecycle — investors buy shares/products,
+money is split (Company / Agency / Commission), employees earn designation-based
+commissions instantly and yearly, investors earn royalty — all frozen "as sold" and
+fully connected to accounting.
+
+## The money model (agreed with owner)
+
+Every investment amount splits into exactly 100%:
+
+```
+Investment Amount (100%)
+├── Company Amount  %   (e.g. 82) — company keeps (absorbs rounding remainder)
+├── Agency Amount   %   (e.g. 7)  — agent/agency cut
+├── Commission      %   (e.g. 10) — MUST equal Σ designation INVEST rates (enforced)
+├── In-charge       %   (e.g. 1)  — pool split among per-record in-charge lines
+│                                    (shares must total exactly 100%); only the
+│                                    'percent' method is in this equation — the
+│                                    'above_base' method lives on the premium
+│                                    above base price, outside the 100%
+└── Special Bonus   %   (0)       — INACTIVE placeholder (owner: "keep inactive")
+```
+
+Percentages live on **product**, **project overrides** if set. Validation is blocking
+in BOTH directions (editing split % or editing designation rates).
+
+Separately from the 100% split:
+- **Renewal Commission** (INVEST_TRAIL): yearly from year 2 to maturity on the FULL
+  amount, one Year-2-onward rate/amount per designation repeated until maturity. NOT part of the 100% equation.
+- **Royalty** to the investor per royalty schedule; staff royalty share cascades.
+
+## Phases
+
+### Done (see TASKS.md for detail)
+1. Investment core review + 10 bug fixes (money-integrity guards, savepoints, ACL, portal).
+2. Amount Split records + smart buttons + dedicated page + PDF/Excel date-range report wizard.
+3. Investment Sale commission (INVEST) at CONFIRM + frozen commission snapshot ("paid as sold").
+4. 100% balance validation, both directions, with `skip_commission_balance_check` escape hatch.
+5. Renewal Commission (INVEST_TRAIL): one static Year-2-onward structure, yearly schedule to maturity, cron, frozen at confirmation.
+6. Company Commission Deduction: company retains a % (default 12.5) of every commission
+   (installment AND investment) before payout — system default with project/product override,
+   frozen at earn time, net-based withdrawal balance, 2-line accounting split (gross expense
+   debit / retention income credit).
+7. Withdrawal Slip PDF (gross / deduction / net per commission line).
+8. **In-charge Commission** (both modules): pool on product/project (project overrides),
+   two methods (percent-of-amount inside the 100% equation / above-base-price on the
+   premium outside it), per-record in-charge lines whose shares must total exactly 100,
+   one Renewal In-charge % from Year 2 onward (copied unchanged to every frozen renewal line),
+   per-payment distribution on installment plans (rate frozen at confirm), renewal-year
+   savings recorded as company-amount adjustment records with notes, record pages +
+   date-range PDF/Excel wizard under both menus. NOTE: the owner's spec evolved —
+   in-charge is now its OWN bucket beside Commission (not inside it).
+
+9. Maryland2 QA report (2026-07-16): 6 bugs fixed (theme contrast, empty customer
+   list, aggregates crash, zero-royalty confirm, in-charge type, receipt journal) +
+   5 enhancements (investment presets + default in-charge distribution + save-time
+   validation, first-period dividend override, reset-to-draft, cancelled-line
+   filtering, duplicate-recipient warning); per-record deduction rounding documented
+   as policy.
+10. Payment-side hardening + Employee Balance Adjustments (2026-07-19): sudo'd the
+    payment-triggered commission chain (CRITICAL: commissions silently never created /
+    stuck pending for non-manager payers); NEW balance-adjustment subsystem — loans/
+    purchases recovered from commissions with real journal entries, bonuses granted via a
+    clearing account and paid out through withdrawals, optional self-recovering negative
+    balance, Employee Balances page + dashboard button.
+11. Owner follow-up (2026-07-19): closed the in-charge 100% bypass at its root
+    (hard save-time constraint on all 3 line models, not just a confirm-time check);
+    royalty fields readonly once a product is selected; Reset to Draft extended to
+    installment plans (cancels the auto-confirmed Sales Order); product type
+    auto-syncs off "Goods"; "Commission Rules" rename; Referred By required;
+    First-Period Extra % relocated from project (policy cap only) to investment
+    (the actual per-contract delay + approval decision, frozen, manager-only).
+
+12. GitHub issues 56–63 (2026-07-19, external ChatGPT session): First/Next Year
+    Rate on the INVEST line (#63), royalty payment posting + reversal + archive-only
+    (#58/#62), royalty cron (#60), partial #61 gate, unique active royalty periods
+    (#59), funding auto-activates (#57), Unallocated In-charge Pool (#56).
+13. Royalty-driven commission approval (2026-07-19, v19.0.2.0.24): year-1
+    commissions approve at FUNDING posting; renewal-year employee + in-charge
+    commissions approve at their backing ROYALTY payment (date-based pairing:
+    renewal year N ↔ royalty periods due on/before it, i.e. through year N-1),
+    linked via royalty_line_id and shown on the royalty form; #61 gate completed
+    for renewal commissions; in-charge split bucket now always resolves from the
+    same owner as the payout; in-charge people + live pool preview shown in real
+    time on the investment form; dashboard renames (Commission Rules,
+    Installment Plan + new Investment Plan button).
+
+### Next (owner will trigger; do NOT build unopposed)
+14. **Special Bonus** — still INACTIVE ("keep inactive, I will tell"). The
+   `split_special_bonus_percent` field exists on project/product (readonly-0 in the UI)
+   and already participates in the 100% equation, so activating it later is: make the
+   field editable + build its distribution logic + decide its payee.
+15. **Agency entity** — who the 7% agency amount is paid to. Likely `res.partner` (external),
+   distinct from `referrer_employee_id`. Then: agency payable accounting entry at funding.
+16. **Commission pool overrun warning** — warn when actual commissions issued for an
+   investment exceed its recorded Commission Amount (split.commission_amount).
+   Concrete case (2026-07-20 CSV forensics, INV/2026/00059): a referrer chain
+   with duplicate designations (2× Joint Director, 2× Board Director) paid
+   11,200 designation commission against an 11,000 bucket — the rule-sum
+   validation counts each designation once, the cascade pays each PERSON.
+
+### Later / known debt
+- Multi-currency journal entries (currently refused by `_check_company_currency`).
+- `expected_amount` semantics for LEGACY (tier/royalty.config) contracts still uses the
+  investor-gets-all interpretation after the Issue-1 fix; if legacy pool semantics are
+  ever needed, they must be re-specified.
+- Renewal rates inside the 100% equation? Owner said no for now.
+- Cosmetic: duplicate label warning (royalty_schedule_count vs royalty_line_ids),
+  `@constrains` on non-writable `available_balance` in commission.withdrawal.
+- Automated tests for investment/split/renewal flows currently live as shell scripts
+  (see AGENTS.md testing checklist) — porting them into `tests/` would lock them in CI.
+
+## Key architecture decisions (do not silently reverse)
+
+- Commission APPROVAL events (v19.0.2.0.29): investment commissions — year-1 AND
+  every renewal year — approve ONLY when their backing royalty payments are all
+  posted (year-1 ↔ year-1 periods; renewal year N ↔ royalty year N periods, strictly
+  sequential; gated server-side, Partial state while a year is partially paid). Funding approves NOTHING. The whole tenure of commission records is
+  generated at CONFIRM. Installment commissions approve when the plan invoice is
+  paid/in-payment. Nothing else auto-approves.
+
+- Sale commission fires at **CONFIRM** (investor pays full money up front), not funding/activation.
+- Snapshot-first engines; live rules only for pre-snapshot records.
+- `expected_amount` on royalty lines = investor payout; staff share ON TOP via ratio.
+- Renewal schedule length always equals royalty tenure; one frozen Year-2-onward designation structure repeats for every renewal line. Legacy exact-year snapshots remain supported for already-confirmed contracts. Renewal
+  years anchor on royalty_start_date AND are hard-capped at the royalty
+  schedule's max year (v19.0.2.0.31) — an implementation delay must never add
+  a renewal year with no royalty year behind it.
+- Renewal start offset default 1 year; project > product override.
+- No silent accounting fallbacks; `hooks.py` auto-provisions defaults instead.
+- Commission deduction % resolves **project > product > system default** (same precedence
+  pattern as everything else), frozen into `commission.record` at earn time — never
+  recomputed retroactively when config/project/product changes later.
+- Deduction applies uniformly to installment and investment commissions (same `commission.record` model, same fields).
+- In-charge is a per-record distribution (lines with share %), NOT a designation cascade.
+  Its rate/pool base freeze at confirmation (renewal lines carry the same frozen Year-2-onward values;
+  installment plans carry a frozen plan rate). The company deduction applies to in-charge
+  commissions like any other stream.
+- Renewal-year savings (year-1 commission+in-charge pool minus what was actually paid that
+  year) are recorded as `investment.amount.split` records of type 'renewal_adjustment'
+  with an explanatory note — deliberately NO journal entry, because no money moves.
+- In-charge share totals are validated on EVERY create/write of a line (investment, plan,
+  or project-default), not only at confirm — a bad total can never be persisted. Confirm-time
+  checks stay as a second layer (they also validate the "config set but no lines" case).
+- Per-investment decisions (First-Period Extra %, delayed days) never live on the project —
+  only reusable POLICY (presets, caps, defaults) belongs there. This keeps every contract's
+  decision frozen and independent of later project edits.

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Appointment Fee Receipt Report -->
+    <record id="action_report_appointment_fee_receipt" model="ir.actions.report">
+        <field name="name">Appointment Fee Receipt</field>
+        <field name="model">hospital.appointment.fee</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">healthcare_system.appointment_fee_receipt_template</field>
+        <field name="report_file">healthcare_system.appointment_fee_receipt_template</field>
+        <field name="binding_model_id" ref="model_hospital_appointment_fee"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- Report Template -->
+    <template id="appointment_fee_receipt_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="fee">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif;">
+                        
+                        <!-- Header -->
+                        <div class="row" style="margin-bottom: 30px;">
+                            <div class="col-12 text-center">
+
+                                <div style="border: 2px solid #2E86AB; padding: 10px; display: inline-block; border-radius: 10px;">
+                                    <strong style="font-size: 18px;">Receipt No: <t t-esc="fee.receipt_number"/></strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Patient and Appointment Information -->
+                        <div class="row" style="margin-bottom: 30px;">
+                            <div class="col-6">
+                                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; height: 100%;">
+                                    <h5 style="color: #2E86AB; border-bottom: 2px solid #2E86AB; padding-bottom: 5px; margin-bottom: 15px;">
+                                        👤 Patient Information
+                                    </h5>
+                                    <table style="width: 100%; line-height: 1.8;">
+                                        <tr>
+                                            <td style="font-weight: bold; width: 35%;">Name:</td>
+                                            <td><t t-esc="fee.patient_name"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight: bold;">Mobile:</td>
+                                            <td><t t-esc="fee.patient_mobile"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight: bold;">Patient ID:</td>
+                                            <td><t t-esc="fee.patient_id.patient_id"/></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; height: 100%;">
+                                    <h5 style="color: #2E86AB; border-bottom: 2px solid #2E86AB; padding-bottom: 5px; margin-bottom: 15px;">
+                                        📅 Appointment Details
+                                    </h5>
+                                    <table style="width: 100%; line-height: 1.8;">
+                                        <tr>
+                                            <td style="font-weight: bold; width: 35%;">Doctor:</td>
+                                            <td>Dr. <t t-esc="fee.doctor_id.name"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight: bold;">Date:</td>
+                                            <td><t t-esc="fee.appointment_date.strftime('%d-%m-%Y')"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight: bold;">Time:</td>
+                                            <td><t t-esc="fee.appointment_date.strftime('%I:%M %p')"/></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fee Breakdown -->
+                        <div class="row" style="margin-bottom: 30px;">
+                            <div class="col-12">
+                                <div style="border: 2px solid #2E86AB; border-radius: 10px; overflow: hidden;">
+                                    <div style="background: #2E86AB; color: white; padding: 15px;">
+                                        <h5 style="margin: 0;">💰 Fee Breakdown</h5>
+                                    </div>
+                                    <div style="padding: 20px;">
+                                        <table style="width: 100%; border-collapse: collapse;">
+                                            <tr style="border-bottom: 1px solid #ddd;">
+                                                <td style="padding: 12px 0; font-weight: bold;">Consultation Fee:</td>
+                                                <td style="text-align: right; padding: 12px 0;">
+                                                    ৳ <t t-esc="'{:,.2f}'.format(fee.consultation_fee)"/>
+                                                </td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #ddd;" t-if="fee.service_fee > 0">
+                                                <td style="padding: 12px 0; font-weight: bold;">Service Fee:</td>
+                                                <td style="text-align: right; padding: 12px 0;">
+                                                    ৳ <t t-esc="'{:,.2f}'.format(fee.service_fee)"/>
+                                                </td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #ddd;" t-if="fee.additional_charges > 0">
+                                                <td style="padding: 12px 0; font-weight: bold;">Additional Charges:</td>
+                                                <td style="text-align: right; padding: 12px 0;">
+                                                    ৳ <t t-esc="'{:,.2f}'.format(fee.additional_charges)"/>
+                                                </td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #ddd;" t-if="fee.discount > 0">
+                                                <td style="padding: 12px 0; font-weight: bold; color: red;">Discount:</td>
+                                                <td style="text-align: right; padding: 12px 0; color: red;">
+                                                    - ৳ <t t-esc="'{:,.2f}'.format(fee.discount)"/>
+                                                </td>
+                                            </tr>
+                                            <tr style="background: #f8f9fa; border-top: 2px solid #2E86AB;">
+                                                <td style="padding: 15px 0; font-size: 18px; font-weight: bold;">Total Amount:</td>
+                                                <td style="text-align: right; padding: 15px 0; font-size: 18px; font-weight: bold; color: #2E86AB;">
+                                                    ৳ <t t-esc="'{:,.2f}'.format(fee.total_fee)"/>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Information -->
+                        <div class="row" style="margin-bottom: 30px;">
+                            <div class="col-6">
+                                <div style="background: #e8f5e8; padding: 20px; border-radius: 10px; border-left: 5px solid #28a745;">
+                                    <h5 style="color: #28a745; margin-bottom: 15px;">💳 Payment Information</h5>
+                                    <table style="width: 100%; line-height: 1.8;">
+                                        <tr>
+                                            <td style="font-weight: bold; width: 50%;">Amount Paid:</td>
+                                            <td style="color: #28a745; font-weight: bold;">
+                                                ৳ <t t-esc="'{:,.2f}'.format(fee.amount_paid)"/>
+                                            </td>
+                                        </tr>
+                                        <tr t-if="fee.amount_due > 0">
+                                            <td style="font-weight: bold;">Amount Due:</td>
+                                            <td style="color: #dc3545; font-weight: bold;">
+                                                ৳ <t t-esc="'{:,.2f}'.format(fee.amount_due)"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight: bold;">Payment Method:</td>
+                                            <td style="text-transform: capitalize;">
+                                                <t t-esc="dict(fee._fields['payment_method'].selection)[fee.payment_method]"/>
+                                            </td>
+                                        </tr>
+                                        <tr t-if="fee.payment_reference">
+                                            <td style="font-weight: bold;">Reference:</td>
+                                            <td><t t-esc="fee.payment_reference"/></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                                    <h5 style="color: #2E86AB; margin-bottom: 15px;">📋 Receipt Details</h5>
+                                    <table style="width: 100%; line-height: 1.8;">
+                                        <tr>
+                                            <td style="font-weight: bold; width: 50%;">Payment Date:</td>
+                                            <td><t t-esc="fee.payment_date.strftime('%d-%m-%Y %I:%M %p')"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight: bold;">Status:</td>
+                                            <td>
+                                                <span t-if="fee.payment_status == 'paid'" 
+                                                      style="background: #28a745; color: white; padding: 3px 8px; border-radius: 15px; font-size: 12px;">
+                                                    FULLY PAID
+                                                </span>
+                                                <span t-if="fee.payment_status == 'partial'" 
+                                                      style="background: #ffc107; color: black; padding: 3px 8px; border-radius: 15px; font-size: 12px;">
+                                                    PARTIALLY PAID
+                                                </span>
+                                                <span t-if="fee.payment_status == 'unpaid'" 
+                                                      style="background: #dc3545; color: white; padding: 3px 8px; border-radius: 15px; font-size: 12px;">
+                                                    UNPAID
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="font-weight: bold;">Received By:</td>
+                                            <td><t t-esc="fee.created_by.name"/></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes Section -->
+                        <div class="row" style="margin-bottom: 30px;" t-if="fee.notes">
+                            <div class="col-12">
+                                <div style="background: #fff3cd; padding: 20px; border-radius: 10px; border-left: 5px solid #ffc107;">
+                                    <h5 style="color: #856404; margin-bottom: 15px;">📝 Notes</h5>
+                                    <p style="margin: 0; line-height: 1.6;"><t t-esc="fee.notes"/></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="row">
+                            <div class="col-12 text-center" style="border-top: 2px solid #2E86AB; padding-top: 20px;">
+                                <p style="margin: 0; color: #666; line-height: 1.6;">
+                                    <small>Receipt generated on <t t-esc="datetime.datetime.now().strftime('%d-%m-%Y at %I:%M %p')"/></small>
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <!-- Signature Section -->
+                        <div class="row" style="margin-top: 50px;">
+                            <div class="col-6 text-center">
+                                <div style="border-top: 1px solid #666; width: 200px; margin: 0 auto; padding-top: 10px;">
+                                    <strong>Patient Signature</strong>
+                                </div>
+                            </div>
+                            <div class="col-6 text-center">
+                                <div style="border-top: 1px solid #666; width: 200px; margin: 0 auto; padding-top: 10px;">
+                                    <strong>Authorized Signature</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

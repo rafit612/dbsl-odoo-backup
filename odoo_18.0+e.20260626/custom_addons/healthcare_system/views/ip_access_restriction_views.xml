@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- IP Access Restriction Views - Copied from access_restriction_by_ip -->
+    
+    <!-- Define a new view to inherit and extend the 'res.users' form view -->
+    <record id="view_users_form_ip_restriction" model="ir.ui.view">
+        <field name="name">res.users.view.form.inherit.ip.access.restriction</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='messaging']" position='after'>
+                <group string="🔒 IP Access Restriction">
+                    <field name="allowed_ip_ids" nolabel="1">
+                        <list editable="bottom" delete="1">
+                            <field name="ip_address" placeholder="Enter allowed IP address (e.g. 192.168.1.100)"/>
+                        </list>
+                    </field>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

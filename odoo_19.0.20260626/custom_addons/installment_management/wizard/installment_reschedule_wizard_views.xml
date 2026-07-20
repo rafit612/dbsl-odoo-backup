@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Reschedule Wizard Form View -->
+    <record id="view_installment_reschedule_wizard_form" model="ir.ui.view">
+        <field name="name">installment.reschedule.wizard.form</field>
+        <field name="model">installment.reschedule.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reschedule Installment Plan">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="plan_id" readonly="1"/>
+                        </h1>
+                        <h2>
+                            <field name="partner_id" readonly="1"/>
+                        </h2>
+                    </div>
+
+                    <group>
+                        <group string="Current Plan Status" class="o_label_nowrap">
+                            <field name="current_total_installments"/>
+                            <field name="current_paid_installments" style="color: green; font-weight: bold;"/>
+                            <field name="current_unpaid_installments" style="color: orange; font-weight: bold;"/>
+                            <field name="current_monthly_amount" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                        <group string="Unpaid Amount Breakdown">
+                            <field name="remaining_amount" widget="monetary" style="font-size: 16px; color: #875a7b; font-weight: bold;"/>
+                            <field name="total_overpayment" widget="monetary"
+                                   invisible="not has_overpayments"
+                                   style="color: green; font-weight: bold;"/>
+                            <field name="total_penalties" widget="monetary"
+                                   invisible="total_penalties == 0"
+                                   style="color: red; font-weight: bold;"/>
+                        </group>
+                    </group>
+
+                    <!-- Payment Status Breakdown -->
+                    <field name="has_partial_payments" invisible="1"/>
+                    <field name="has_overpayments" invisible="1"/>
+
+                    <!-- Warning: partial payments must be settled first -->
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not has_partial_payments">
+                        <strong><i class="fa fa-exclamation-triangle"/> Partial Payments Detected — Cannot Reschedule Yet</strong><br/>
+                        One or more invoices have partial payments. Please fully pay or cancel these invoices before rescheduling.
+                        See the payment breakdown below for details.
+                    </div>
+
+                    <!-- Info: credits available -->
+                    <div class="alert alert-success" role="alert"
+                         invisible="not has_overpayments or has_partial_payments">
+                        <strong><i class="fa fa-check-circle"/> Outstanding Credits Available</strong><br/>
+                        The customer has extra payments/credits totalling
+                        <field name="total_overpayment" widget="monetary" class="oe_inline" readonly="1"/>.
+                        These have been deducted from the remaining balance automatically.
+                    </div>
+
+                    <!-- Info: credits + partial mix -->
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not has_overpayments or not has_partial_payments">
+                        <strong><i class="fa fa-info-circle"/> Credits &amp; Partial Payments Exist</strong><br/>
+                        There are outstanding credits BUT also partial payments. Settle the partial payments first,
+                        then the credits will be applied automatically on reschedule.
+                    </div>
+
+                    <!-- Payment details breakdown -->
+                    <group string="Payment Details" invisible="not has_overpayments and not has_partial_payments">
+                        <field name="payment_status_details"
+                               widget="text"
+                               nolabel="1"
+                               readonly="1"
+                               style="font-family: monospace; white-space: pre; background-color: #f8f9fa; padding: 10px; border: 1px solid #dee2e6; font-size: 12px;"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Rescheduling Options" name="reschedule_options">
+                            <group>
+                                <group string="Reschedule Type">
+                                    <field name="reschedule_type" widget="radio" required="1"/>
+                                    <field name="new_duration_months" required="1"/>
+                                    <p colspan="2" class="alert alert-info" role="alert"
+                                       invisible="reschedule_type != 'extend'">
+                                        <strong>Extending Duration:</strong> Customer will pay less per month but over a longer period.
+                                    </p>
+                                    <p colspan="2" class="alert alert-warning" role="alert"
+                                       invisible="reschedule_type != 'shorten'">
+                                        <strong>Shortening Duration:</strong> Customer will pay more per month but finish sooner.
+                                    </p>
+                                </group>
+                                <group string="Additional Fees (Optional)">
+                                    <field name="apply_rescheduling_fee"/>
+                                    <field name="rescheduling_fee" widget="monetary"
+                                           invisible="not apply_rescheduling_fee"
+                                           required="apply_rescheduling_fee"/>
+                                </group>
+                            </group>
+
+                            <group>
+                                <group string="Interest Rate (Optional)">
+                                    <field name="apply_new_interest"/>
+                                    <field name="new_interest_rate"
+                                           invisible="not apply_new_interest"
+                                           required="apply_new_interest"/>
+                                    <field name="interest_type" invisible="not apply_new_interest"/>
+                                </group>
+                                <group string="Penalty Handling" invisible="total_penalties == 0">
+                                    <field name="penalty_handling" widget="radio" required="1"/>
+                                    <p colspan="2" class="alert alert-info" role="alert"
+                                       invisible="penalty_handling != 'add_to_remaining'">
+                                        Penalties will be added to the remaining amount and distributed across new installments.
+                                    </p>
+                                    <p colspan="2" class="alert alert-warning" role="alert"
+                                       invisible="penalty_handling != 'separate_payment'">
+                                        Penalties will be kept separate and must be paid with the next installment.
+                                    </p>
+                                    <p colspan="2" class="alert alert-success" role="alert"
+                                       invisible="penalty_handling != 'forgive'">
+                                        All penalties will be forgiven and removed.
+                                    </p>
+                                </group>
+                            </group>
+
+                            <group string="Reason &amp; Notes">
+                                <field name="reason" required="1" placeholder="E.g., Customer requested extension due to financial difficulties" nolabel="1" colspan="2"/>
+                                <field name="notes" placeholder="Additional information or special conditions" nolabel="1" colspan="2"/>
+                            </group>
+
+                            <group string="Notifications">
+                                <field name="send_sms_notification"/>
+                                <p colspan="2" class="text-muted" invisible="not send_sms_notification">
+                                    <i class="fa fa-info-circle"/> An SMS will be sent to the customer with the new payment schedule details.
+                                </p>
+                                <p colspan="2" class="alert alert-warning" role="alert" invisible="send_sms_notification">
+                                    <i class="fa fa-warning"/> SMS notification is disabled. Customer will not be notified automatically.
+                                </p>
+                            </group>
+                        </page>
+
+                        <page string="New Schedule Preview" name="preview">
+                            <group>
+                                <group string="New Payment Plan" class="o_label_nowrap">
+                                    <field name="new_duration_months" readonly="1"/>
+                                    <field name="new_monthly_installment" widget="monetary"
+                                           style="font-size: 18px; color: #875a7b; font-weight: bold;"/>
+                                    <field name="new_total_interest" widget="monetary"
+                                           invisible="new_total_interest == 0"/>
+                                    <field name="new_total_amount" widget="monetary"
+                                           style="font-size: 16px; color: #875a7b; font-weight: bold;"/>
+                                </group>
+                                <group string="Comparison">
+                                    <label for="current_monthly_amount" string="Monthly Payment Change"/>
+                                    <div class="o_row">
+                                        <field name="current_monthly_amount" widget="monetary" readonly="1" class="oe_inline"/>
+                                        <span class="oe_inline"> → </span>
+                                        <field name="new_monthly_installment" widget="monetary" readonly="1" class="oe_inline"/>
+                                    </div>
+                                    <label for="current_unpaid_installments" string="Duration Change"/>
+                                    <div class="o_row">
+                                        <field name="current_unpaid_installments" readonly="1" class="oe_inline"/>
+                                        <span class="oe_inline"> months → </span>
+                                        <field name="new_duration_months" readonly="1" class="oe_inline"/>
+                                        <span class="oe_inline"> months</span>
+                                    </div>
+                                </group>
+                            </group>
+
+                            <separator string="Detailed Schedule Preview"/>
+                            <field name="schedule_preview"
+                                   widget="text"
+                                   nolabel="1"
+                                   readonly="1"
+                                   style="font-family: monospace; white-space: pre; background-color: #f5f5f5; padding: 10px; border: 1px solid #ddd; font-size: 12px;"/>
+
+                            <div class="alert alert-info mt-3" role="alert">
+                                <strong>Note:</strong> This is a preview only. Click "Confirm Reschedule" to apply these changes.
+                            </div>
+                        </page>
+
+                        <page string="Terms &amp; Conditions" name="terms">
+                            <div class="alert alert-warning" role="alert">
+                                <h4>Important Information About Rescheduling</h4>
+                                <ul>
+                                    <li>All paid installments will remain unchanged.</li>
+                                    <li>Only unpaid installments will be rescheduled.</li>
+                                    <li>The rescheduling will take effect immediately.</li>
+                                    <li>Customer will receive an SMS notification about the new schedule.</li>
+                                    <li>A complete log will be maintained in the plan's chatter.</li>
+                                    <li>This action cannot be undone automatically (manual reversal required).</li>
+                                </ul>
+                            </div>
+
+                            <group string="Rescheduling Fee Policy" invisible="not apply_rescheduling_fee">
+                                <p colspan="2">
+                                    A rescheduling fee of <field name="rescheduling_fee" widget="monetary" class="oe_inline"/>
+                                    will be added to the remaining amount. This is a one-time administrative charge for
+                                    processing the plan modification.
+                                </p>
+                            </group>
+
+                            <group string="Interest Rate Policy" invisible="not apply_new_interest">
+                                <p colspan="2">
+                                    A new interest rate of <field name="new_interest_rate" class="oe_inline"/>% per annum
+                                    (<field name="interest_type" class="oe_inline"/>) will be applied to the remaining amount.
+                                    This will result in an additional interest charge of
+                                    <field name="new_total_interest" widget="monetary" class="oe_inline"/>.
+                                </p>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <footer>
+                    <button name="action_confirm_reschedule"
+                            string="Confirm Reschedule"
+                            type="object"
+                            class="btn-primary"
+                            confirm="Are you sure you want to reschedule this installment plan? This will delete all unpaid installments and create a new schedule."/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Reschedule Wizard Action -->
+    <record id="action_installment_reschedule_wizard" model="ir.actions.act_window">
+        <field name="name">Reschedule Installment Plan</field>
+        <field name="res_model">installment.reschedule.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="model_installment_plan"/>
+    </record>
+
+</odoo>

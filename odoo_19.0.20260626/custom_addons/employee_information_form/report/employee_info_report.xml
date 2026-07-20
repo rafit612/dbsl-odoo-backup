@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Employee Information Form PDF — visible to HR Managers / Admin -->
+    <record id="action_report_employee_info_form" model="ir.actions.report">
+        <field name="name">Employee Information Form</field>
+        <field name="model">hr.employee</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">employee_information_form.report_employee_info_form</field>
+        <field name="report_file">employee_information_form.report_employee_info_form</field>
+        <field name="binding_model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('hr.group_hr_manager'))]"/>
+        <field name="print_report_name">'Employee Information Form - %s' % (object.name)</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Help & Setup page rendered as a client-action HTML page.
+         Visible only to admins / Installment Managers via menu groups. -->
+    <template id="installment_help_setup_page" name="Installment Help &amp; Setup">
+        <div class="o_form_view o_inline_form_view" style="padding:24px; background:#f8fafc; min-height:100vh;">
+            <div style="max-width:980px; margin:0 auto; background:#ffffff; padding:32px 36px; border:1px solid #e2e8f0; border-radius:12px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color:#1e293b;">
+                <h1 style="margin:0 0 4px 0; font-size:28px;">Installment EMI Management — Help &amp; Setup</h1>
+                <p style="color:#64748b; margin-bottom:24px;">
+                    Quick reference for installing, configuring and troubleshooting the module.
+                    Visible to administrators and Installment Managers.
+                </p>
+
+                <h2 style="margin-top:24px;">1. Module dependencies</h2>
+                <p>Required (auto-installed by Odoo): <code>account</code>, <code>sale_management</code>, <code>stock</code>, <code>hr</code>, <code>sms</code>, <code>portal</code>, <code>project</code>.</p>
+                <p>Optional bridges:</p>
+                <ul>
+                    <li><strong>installment_management_enterprise</strong> — Documents folder + Sign integration (Enterprise only).</li>
+                    <li><strong>installment_management_base_accounting_kit</strong> — bridge to Cybrosys's <em>base_accounting_kit</em>.</li>
+                </ul>
+
+                <h2 style="margin-top:24px;">2. Install / upgrade commands</h2>
+                <pre style="background:#0f172a; color:#e2e8f0; padding:14px; border-radius:8px; overflow:auto;"><code># Fresh install (Community)
+./odoo-bin -c odoo.conf -d MY_DB -i installment_management --stop-after-init
+
+# Enterprise (adds Documents + Sign features)
+./odoo-bin -c odoo.conf -d MY_DB -i installment_management,installment_management_enterprise --stop-after-init
+
+# Upgrade after a code update
+./odoo-bin -c odoo.conf -d MY_DB -u installment_management --stop-after-init</code></pre>
+                <p>Or in the UI: <strong>Apps → Update Apps List → search "Installment EMI" → Install / Upgrade</strong>.</p>
+
+                <h2 style="margin-top:24px;">3. First-run configuration</h2>
+                <ol>
+                    <li>Open <strong>Settings → Installment Management</strong> and enable SMS, reminders, portal, signature, etc.</li>
+                    <li>Create at least one <strong>Real Estate Project</strong> with <em>is_real_estate = True</em>, total units, capital target.</li>
+                    <li>Add a <strong>Royalty Configuration</strong> on each project (frequency, investor / staff share %).</li>
+                    <li>Configure <strong>Designation Levels</strong> under Employees → Configuration.</li>
+                    <li>Add a <strong>Commission Rule</strong> per designation (booking flat, down flat, installment %, referral %, royalty %).</li>
+                    <li>Add <strong>Investment Tiers</strong> (Founder Director, Executive Director, etc.) — five defaults are already seeded.</li>
+                    <li>Optional: define <strong>Promotion Rules</strong> (plots-sold thresholds for auto-promotion).</li>
+                </ol>
+
+                <h2 style="margin-top:24px;">4. Daily crons (already active)</h2>
+                <ul>
+                    <li><strong>Investment: Distribute Due Royalties</strong> — picks up royalty lines whose period has matured and creates commission records.</li>
+                    <li><strong>Promotion: Evaluate Rules</strong> — auto-promotes employees that hit their plots-sold threshold.</li>
+                    <li><strong>Installment: Calculate Late Penalties</strong> — applies penalty config to overdue schedules.</li>
+                    <li><strong>Installment: Send SMS Payment Reminders / Overdue Notifications</strong> — customer reminders.</li>
+                    <li><strong>Generate Monthly Commission Targets</strong> — populates the per-employee target board.</li>
+                </ul>
+
+                <h2 style="margin-top:24px;">5. Troubleshooting</h2>
+                <table style="width:100%; border-collapse:collapse; margin-top:8px;">
+                    <thead>
+                        <tr style="background:#eef2f7;">
+                            <th style="text-align:left; padding:8px; border-bottom:1px solid #e2e8f0;">Symptom</th>
+                            <th style="text-align:left; padding:8px; border-bottom:1px solid #e2e8f0;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">Module not visible after upload</td>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">Verify <code>addons_path</code> in <code>odoo.conf</code> and click <em>Apps → Update Apps List</em>.</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">"Journal CASH/BANK/BKASH not found" warning</td>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">Click <em>Apps → Upgrade</em> on Installment EMI Management. The post-upgrade hook now creates any missing utility journals.</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">Documents / Sign smart buttons missing</td>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">Install <code>installment_management_enterprise</code>. Requires Odoo Enterprise <code>documents</code> + <code>sign</code> modules.</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">No royalty lines generated after confirming an investment</td>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">Ensure the project has a <em>Royalty Configuration</em>. Without it, schedule generation is skipped.</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">Commission cascade not flowing to upline managers</td>
+                            <td style="padding:8px; border-bottom:1px solid #f1f5f9;">Set <code>parent_id</code> (Manager) on each <em>hr.employee</em>. Cascade walks the full manager chain to the top; <code>installment_management.max_hierarchy_levels</code> can cap it (0 = unlimited, the default).</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px;">Anything else</td>
+                            <td style="padding:8px;">Email <strong>support@dotbdsolutions.com</strong> with the database name and a copy of <code>/var/log/odoo/odoo.log</code>.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h2 style="margin-top:24px;">6. Useful links</h2>
+                <ul>
+                    <li>Documentation: <a href="https://learn.dotbdsolutions.com" target="_blank">learn.dotbdsolutions.com</a></li>
+                    <li>YouTube: <a href="https://youtube.com/@DotBdSolutionsLimited" target="_blank">youtube.com/@DotBdSolutionsLimited</a></li>
+                    <li>Support: <a href="mailto:support@dotbdsolutions.com">support@dotbdsolutions.com</a></li>
+                </ul>
+            </div>
+        </div>
+    </template>
+
+    <!-- Server action to render the template as a full-page client URL action.
+         We use an act_url action pointing to a controller route. -->
+    <record id="action_installment_help_setup" model="ir.actions.act_url">
+        <field name="name">Help &amp; Setup</field>
+        <field name="url">/installment/help</field>
+        <field name="target">self</field>
+    </record>
+
+</odoo>

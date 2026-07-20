@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Build output
+build/
+dist/
+*.spec.bak
+.venv/
+
+# OS noise
+.DS_Store
+Thumbs.db

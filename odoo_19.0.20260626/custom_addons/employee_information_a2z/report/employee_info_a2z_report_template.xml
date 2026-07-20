@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        A2Z client edition: reuse the universal form body, then append the
+        MLM / commission section on top of it via template inheritance.
+    -->
+    <template id="report_employee_info_form_a2z">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 12px;">
+
+                        <!-- Header: title + photo -->
+                        <div class="row mb-2">
+                            <div class="col-9">
+                                <h3 class="mb-0" style="letter-spacing: 1px;">
+                                    A2Z EMPLOYEE INFORMATION FORM
+                                </h3>
+                                <div class="text-muted">
+                                    <span t-field="o.company_id.name"/>
+                                    — Confidential HR &amp; Agent Record
+                                </div>
+                            </div>
+                            <div class="col-3 text-end">
+                                <t t-if="o.image_1920">
+                                    <img t-att-src="image_data_uri(o.image_1920)"
+                                         style="max-height: 96px; max-width: 96px; border: 1px solid #999;"
+                                         alt="Photo"/>
+                                </t>
+                                <t t-else="">
+                                    <div style="height: 96px; width: 80px; border: 1px dashed #999; display: inline-block; text-align: center; padding-top: 32px; color: #999;">
+                                        Photo
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- A2Z / MLM SECTION -->
+                        <div style="background-color: #1a7f5a; color: white; padding: 3px 8px; font-weight: bold;">
+                            AGENT &amp; MLM COMMISSION INFORMATION
+                        </div>
+                        <table class="table table-sm table-bordered mb-2" style="font-size: 12px;">
+                            <tr>
+                                <td style="width: 30%;"><strong>Legacy Agent Code</strong></td>
+                                <td style="width: 20%;"><span t-field="o.legacy_agent_code"/></td>
+                                <td style="width: 25%;"><strong>MLM Designation</strong></td>
+                                <td><span t-field="o.job_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Hierarchy Level</strong></td>
+                                <td><span t-field="o.job_hierarchy_level"/></td>
+                                <td><strong>Upline Manager (Referrer)</strong></td>
+                                <td><span t-field="o.parent_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Commission Enabled</strong></td>
+                                <td>
+                                    <t t-if="o.enable_commission">Yes</t>
+                                    <t t-else="">No</t>
+                                </td>
+                                <td><strong>Occupation</strong></td>
+                                <td><span t-field="o.occupation"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Sales Target</strong></td>
+                                <td>
+                                    <span t-field="o.sales_target_amount"
+                                          t-options='{"widget": "monetary", "display_currency": o.commission_currency_id}'/>
+                                </td>
+                                <td><strong>Target Period</strong></td>
+                                <td><span t-field="o.target_period"/></td>
+                            </tr>
+                        </table>
+
+                        <!-- Reuse the universal Part I / II / III body -->
+                        <t t-call="employee_information_form.report_employee_info_body">
+                            <t t-set="o" t-value="o"/>
+                        </t>
+
+                        <!-- Signatures -->
+                        <div class="row" style="margin-top: 48px;">
+                            <div class="col-4">
+                                <div style="border-top: 1px solid #333; padding-top: 4px;">
+                                    <strong>Signature of Employee</strong><br/>
+                                    Date: ______________
+                                </div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div style="border-top: 1px solid #333; padding-top: 4px;">
+                                    <strong>Upline Manager</strong><br/>
+                                    Date: ______________
+                                </div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <div style="border-top: 1px solid #333; padding-top: 4px;">
+                                    <strong>Authorized Signature (HR)</strong><br/>
+                                    Date: ______________
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

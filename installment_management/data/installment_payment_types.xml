@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- ═══════════════════ SALE CATEGORY ═══════════════════ -->
+        <record id="payment_type_booking" model="installment.payment.type">
+            <field name="name">Booking Money</field>
+            <field name="code">BOOK</field>
+            <field name="sequence">10</field>
+            <field name="category">sale</field>
+            <field name="description">Initial payment to reserve the plot/property</field>
+        </record>
+
+        <record id="payment_type_down_payment" model="installment.payment.type">
+            <field name="name">Down Payment</field>
+            <field name="code">DOWN</field>
+            <field name="sequence">20</field>
+            <field name="category">sale</field>
+            <field name="description">Large upfront payment after booking confirmation (typically 20-40% of total price)</field>
+        </record>
+
+        <record id="payment_type_construction_1" model="installment.payment.type">
+            <field name="name">Construction Payment - Plot Demarcation</field>
+            <field name="code">CONST_DEMAR</field>
+            <field name="sequence">30</field>
+            <field name="category">sale</field>
+            <field name="description">Payment on plot demarcation completion (Progressive Payment)</field>
+        </record>
+
+        <record id="payment_type_construction_2" model="installment.payment.type">
+            <field name="name">Construction Payment - Road Completion</field>
+            <field name="code">CONST_ROAD</field>
+            <field name="sequence">40</field>
+            <field name="category">sale</field>
+            <field name="description">Payment on road completion (Progressive Payment)</field>
+        </record>
+
+        <record id="payment_type_construction_3" model="installment.payment.type">
+            <field name="name">Construction Payment - Utility Setup</field>
+            <field name="code">CONST_UTIL</field>
+            <field name="sequence">50</field>
+            <field name="category">sale</field>
+            <field name="description">Payment on utility setup completion (Progressive Payment)</field>
+        </record>
+
+        <record id="payment_type_handover" model="installment.payment.type">
+            <field name="name">Pre-Handover Payment</field>
+            <field name="code">PRE_HAND</field>
+            <field name="sequence">60</field>
+            <field name="category">sale</field>
+            <field name="description">Payment before plot/property handover</field>
+        </record>
+
+        <record id="payment_type_registration" model="installment.payment.type">
+            <field name="name">Registration Fee</field>
+            <field name="code">REG_FEE</field>
+            <field name="sequence">70</field>
+            <field name="category">sale</field>
+            <field name="description">Land registration and legal documentation fees</field>
+        </record>
+
+        <record id="payment_type_development_fee" model="installment.payment.type">
+            <field name="name">Development Fee</field>
+            <field name="code">DEV_FEE</field>
+            <field name="sequence">80</field>
+            <field name="category">sale</field>
+            <field name="description">Infrastructure development charges</field>
+        </record>
+
+        <record id="payment_type_custom" model="installment.payment.type">
+            <field name="name">Custom Payment</field>
+            <field name="code">CUSTOM</field>
+            <field name="sequence">90</field>
+            <field name="category">sale</field>
+            <field name="description">Custom payment defined by customer or company</field>
+        </record>
+
+        <!-- Additional Sale Payment Types -->
+        <record id="payment_type_milestone_1" model="installment.payment.type">
+            <field name="name">Milestone Payment 1</field>
+            <field name="code">MILE_1</field>
+            <field name="sequence">100</field>
+            <field name="category">sale</field>
+            <field name="description">First milestone payment</field>
+        </record>
+
+        <record id="payment_type_milestone_2" model="installment.payment.type">
+            <field name="name">Milestone Payment 2</field>
+            <field name="code">MILE_2</field>
+            <field name="sequence">110</field>
+            <field name="category">sale</field>
+            <field name="description">Second milestone payment</field>
+        </record>
+
+        <record id="payment_type_milestone_3" model="installment.payment.type">
+            <field name="name">Milestone Payment 3</field>
+            <field name="code">MILE_3</field>
+            <field name="sequence">120</field>
+            <field name="category">sale</field>
+            <field name="description">Third milestone payment</field>
+        </record>
+
+        <record id="payment_type_final" model="installment.payment.type">
+            <field name="name">Final Payment</field>
+            <field name="code">FINAL</field>
+            <field name="sequence">130</field>
+            <field name="category">sale</field>
+            <field name="description">Final payment before complete handover</field>
+        </record>
+
+        <record id="payment_type_installment" model="installment.payment.type">
+            <field name="name">Monthly Installment</field>
+            <field name="code">INSTALL</field>
+            <field name="sequence">140</field>
+            <field name="category">sale</field>
+            <field name="description">Recurring monthly installment payment — commission is calculated as percentage of each installment amount paid by client</field>
+        </record>
+
+        <record id="payment_type_full_payment" model="installment.payment.type">
+            <field name="name">Full Payment</field>
+            <field name="code">FULL</field>
+            <field name="sequence">145</field>
+            <field name="category">sale</field>
+            <field name="description">Client pays the full product price at once (no installment plan) — one-time commission on total sale amount</field>
+        </record>
+
+        <!-- ═══════════════════ INVESTMENT CATEGORY ═══════════════════ -->
+        <record id="payment_type_referral" model="installment.payment.type">
+            <field name="name">Referral (Investor)</field>
+            <field name="code">REFERRAL</field>
+            <field name="sequence">150</field>
+            <field name="category">investment</field>
+            <field name="description">One-shot referral commission when an investor is onboarded</field>
+        </record>
+
+        <record id="payment_type_royalty" model="installment.payment.type">
+            <field name="name">Royalty (Investor)</field>
+            <field name="code">ROYALTY</field>
+            <field name="sequence">160</field>
+            <field name="category">investment</field>
+            <field name="description">Periodic royalty share from the staff royalty pool</field>
+        </record>
+
+    </data>
+</odoo>

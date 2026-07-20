@@ -1,0 +1,191 @@
+# INFO.md — Module Overview
+
+What `installment_management` is and how its pieces fit. For dev conventions read
+AGENTS.md; for the roadmap PLAN.md; for the work log TASKS.md; for manual testing
+QA_GUIDE.md.
+
+**Version 19.0.2.0.31 · Odoo 19 CE · ~30,000 lines · 60+ models**
+Accounting sits on standard `account` (works with the free `om_account_accountant` suite).
+
+## What it does (business view)
+
+A real-estate company sells two ways:
+
+1. **Installment plans** — customer buys a plot/flat and pays monthly (booking
+   money, down payment, monthly installments, penalties, reminders, portal).
+2. **Investments** — an investor buys a share/product, pays the full amount up
+   front, earns yearly **royalty**, and may renew until maturity.
+
+Both feed one commission system:
+
+```
+Sale/payment happens
+ ├─ Designation commissions  → seller's manager chain (MLM cascade), rates per
+ │                             designation per payment-type, FROZEN at sale
+ ├─ In-charge commissions    → small pool (e.g. 1%) split among the in-charge
+ │                             employees added on the record (shares total 100%)
+ ├─ Amount Split (investment)→ Company / Agency / Commission / In-charge /
+ │                             Special Bonus buckets — must total 100%
+ └─ Company deduction        → 12.5% (configurable) retained from EVERY
+                               commission before payout (service charge)
+Withdrawal → vendor bill: Dr Commission Expense (gross)
+                          Cr Commission Retention Income (deduction)
+                          Cr Account Payable (net)   → Withdrawal Slip PDF
+```
+
+**The money rules (enforced, blocking):**
+- Company% + Agency% + Commission% + In-charge% + SpecialBonus% = 100
+  (product level, project overrides).
+- Commission% must equal the sum of designation Investment-Sale rates.
+- In-charge shares per record must total exactly 100 when recipients are
+  selected. With no recipient, the full configured amount is frozen as an
+  Unallocated In-charge Pool for later controlled allocation.
+- "**Paid as sold**": everything (cascade, first-year rates, the single Year-2-onward renewal structure, and in-charge rates) freezes at confirmation — promotions/edits never change past contracts.
+- Year 2 onward repeats one lower frozen designation/in-charge structure; the saving vs Year 1 is recorded to the company bucket with a structured breakdown and note (no journal entry — no money moves).
+
+## Feature map → where in the UI
+
+| Feature | Menu / place |
+|---|---|
+| Installment plans, schedules, payments | Installments |
+| Commission records / withdrawals / targets / dashboard | Commissions |
+| Balance Adjustments (loans/tickets/bonuses/penalties) + Employee Balances | Commissions (+ dashboard button) |
+| Commission Rules (all streams + one Renewal Rate from Year 2 onward; formerly "Designation Commission Rules") | Commissions |
+| In-charge Commissions + In-charge Report | Commissions AND Investments |
+| Investment records, royalty, transfers, tiers | Investments |
+| Royalty Withdraw (investor balances + payouts) | Investments → Royalty Withdraw |
+| Amount Splits + Amount Split Report | Investments |
+| Split/in-charge/renewal/deduction configuration | Product form + Project form |
+| System defaults (deduction %, accounts, journals) | Settings → Installment Management |
+| Customer/investor/employee portals | /my/… + public /installment/check |
+
+## Commission streams (commission.record.stream_type)
+
+booking · down · installment (plan payments) · invest_sale (at investment
+confirm) · invest_renewal (yearly, same frozen Year-2-onward structure, cron) · incharge (both sides) ·
+royalty (investor payout) · referral/legacy (historic).
+
+Every record stores gross `commission_amount`, frozen `deduction_percent`,
+`deduction_amount`, `net_amount`. Withdrawal balances are NET.
+
+## Key models (the ones you'll touch most)
+
+| Model | Role |
+|---|---|
+| installment.plan / installment.schedule | plan + monthly schedule lifecycle |
+| investment.record | investor stake: confirm → post funding + auto-activate → mature/terminate |
+| investment.royalty.line / investment.renewal.line | yearly payout schedules (crons) |
+| designation.commission.rule / .line | per-designation rate config (`.year.rate` kept only for legacy migration) |
+| installment.plan.commission.structure / investment.commission.structure | frozen snapshots |
+| mlm.commission.engine | all cascade/distribution logic (AbstractModel) |
+| investment.amount.split | initial splits + renewal-year company adjustments |
+| investment.incharge.pool / .allocation | frozen unassigned in-charge liability + later allocations/reversals |
+| investment.incharge.line / installment.plan.incharge.line | in-charge (`incharge.year.rate` kept only for legacy migration) |
+| commission.record → commission.withdrawal → account.move | earn → payout → books |
+
+## Accounting objects (auto-provisioned by hooks.py on install/upgrade)
+
+- Investment Liability account (23010 range) — credited at funding
+- Royalty Expense account (62030 range)
+- Commission Expense account — withdrawal bill debit
+- Commission Retention Income account (41010 range) — the company's deduction cut
+- Investor Royalty Payable account (23210 range) — credited per investor at
+  royalty posting, debited by Royalty Withdrawals
+- Investment journal + configured purchase journal for withdrawal bills
+- No silent fallbacks: missing config raises a UserError naming the setting
+
+## Reports (PDF unless noted)
+
+Installment plan · schedule · comprehensive · customer analytics ·
+Amount Split (record print + date-range wizard, also Excel) ·
+In-charge Commission (date-range wizard, also Excel) · **Withdrawal Slip**
+(gross/deduction/net per commission) · commission dashboard export.
+
+## Employee balance & adjustments (v19.0.2.0.21)
+
+- Balance = net approved unconsumed commissions + open credit adjustments − open
+  debit adjustments − pending withdrawals. Same number on the employee form,
+  the Employee Balances page, and the withdrawal form.
+- **Debit adjustment** (loan/advance, ticket bought for the employee, penalty):
+  recovered from commissions immediately at confirm — Dr Commission Expense
+  (gross) / Cr Retention Income / Cr Employee Advances (net). Shortfall = the
+  employee's negative balance (needs the Settings toggle), auto-settles as new
+  commissions are approved.
+- **Credit adjustment** (bonus/correction): Dr Adjustment Expense / Cr Employee
+  Balance Clearing at confirm; paid out through a normal withdrawal whose bill
+  carries the matching Dr Clearing line — clearing nets to zero per employee.
+- Everything is manager-only to confirm, sequence-numbered (ADJ…), chattered,
+  and visible per employee via the Adjustments smart button.
+
+## When do commissions get approved? (v19.0.2.0.24)
+
+Commissions are always CREATED at the sale event but only APPROVED (withdrawable)
+when the backing money is confirmed in accounting:
+
+| Commission | Created at | Auto-approved when |
+|---|---|---|
+| Installment (booking/down/installment) | invoice confirm | plan invoice paid / in payment |
+| Investment year-1 (sale + referral + in-charge) | investment confirm | **every year-1 royalty payment posted** (funding approves nothing) |
+| Investment renewal year N (employee + in-charge) | investment confirm (whole tenure generated up front) | **every royalty payment of year N (and all earlier years) is posted** |
+| Royalty staff share / investor royalty | royalty payment | royalty payment posted |
+
+Renewal commissions link to the backing royalty line (`royalty_line_id`) and are
+listed on the royalty schedule form ("Linked Commissions" page). Approving them
+earlier — manually, in bulk, by import or RPC — is blocked server-side until the
+royalty payment posts. A commission year can be backed by several royalty
+periods (quarterly = 4); the Renewal Commissions tab shows "X of Y paid — N
+left" per year, and approval happens only when the whole year is paid. The
+first payment of a year GENERATES the year's commission records in the new
+**Partial** state (full-year amounts, not withdrawable); the last payment
+approves them — the chain repeats every year until maturity.
+
+Renewal years are anchored on `royalty_start_date` and hard-capped at the
+royalty schedule's last year (v19.0.2.0.31): a 3-year tenure gives renewal
+years [2, 3] exactly, regardless of implementation delay — there is never a
+renewal-commission year without a royalty year behind it.
+
+The investment form's In-charge tab shows the project's default in-charge people
+the moment a product is selected, plus a Live Pool Preview (Year-1 %, Year-2+ %,
+pool amount, and which owner — project or product — the config resolves from).
+Dashboard quick-nav: "Installment Plan" + "Investment Plan" create buttons, and
+the "Commission Rules" card (formerly Designation Rules).
+
+## Conventions QA should know
+
+- **Deduction rounding** is per commission record (each is separately payable to
+  a specific employee) — summed deductions may differ from "12.5% of summed
+  gross" by cents, exactly like per-line tax rounding on invoices.
+- **Investment Type presets** (project): Normal = 15-day implementation delay,
+  Shareholder = 75 days; both propose the standard 82/6/11/1 allocation +
+  12.5% service charge and require a complete allocation to save.
+- **Reset to Draft** exists for confirmed, unfunded, nothing-paid investments
+  AND for confirmed installment plans (manager only in both cases) — it removes
+  confirm-time artifacts for reconfiguration; the plan variant also cancels the
+  auto-confirmed Sales Order (unlike investment funding, a plan's SO is never
+  left in draft, so there's nothing to "keep").
+- Cancelled royalty lines are hidden by default (filter reaches them); the
+  smart-button count shows active lines only.
+- **In-charge totals are enforced at SAVE time** on all three line models
+  (investment, plan, project-default) via a hard constraint, not just at
+  confirm — a bad total (e.g. 90 or 110) can never be persisted, closing the
+  gap where a project's own default distribution had never been validated.
+- **First-Period Extra %** (delayed-implementation royalty compensation) lives
+  on the INVESTMENT, not the project. The project only holds an optional policy
+  cap (`first_period_extra_max_percent`). The investment records the actual
+  delay (`delayed_days`, computed from `actual_implementation_end_date`) and the
+  approval decision (`first_period_extra_percent`/`reason`/`approved_by`/
+  `approved_date`, manager-only, auto-stamped) — naturally frozen since nothing
+  is recomputed from the project.
+- `royalty_percentage`/`royalty_type`/`fixed_royalty_amount`/interval/tenure
+  fields are readonly in the UI once a product is selected — they're always
+  overwritten from the product/project at confirm, so editing them was a no-op
+  that's now honestly reflected instead of silently discarded.
+- `referrer_employee_id` (Referred By) is required in the UI and blocks confirm
+  if empty — it drives the entire commission cascade.
+
+## Explicitly inactive / parked
+
+- **Special Bonus**: field exists (readonly 0, in the equation) — owner will say
+  when to activate, do not build unprompted.
+- Agency payee entity, multi-currency journal entries, pool-overrun warning:
+  see TODO.md.

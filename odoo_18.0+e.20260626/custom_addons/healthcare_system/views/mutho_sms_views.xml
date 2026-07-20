@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Actions (Define First) -->
+    <record id="action_mutho_sms_service" model="ir.actions.act_window">
+        <field name="name">Mutho SMS Service</field>
+        <field name="res_model">hospital.mutho.sms</field>
+        <field name="view_mode">list,form</field>
+        <field name="target">current</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Configure Mutho SMS Service
+            </p>
+            <p>
+                Set up your Mutho SMS API credentials to send SMS notifications
+                to patients automatically when they register.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_sms_templates" model="ir.actions.act_window">
+        <field name="name">SMS Templates</field>
+        <field name="res_model">hospital.sms.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first SMS Template!
+            </p>
+            <p>
+                Design SMS templates for different events like patient registration,
+                appointment confirmations, and reminders.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_view_sms_logs" model="ir.actions.act_window">
+        <field name="name">SMS Logs</field>
+        <field name="res_model">hospital.sms.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                SMS Logs will appear here
+            </p>
+            <p>
+                Track all SMS messages sent from the hospital system with delivery status and details.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_view_successful_sms_logs" model="ir.actions.act_window">
+        <field name="name">Successful SMS Logs</field>
+        <field name="res_model">hospital.sms.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('status', '=', 'sent')]</field>
+        <field name="context">{'search_default_status': 'sent'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No successful SMS logs yet
+            </p>
+        </field>
+    </record>
+
+    <record id="action_view_failed_sms_logs" model="ir.actions.act_window">
+        <field name="name">Failed SMS Logs</field>
+        <field name="res_model">hospital.sms.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('status', '=', 'failed')]</field>
+        <field name="context">{'search_default_status': 'failed'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No failed SMS logs yet
+            </p>
+        </field>
+    </record>
+
+    <!-- Mutho SMS Service Views -->
+    
+    <!-- SMS Service Form View -->
+    <record id="view_mutho_sms_service_form" model="ir.ui.view">
+        <field name="name">hospital.mutho.sms.form</field>
+        <field name="model">hospital.mutho.sms</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_test_sms" type="object" string="🧪 Test SMS" class="btn-primary"
+                            confirm="This will send a test SMS to the configured test mobile number. Continue?"/>
+                    <button name="action_test_bulk_simulation" type="object" string="📱 Test Bulk SMS" class="btn-success"
+                            confirm="This will send 3 SMS like bulk campaign to test for 404 errors. Continue?"
+                            invisible="not bulk_sms_enabled"/>
+                    <button name="action_test_api_connection" type="object" string="🔌 Test API Connection" class="btn-info"/>
+                    <button name="action_validate_token" type="object" string="🔐 Validate Token" class="btn-secondary"/>
+                    <button name="action_check_current_ip" type="object" string="🌐 Check My IP" class="btn-warning" 
+                            help="Check your current IP address for whitelisting"/>
+                </header>
+                <sheet>
+                    <!-- Low Balance Warning Banner -->
+                    <div class="alert alert-warning" role="alert" invisible="not is_balance_low" style="margin-bottom: 20px;">
+                        <strong>⚠️ Low Balance Warning:</strong><br/>
+                        Your SMS account balance is running low (৳<field name="current_balance" readonly="1"/>). 
+                        Please recharge your Mutho SMS account to continue sending SMS messages.
+                        <br/><small>Warning threshold: ৳<field name="low_balance_warning" readonly="1"/></small>
+                    </div>
+
+                    <div class="oe_button_box" name="button_box">
+                        <!-- Current Balance Display -->
+                        <button class="oe_stat_button" icon="fa-money" style="color: #007bff;">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #007bff; font-weight: bold;">
+                                    ৳<field name="current_balance"/>
+                                </span>
+                                <span class="o_stat_text">Current Balance</span>
+                            </div>
+                        </button>
+                        
+                        <button name="%(action_view_sms_logs)d" type="action" 
+                                class="oe_stat_button" icon="fa-list">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="total_sms_sent"/>
+                                </span>
+                                <span class="o_stat_text">Total SMS</span>
+                            </div>
+                        </button>
+                        
+                        <button name="%(action_view_successful_sms_logs)d" type="action" 
+                                class="oe_stat_button" icon="fa-check" style="color: #28a745;">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #28a745;">
+                                    <field name="successful_sms"/>
+                                </span>
+                                <span class="o_stat_text">Successful</span>
+                            </div>
+                        </button>
+                        
+                        <button name="%(action_view_failed_sms_logs)d" type="action" 
+                                class="oe_stat_button" icon="fa-times" style="color: #dc3545;">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #dc3545;">
+                                    <field name="failed_sms"/>
+                                </span>
+                                <span class="o_stat_text">Failed</span>
+                            </div>
+                        </button>
+                        
+                        <button class="oe_stat_button" icon="fa-calculator" style="color: #28a745;">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #28a745;">
+                                    ৳<field name="total_sms_cost"/>
+                                </span>
+                                <span class="o_stat_text">Total Spent</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <widget name="web_ribbon" title="Inactive" bg_color="bg-danger" 
+                            invisible="is_active"/>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Mutho SMS Service"/></h1>
+                    </div>
+
+                    <group>
+                        <group string="Service Configuration">
+                            <field name="is_active"/>
+                            <field name="mask_enabled"/>
+                        </group>
+                        <group string="Statistics" name="stats">
+                            <field name="total_sms_sent" readonly="1"/>
+                            <field name="successful_sms" readonly="1"/>
+                            <field name="failed_sms" readonly="1"/>
+                        </group>
+                        <group string="Balance Information" name="balance">
+                            <field name="current_balance" readonly="1"/>
+                            <field name="last_balance_check" readonly="1"/>
+                            <field name="low_balance_warning"/>
+                        </group>
+                        <group string="SMS Costing" name="costing">
+                            <field name="sms_rate_gsm7"/>
+                            <field name="sms_rate_unicode"/>
+                            <field name="total_sms_cost" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="📡 API Configuration" name="api_config">
+                            <group>
+                                <group string="Mutho SMS API Settings">
+                                    <field name="api_url" widget="url"/>
+                                    <field name="api_token" widget="text" 
+                                           password="True"
+                                           placeholder="JWT Token for authentication"/>
+                                </group>
+                                <group string="Test Configuration">
+                                    <field name="test_mobile" 
+                                           placeholder="8801XXXXXXXXX"
+                                           help="Mobile number for testing SMS API"/>
+                                </group>
+                            </group>
+                            
+                            <div class="alert alert-info" style="margin-top: 20px;">
+                                <strong>🔧 API Configuration Instructions:</strong>
+                                <ul style="margin-top: 10px;">
+                                    <li><strong>API URL:</strong> Default Mutho SMS endpoint (usually no need to change)</li>
+                                    <li><strong>Token:</strong> Your JWT token from Mutho SMS dashboard</li>
+                                    <li><strong>Test Mobile:</strong> Your mobile number for testing (format: 8801XXXXXXXXX)</li>
+                                    <li><strong>Masking:</strong> Enable to show company name as sender</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="alert alert-warning" style="margin-top: 20px;">
+                                <strong>💰 SMS Costing Information:</strong>
+                                <ul style="margin-top: 10px;">
+                                    <li><strong>Bangla/Unicode:</strong> ১ সেগমেন্ট = ৭০ অক্ষর → ৪০ পয়সা/সেগমেন্ট</li>
+                                    <li><strong>English/GSM-7:</strong> ১ সেগমেন্ট = ১৬০ অক্ষর → ৪০ পয়সা/সেগমেন্ট</li>
+                                    <li><strong>Emoji/Special Characters:</strong> Forces Unicode mode (70 chars)</li>
+                                    <li><strong>Multi-part SMS:</strong> Slightly reduced chars per segment due to headers</li>
+                                </ul>
+                                <p style="margin-top: 10px;"><strong>Note:</strong> System automatically detects encoding and calculates costs.</p>
+                            </div>
+                        </page>
+                        
+                        <page string="📦 Bulk SMS Configuration" name="bulk_config">
+                            <group>
+                                <group string="Bulk SMS Settings">
+                                    <field name="bulk_sms_enabled"/>
+                                    <field name="bulk_api_url" invisible="not bulk_sms_enabled"/>
+                                    <field name="bulk_batch_size" invisible="not bulk_sms_enabled"/>
+                                    <field name="sms_mask_name" invisible="not bulk_sms_enabled or not mask_enabled"/>
+                                </group>
+                            </group>
+                            
+                            <div class="alert alert-success" style="margin-top: 20px;" invisible="not bulk_sms_enabled">
+                                <strong>✅ Bulk SMS Enabled</strong><br/>
+                                Marketing campaigns will automatically use bulk SMS API for better performance when sending to multiple recipients.
+                            </div>
+                            
+                            <div class="alert alert-info" style="margin-top: 20px;" invisible="not bulk_sms_enabled">
+                                <strong>📦 Bulk SMS Configuration Guide:</strong>
+                                <ul style="margin-top: 10px;">
+                                    <li><strong>Bulk API URL:</strong> Dedicated bulk SMS endpoint (different from single SMS)</li>
+                                    <li><strong>Batch Size:</strong> Number of SMS sent in each bulk request (recommended: 100)</li>
+                                    <li><strong>Mask Name:</strong> Company name shown as sender when masking is enabled</li>
+                                    <li><strong>Performance:</strong> Bulk SMS is much faster and more reliable for campaigns with 10+ recipients</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="alert alert-warning" style="margin-top: 20px;" invisible="bulk_sms_enabled">
+                                <strong>⚠️ Single SMS Mode Active</strong><br/>
+                                Large SMS campaigns will send one by one with delays. This can be slow and may cause timeout issues for large volumes.
+                                <br/><br/>
+                                <strong>Enable Bulk SMS for:</strong>
+                                <ul>
+                                    <li>Faster sending (100 SMS in seconds vs. minutes)</li>
+                                    <li>Better reliability for large campaigns</li>
+                                    <li>Reduced server load and timeout risks</li>
+                                    <li>Professional bulk SMS features</li>
+                                </ul>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- SMS Service List View -->
+    <record id="view_mutho_sms_service_list" model="ir.ui.view">
+        <field name="name">hospital.mutho.sms.list</field>
+        <field name="model">hospital.mutho.sms</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="is_active"/>
+                <field name="total_sms_sent"/>
+                <field name="successful_sms"/>
+                <field name="failed_sms"/>
+                <field name="mask_enabled"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- SMS Template Form View -->
+    <record id="view_sms_template_form" model="ir.ui.view">
+        <field name="name">hospital.sms.template.form</field>
+        <field name="model">hospital.sms.template</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Inactive" bg_color="bg-danger" 
+                            invisible="is_active"/>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Template Name"/></h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="template_type" widget="radio"/>
+                            <field name="is_active"/>
+                        </group>
+                        <group>
+                            <!-- Empty group for layout -->
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="📝 Message Template" name="template">
+                            <group>
+                                <field name="message_template" widget="text" 
+                                       placeholder="Enter your SMS template here. Use {patient_name}, {patient_id}, etc. for dynamic content."
+                                       nolabel="1"/>
+                            </group>
+                        </page>
+                        
+                        <page string="📋 Available Variables" name="variables">
+                            <field name="available_variables" widget="text" readonly="1" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- SMS Template List View -->
+    <record id="view_sms_template_list" model="ir.ui.view">
+        <field name="name">hospital.sms.template.list</field>
+        <field name="model">hospital.sms.template</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="template_type"/>
+                <field name="is_active"/>
+                <field name="message_template"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- SMS Log Form View -->
+    <record id="view_sms_log_form" model="ir.ui.view">
+        <field name="name">hospital.sms.log.form</field>
+        <field name="model">hospital.sms.log</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="status" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="SMS Details">
+                            <field name="mobile_number"/>
+                            <field name="create_date"/>
+                            <field name="create_uid"/>
+                            <field name="api_service"/>
+                            <field name="sms_id"/>
+                        </group>
+                        <group string="Related Records">
+                            <field name="patient_id"/>
+                            <field name="appointment_id"/>
+                        </group>
+                        <group string="API Information">
+                            <field name="response_code"/>
+                            <field name="api_balance"/>
+                            <field name="sms_count"/>
+                        </group>
+                    </group>
+                    
+                    <notebook>
+                        <page string="📱 Message Content" name="message">
+                            <field name="message_body" widget="text" readonly="1" nolabel="1"/>
+                        </page>
+                        <page string="💰 Cost Details" name="cost">
+                            <group>
+                                <group string="SMS Cost Information">
+                                    <field name="sms_encoding"/>
+                                    <field name="sms_segments"/>
+                                    <field name="sms_cost"/>
+                                    <field name="chars_per_segment"/>
+                                    <field name="total_characters"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="🔧 API Response" name="response">
+                            <field name="response_data" widget="text" readonly="1" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- SMS Log List View -->
+    <record id="view_sms_log_list" model="ir.ui.view">
+        <field name="name">hospital.sms.log.list</field>
+        <field name="model">hospital.sms.log</field>
+        <field name="arch" type="xml">
+            <list default_order="create_date desc">
+                <field name="create_date"/>
+                <field name="mobile_number"/>
+                <field name="status" decoration-success="status == 'sent'" decoration-danger="status == 'failed'"/>
+                <field name="response_code" optional="show"/>
+                <field name="sms_encoding" optional="show"/>
+                <field name="sms_segments" optional="show"/>
+                <field name="sms_cost" optional="show"/>
+                <field name="sms_id" optional="show"/>
+                <field name="patient_id"/>
+                <field name="message_body"/>
+                <field name="api_balance" optional="show"/>
+                <field name="api_service"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

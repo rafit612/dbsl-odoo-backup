@@ -1,0 +1,334 @@
+# QA_GUIDE.md — Manual Testing Checklist
+
+Step-by-step manual tests for a human QA (no coding needed). Do them in order —
+later sections reuse data from earlier ones. Use a test database, or the DEMO
+records (everything prefixed "DEMO") on the main DB.
+
+**Login**: admin / admin. **Menus used**: Installments, Commissions, Investments,
+Real Estate Projects, Settings → Installment Management.
+
+Last verified: 2026-07-19 on v19.0.2.0.26 (27/27 master + 13/13 royalty-approval + 13/13 QA-fix + 15/15 follow-up + 13/13 balance-adjustment checks + automated suite green).
+
+---
+
+## 1. Configuration
+
+### 1.1 Commission Rules (formerly "Designation Commission Rules")
+1. Commissions → Commission Rules → New.
+2. Pick a Designation (Job Position), optionally a Project (project rules override global).
+3. Add lines per payment type. For **Investment Sale (INVEST)** set a percent rate.
+4. For **Renewal Commission (INVEST_TRAIL)**, open the line and set one
+   **Renewal Rate (Year 2 Onward)** or one flat renewal amount.
+   - ☐ The same value is used in Year 2, Year 3, Year 4, Year 5 and every later year until maturity.
+   - ☐ A negative rate/amount is blocked.
+
+### 1.1b Investment Type presets (Normal / Shareholder)
+1. Real Estate Projects → open a project → Investment Type Preset group.
+2. Pick **Normal Investment**: implementation delay fills with 15 days;
+   **Shareholder Investment**: 75 days. If the split is empty, the standard
+   allocation is proposed (Company 82 / Agency 6 / Commission 11 / In-charge 1)
+   plus the 12.5% service charge — all still editable.
+   - ☐ Saving a preset project with a blank/zero Company, Commission or
+     In-charge % is blocked, and the message names the missing fields.
+3. Default In-charge Distribution table (e.g. John 10 / Rakib 70 / Rafit 20):
+   - ☐ New investments of the project are created with these lines pre-filled
+     (still editable in draft; shares must total 100 at confirm).
+
+### 1.2 Project / Product Amount Split (the 100% equation)
+1. Real Estate Projects → open a project → Amount Split group.
+2. Set Company % + Agency % + Commission % + In-charge % — they MUST total 100.
+   - ☐ A total ≠ 100 is blocked with a clear message.
+   - ☐ Commission % must equal the sum of all designation INVEST rates for the
+     project; a mismatch is blocked (try changing either side).
+3. Same fields exist on the investment product; **project overrides product**.
+4. Special Bonus % is visible but readonly 0 (inactive by owner instruction).
+
+### 1.3 In-charge configuration
+1. On the project (or product): In-charge Commission group.
+2. Method **Percent of Amount** (in the 100% equation) or **Above Base Price**
+   (needs a Base Price; pays % of the amount above it; outside the equation).
+   - ☐ Above Base Price without a positive base price is blocked.
+3. Set **Renewal In-charge % (Year 2 Onward)**. It may be equal to or lower than Year 1, and repeats unchanged until maturity. A value above the Year-1 In-charge % is blocked.
+
+### 1.4 Company Commission Deduction (service charge)
+1. Settings → Installment Management → Company Commission Deduction % (default 12.5).
+2. Optional overrides on project/product (Amount Split group). Project > product > system.
+3. Check **Commission Retention Income** and **Commission Expense** accounts are set
+   (auto-provisioned on install; Settings shows them).
+
+### 1.5 In-charge totals are enforced at SAVE time, not just confirm
+1. Try saving a set of in-charge lines (investment, plan, OR a project's Default
+   In-charge Distribution table) that doesn't total exactly 100 — e.g. 60+30+20=110.
+   - ☐ Blocked immediately on save with "...must total exactly 100%...", regardless
+     of whether In-charge is currently configured on the project/product.
+2. This closes the gap where a project's own default distribution could be saved
+   with a wrong total and silently get copied onto every new investment.
+
+---
+
+## 2. Investment lifecycle
+
+### 2.1 Sell an investment
+1. Investments → Investment Records → New: investor (needs phone + street),
+   investment product, project, amount, duration, **Referred By** employee
+   (now a required field — confirm is also blocked if it's ever empty via API).
+2. Royalty Rule / Implementation fields are readonly once a product is selected —
+   they're driven by the product/project, edit them there instead.
+2. **In-charge tab**: add employees + share %.
+   - ☐ Confirm is blocked when shares ≠ 100 (e.g. 50+25).
+   - ☐ Confirm is blocked when in-charge is configured but no lines added.
+3. Click **Confirm**. Expected:
+   - ☐ Commission Structure tab fills with frozen rows, including one repeating renewal row starting from Year 2.
+   - ☐ Commissions smart button: designation records (invest_sale) for the seller's
+     upline + in-charge records — each shows Gross / Deduction / Net.
+   - ☐ Renewal Commissions tab: one line per year from 2 to maturity, with the
+     frozen In-charge % column.
+   - ☐ Royalty Schedule generated.
+
+### 2.2 Fund it
+1. Click **Register Funding**. Expected:
+   - ☐ A posted journal entry (Funding Entry smart button).
+   - ☐ Amount Splits smart button: one **Initial Split** whose 4–5 buckets sum
+     exactly to the investment amount.
+   - ☐ Clicking Register Funding again is blocked.
+2. Click **Activate**.
+
+### 2.3 Paid as sold (the big rule)
+1. Promote the selling employee to another designation, or change designation rates.
+2. Distribute a renewal year (Renewal tab → line → Distribute Now) or wait for the cron.
+   - ☐ Year 2 and every later year still follow the SAME frozen renewal structure from confirmation, not new promotions or rule edits.
+
+### 2.4 Renewal years + company saving
+1. On a renewal line click **Distribute Now** (or backdate its due date and wait for
+   the daily cron). Expected:
+   - ☐ invest_renewal records at that year's frozen designation rates.
+   - ☐ in-charge records at that year's frozen in-charge rate.
+   - ☐ A **Renewal-Year Company Adjustment** appears in Amount Splits with a note
+     explaining the saved amount (year-1 pool − paid this year → company keeps it).
+   - ☐ A year with no configured rates pays 0 and the full pool goes to company.
+
+### 2.4b First-period dividend override (delayed projects)
+Lives on the INVESTMENT, not the project (project only holds an optional policy cap).
+1. On the project (manager only, optional): set a First-Period Extra % Cap.
+2. On the investment's "First-Period Override" tab (manager only): enter the Actual
+   Implementation End Date once known — Delayed Days computes automatically
+   (informational only). Approve a First-Period Extra % + reason if warranted;
+   Approved By / Approved On stamp automatically.
+   - ☐ Exceeding the project's cap is blocked.
+   - ☐ Non-managers cannot set this field (view + a write()-level guard).
+3. Confirm/fund the investment. Open its Royalty Schedule:
+   - ☐ ONLY period 1 is increased by extra% of the investment amount; later
+     periods keep the standard amount; the line note shows the reason + approver.
+   - ☐ Changing the project's cap afterwards does NOT alter this investment's
+     already-applied extra.
+
+### 2.4c Reset to Draft (fix a confirmed investment)
+1. On a CONFIRMED (not funded) investment click **Reset to Draft** (manager only).
+   - ☐ Unpaid commissions, frozen structure, royalty + renewal schedules removed.
+   - ☐ In-charge lines are editable again; re-confirm regenerates everything
+     from the edited configuration.
+   - ☐ Reset is blocked once funding is posted or any commission is paid/withdrawn.
+
+### 2.4d Reset to Draft also works on installment plans
+1. On a CONFIRMED plan click **Reset to Draft** (manager only).
+   - ☐ Schedules, frozen structure, unpaid commissions removed; the linked Sales
+     Order is CANCELLED and unlinked (plan confirmation always auto-confirms its
+     SO, so there's no "still draft" SO to keep).
+   - ☐ Blocked if any schedule is paid, any commission is paid/withdrawn, or the
+     Sales Order already has a posted invoice.
+   - ☐ Re-confirming creates a brand-new Sales Order.
+
+### 2.4e Commission approval follows the money (v19.0.2.0.24)
+
+1. Confirm an investment (with referred-by + in-charge people) → Commissions
+   smart button shows sale + in-charge records in **Pending**.
+2. Post Funding → the same records flip to **Approved** automatically and the
+   chatter logs "year-1 commission record(s) approved".
+3. Let a renewal year mature (cron or Distribute Now) while its royalty is
+   unpaid → renewal + in-charge commissions exist but stay **Pending**; trying
+   to approve one manually shows a blocking error naming the unpaid royalty.
+4. Post the royalty payment (button or cron) → those commissions approve
+   automatically AND appear on the royalty line's "Linked Commissions" page.
+   Manual posting first shows a confirmation dialog ("you are doing this
+   manually…").
+4b. With multiple royalty periods per year (quarterly etc.): the Renewal
+   Commissions tab shows "X of Y paid — N left" per year; the year's
+   commissions approve only when the LAST period of the year is paid —
+   commission is per YEAR, never per individual schedule.
+4c. Pay the FIRST period of a year → the year's commission records appear
+   immediately with the orange **Partial** badge (full-year amounts). They
+   cannot be approved manually while Partial; the last period's payment
+   approves them. Only that year's own payments trigger Partial — year 3
+   stays Pending while year 1 pays.
+5. Retry Post Royalty Payment on the same line → no duplicate entries or
+   commissions.
+
+### 2.4f In-charge realtime + consistency
+
+1. New investment → pick a product whose project has default in-charge lines →
+   the In-charge tab fills immediately (before saving) and the Live Pool
+   Preview shows Year-1 %, Year-2+ % and the pool amount with its source
+   (project vs product).
+2. Set the In-charge % ONLY on the project while the product carries the core
+   split → the Amount Split record's in-charge amount must use the PROJECT
+   rate (same owner as the actual payout).
+
+### 2.4g Investor Royalty Withdraw
+1. Post a royalty payment → open the journal entry: Dr Royalty Expense /
+   Cr **Investor Royalty Payable** (investor-tagged). No cash moves yet.
+2. Investments → Royalty Withdraw → Investor Balances: the investor shows
+   Accrued / Withdrawn / Ready / Royalties Remaining; searchable.
+   - ☐ Ready equals the posted royalty total not yet withdrawn.
+3. Click Withdraw (manager only) → prefilled withdrawal → Pay Withdrawal:
+   - ☐ Entry: Dr Investor Royalty Payable / Cr Bank-Cash; Ready drops to 0.
+   - ☐ Withdrawing more than Ready is blocked.
+   - ☐ A paid withdrawal cannot be deleted.
+
+### 2.4h Renewal years = royalty years (v19.0.2.0.31)
+1. Confirm an investment with a 15-day implementation delay (Normal preset)
+   and a 3-year yearly royalty tenure.
+   - ☐ Royalty schedule: years 1–3. Renewal Commissions tab: years 2 and 3
+     ONLY — no year 4.
+   - ☐ Commission count for a 100k investment: 1 year-1 block + exactly 2
+     renewal blocks (no third renewal block that can never approve).
+2. On a DB upgraded from an older build: any phantom extra renewal year is
+   Cancelled with a chatter note, its commissions Cancelled, and its
+   Renewal-Year Company Adjustment split removed.
+
+### 2.5 Terminate
+1. Click Terminate. ☐ Pending royalty AND renewal lines become Cancelled.
+
+---
+
+## 3. Installment plan lifecycle
+
+1. Installments → New plan: customer (phone + street required), employee, products,
+   months; **In-charge tab**: add employees (shares must total 100).
+2. Confirm. Expected:
+   - ☐ Schedules generated (one per month).
+   - ☐ In-charge tab shows the frozen In-charge % (project beats product).
+   - ☐ Frozen Commission Structure created.
+3. Record a payment (schedule → invoice → register payment). Expected:
+   - ☐ Commission records per the payment-type stream (booking/down/installment)
+     for the seller's upline, from the frozen structure.
+   - ☐ In-charge records: frozen % of the payment, split by share %.
+   - ☐ All records carry the company deduction (Gross / Deduction / Net).
+4. Promote the employee, pay another installment. ☐ Rates unchanged (paid as sold).
+
+---
+
+## 4. Withdrawal + accounting
+
+1. Approve some commission records (Commissions → Commission Records → Approve).
+2. Commissions → Withdrawals → New: employee, type Full.
+   - ☐ Available Balance equals the NET (after deduction) of approved commissions.
+3. Submit → Approve. Expected:
+   - ☐ Purchase receipt (bill) auto-created with TWO lines when a deduction exists:
+     gross commission (positive) + Company Commission Retention (negative).
+   - ☐ Journal items: Dr Commission Expense (gross) / Cr Commission Retention
+     Income (deduction) / Cr Account Payable (net).
+4. Print → **Withdrawal Slip**. ☐ PDF lists each commission with stream, gross,
+   deduction (with %), net; summary = Earned − Retention = Net; signature blocks.
+5. Pay the bill, then Mark Paid on the withdrawal. ☐ States sync.
+
+---
+
+## 4b. Employee Balance Adjustments
+
+1. Settings → Installment Management → Employee Balance Adjustments: check the
+   journal + 3 accounts are filled (auto-provisioned); leave "Allow Negative
+   Commission Balance" OFF for now.
+2. Commissions → Balance Adjustments → New: pick an employee with approved
+   commissions, Type = Debit, Category = Purchase, amount less than their
+   balance, a reason. Confirm.
+   - ☐ Balance drops immediately; the Commissions Consumed tab lists the
+     recovered records; a posted journal entry exists (Dr Commission Expense /
+     Cr Retention Income / Cr Employee Advances).
+3. Try a debit LARGER than the balance. ☐ Blocked with a message pointing at
+   the Settings toggle.
+4. Enable "Allow Negative Commission Balance", retry.
+   - ☐ Confirms; the uncovered part shows as Open Amount; the employee's
+     balance is negative (red on the Employee Balances page).
+   - ☐ Approve a new commission for that employee → the open debit settles
+     automatically and the balance recovers.
+5. Type = Credit (bonus): confirm, then make a full withdrawal.
+   - ☐ Withdrawal balance includes the bonus; after approval the withdrawal
+     shows "Paid From Balance Credits"; its bill has an Employee Balance
+     Clearing line; the credit adjustment shows Settled.
+6. Commissions → Employee Balances (also the button on the dashboard's
+   Withdrawals card): ☐ every commission-enabled employee with earned /
+   withdrawn / adjustments / available balance; negatives in red.
+7. ☐ Confirmed adjustments cannot be deleted; employee form has an
+   Adjustments smart button listing their full history.
+
+## 5. Record pages & reports
+
+- ☐ Investments → Amount Splits: initial splits + renewal adjustments (filter by Type);
+  Print → Amount Split Report gives a PDF with the In-charge column.
+- ☐ Investments → Amount Split Report (wizard): date range → PDF and Excel both download.
+- ☐ Investments → In-charge Commissions AND Commissions → In-charge Commissions:
+  filtered record pages (investment vs installment).
+- ☐ In-charge Report wizard (under both menus): date range, source filter,
+  employee/project filters → PDF and Excel.
+- ☐ Smart buttons: In-charge on investment + plan forms; Amount Splits on
+  product / project / employee / contact.
+
+---
+
+## 6. Guard-rail quick list (each must show a blocking error)
+
+| # | Action | Expected error |
+|---|--------|----------------|
+| 1 | Split percents totalling ≠ 100 | "…must total 100%…" |
+| 2 | Commission % ≠ Σ designation INVEST rates (either side) | balance message |
+| 3 | In-charge shares ≠ 100 on confirm | "…must total exactly 100%…" |
+| 4 | In-charge configured, no lines, confirm | "…no in-charge employees are added…" |
+| 5 | Above Base Price method without base price | "Set a positive In-charge Base Price…" |
+| 6 | Investment below min / above max amount | min/max message |
+| 7 | Register funding twice | "Funding is already posted…" |
+| 8 | Confirm plan without products / without customer phone/street | respective message |
+| 9 | Withdrawal above available (net) balance | balance message |
+| 10 | Delete a confirmed investment | "…Terminate the investment first…" |
+| 11 | Confirm an investment whose royalty resolves to 0.00% | "…Set a valid Royalty Percentage…" |
+| 12 | Save a preset project with blank allocation | message naming the missing fields |
+| 13 | Reset to Draft on a funded investment | "…funding is already posted…" |
+| 14 | Save in-charge lines (any of the 3 models) totalling ≠ 100 | "…must total exactly 100%…" (fires on save, not just confirm) |
+| 15 | Confirm an investment with no Referred By employee | "…drives the whole commission cascade…" |
+| 16 | Set First-Period Extra % above the project's cap, or as a non-manager | cap message / permission error |
+| 17 | Reset to Draft on a plan with a posted invoice | "…already has posted invoice(s)…" |
+
+---
+
+## 6b. Display checks (from the Maryland2 QA report)
+
+- ☐ Dashboard: toggle Light/Dark with the in-page switch — labels stay readable
+  in BOTH, including when the OS itself is in dark mode (BUG_001).
+- ☐ Customers & Settings → All Customers lists every customer the dashboard
+  counts; "Has Installment Plans" filter narrows it (BUG_002).
+- ☐ Royalty Schedule: open lines/projects from the list — no front-end error;
+  totals row renders (BUG_008). Cancelled lines hidden unless the Cancelled
+  filter is enabled (ENH_011).
+- ☐ In-charge Commissions show Commission Type "In-Charge Commission" (BUG_012).
+- ☐ Funded investment shows its Receipt Journal (BUG_013).
+- ☐ Deduction rounding: per-record rounding is the documented policy — totals can
+  differ from document-level 12.5% by cents, like per-line tax rounding (BUG_015).
+- ☐ Confirming an investment where one employee sits at several cascade levels
+  posts a chatter warning with the combined % (ENH_014).
+- ☐ Approving a renewal-year commission while any royalty period due before it
+  is unpaid → blocking error naming the royalty schedule (issue #61,
+  v19.0.2.0.24). Works for manual, bulk and RPC approval.
+- ☐ Re-clicking Post Royalty Payment on a paid line → returns the existing
+  entry, never a duplicate move/commission.
+
+## 7. Crons to watch (Settings → Technical → Scheduled Actions)
+
+| Cron | What it does |
+|---|---|
+| Process due royalty lines | pays investor royalty + staff cascade when a line matures |
+| Distribute renewal commissions | pays yearly renewal + in-charge, records company saving |
+| Payment reminders | SMS/email before due dates |
+| Auto-create withdrawals | monthly net-balance withdrawals when enabled |
+| Sync invoice payment status | keeps schedules in step with invoices |
+
+One failing record must not stop the rest (savepoint per record) — check the log
+and the record's chatter for the error message.

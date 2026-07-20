@@ -1,0 +1,694 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="pos_sales_dashboard.Template" owl="1">
+
+        <div class="o_pos_dashboard">
+
+            <!-- ================= TOP BAR ================= -->
+            <div class="pd-topbar">
+
+                <div class="pd-greeting">
+                    <h4><t t-esc="state.greeting"/></h4>
+                    <p><t t-esc="state.today_label"/></p>
+                </div>
+
+                <div class="pd-topbar-right">
+
+                    <!-- COMPANY -->
+                    <div class="pd-filter-group">
+                        <span class="pd-filter-label">Company</span>
+                        <div class="session-filter">
+                            <i class="fa fa-building-o session-icon"/>
+                            <select class="session-dropdown" t-on-change="onCompanyChange">
+                                <option value="">All Companies</option>
+                                <t t-foreach="state.companies" t-as="c" t-key="c.id">
+                                    <option t-att-value="c.id" t-att-selected="state.company_id === c.id">
+                                        <t t-esc="c.name"/>
+                                    </option>
+                                </t>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- BRANCH -->
+                    <div class="pd-filter-group">
+                        <span class="pd-filter-label">Branch</span>
+                        <div class="session-filter">
+                            <i class="fa fa-code-fork session-icon"/>
+                            <select class="session-dropdown" t-on-change="onBranchChange">
+                                <option value="">All Branches</option>
+                                <t t-foreach="filteredBranches" t-as="b" t-key="b.id">
+                                    <option t-att-value="b.id" t-att-selected="state.config_id === b.id">
+                                        <t t-esc="b.name"/>
+                                    </option>
+                                </t>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- SESSION (Open/Closed toggle + dropdown) -->
+                    <div class="pd-filter-group">
+                        <span class="pd-filter-label">Session</span>
+                        <div class="pd-session-pick">
+                            <div class="pd-session-toggle">
+                                <button t-attf-class="pd-seg {{ state.session_type === 'open' ? 'active' : '' }}"
+                                    t-on-click="() => this.onSessionType('open')">
+                                    <i class="fa fa-play-circle"/> Open
+                                </button>
+                                <button t-attf-class="pd-seg {{ state.session_type === 'closed' ? 'active' : '' }}"
+                                    t-on-click="() => this.onSessionType('closed')">
+                                    <i class="fa fa-lock"/> Closed
+                                </button>
+                            </div>
+                            <div class="session-filter" t-if="state.session_type">
+                                <i class="fa fa-desktop session-icon"/>
+                                <select class="session-dropdown" t-on-change="onSessionPick">
+                                    <option value="">All <t t-esc="state.session_type === 'open' ? 'Open' : 'Closed'"/></option>
+                                    <t t-foreach="sessionOptions" t-as="s" t-key="s.id">
+                                        <option t-att-value="s.id" t-att-selected="state.selected_session === s.id">
+                                            <t t-esc="s.config"/> — <t t-esc="s.name"/>
+                                        </option>
+                                    </t>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PERIOD FILTER -->
+                    <div class="pd-filter-group">
+                        <span class="pd-filter-label">Period</span>
+                        <div class="filter-buttons">
+                            <button t-on-click="changeFilter" data-filter="today"
+                                t-att-class="'filter-btn ' + (state.filter === 'today' ? 'active' : '')">Today</button>
+                            <button t-on-click="changeFilter" data-filter="week"
+                                t-att-class="'filter-btn ' + (state.filter === 'week' ? 'active' : '')">Last 7 Days</button>
+                            <button t-on-click="changeFilter" data-filter="month"
+                                t-att-class="'filter-btn ' + (state.filter === 'month' ? 'active' : '')">This Month</button>
+                            <button t-on-click="changeFilter" data-filter="year"
+                                t-att-class="'filter-btn ' + (state.filter === 'year' ? 'active' : '')">This Year</button>
+                        </div>
+                    </div>
+
+                    <!-- CUSTOM DATE RANGE -->
+                    <div class="pd-filter-group">
+                        <span class="pd-filter-label">Custom Range</span>
+                        <div t-attf-class="pd-daterange {{ state.filter === 'custom' ? 'active' : '' }}">
+                            <input type="date" class="pd-date-input"
+                                t-att-value="state.date_from" t-on-change="onDateFrom"/>
+                            <span class="pd-date-sep">to</span>
+                            <input type="date" class="pd-date-input"
+                                t-att-value="state.date_to" t-on-change="onDateTo"/>
+                            <button class="pd-date-clear" t-if="state.filter === 'custom'"
+                                t-on-click="clearCustomRange" title="Clear range">&#215;</button>
+                        </div>
+                    </div>
+
+                    <!-- NOTIFICATIONS -->
+                    <div class="pd-filter-group pd-filter-actions">
+                        <span class="pd-filter-label">&#160;</span>
+                        <div class="notification-icon">
+                            <i class="fa fa-bell" t-on-click="toggleNotifications"/>
+                            <span class="notification-badge" t-if="state.notification_count">
+                                <t t-esc="state.notification_count"/>
+                            </span>
+                            <div class="notification-dropdown" t-if="state.showNotifications">
+                                <div class="notification-title">
+                                    Latest Orders
+                                    <span class="mark-read" t-on-click="markNotificationsRead">Mark as read</span>
+                                </div>
+                                <div class="notification-list">
+                                    <t t-foreach="state.notifications" t-as="n" t-key="n[0]">
+                                        <div class="notification-item">
+                                            <span class="order-ref"><t t-esc="n[1]"/></span>
+                                            <span class="order-amount">
+                                                <t t-esc="state.currency.symbol"/> <t t-esc="n[2]"/>
+                                            </span>
+                                        </div>
+                                    </t>
+                                    <t t-if="!state.notifications.length">
+                                        <div class="notification-item pd-empty">No new orders.</div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ================= OVERVIEW ================= -->
+            <div class="pd-section-head pd-mb">
+                <p class="pd-section-label">Overview</p>
+            </div>
+
+            <div class="kpi-grid">
+
+                <div class="kpi-card">
+                    <div class="kpi-icon kpi-icon-sales"><i class="fa fa-money"/></div>
+                    <div class="kpi-text">
+                        <div class="kpi-title">Total Sales</div>
+                        <div class="kpi-value"><t t-esc="state.currency.symbol"/> <t t-esc="state.sales"/></div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon kpi-icon-orders"><i class="fa fa-shopping-cart"/></div>
+                    <div class="kpi-text">
+                        <div class="kpi-title">Total Orders</div>
+                        <div class="kpi-value"><t t-esc="state.total_order_count"/></div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon kpi-icon-product"><i class="fa fa-cube"/></div>
+                    <div class="kpi-text">
+                        <div class="kpi-title">Top Product</div>
+                        <div class="kpi-value kpi-value-sm">
+                            <t t-if="state.products.length"><t t-esc="state.products[0][0]"/></t>
+                            <t t-else="">—</t>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon kpi-icon-stores"><i class="fa fa-building"/></div>
+                    <div class="kpi-text">
+                        <div class="kpi-title">Total Stores</div>
+                        <div class="kpi-value"><t t-esc="state.stores.length"/></div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon kpi-icon-open"><i class="fa fa-play-circle"/></div>
+                    <div class="kpi-text">
+                        <div class="kpi-title">Open Sessions</div>
+                        <div class="kpi-value"><t t-esc="state.open_sessions"/></div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon kpi-icon-closed"><i class="fa fa-lock"/></div>
+                    <div class="kpi-text">
+                        <div class="kpi-title">Closed Sessions</div>
+                        <div class="kpi-value"><t t-esc="state.closed_sessions"/></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================= PAYMENT CHIPS ================= -->
+            <t t-if="state.payments.length">
+                <div class="pd-section-head pd-mb">
+                    <p class="pd-section-label"><i class="fa fa-credit-card pd-label-icon"/> Payment Methods</p>
+                </div>
+                <div class="pd-chips">
+                    <t t-foreach="state.payments" t-as="p" t-key="p[0]">
+                        <div class="pd-chip">
+                            <span class="pd-chip-icon">
+                                <i t-if="p[0] and p[0].toLowerCase() === 'cash'" class="fa fa-money"/>
+                                <i t-elif="p[0] and p[0].toLowerCase() === 'card'" class="fa fa-credit-card"/>
+                                <i t-elif="p[0] and (p[0].toLowerCase() === 'bank' or p[0].toLowerCase() === 'upi')" class="fa fa-university"/>
+                                <i t-elif="p[0] and p[0].toLowerCase() === 'customer account'" class="fa fa-user-circle"/>
+                                <i t-else="" class="fa fa-credit-card"/>
+                            </span>
+                            <span class="pd-chip-name"><t t-esc="p[0]"/></span>
+                            <span class="pd-chip-count"><t t-esc="state.currency.symbol"/> <t t-esc="p[1]"/></span>
+                        </div>
+                    </t>
+                </div>
+            </t>
+
+            <!-- ================= SALES BY OUTLET (wide report) ================= -->
+            <div class="pd-block">
+                <div class="pd-section-head">
+                    <p class="pd-section-label"><i class="fa fa-building pd-label-icon"/> Sales by Outlet</p>
+                </div>
+                <div class="pd-table-wrap">
+                    <table class="modern-table pd-report-table">
+                        <thead>
+                            <tr>
+                                <th class="pd-sticky-col">Store</th>
+                                <th class="pd-num">Orders</th>
+                                <th class="pd-num">Guests</th>
+                                <th class="pd-num">Gross Sales</th>
+                                <th class="pd-num">Untaxed</th>
+                                <th class="pd-num">Tax</th>
+                                <th class="pd-num">Discount</th>
+                                <th class="pd-num">Return Amt</th>
+                                <th class="pd-num">Return Qty</th>
+                                <th class="pd-num">Avg Order</th>
+                                <th class="pd-num">Avg / Guest</th>
+                                <th class="pd-num">Items Sold</th>
+                                <th class="pd-num">Customers</th>
+                                <th class="pd-num">Cost</th>
+                                <th class="pd-num">Profit</th>
+                                <th class="pd-num">Cash</th>
+                                <th class="pd-num">Card</th>
+                                <th class="pd-num">Other</th>
+                                <th class="pd-num">Tips</th>
+                                <th class="pd-num">Rounding</th>
+                                <th class="pd-num">Share</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="rank" t-value="1"/>
+                            <t t-foreach="state.store_report" t-as="s" t-key="s.store">
+                                <tr>
+                                    <td class="pd-sticky-col">
+                                        <span class="pd-rank">#<t t-esc="rank"/></span>
+                                        <span class="pd-store-name"><t t-esc="s.store"/></span>
+                                    </td>
+                                    <td class="pd-num"><t t-esc="s.orders"/></td>
+                                    <td class="pd-num"><t t-esc="s.guests"/></td>
+                                    <td class="pd-num sales-value"><t t-esc="state.currency.symbol"/> <t t-esc="s.gross"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.untaxed"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.tax"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.discount"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.ret_amt"/></td>
+                                    <td class="pd-num"><t t-esc="s.ret_qty"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.avg_order"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.avg_guest"/></td>
+                                    <td class="pd-num"><t t-esc="s.items"/></td>
+                                    <td class="pd-num"><t t-esc="s.customers"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.cost"/></td>
+                                    <td class="pd-num sales-value"><t t-esc="state.currency.symbol"/> <t t-esc="s.profit"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.cash"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.card"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.other"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.tips"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="s.rounding"/></td>
+                                    <td class="pd-num"><t t-esc="s.share"/>%</td>
+                                </tr>
+                                <t t-set="rank" t-value="rank + 1"/>
+                            </t>
+                            <t t-if="!state.store_report.length">
+                                <tr><td colspan="21" class="pd-empty">No sales for this period.</td></tr>
+                            </t>
+                        </tbody>
+                        <tfoot t-if="state.store_report.length">
+                            <tr class="pd-total-row">
+                                <td class="pd-sticky-col">Totals</td>
+                                <td class="pd-num"><t t-esc="storeTotals.orders"/></td>
+                                <td class="pd-num"><t t-esc="storeTotals.guests"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.gross.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.untaxed.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.tax.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.discount.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.ret_amt.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="storeTotals.ret_qty"/></td>
+                                <td class="pd-num">—</td>
+                                <td class="pd-num">—</td>
+                                <td class="pd-num"><t t-esc="storeTotals.items"/></td>
+                                <td class="pd-num"><t t-esc="storeTotals.customers"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.cost.toFixed(2)"/></td>
+                                <td class="pd-num sales-value"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.profit.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.cash.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.card.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.other.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.tips.toFixed(2)"/></td>
+                                <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="storeTotals.rounding.toFixed(2)"/></td>
+                                <td class="pd-num">100%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= SECONDARY PANELS ================= -->
+            <div class="pd-grid-2">
+
+                <!-- TOP PRODUCTS -->
+                <div class="pd-block">
+                    <div class="pd-section-head">
+                        <p class="pd-section-label"><i class="fa fa-cube pd-label-icon"/> Top Selling Products</p>
+                        <input type="text" class="product-search" placeholder="Search product..." t-on-input="onProductSearch"/>
+                    </div>
+                    <div class="pd-table-wrap">
+                        <table class="modern-table">
+                            <thead>
+                                <tr>
+                                    <th class="pd-sticky-col">Product</th>
+                                    <th class="pd-num">Qty</th>
+                                    <th class="pd-num">Sales</th>
+                                    <th>History</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.filtered_products" t-as="p" t-key="p[2]">
+                                    <tr>
+                                        <td class="pd-sticky-col"><t t-esc="p[0]"/></td>
+                                        <td class="pd-num"><span class="qty-pill"><t t-esc="p[1]"/></span></td>
+                                        <td class="pd-num sales-value"><t t-esc="state.currency.symbol"/> <t t-esc="p[3]"/></td>
+                                        <td>
+                                            <button class="view-btn" t-on-click="openProductDetails" t-att-data-product="p[2]">View</button>
+                                        </td>
+                                    </tr>
+                                </t>
+                                <t t-if="!state.filtered_products.length">
+                                    <tr><td colspan="4" class="pd-empty">No products found.</td></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TOP CUSTOMERS -->
+                <div class="pd-block">
+                    <div class="pd-section-head">
+                        <p class="pd-section-label"><i class="fa fa-users pd-label-icon"/> Top Customers</p>
+                    </div>
+                    <div class="pd-table-wrap">
+                        <table class="modern-table">
+                            <thead>
+                                <tr>
+                                    <th class="pd-sticky-col">Customer</th>
+                                    <th class="pd-num">Sales</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.customers" t-as="c" t-key="c[0]">
+                                    <tr>
+                                        <td class="pd-sticky-col">
+                                            <div class="pd-emp-cell">
+                                                <div class="customer-img-wrapper">
+                                                    <img t-att-src="'/web/image/res.partner/' + c[0] + '/image_128'" class="customer-avatar"/>
+                                                    <img t-att-src="'/web/image/res.partner/' + c[0] + '/image_128'" class="customer-zoom"/>
+                                                </div>
+                                                <span class="pd-emp-name"><t t-esc="c[1]"/></span>
+                                            </div>
+                                        </td>
+                                        <td class="pd-num sales-value"><t t-esc="state.currency.symbol"/> <t t-esc="c[2]"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="!state.customers.length">
+                                    <tr><td colspan="2" class="pd-empty">No customers found.</td></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TOP CASHIERS -->
+                <div class="pd-block">
+                    <div class="pd-section-head">
+                        <p class="pd-section-label"><i class="fa fa-id-badge pd-label-icon"/> Top Cashiers</p>
+                    </div>
+                    <div class="pd-table-wrap">
+                        <table class="modern-table">
+                            <thead>
+                                <tr>
+                                    <th class="pd-num">Rank</th>
+                                    <th>Cashier</th>
+                                    <th class="pd-num">Orders</th>
+                                    <th class="pd-num">Sales</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.top_cashiers" t-as="c" t-key="c.id">
+                                    <tr>
+                                        <td class="pd-num"><span t-attf-class="rank-badge rank-{{ c.rank }}"><t t-esc="c.rank"/></span></td>
+                                        <td>
+                                            <div class="pd-emp-cell">
+                                                <div class="customer-img-wrapper">
+                                                    <img t-att-src="'/web/image/hr.employee/' + c.id + '/image_128'" class="customer-avatar"/>
+                                                    <img t-att-src="'/web/image/hr.employee/' + c.id + '/image_128'" class="customer-zoom"/>
+                                                </div>
+                                                <span class="pd-emp-name"><t t-esc="c.name"/></span>
+                                            </div>
+                                        </td>
+                                        <td class="pd-num"><t t-esc="c.orders"/></td>
+                                        <td class="pd-num sales-value"><t t-esc="state.currency.symbol"/> <t t-esc="c.sales"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="!state.top_cashiers.length">
+                                    <tr><td colspan="4" class="pd-empty">No cashier data found.</td></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TOP CATEGORIES -->
+                <div class="pd-block">
+                    <div class="pd-section-head">
+                        <p class="pd-section-label"><i class="fa fa-tags pd-label-icon"/> Top POS Categories</p>
+                    </div>
+                    <div class="pd-table-wrap">
+                        <table class="modern-table">
+                            <thead>
+                                <tr>
+                                    <th class="pd-sticky-col">Category</th>
+                                    <th class="pd-num">Qty</th>
+                                    <th>Products</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.categories" t-as="cat" t-key="cat.id">
+                                    <tr>
+                                        <td class="pd-sticky-col"><t t-esc="cat.name"/></td>
+                                        <td class="pd-num"><span class="qty-pill"><t t-esc="cat.qty"/></span></td>
+                                        <td>
+                                            <button class="view-btn" t-on-click="openCategoryProducts" t-att-data-category="cat.id">View</button>
+                                        </td>
+                                    </tr>
+                                </t>
+                                <t t-if="!state.categories.length">
+                                    <tr><td colspan="3" class="pd-empty">No categories found.</td></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            <!-- ================= /secondary panels ================= -->
+
+            <!-- ================= ACTIVE SESSIONS ================= -->
+            <div class="pd-block">
+                <div class="pd-section-head">
+                    <p class="pd-section-label"><i class="fa fa-desktop pd-label-icon"/> Active POS Sessions</p>
+                </div>
+                <div class="pd-table-wrap">
+                    <table class="modern-table">
+                        <thead>
+                            <tr>
+                                <th class="pd-sticky-col">Session</th>
+                                <th>Cashier</th>
+                                <th>Store</th>
+                                <th>Opening Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="state.sessions" t-as="s" t-key="s.id">
+                                <tr>
+                                    <td class="pd-sticky-col"><t t-esc="s.session"/></td>
+                                    <td><t t-esc="s.user"/></td>
+                                    <td><t t-esc="s.config"/></td>
+                                    <td><t t-esc="s.start_at"/></td>
+                                </tr>
+                            </t>
+                            <t t-if="!state.sessions.length">
+                                <tr><td colspan="4" class="pd-empty">No active sessions.</td></tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= STORE SALES COMPARISON ================= -->
+            <t t-if="state.filter === 'month' or state.filter === 'year'">
+                <div class="pd-block">
+                    <div class="pd-section-head">
+                        <p class="pd-section-label"><i class="fa fa-balance-scale pd-label-icon"/> Store Sales Comparison</p>
+                    </div>
+                    <div class="pd-table-wrap">
+                        <table class="modern-table pd-report-table">
+                            <thead>
+                                <tr>
+                                    <th class="pd-sticky-col">Store</th>
+                                    <th class="pd-num">Current Period</th>
+                                    <th class="pd-num">Previous Period</th>
+                                    <th class="pd-num">Growth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="state.store_comparison" t-as="sc" t-key="sc.store">
+                                    <tr>
+                                        <td class="pd-sticky-col"><t t-esc="sc.store"/></td>
+                                        <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="sc.current"/></td>
+                                        <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="sc.previous"/></td>
+                                        <td class="pd-num">
+                                            <t t-if="sc.previous">
+                                                <span t-attf-class="pd-growth {{ (sc.current - sc.previous) >= 0 ? 'pd-up' : 'pd-down' }}">
+                                                    <t t-esc="(((sc.current - sc.previous) / sc.previous) * 100).toFixed(1)"/>%
+                                                </span>
+                                            </t>
+                                            <t t-else=""><span class="pd-growth pd-up">New</span></t>
+                                        </td>
+                                    </tr>
+                                </t>
+                                <t t-if="!state.store_comparison.length">
+                                    <tr><td colspan="4" class="pd-empty">No comparison data for this period.</td></tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ================= ORDERS WITH DISCOUNT ================= -->
+            <div class="pd-block">
+                <div class="pd-section-head">
+                    <p class="pd-section-label"><i class="fa fa-percent pd-label-icon"/> Orders with Discount</p>
+                </div>
+                <div class="pd-table-wrap">
+                    <table class="modern-table pd-report-table">
+                        <thead>
+                            <tr>
+                                <th class="pd-sticky-col">Order</th>
+                                <th>Branch</th>
+                                <th>Session</th>
+                                <th>Status</th>
+                                <th>Customer</th>
+                                <th class="pd-num">Discount</th>
+                                <th class="pd-num">Total Bill</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="state.discount_orders" t-as="d" t-key="d.order + '_' + d_index">
+                                <tr>
+                                    <td class="pd-sticky-col"><t t-esc="d.order"/></td>
+                                    <td><t t-esc="d.branch"/></td>
+                                    <td><t t-esc="d.session"/></td>
+                                    <td><span t-attf-class="pd-pill pd-pill-{{ d.session_state }}"><t t-esc="d.session_state"/></span></td>
+                                    <td><t t-esc="d.customer"/></td>
+                                    <td class="pd-num sales-value"><t t-esc="state.currency.symbol"/> <t t-esc="d.discount"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="d.total"/></td>
+                                    <td><t t-esc="d.date"/></td>
+                                </tr>
+                            </t>
+                            <t t-if="!state.discount_orders.length">
+                                <tr><td colspan="8" class="pd-empty">No discounted orders for this period.</td></tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= CANCELLED ORDERS ================= -->
+            <div class="pd-block">
+                <div class="pd-section-head">
+                    <p class="pd-section-label"><i class="fa fa-ban pd-label-icon"/> Cancelled Orders</p>
+                </div>
+                <div class="pd-table-wrap">
+                    <table class="modern-table pd-report-table">
+                        <thead>
+                            <tr>
+                                <th class="pd-sticky-col">Order</th>
+                                <th>Branch</th>
+                                <th>Session</th>
+                                <th>Cashier</th>
+                                <th>Customer</th>
+                                <th class="pd-num">Amount</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="state.cancelled_orders" t-as="c" t-key="c.order + '_' + c_index">
+                                <tr>
+                                    <td class="pd-sticky-col"><t t-esc="c.order"/></td>
+                                    <td><t t-esc="c.branch"/></td>
+                                    <td><t t-esc="c.session"/></td>
+                                    <td><t t-esc="c.cashier"/></td>
+                                    <td><t t-esc="c.customer"/></td>
+                                    <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="c.total"/></td>
+                                    <td><t t-esc="c.date"/></td>
+                                </tr>
+                            </t>
+                            <t t-if="!state.cancelled_orders.length">
+                                <tr><td colspan="7" class="pd-empty">No cancelled orders for this period.</td></tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= DRILL-DOWN: PRODUCT HISTORY ================= -->
+            <t t-if="state.showProductDetails">
+                <div class="session-popup-overlay" t-on-click="closeProductDetails">
+                    <div class="session-popup" t-on-click.stop="() => {}">
+                        <div class="popup-header">
+                            <span>Product Sales Details</span>
+                            <button class="popup-close" t-on-click="closeProductDetails">&#215;</button>
+                        </div>
+                        <div class="pd-table-wrap">
+                            <table class="modern-table">
+                                <thead>
+                                    <tr>
+                                        <th class="pd-sticky-col">Order</th>
+                                        <th>Date</th>
+                                        <th class="pd-num">Qty</th>
+                                        <th class="pd-num">Unit Price</th>
+                                        <th class="pd-num">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.product_details" t-as="d" t-key="d.id">
+                                        <tr>
+                                            <td class="pd-sticky-col"><t t-esc="d.order"/></td>
+                                            <td><t t-esc="d.date"/></td>
+                                            <td class="pd-num"><t t-esc="d.qty"/></td>
+                                            <td class="pd-num"><t t-esc="state.currency.symbol"/> <t t-esc="d.price"/></td>
+                                            <td class="pd-num sales-value"><t t-esc="state.currency.symbol"/> <t t-esc="d.total"/></td>
+                                        </tr>
+                                    </t>
+                                    <t t-if="!state.product_details.length">
+                                        <tr><td colspan="5" class="pd-empty">No sales history.</td></tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ================= DRILL-DOWN: CATEGORY PRODUCTS ================= -->
+            <t t-if="state.showCategoryProducts">
+                <div class="session-popup-overlay" t-on-click="closeCategoryProducts">
+                    <div class="session-popup" t-on-click.stop="() => {}">
+                        <div class="popup-header">
+                            <span>Category Products</span>
+                            <button class="popup-close" t-on-click="closeCategoryProducts">&#215;</button>
+                        </div>
+                        <div class="pd-table-wrap">
+                            <table class="modern-table">
+                                <thead>
+                                    <tr>
+                                        <th class="pd-sticky-col">Product</th>
+                                        <th class="pd-num">Qty</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.category_products" t-as="p" t-key="p.id">
+                                        <tr>
+                                            <td class="pd-sticky-col"><t t-esc="p.name"/></td>
+                                            <td class="pd-num"><span class="qty-pill"><t t-esc="p.qty"/></span></td>
+                                        </tr>
+                                    </t>
+                                    <t t-if="!state.category_products.length">
+                                        <tr><td colspan="2" class="pd-empty">No products found.</td></tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+        </div>
+
+    </t>
+
+</templates>

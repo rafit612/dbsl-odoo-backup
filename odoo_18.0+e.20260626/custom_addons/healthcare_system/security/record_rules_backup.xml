@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        
+        <!-- ===== RECORD RULES FOR FINE-GRAINED ACCESS CONTROL ===== -->
+        
+        <!-- ===== PATIENT REGISTRATION RECORD RULES ===== -->
+        
+        <!-- Patients - Own Records Only for Create Only Groups -->
+        <record id="rule_patient_create_only_own" model="ir.rule">
+            <field name="name">Patient: Create Only - Own Records</field>
+            <field name="model_id" ref="model_hospital_patient"/>
+            <field name="groups" eval="[(4, ref('group_patient_registration_create_only'))]"/>
+            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- ===== APPOINTMENTS RECORD RULES ===== -->
+        
+        <!-- Appointments - Own Records Only for Create Only Groups -->
+        <record id="rule_appointment_create_only_own" model="ir.rule">
+            <field name="name">Appointment: Create Only - Own Records</field>
+            <field name="model_id" ref="model_hospital_appointment"/>
+            <field name="groups" eval="[(4, ref('group_appointments_create_only'))]"/>
+            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- Appointments - Reception Staff Access -->
+        <record id="rule_appointment_reception_staff" model="ir.rule">
+            <field name="name">Appointment: Reception Staff Access</field>
+            <field name="model_id" ref="model_hospital_appointment"/>
+            <field name="groups" eval="[(4, ref('role_reception_staff'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- ===== HT CONSULTANT RECORD RULES ===== -->
+        
+        <!-- HT Vital - Own Records Only for Create Only Groups -->
+        <record id="rule_ht_vital_create_only_own" model="ir.rule">
+            <field name="name">HT Vital: Create Only - Own Records</field>
+            <field name="model_id" ref="model_hospital_hair_transplant_vital"/>
+            <field name="groups" eval="[(4, ref('group_ht_consultant_create_only'))]"/>
+            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- HT Vital - Medical Staff Can See Patient Records They Handle -->
+        <record id="rule_ht_vital_medical_staff_patient" model="ir.rule">
+            <field name="name">HT Vital: Medical Staff - Patient Records</field>
+            <field name="model_id" ref="model_hospital_hair_transplant_vital"/>
+            <field name="groups" eval="[(4, ref('role_medical_staff'))]"/>
+            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- ===== AESTHETIC HISTORY RECORD RULES ===== -->
+        
+        <!-- Skin Vital - Own Records Only for Create Only Groups -->
+        <record id="rule_skin_vital_create_only_own" model="ir.rule">
+            <field name="name">Skin Vital: Create Only - Own Records</field>
+            <field name="model_id" ref="model_hospital_skin_vital"/>
+            <field name="groups" eval="[(4, ref('group_aesthetic_history_create_only'))]"/>
+            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- Medical History - Own Records Only for Create Only Groups -->
+        <record id="rule_medical_history_create_only_own" model="ir.rule">
+            <field name="name">Medical History: Create Only - Own Records</field>
+            <field name="model_id" ref="model_hospital_medical_history"/>
+            <field name="groups" eval="[(4, ref('group_aesthetic_history_create_only'))]"/>
+            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- ===== USER ACTIVITY LOG RECORD RULES ===== -->
+        
+        <!-- User Activity Log - All Access -->
+        <record id="rule_user_activity_all_access" model="ir.rule">
+            <field name="name">User Activity: All Access</field>
+            <field name="model_id" ref="model_hospital_user_activity_log"/>
+            <field name="groups" eval="[(4, ref('group_user_activity_read_only')), (4, ref('group_user_activity_create_only')), (4, ref('group_user_activity_full_no_delete')), (4, ref('group_user_activity_full_delete'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- ===== LOGIN AUDIT LOGS RECORD RULES ===== -->
+        
+        <!-- Login Audit - All Access -->
+        <record id="rule_login_audit_all_access" model="ir.rule">
+            <field name="name">Login Audit: All Access</field>
+            <field name="model_id" ref="model_cs_login_audit"/>
+            <field name="groups" eval="[(4, ref('group_login_audit_read_only')), (4, ref('group_login_audit_create_only')), (4, ref('group_login_audit_full_no_delete')), (4, ref('group_login_audit_full_delete'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        <!-- ===== USER PERFORMANCE DASHBOARD RECORD RULES ===== -->
+        
+        <!-- Reception Dashboard - All Access -->
+        <record id="rule_reception_dashboard_all" model="ir.rule">
+            <field name="name">Reception Dashboard: All Access</field>
+            <field name="model_id" ref="model_reception_dashboard"/>
+            <field name="groups" eval="[(4, ref('group_user_performance_read_only')), (4, ref('group_user_performance_create_only')), (4, ref('group_user_performance_full_no_delete')), (4, ref('group_user_performance_full_delete'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        
+        
+        <!-- ===== MANAGER OVERRIDE RULES ===== -->
+        
+        <!-- Managers Can Access Everything -->
+        <record id="rule_manager_all_patients" model="ir.rule">
+            <field name="name">Manager: All Patients Access</field>
+            <field name="model_id" ref="model_hospital_patient"/>
+            <field name="groups" eval="[(4, ref('role_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <record id="rule_manager_all_appointments" model="ir.rule">
+            <field name="name">Manager: All Appointments Access</field>
+            <field name="model_id" ref="model_hospital_appointment"/>
+            <field name="groups" eval="[(4, ref('role_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <record id="rule_manager_all_user_activity" model="ir.rule">
+            <field name="name">Manager: All User Activity Access</field>
+            <field name="model_id" ref="model_hospital_user_activity_log"/>
+            <field name="groups" eval="[(4, ref('role_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <record id="rule_manager_all_login_audit" model="ir.rule">
+            <field name="name">Manager: All Login Audit Access</field>
+            <field name="model_id" ref="model_cs_login_audit"/>
+            <field name="groups" eval="[(4, ref('role_manager'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        
+    </data>
+</odoo>

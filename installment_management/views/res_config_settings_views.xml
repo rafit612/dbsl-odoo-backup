@@ -1,0 +1,787 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit_installment" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.installment</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Installment Management" name="installment_management" groups="installment_management.group_installment_manager">
+                    <block title="Industry Configuration" name="industry_configuration">
+                        <setting id="industry_type_setting" string="Industry Type" help="Select your business industry to customize the module">
+                            <field name="installment_industry_type" class="oe_inline"/>
+                        </setting>
+                        <setting id="dashboard_on_login_setting" string="Open Dashboard on Login"
+                                 help="Make the Installment Management Dashboard the landing page for Installment users when they open Odoo.">
+                            <field name="installment_dashboard_on_login"/>
+                        </setting>
+                    </block>
+
+                    <!-- Digital Signature and Document Management blocks live in
+                         `installment_management_enterprise` (Odoo Sign / Documents). -->
+
+                    <block title="SMS Notifications" name="sms_notifications">
+                        <setting id="enable_sms_setting" string="Enable SMS Notifications" help="Turn on/off all SMS notifications">
+                            <field name="installment_enable_sms"/>
+                            <div class="text-muted" invisible="not installment_enable_sms">
+                                SMS notifications will be sent to customers
+                            </div>
+                            <div class="content-group mt-2" invisible="not installment_enable_sms">
+                                <div class="row mt16">
+                                    <label string="SMS Triggers" for="installment_sms_confirmation" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-9">
+                                        <div class="o_setting_left_pane">
+                                            <field name="installment_sms_confirmation"/>
+                                        </div>
+                                        <div class="o_setting_right_pane">
+                                            <label for="installment_sms_confirmation"/>
+                                            <div class="text-muted">
+                                                Send SMS when installment plan is confirmed
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt16">
+                                    <label string="" for="installment_sms_payment" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-9">
+                                        <div class="o_setting_left_pane">
+                                            <field name="installment_sms_payment"/>
+                                        </div>
+                                        <div class="o_setting_right_pane">
+                                            <label for="installment_sms_payment"/>
+                                            <div class="text-muted">
+                                                Send SMS when payment is recorded
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt16">
+                                    <label string="" for="installment_sms_reschedule" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-9">
+                                        <div class="o_setting_left_pane">
+                                            <field name="installment_sms_reschedule"/>
+                                        </div>
+                                        <div class="o_setting_right_pane">
+                                            <label for="installment_sms_reschedule"/>
+                                            <div class="text-muted">
+                                                Send SMS when plan is rescheduled
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt16">
+                                    <label string="" for="installment_sms_reminder" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-9">
+                                        <div class="o_setting_left_pane">
+                                            <field name="installment_sms_reminder"/>
+                                        </div>
+                                        <div class="o_setting_right_pane">
+                                            <label for="installment_sms_reminder"/>
+                                            <div class="text-muted">
+                                                Send automatic payment reminders
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="log_sms_setting" string="Log SMS Messages" help="Keep detailed log of all SMS sent">
+                            <field name="installment_log_sms"/>
+                            <div class="text-muted" invisible="not installment_log_sms">
+                                All SMS messages will be logged for tracking
+                            </div>
+                            <div class="mt16" invisible="not installment_log_sms">
+                                <button name="%(action_installment_sms_log)d"
+                                        type="action"
+                                        string="View SMS Log"
+                                        class="btn-link"
+                                        icon="fa-list"/>
+                            </div>
+                        </setting>
+                    </block>
+
+                    <block title="Commission Management" name="commission_management">
+                        <setting id="commission_method_setting" string="Commission Calculation Method">
+                            <field name="commission_method" class="oe_inline"/>
+                            <div class="text-muted mt8">
+                                Select how commission is calculated for sales representatives
+                            </div>
+                        </setting>
+
+                        <setting id="commission_base_setting" string="Commission Base">
+                            <field name="commission_base" class="oe_inline"/>
+                            <div class="text-muted mt8">
+                                Calculate commission on total sales amount or profit
+                            </div>
+                        </setting>
+
+                        <setting id="enable_hierarchical_setting" string="Hierarchical Commission">
+                            <field name="enable_hierarchical"/>
+                            <div class="content-group mt-2" invisible="not enable_hierarchical">
+                                <div class="row mt16">
+                                    <label string="Max Levels" for="max_hierarchy_levels" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-9">
+                                        <field name="max_hierarchy_levels" class="oe_inline"/>
+                                        <div class="text-muted">
+                                            Maximum hierarchy levels for commission cascade. 0 = unlimited (walk the full chain up to the top).
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="enable_targets_setting" string="Sales Targets">
+                            <field name="enable_targets"/>
+                            <div class="content-group mt-2" invisible="not enable_targets">
+                                <div class="row mt16">
+                                    <label string="Target Type" for="target_type" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-9">
+                                        <field name="target_type" class="oe_inline"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="withdrawal_settings" string="Withdrawal Settings">
+                            <div class="row mt16">
+                                <label string="Minimum Amount" for="min_withdrawal_amount" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="min_withdrawal_amount" class="oe_inline"/>
+                                    <div class="text-muted">
+                                        Minimum commission amount that can be withdrawn
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Partial Withdrawal" for="enable_partial_withdrawal" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="enable_partial_withdrawal"/>
+                                    <div class="text-muted">
+                                        Allow employees to withdraw partial commission
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="commission_sms_setting" string="Commission SMS Notifications">
+                            <div class="row mt16">
+                                <label string="" for="send_commission_sms" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="send_commission_sms"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="send_commission_sms"/>
+                                        <div class="text-muted">
+                                            Send SMS when employee earns commission
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="" for="send_withdrawal_sms" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="send_withdrawal_sms"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="send_withdrawal_sms"/>
+                                        <div class="text-muted">
+                                            Send SMS when withdrawal is approved
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="auto_generation_setting" string="Withdrawal Settings">
+                            <div class="row mt16">
+                                <label string="" for="auto_generate_invoice" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="auto_generate_invoice"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="auto_generate_invoice"/>
+                                        <div class="text-muted">
+                                            Automatically generate invoice when withdrawal is approved
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="commission_cron_setting" string="Scheduled Commission Generation">
+                            <div class="row mt16">
+                                <label string="" for="enable_commission_cron" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_commission_cron"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_commission_cron"/>
+                                        <div class="text-muted">
+                                            Enable automatic commission generation via scheduled job
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16" invisible="not enable_commission_cron">
+                                <label string="Check Interval" for="commission_cron_interval_days" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="commission_cron_interval_days" class="oe_inline"/>
+                                    <span> days</span>
+                                    <div class="text-muted">
+                                        How often to check for paid/in-payment invoices and generate commissions
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt16" role="status" invisible="not enable_commission_cron">
+                                <strong>Note:</strong> The cron job will automatically check all paid and in-payment invoices,
+                                generate commissions for those without existing commission records.
+                                Commissions for in-payment invoices will be created as 'pending',
+                                and for paid invoices will be created as 'approved'.
+                            </div>
+                        </setting>
+
+                        <setting id="payment_sync_setting" string="Auto-Check Payment Status (Phase 3)" help="Automatically detect when installment/upfront payments are paid in Accounting module">
+                            <div class="row mt16">
+                                <label string="Installment Payments" for="enable_installment_payment_sync" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_installment_payment_sync"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_installment_payment_sync"/>
+                                        <div class="text-muted">
+                                            Real-time sync: Mark installment schedules as paid when invoice paid in Accounting
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Upfront Payments" for="enable_structure_payment_sync" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_structure_payment_sync"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_structure_payment_sync"/>
+                                        <div class="text-muted">
+                                            Real-time sync: Mark upfront payments (booking money, down payment) as paid when invoice paid
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-success mt16" role="status">
+                                <strong><i class="fa fa-bolt"/> Real-time Sync (Phase 3):</strong> Payments are detected instantly when invoices are paid in the Accounting module.
+                                No delay, no manual sync needed. Commission generated automatically.
+                            </div>
+                            <div class="row mt16">
+                                <label string="Backup Cron Job" for="enable_payment_sync_cron" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_payment_sync_cron"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_payment_sync_cron"/>
+                                        <div class="text-muted">
+                                            Optional: Enable scheduled sync as backup (runs in addition to real-time sync)
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16" invisible="not enable_payment_sync_cron">
+                                <label string="Cron Time" for="payment_sync_cron_time" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="payment_sync_cron_time" class="oe_inline"/>
+                                    <div class="text-muted">
+                                        What time should the backup sync run daily? (Server time)
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16" invisible="not enable_payment_sync_cron">
+                                <label string="Check Interval" for="payment_sync_cron_interval_days" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="payment_sync_cron_interval_days" class="oe_inline"/>
+                                    <span> days</span>
+                                    <div class="text-muted">
+                                        How often to run backup sync (1 = daily, 7 = weekly)
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt16" role="status" invisible="not enable_payment_sync_cron">
+                                <strong>Note:</strong> The cron job acts as a backup to catch any payments that real-time sync might have missed.
+                                In most cases, real-time sync is sufficient and this cron is not needed.
+                            </div>
+                        </setting>
+
+                        <setting id="commission_rates_link" string="Commission Rates" help="Configure commission rates for different calculation methods">
+                            <div class="text-muted mt8">
+                                Set up commission rates for products, categories, job positions, and hierarchy levels
+                            </div>
+                            <div class="mt16">
+                                <button name="%(action_commission_rate_product)d"
+                                        type="action"
+                                        string="Product Rates"
+                                        class="btn-link me-2"
+                                        icon="fa-cubes"/>
+                                <button name="%(action_commission_rate_category)d"
+                                        type="action"
+                                        string="Category Rates"
+                                        class="btn-link me-2"
+                                        icon="fa-tags"/>
+                                <button name="%(action_designation_rule)d"
+                                        type="action"
+                                        string="Designation Rules (MLM)"
+                                        class="btn-link"
+                                        icon="fa-sitemap"/>
+                            </div>
+                        </setting>
+                    </block>
+
+                    <block title="Accounting Configuration" name="accounting_configuration">
+                        <setting id="commission_accounting_setting" string="Commission Accounting" help="Configure accounting settings for commission withdrawals">
+                            <div class="row mt16">
+                                <label string="Expense Account" for="commission_expense_account_id" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="commission_expense_account_id" placeholder="Select Commission Expense Account..."/>
+                                    <div class="text-muted">
+                                        Expense account used for commission withdrawal invoices (Code: 62010)
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Purchase Journal" for="commission_journal_id" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="commission_journal_id" placeholder="Select Purchase Journal..."/>
+                                    <div class="text-muted">
+                                        Journal used for commission withdrawal invoices
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt16" role="status">
+                                <strong><i class="fa fa-info-circle"/> Auto-Setup:</strong> Commission Expense account is automatically created during module installation/upgrade.
+                                If the account doesn't exist, click the button below to create it manually.
+                            </div>
+                            <div class="mt16">
+                                <button name="action_setup_commission_account"
+                                        type="object"
+                                        string="Create Commission Expense Account"
+                                        class="btn-primary"
+                                        icon="fa-plus-circle"
+                                        help="Manually create the Commission Expense account (Code: 62010)"/>
+                                <button name="%(account.action_account_config)d"
+                                        type="action"
+                                        string="View Chart of Accounts"
+                                        class="btn-link ms-2"
+                                        icon="fa-book"/>
+                            </div>
+                        </setting>
+
+                        <setting id="investment_accounting_setting" string="Investment &amp; Royalty Accounting" help="Configure investment funding receipts and investor royalty payments">
+                            <div class="row mt16">
+                                <label string="Receipt Journal" for="investment_receipt_journal_id" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="investment_receipt_journal_id" placeholder="Select cash/bank journal..."/>
+                                    <div class="text-muted">
+                                        Journal used when posting investor funding from an investment contract.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Royalty Journal" for="royalty_payment_journal_id" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="royalty_payment_journal_id" placeholder="Select cash/bank journal..."/>
+                                    <div class="text-muted">
+                                        Journal used when posting royalty payment to an investor.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Investment Account" for="investment_liability_account_id" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="investment_liability_account_id" placeholder="Select liability/income account..."/>
+                                    <div class="text-muted">
+                                        Account credited when investment money is received.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Royalty Expense" for="royalty_expense_account_id" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="royalty_expense_account_id" placeholder="Select expense account..."/>
+                                    <div class="text-muted">
+                                        Account debited when investor royalty is paid.
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="analytic_distribution_fix" string="Fix Analytic Distribution Errors" help="Fix analytic distribution errors in payment journal entries">
+                            <div class="alert alert-warning mt16" role="status">
+                                <strong><i class="fa fa-exclamation-triangle"/> Analytic Distribution Error?</strong>
+                                <p>
+                                    If you're seeing <strong>"One or more lines require a 100% analytic distribution"</strong> errors,
+                                    this happens because:
+                                </p>
+                                <ul class="mb-2">
+                                    <li>Odoo 19 requires analytic_distribution field on all journal entry lines</li>
+                                    <li>Some accounts are configured with mandatory analytics (must total 100%)</li>
+                                    <li>Payment lines (Bank ↔ Receivable) don't need analytics - that's tracked on invoices</li>
+                                </ul>
+                                <p class="mb-0">
+                                    <strong>Solution:</strong> Click the button below to fix all existing payment records.
+                                    Future payments will be automatically correct.
+                                </p>
+                            </div>
+                            <div class="mt16">
+                                <button name="action_fix_analytic_distribution"
+                                        type="object"
+                                        string="Fix Analytic Distribution Errors"
+                                        class="btn-warning"
+                                        icon="fa-wrench"
+                                        confirm="This will update all installment payment journal entries to bypass analytic distribution requirements. Continue?"
+                                        help="Fixes existing payment lines that have NULL analytic_distribution"/>
+                            </div>
+                            <div class="alert alert-info mt16" role="status">
+                                <strong><i class="fa fa-info-circle"/> What does this fix?</strong>
+                                <ul class="mb-0">
+                                    <li>Sets analytic_distribution = {} for all installment payment lines</li>
+                                    <li>Fixes both posted payments and draft invoices</li>
+                                    <li>Allows you to change companies without errors</li>
+                                    <li>Future payments will automatically have correct analytic setup</li>
+                                </ul>
+                            </div>
+                        </setting>
+                    </block>
+
+                    <block title="Customer Analytics" name="customer_analytics_settings">
+                        <setting id="defaulter_threshold_setting" string="Defaulter Threshold" help="Number of overdue installments before a customer is classified as Defaulter">
+                            <div class="row mt16">
+                                <label string="Overdue Threshold" for="defaulter_overdue_threshold" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="defaulter_overdue_threshold" class="oe_inline"/>
+                                    <span> overdue installments</span>
+                                    <div class="text-muted">
+                                        Customers with this many overdue installments will be classified as "Defaulter"
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="customer_analytics_cron_setting" string="Daily Classification Refresh" help="Enable daily cron job to refresh customer payment classifications">
+                            <div class="row mt16">
+                                <label string="" for="enable_customer_analytics_cron" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_customer_analytics_cron"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_customer_analytics_cron"/>
+                                        <div class="text-muted">
+                                            Automatically refresh customer payment classifications daily (needed for time-dependent overdue changes)
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt16" role="status" invisible="not enable_customer_analytics_cron">
+                                <strong><i class="fa fa-info-circle"/> Note:</strong> The cron runs daily to update classifications
+                                since overdue status changes even without new payments.
+                                You can also manually refresh from Customer Analytics views.
+                            </div>
+                        </setting>
+                    </block>
+
+                    <!-- ================================================================= -->
+                    <!-- PHASE 4: Portal Access & Payment Reminders -->
+                    <!-- ================================================================= -->
+                    <block title="Portal Access (Phase 4)" name="portal_access_phase4">
+                        <setting id="portal_auto_creation_setting" string="Auto Portal Access (Customers)" help="Automatically create portal access for customers when installment plan is confirmed">
+                            <div class="row mt16">
+                                <label string="" for="enable_auto_portal_creation" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_auto_portal_creation"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_auto_portal_creation"/>
+                                        <div class="text-muted">
+                                            Enable auto portal creation for customers when plan is confirmed
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt16" role="status" invisible="not enable_auto_portal_creation">
+                                <strong><i class="fa fa-info-circle"/> How it works:</strong>
+                                <ul class="mb-0">
+                                    <li>Portal access created automatically when installment plan confirmed</li>
+                                    <li>Only for customers without existing user account (no duplicates)</li>
+                                    <li>Customer receives email + SMS invitation with login credentials</li>
+                                    <li>Customers can view their installment plans and payment schedules via portal</li>
+                                </ul>
+                            </div>
+                        </setting>
+
+                        <setting id="portal_employee_creation_setting" string="Auto Portal Access (Employees)" help="Automatically create portal access for employees (non-users) to view commissions">
+                            <div class="row mt16">
+                                <label string="" for="enable_auto_portal_employee" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_auto_portal_employee"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_auto_portal_employee"/>
+                                        <div class="text-muted">
+                                            Enable auto portal creation for employees (non-users) to view commissions
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt16" role="status" invisible="not enable_auto_portal_employee">
+                                <strong><i class="fa fa-info-circle"/> How it works:</strong>
+                                <ul class="mb-0">
+                                    <li>Portal access created when employee makes their first sale</li>
+                                    <li>Only for employees without existing user account (no duplicates)</li>
+                                    <li>Employees can view their commission records via portal</li>
+                                    <li>Does NOT affect employees who are already internal users</li>
+                                </ul>
+                            </div>
+                        </setting>
+
+                        <setting id="portal_invitation_settings" string="Portal Invitation Settings" help="Control how portal invitations are sent">
+                            <div class="row mt16">
+                                <label string="Email Invitation" for="enable_portal_email_invitation" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_portal_email_invitation"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_portal_email_invitation"/>
+                                        <div class="text-muted">
+                                            Send email invitation (Odoo default) with password reset link
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="SMS Invitation" for="enable_portal_sms_invitation" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_portal_sms_invitation"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_portal_sms_invitation"/>
+                                        <div class="text-muted">
+                                            Send SMS invitation with portal access details
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16" invisible="not enable_portal_sms_invitation">
+                                <label string="SMS Template" for="portal_sms_template" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="portal_sms_template" class="oe_inline" style="width: 100%"/>
+                                    <div class="text-muted">
+                                        Available variables: {customer_name}, {portal_url}, {email}, {company_name}
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+
+                    <block title="Payment Terms (Phase 4)" name="payment_terms_phase4">
+                        <setting id="payment_term_generation_setting" string="Auto Payment Terms Generation" help="Generate Odoo payment terms from installment schedules">
+                            <div class="row mt16">
+                                <label string="" for="enable_payment_term_generation" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_payment_term_generation"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_payment_term_generation"/>
+                                        <div class="text-muted">
+                                            Automatically generate Odoo payment terms from installment schedules
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt16" role="status" invisible="not enable_payment_term_generation">
+                                <strong><i class="fa fa-info-circle"/> Benefits:</strong>
+                                <ul class="mb-0">
+                                    <li>Payment terms displayed on customer invoices</li>
+                                    <li>Better integration with Odoo's accounting workflow</li>
+                                    <li>Auto-calculated based on installment schedule configuration</li>
+                                    <li>Payment terms link to installment plans</li>
+                                </ul>
+                            </div>
+                        </setting>
+                    </block>
+
+                    <block title="Payment Reminders (Phase 4)" name="payment_reminders_phase4">
+                        <setting id="payment_reminders_enable_setting" string="Enable Payment Reminders" help="Send automated SMS + Email reminders for upcoming and overdue payments">
+                            <div class="row mt16">
+                                <label string="" for="enable_payment_reminders" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_payment_reminders"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_payment_reminders"/>
+                                        <div class="text-muted">
+                                            Enable automated payment reminders (SMS + Email)
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-success mt16" role="status" invisible="not enable_payment_reminders">
+                                <strong><i class="fa fa-bell"/> Reminder Schedule:</strong>
+                                <ul class="mb-0">
+                                    <li>3 days before due date</li>
+                                    <li>1 day before due date</li>
+                                    <li>On due date</li>
+                                    <li>1 day overdue (with penalty amount)</li>
+                                    <li>3 days overdue (with total due)</li>
+                                    <li>7 days overdue (urgent notice)</li>
+                                </ul>
+                            </div>
+                        </setting>
+
+                        <setting id="reminder_channels_setting" string="Reminder Channels" help="Choose how reminders are sent" invisible="not enable_payment_reminders">
+                            <div class="row mt16">
+                                <label string="SMS Reminders" for="enable_reminder_sms" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_reminder_sms"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_reminder_sms"/>
+                                        <div class="text-muted">
+                                            Send reminders via SMS (recommended for immediate delivery)
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Email Reminders" for="enable_reminder_email" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <div class="o_setting_left_pane">
+                                        <field name="enable_reminder_email"/>
+                                    </div>
+                                    <div class="o_setting_right_pane">
+                                        <label for="enable_reminder_email"/>
+                                        <div class="text-muted">
+                                            Send reminders via Email (recommended for detailed information)
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="reminder_cron_setting" string="Reminder Schedule" help="Configure when reminders are sent" invisible="not enable_payment_reminders">
+                            <div class="row mt16">
+                                <label string="Daily Run Time" for="reminder_cron_time" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="reminder_cron_time" class="oe_inline"/>
+                                    <div class="text-muted">
+                                        What time should reminders be sent daily? (Server time)
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="alert alert-info mt16" role="status">
+                                <strong><i class="fa fa-clock-o"/> Recommended Time:</strong> 8:00 AM (default) - Ensures customers receive reminders early in the day.
+                                Adjust based on your server timezone and customer location.
+                            </div>
+                        </setting>
+
+                        <setting id="reminder_sms_templates_setting" string="SMS Templates" help="Customize reminder messages for each stage" invisible="not enable_payment_reminders">
+                            <div class="row mt16">
+                                <label string="3 Days Before" for="reminder_sms_3d_before" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="reminder_sms_3d_before" class="oe_inline" style="width: 100%"/>
+                                    <div class="text-muted">
+                                        Variables: {customer_name}, {amount}, {due_date}, {plan_name}, {company_name}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="1 Day Before" for="reminder_sms_1d_before" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="reminder_sms_1d_before" class="oe_inline" style="width: 100%"/>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Due Date" for="reminder_sms_due_date" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="reminder_sms_due_date" class="oe_inline" style="width: 100%"/>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="1 Day Overdue" for="reminder_sms_1d_overdue" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="reminder_sms_1d_overdue" class="oe_inline" style="width: 100%"/>
+                                    <div class="text-muted">
+                                        Additional variable: {penalty}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="3 Days Overdue" for="reminder_sms_3d_overdue" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="reminder_sms_3d_overdue" class="oe_inline" style="width: 100%"/>
+                                    <div class="text-muted">
+                                        Additional variable: {total_due} (installment + penalty)
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="7 Days Overdue" for="reminder_sms_7d_overdue" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="reminder_sms_7d_overdue" class="oe_inline" style="width: 100%"/>
+                                    <div class="text-muted">
+                                        Additional variable: {total_due} (installment + penalty)
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Customer Validation" name="customer_validation">
+                        <setting id="require_customer_phone_setting"
+                                  string="Phone / Mobile Mandatory"
+                                  help="Customer must have a phone or mobile number before confirming an installment plan">
+                            <field name="require_customer_phone"/>
+                            <div class="text-muted" invisible="not require_customer_phone">
+                                Plan cannot be confirmed if the customer has no phone or mobile number
+                            </div>
+                        </setting>
+                        <setting id="require_customer_email_setting"
+                                  string="Email Mandatory"
+                                  help="Customer must have an email address before confirming an installment plan">
+                            <field name="require_customer_email"/>
+                            <div class="text-muted" invisible="not require_customer_email">
+                                Plan cannot be confirmed if the customer has no email address
+                            </div>
+                        </setting>
+                        <setting id="require_customer_address_setting"
+                                  string="Address Mandatory"
+                                  help="Customer must have a street address before confirming an installment plan">
+                            <field name="require_customer_address"/>
+                            <div class="text-muted" invisible="not require_customer_address">
+                                Plan cannot be confirmed if the customer has no street address
+                            </div>
+                        </setting>
+                        <setting id="require_sales_person_setting"
+                                  string="Sales Representative Mandatory"
+                                  help="Sales Representative must be selected before confirming an installment plan">
+                            <field name="require_sales_person"/>
+                            <div class="text-muted" invisible="not require_sales_person">
+                                Plan cannot be confirmed if no Sales Representative is selected
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

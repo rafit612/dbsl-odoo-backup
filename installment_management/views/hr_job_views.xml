@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Inherit Job Position Form View - Add Commission Tab -->
+    <record id="hr_job_form_inherit_commission" model="ir.ui.view">
+        <field name="name">hr.job.form.inherit.commission</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Commission Settings" name="commission">
+                    <group>
+                        <group string="Enable Commission">
+                            <field name="enable_commission" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Hierarchy Level" invisible="not enable_commission">
+                            <label for="hierarchy_level" string="Level in Hierarchy"/>
+                            <div>
+                                <field name="hierarchy_level" class="oe_inline" style="width: 100px"/>
+                                <span class="text-muted ml-2">
+                                    (1=Senior/CEO, 2=Director, 3=Manager, 4=Team Lead, 5+=Sales Rep, 0=No Commission)
+                                </span>
+                            </div>
+                        </group>
+                    </group>
+
+                    <div class="alert alert-info" role="alert" invisible="not enable_commission">
+                        <i class="fa fa-info-circle"/> Commission rates per stream (Booking, Down Payment, Installment, Referral, Royalty)
+                        are configured under <b>MLM Configuration → Designation Rules</b>. The rules below are linked to this Job Position.
+                    </div>
+
+                    <group string="Designation Commission Rules" invisible="not enable_commission">
+                        <field name="designation_rule_ids" nolabel="1">
+                            <list>
+                                <field name="project_id"/>
+                                <field name="commission_line_ids" widget="many2many_tags" optional="show"/>
+                                <field name="active"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Job Position List View - Add Hierarchy + Commission flag -->
+    <record id="hr_job_tree_inherit_commission" model="ir.ui.view">
+        <field name="name">hr.job.tree.inherit.commission</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='no_of_employee']" position="after">
+                <field name="hierarchy_level" string="Level"/>
+                <field name="enable_commission" string="Commission" widget="boolean_toggle"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_hr_job_commission_config" model="ir.actions.act_window">
+        <field name="name">Job Positions (Commission Setup)</field>
+        <field name="res_model">hr.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('enable_commission', '=', True)]</field>
+        <field name="context">{'default_enable_commission': True}</field>
+    </record>
+
+</odoo>

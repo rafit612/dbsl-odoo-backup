@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Odoo Companion — Dashboard</title>
+  <style>
+    :root {
+      --purple: #714ba1;
+      --purple-dark: #5c3b85;
+      --bg: #f6f5fa;
+      --card: #ffffff;
+      --text: #1f1b2e;
+      --muted: #777;
+      --border: #e8e6f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .header {
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header img { width: 32px; height: 32px; }
+    .header h1 { font-size: 18px; margin: 0; }
+    .header .subtitle { font-size: 12px; opacity: 0.85; }
+
+    .content { max-width: 1100px; margin: 0 auto; padding: 20px 24px; }
+
+    .tab-nav {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px;
+      position: sticky; top: 0; background: var(--bg); padding: 6px 0; z-index: 1;
+    }
+    .tab-btn {
+      padding: 7px 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--card);
+      color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--purple); color: #fff; border-color: var(--purple); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 22px;
+    }
+    .card h2 { font-size: 14px; margin: 0 0 12px; }
+
+    .toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+    .toolbar input, .toolbar select {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+    }
+    .toolbar input[type="text"] { flex: 1; min-width: 160px; }
+    .toolbar button {
+      padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff;
+      color: var(--purple-dark); font-weight: 600; font-size: 12.5px; cursor: pointer;
+    }
+    .toolbar button:hover { background: #f1edf9; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    tr:hover td { background: #f8f6fc; }
+    a { color: var(--purple-dark); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+
+    .empty { color: #999; font-size: 13px; padding: 10px 0; }
+
+    .notif-section { margin-bottom: 20px; }
+    .notif-section-heading { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+    .notif-item { padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item-title { font-weight: 700; font-size: 13px; }
+    .notif-item-body { color: #444; font-size: 12.5px; margin: 3px 0; line-height: 1.4; }
+    .notif-item-time { color: #aaa; font-size: 11px; }
+    .notif-reply-row { display: flex; gap: 6px; margin-top: 6px; }
+    .notif-reply-row input {
+      flex: 1; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px;
+    }
+    .notif-reply-row button {
+      padding: 6px 14px; border: none; border-radius: 6px; background: var(--purple);
+      color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .notif-reply-row button:hover { background: var(--purple-dark); }
+    .notif-reply-row button:disabled { opacity: 0.6; cursor: default; }
+    .muted { color: var(--muted); }
+
+    .stat-card {
+      background: linear-gradient(135deg, #f3edf9 0%, #ede8f5 100%);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .stat-label { font-size: 10.5px; text-transform: uppercase; color: var(--muted); letter-spacing: .03em; margin-bottom: 4px; }
+    .stat-value { font-size: 20px; font-weight: 700; color: var(--purple-dark); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img src="icons/icon48.png" alt="" />
+    <div>
+      <h1>Odoo Companion — Dashboard</h1>
+      <div class="subtitle" id="odooUrlLabel"></div>
+      <div class="subtitle" id="serverStatusIndicator" style="margin-top:4px;display:flex;align-items:center;gap:5px;">
+        <span id="serverStatusDot" style="width:7px;height:7px;border-radius:50%;background:#ccc;display:inline-block;"></span>
+        <span id="serverStatusText">Checking server…</span>
+      </div>
+      <div class="subtitle" id="moduleAccessBar" style="margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="tab-nav" id="tabNav">
+      <button class="tab-btn active" data-tab="attendance">Attendance</button>
+      <button class="tab-btn" data-tab="timeoff">Time Off</button>
+      <button class="tab-btn" data-tab="activities">Activities</button>
+      <button class="tab-btn" data-tab="sales">Sales</button>
+      <button class="tab-btn" data-tab="crm">CRM</button>
+      <button class="tab-btn" data-tab="project">Project</button>
+      <button class="tab-btn" data-tab="purchase">Purchase</button>
+      <button class="tab-btn" data-tab="pos">Point of Sale</button>
+      <button class="tab-btn" data-tab="inventory">Inventory</button>
+      <button class="tab-btn" data-tab="accounting">Accounting</button>
+      <button class="tab-btn" data-tab="expenses">Expenses</button>
+      <button class="tab-btn" data-tab="recruitment">Recruitment</button>
+      <button class="tab-btn" data-tab="helpdesk">Helpdesk</button>
+      <button class="tab-btn" data-tab="timesheet">Timesheet</button>
+      <button class="tab-btn" data-tab="notifications">Notifications</button>
+    </div>
+
+    <!-- Attendance -->
+    <div class="tab-panel active" data-tab="attendance">
+      <div class="card">
+        <h2>Hours Worked Today by Employee</h2>
+        <div id="attendanceChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Today's Attendance — All Employees</h2>
+        <div class="toolbar">
+          <select id="attendanceDeptFilter"><option value="">All departments</option></select>
+          <input type="text" id="todaySearch" placeholder="Search employee…" />
+          <button id="refreshToday">Refresh</button>
+        </div>
+        <div id="todayTable"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Monthly View by Employee</h2>
+        <div class="toolbar">
+          <select id="employeeSelect"></select>
+          <input type="month" id="monthPicker" />
+          <button id="loadMonth">Load</button>
+        </div>
+        <div id="monthTable"><div class="empty">Pick an employee and month.</div></div>
+      </div>
+      <div class="card">
+        <h2>Working Hours Schedules</h2>
+        <div id="workingHoursTable"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Biometric Device Locations</h2>
+        <div id="deviceMapTable"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- Time Off -->
+    <div class="tab-panel" data-tab="timeoff">
+      <div class="card">
+        <h2>Time Off by Type</h2>
+        <div id="timeoffChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Time Off by Employee</h2>
+        <div id="timeoffByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Time Off — All Employees</h2>
+        <div class="toolbar">
+          <select id="leaveEmployeeSelect"><option value="">All employees</option></select>
+          <select id="leaveYearSelect"></select>
+          <select id="leaveMonthSelect"><option value="">All months</option></select>
+          <input type="text" id="leaveSearch" placeholder="Search employee…" />
+          <button id="refreshLeaves">Apply</button>
+        </div>
+        <div id="timeoffTotal" class="muted" style="font-size:12.5px;margin-bottom:8px;font-weight:600;"></div>
+        <div id="leaveTable"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- Activities -->
+    <div class="tab-panel" data-tab="activities">
+      <div class="card">
+        <h2>Activities</h2>
+        <div class="toolbar">
+          <button id="actPrev">‹ Prev</button>
+          <button id="actToday">Today</button>
+          <button id="actNext">Next ›</button>
+          <select id="actMode">
+            <option value="day">Day</option>
+            <option value="month" selected>Month</option>
+          </select>
+          <select id="actEmployeeFilter"><option value="">All employees</option></select>
+          <span class="muted" id="actRangeLabel"></span>
+        </div>
+        <div id="actTable"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- Sales -->
+    <div class="tab-panel" data-tab="sales">
+      <div class="card">
+        <h2>Orders by Status</h2>
+        <div id="salesChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Sales by Salesperson</h2>
+        <div id="salesByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Sales Orders</h2>
+        <div class="toolbar">
+          <select id="saleYearFilter"></select>
+          <select id="saleMonthFilter"><option value="">All months</option></select>
+          <select id="saleStateFilter">
+            <option value="">All statuses</option>
+            <option value="draft">Quotation</option>
+            <option value="sent">Quotation Sent</option>
+            <option value="sale">Sales Order</option>
+            <option value="cancel">Cancelled</option>
+          </select>
+          <select id="saleSalespersonFilter"><option value="">All salespeople</option></select>
+          <input type="text" id="saleSearch" placeholder="Search customer or order…" />
+          <button id="refreshSales">Refresh</button>
+        </div>
+        <div id="saleTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- CRM -->
+    <div class="tab-panel" data-tab="crm">
+      <div class="card">
+        <h2>Leads by Stage</h2>
+        <div id="crmChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Leads by Salesperson</h2>
+        <div id="crmByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Leads &amp; Opportunities</h2>
+        <div class="toolbar">
+          <select id="crmYearFilter"></select>
+          <select id="crmMonthFilter"><option value="">All months</option></select>
+          <select id="crmTypeFilter">
+            <option value="">All types</option>
+            <option value="lead">Lead</option>
+            <option value="opportunity">Opportunity</option>
+          </select>
+          <select id="crmSalespersonFilter"><option value="">All salespeople</option></select>
+          <input type="text" id="crmSearch" placeholder="Search name or customer…" />
+          <button id="refreshCrm">Refresh</button>
+        </div>
+        <div id="crmTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- Project -->
+    <div class="tab-panel" data-tab="project">
+      <div class="card">
+        <h2>Tasks by Stage</h2>
+        <div id="projectChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Tasks by Project</h2>
+        <div id="projectByProjectChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Tasks by Assignee</h2>
+        <div id="projectByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Open Tasks</h2>
+        <div class="toolbar">
+          <select id="taskYearFilter"></select>
+          <select id="taskMonthFilter"><option value="">All months</option></select>
+          <select id="projectFilter"><option value="">All projects</option></select>
+          <select id="taskStateFilter">
+            <option value="open">Open tasks</option>
+            <option value="closed">Closed tasks</option>
+            <option value="">All</option>
+          </select>
+          <input type="text" id="taskSearch" placeholder="Search task…" />
+          <button id="refreshTasks">Refresh</button>
+        </div>
+        <div id="taskTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- Point of Sale -->
+    <div class="tab-panel" data-tab="pos">
+      <div class="card">
+        <h2>Orders by Store</h2>
+        <div id="posChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Orders by Cashier</h2>
+        <div id="posByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>POS Analytics</h2>
+        <div class="toolbar">
+          <select id="posRangeFilter">
+            <option value="today">Today</option>
+            <option value="week">This week</option>
+            <option value="month" selected>This month</option>
+            <option value="year">This year</option>
+            <option value="all">All</option>
+          </select>
+          <select id="posConfigFilter"><option value="">All stores</option></select>
+          <button id="refreshPosOrders">Refresh</button>
+        </div>
+        <!-- Summary stats row -->
+        <div id="posSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0;">
+          <div class="stat-card"><div class="stat-label">Total Sales</div><div class="stat-value" id="posTotalSales">—</div></div>
+          <div class="stat-card"><div class="stat-label">Orders</div><div class="stat-value" id="posTotalOrders">—</div></div>
+          <div class="stat-card"><div class="stat-label">Avg Order</div><div class="stat-value" id="posAvgOrder">—</div></div>
+          <div class="stat-card"><div class="stat-label">Items Sold</div><div class="stat-value" id="posItemsSold">—</div></div>
+          <div class="stat-card"><div class="stat-label">Customers</div><div class="stat-value" id="posCustomerCount">—</div></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="card">
+          <h2>Top 10 Products (by Qty)</h2>
+          <div id="posTopProducts"><div class="empty">Loading…</div></div>
+        </div>
+        <div class="card">
+          <h2>Top 10 Customers</h2>
+          <div id="posTopCustomers"><div class="empty">Loading…</div></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="card">
+          <h2>Payment Methods</h2>
+          <div id="posPaymentMethods"><div class="empty">Loading…</div></div>
+        </div>
+        <div class="card">
+          <h2>Store Performance</h2>
+          <div id="posStorePerformance"><div class="empty">Loading…</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Orders</h2>
+        <div id="posOrderTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+      <div class="card">
+        <h2>POS Sessions</h2>
+        <div id="posSessionTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- Inventory -->
+    <div class="tab-panel" data-tab="inventory">
+      <div class="card">
+        <h2>Transfers by Status</h2>
+        <div id="inventoryChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Transfers by Responsible</h2>
+        <div id="inventoryByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Open Transfers</h2>
+        <div class="toolbar">
+          <select id="pickingYearFilter"></select>
+          <select id="pickingMonthFilter"><option value="">All months</option></select>
+          <select id="pickingStateFilter">
+            <option value="open">Open only</option>
+            <option value="">All statuses</option>
+          </select>
+          <input type="text" id="pickingSearch" placeholder="Search partner or reference…" />
+          <button id="refreshPickings">Refresh</button>
+        </div>
+        <div id="pickingTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- Accounting -->
+    <div class="tab-panel" data-tab="accounting">
+      <div class="card">
+        <h2>Payment Status</h2>
+        <div id="accountingChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Invoiced by Salesperson</h2>
+        <div id="accountingByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Invoices</h2>
+        <div class="toolbar">
+          <select id="invoiceYearFilter"></select>
+          <select id="invoiceMonthFilter"><option value="">All months</option></select>
+          <select id="invoiceFilter">
+            <option value="overdue">Overdue only</option>
+            <option value="unpaid">Unpaid (incl. not yet due)</option>
+            <option value="all">All posted invoices</option>
+          </select>
+          <input type="text" id="invoiceSearch" placeholder="Search customer or number…" />
+          <button id="refreshInvoices">Refresh</button>
+        </div>
+        <div id="invoiceTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- Expenses -->
+    <div class="tab-panel" data-tab="expenses">
+      <div class="card">
+        <h2>Expenses</h2>
+        <div class="toolbar">
+          <select id="expenseYearFilter"></select>
+          <select id="expenseMonthFilter"><option value="">All months</option></select>
+          <select id="expenseEmployeeFilter"><option value="">All employees</option></select>
+          <select id="expenseStateFilter">
+            <option value="">All statuses</option>
+            <option value="draft">Draft</option>
+            <option value="reported">Reported</option>
+            <option value="approved">Approved</option>
+            <option value="done">Done</option>
+            <option value="refused">Refused</option>
+          </select>
+          <input type="text" id="expenseSearch" placeholder="Search expense…" />
+          <button id="refreshExpenses">Refresh</button>
+        </div>
+        <div id="expenseTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- Purchase -->
+    <div class="tab-panel" data-tab="purchase">
+      <div class="card">
+        <h2>Purchase Orders</h2>
+        <div class="toolbar">
+          <select id="purchaseYearFilter"></select>
+          <select id="purchaseMonthFilter"><option value="">All months</option></select>
+          <select id="purchaseStateFilter">
+            <option value="">All statuses</option>
+            <option value="draft">RFQ (Draft)</option>
+            <option value="sent">RFQ Sent</option>
+            <option value="to approve">To Approve</option>
+            <option value="purchase">Purchase Order</option>
+            <option value="done">Locked</option>
+            <option value="cancel">Cancelled</option>
+          </select>
+          <input type="text" id="purchaseSearch" placeholder="Search vendor or reference…" />
+          <button id="refreshPurchases">Refresh</button>
+        </div>
+        <div id="purchaseTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- Recruitment -->
+    <div class="tab-panel" data-tab="recruitment">
+      <div class="card">
+        <h2>Recruitment — Applicants</h2>
+        <div class="toolbar">
+          <select id="recruitYearFilter"></select>
+          <select id="recruitMonthFilter"><option value="">All months</option></select>
+          <select id="recruitJobFilter"><option value="">All positions</option></select>
+          <select id="recruitStageFilter"><option value="">All stages</option></select>
+          <input type="text" id="recruitSearch" placeholder="Search applicant…" />
+          <button id="refreshRecruitment">Refresh</button>
+        </div>
+        <div id="recruitTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <!-- Helpdesk -->
+    <div class="tab-panel" data-tab="helpdesk">
+      <div class="card">
+        <h2>Tickets by Stage</h2>
+        <div id="helpdeskChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Tickets by Team</h2>
+        <div id="helpdeskByTeamChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Tickets by Assignee</h2>
+        <div id="helpdeskByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Tickets</h2>
+        <div class="toolbar">
+          <select id="helpdeskTeamFilter"><option value="">All teams</option></select>
+          <select id="helpdeskStageFilter"><option value="">All stages</option></select>
+          <select id="helpdeskPriorityFilter">
+            <option value="">All priorities</option>
+            <option value="0">Low</option>
+            <option value="1">Medium</option>
+            <option value="2">High</option>
+            <option value="3">Urgent</option>
+          </select>
+          <select id="helpdeskYearFilter"></select>
+          <select id="helpdeskMonthFilter"><option value="">All months</option></select>
+          <input type="text" id="helpdeskSearch" placeholder="Search ticket or customer…" />
+          <button id="refreshHelpdesk">Refresh</button>
+        </div>
+        <div id="helpdeskTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+      <div class="card">
+        <h2>Teams</h2>
+        <div id="helpdeskTeamTable"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- Timesheet -->
+    <div class="tab-panel" data-tab="timesheet">
+      <div class="card">
+        <h2>Hours by Project</h2>
+        <div id="timesheetChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Hours by Employee</h2>
+        <div id="timesheetByEmployeeChart"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="card">
+        <h2>Timesheet Entries</h2>
+        <div class="toolbar">
+          <select id="timesheetProjectFilter"><option value="">All projects</option></select>
+          <select id="timesheetEmployeeFilter"><option value="">All employees</option></select>
+          <select id="timesheetYearFilter"></select>
+          <select id="timesheetMonthFilter"><option value="">All months</option></select>
+          <input type="date" id="timesheetDayFilter" />
+          <input type="text" id="timesheetSearch" placeholder="Search task or project or description…" />
+          <select id="timesheetGroupBy">
+            <option value="">No grouping (list entries)</option>
+            <option value="project_id">Group by Project</option>
+            <option value="task_id">Group by Task</option>
+            <option value="employee_id">Group by Employee</option>
+            <option value="date">Group by Day</option>
+          </select>
+          <button id="timesheetToday">Today</button>
+          <button id="timesheetThisMonth">This month</button>
+          <button id="refreshTimesheet">Refresh</button>
+        </div>
+        <div id="timesheetTable"><div class="empty">Click a tab to load.</div></div>
+        <div id="timesheetTotal" class="muted" style="margin-top:8px;font-size:12.5px;"></div>
+      </div>
+      <div class="card">
+        <h2>Project: Allocated vs Spent</h2>
+        <div id="projectAllocationChart"><div class="empty">Loading…</div></div>
+        <div id="projectAllocationTable"></div>
+      </div>
+      <div class="card">
+        <h2>Task: Allocated vs Spent</h2>
+        <div class="toolbar">
+          <input type="text" id="taskAllocationSearch" placeholder="Search task…" />
+        </div>
+        <div id="taskAllocationTable"></div>
+      </div>
+      <div class="card">
+        <h2>Employee Hours — Worked vs Timesheet</h2>
+        <div class="toolbar">
+          <select id="hoursCompareEmployeeSelect"></select>
+          <input type="month" id="hoursCompareMonthPicker" />
+          <button id="loadHoursCompare">Load</button>
+        </div>
+        <div id="hoursCompareChart"><div class="empty">Pick an employee and month.</div></div>
+        <div id="hoursCompareTable"></div>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="tab-panel" data-tab="notifications">
+      <div class="card">
+        <h2>Recent Notifications</h2>
+        <div class="toolbar">
+          <input type="text" id="notifSearch" placeholder="Search notifications…" />
+          <button id="refreshNotifications">Refresh</button>
+          <button id="clearNotifications">Clear all</button>
+        </div>
+        <div id="notifTable"><div class="empty">Click a tab to load.</div></div>
+      </div>
+    </div>
+
+    <div class="empty" style="text-align:center;margin-top:8px;">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" style="vertical-align:-1px;margin-right:4px;">
+        <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="#999" stroke-width="1.3"/>
+        <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="#999" stroke-width="1.3"/>
+      </svg>
+      All data shown here comes directly from your Odoo server — nothing is stored or seen by Odoo Companion.
+    </div>
+
+    <div class="empty" style="text-align:center;margin-top:4px;">
+      Odoo Companion — developed by Rafiur Rahman Rafit
+      (<a href="https://rafiurrahmanrafit.com" target="_blank">rafiurrahmanrafit.com</a>)
+      for DotBD Solutions Limited
+      (<a href="https://www.dotbdsolutions.com" target="_blank">www.dotbdsolutions.com</a>)
+    </div>
+  </div>
+
+  <script src="dashboard.js?v=2.13.1"></script>
+</body>
+</html>

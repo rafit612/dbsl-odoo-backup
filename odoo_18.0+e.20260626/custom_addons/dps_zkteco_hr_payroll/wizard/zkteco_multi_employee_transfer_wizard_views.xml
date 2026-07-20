@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_zkteco_multi_employee_transfer_wizard_form" model="ir.ui.view">
+        <field name="name">zkteco.multi.employee.transfer.wizard.form</field>
+        <field name="model">zkteco.multi.employee.transfer.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Batch Transfer Biometric Data">
+                <div class="oe_title mb-4">
+                    <h2 class="mb-2">Batch Transfer Biometric Data</h2>
+                    <p class="text-muted">Select the source device where the currently saved templates originated from, and select the target device to transfer them to. This process handles all selected employees sequentially.</p>
+                </div>
+
+                <group>
+                    <field name="employee_ids" widget="many2many_tags" readonly="1" nolabel="0" string="Selected Employees" />
+                </group>
+                <group>
+                    <group string="Device Mapping">
+                        <field name="source_device_id" options="{'no_create': True, 'no_open': True}" placeholder="Select Source Device..." />
+                        <field name="target_device_id" options="{'no_create': True, 'no_open': True}" placeholder="Select Target Device..." />
+                        <field name="create_user_if_not_exist" widget="boolean_toggle" />
+                    </group>
+                    <group string="Transfer Capabilities">
+                        <field name="transfer_finger" widget="boolean_toggle" />
+                        <field name="transfer_card" widget="boolean_toggle" />
+                    </group>
+                </group>
+
+                <footer>
+                    <button string="Start Batch Transfer" name="action_transfer_multi_employees" type="object" class="btn-primary" icon="fa-cloud-upload" />
+                    <button string="Cancel" class="btn-secondary" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+<record id="hr_employee_list_inherit_transfer_button" model="ir.ui.view">
+    <field name="name">hr.employee.list.transfer.button</field>
+    <field name="model">hr.employee</field>
+    <field name="inherit_id" ref="hr.view_employee_tree"/>
+    <field name="arch" type="xml">
+
+        <xpath expr="//list/header" position="inside">
+            <button name="action_open_transfer_wizard"
+                    type="object"
+                    string="Batch Transfer Biometrics"
+                    class="btn btn-primary"/>
+        </xpath>
+
+    </field>
+</record>
+
+    <record id="action_zkteco_multi_employee_transfer_wizard" model="ir.actions.act_window">
+        <field name="name">Batch Transfer Biometrics</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">zkteco.multi.employee.transfer.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_view_types">list</field>
+    </record>
+
+</odoo>

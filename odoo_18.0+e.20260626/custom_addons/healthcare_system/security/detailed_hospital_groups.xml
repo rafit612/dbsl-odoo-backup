@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        
+        <!-- ===== DETAILED HOSPITAL PERMISSION GROUPS ===== -->
+        
+        <!-- Base Category for Hospital Management -->
+        <record id="category_hospital_management" model="ir.module.category">
+            <field name="name">Hospital Management</field>
+            <field name="description">Hospital Management System Access Control</field>
+            <field name="sequence">15</field>
+        </record>
+        
+        <!-- ===== PATIENT REGISTRATION PERMISSIONS ===== -->
+        
+        <!-- Patient Registration - No Access -->
+        <record id="group_patient_registration_no_access" model="res.groups">
+            <field name="name">Patient Registration - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to patient registration</field>
+        </record>
+        
+        <!-- Patient Registration - Read Only -->
+        <record id="group_patient_registration_read_only" model="res.groups">
+            <field name="name">Patient Registration - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to patient registration</field>
+        </record>
+        
+        <!-- Patient Registration - Create Only (No Edit) -->
+        <record id="group_patient_registration_create_only" model="res.groups">
+            <field name="name">Patient Registration - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create patients but cannot edit existing ones</field>
+        </record>
+        
+        <!-- Patient Registration - Full Access (No Delete) -->
+        <record id="group_patient_registration_full_no_delete" model="res.groups">
+            <field name="name">Patient Registration - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to patients except delete</field>
+        </record>
+        
+        <!-- Patient Registration - Full Access (Including Delete) -->
+        <record id="group_patient_registration_full_delete" model="res.groups">
+            <field name="name">Patient Registration - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to patients including delete permission</field>
+        </record>
+        
+        <!-- ===== APPOINTMENTS PERMISSIONS ===== -->
+        
+        <!-- Appointments - No Access -->
+        <record id="group_appointments_no_access" model="res.groups">
+            <field name="name">Appointments - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to appointments</field>
+        </record>
+        
+        <!-- Appointments - Read Only -->
+        <record id="group_appointments_read_only" model="res.groups">
+            <field name="name">Appointments - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to appointments</field>
+        </record>
+        
+        <!-- Appointments - Create Only (No Edit) -->
+        <record id="group_appointments_create_only" model="res.groups">
+            <field name="name">Appointments - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create appointments but cannot edit existing ones</field>
+        </record>
+        
+        <!-- Appointments - Full Access (No Delete) -->
+        <record id="group_appointments_full_no_delete" model="res.groups">
+            <field name="name">Appointments - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to appointments except delete</field>
+        </record>
+        
+        <!-- Appointments - Full Access (Including Delete) -->
+        <record id="group_appointments_full_delete" model="res.groups">
+            <field name="name">Appointments - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to appointments including delete permission</field>
+        </record>
+        
+        <!-- ===== HT CONSULTANT PERMISSIONS ===== -->
+        
+        <!-- HT Consultant - No Access -->
+        <record id="group_ht_consultant_no_access" model="res.groups">
+            <field name="name">HT Consultant - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to hair transplant consultant records</field>
+        </record>
+        
+        <!-- HT Consultant - Read Only -->
+        <record id="group_ht_consultant_read_only" model="res.groups">
+            <field name="name">HT Consultant - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to hair transplant consultant records</field>
+        </record>
+        
+        <!-- HT Consultant - Create Only (No Edit) -->
+        <record id="group_ht_consultant_create_only" model="res.groups">
+            <field name="name">HT Consultant - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create HT records but cannot edit existing ones</field>
+        </record>
+        
+        <!-- HT Consultant - Full Access (No Delete) -->
+        <record id="group_ht_consultant_full_no_delete" model="res.groups">
+            <field name="name">HT Consultant - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to HT consultant records except delete</field>
+        </record>
+        
+        <!-- HT Consultant - Full Access (Including Delete) -->
+        <record id="group_ht_consultant_full_delete" model="res.groups">
+            <field name="name">HT Consultant - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to HT consultant records including delete</field>
+        </record>
+        
+        <!-- ===== AESTHETIC HISTORY PERMISSIONS ===== -->
+        
+        <!-- Aesthetic History - No Access -->
+        <record id="group_aesthetic_history_no_access" model="res.groups">
+            <field name="name">Aesthetic History - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to aesthetic history records</field>
+        </record>
+        
+        <!-- Aesthetic History - Read Only -->
+        <record id="group_aesthetic_history_read_only" model="res.groups">
+            <field name="name">Aesthetic History - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to aesthetic history records</field>
+        </record>
+        
+        <!-- Aesthetic History - Create Only (No Edit) -->
+        <record id="group_aesthetic_history_create_only" model="res.groups">
+            <field name="name">Aesthetic History - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create aesthetic records but cannot edit existing ones</field>
+        </record>
+        
+        <!-- Aesthetic History - Full Access (No Delete) -->
+        <record id="group_aesthetic_history_full_no_delete" model="res.groups">
+            <field name="name">Aesthetic History - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to aesthetic history except delete</field>
+        </record>
+        
+        <!-- Aesthetic History - Full Access (Including Delete) -->
+        <record id="group_aesthetic_history_full_delete" model="res.groups">
+            <field name="name">Aesthetic History - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to aesthetic history including delete</field>
+        </record>
+
+        <!-- ===== MEDICAL HISTORY EXPORT PERMISSIONS ===== -->
+
+        <!-- Medical History Export Permission -->
+        <record id="group_medical_history_export" model="res.groups">
+            <field name="name">Medical History - Export Permission</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Permission to export medical history/prescriptions to CSV/XLSX</field>
+        </record>
+
+        <!-- ===== USER ACTIVITY LOG PERMISSIONS ===== -->
+        
+        <!-- User Activity Log - No Access -->
+        <record id="group_user_activity_no_access" model="res.groups">
+            <field name="name">User Activity Log - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to user activity logs</field>
+        </record>
+        
+        <!-- User Activity Log - Read Only -->
+        <record id="group_user_activity_read_only" model="res.groups">
+            <field name="name">User Activity Log - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to user activity logs</field>
+        </record>
+        
+        <!-- User Activity Log - Create Only (No Edit) -->
+        <record id="group_user_activity_create_only" model="res.groups">
+            <field name="name">User Activity Log - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create activity logs but cannot edit existing ones</field>
+        </record>
+        
+        <!-- User Activity Log - Full Access (No Delete) -->
+        <record id="group_user_activity_full_no_delete" model="res.groups">
+            <field name="name">User Activity Log - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to activity logs except delete</field>
+        </record>
+        
+        <!-- User Activity Log - Full Access (Including Delete) -->
+        <record id="group_user_activity_full_delete" model="res.groups">
+            <field name="name">User Activity Log - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to activity logs including delete</field>
+        </record>
+        
+        <!-- ===== LOGIN AUDIT LOGS PERMISSIONS ===== -->
+        
+        <!-- Login Audit Logs - No Access -->
+        <record id="group_login_audit_no_access" model="res.groups">
+            <field name="name">Login Audit Logs - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to login audit logs</field>
+        </record>
+        
+        <!-- Login Audit Logs - Read Only -->
+        <record id="group_login_audit_read_only" model="res.groups">
+            <field name="name">Login Audit Logs - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to login audit logs</field>
+        </record>
+        
+        <!-- Login Audit Logs - Create Only (No Edit) -->
+        <record id="group_login_audit_create_only" model="res.groups">
+            <field name="name">Login Audit Logs - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create audit logs but cannot edit existing ones</field>
+        </record>
+        
+        <!-- Login Audit Logs - Full Access (No Delete) -->
+        <record id="group_login_audit_full_no_delete" model="res.groups">
+            <field name="name">Login Audit Logs - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to audit logs except delete</field>
+        </record>
+        
+        <!-- Login Audit Logs - Full Access (Including Delete) -->
+        <record id="group_login_audit_full_delete" model="res.groups">
+            <field name="name">Login Audit Logs - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to audit logs including delete</field>
+        </record>
+        
+        <!-- ===== USER PERFORMANCE DASHBOARD PERMISSIONS ===== -->
+        
+        <!-- User Performance Dashboard - No Access -->
+        <record id="group_user_performance_no_access" model="res.groups">
+            <field name="name">User Performance Dashboard - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to user performance dashboard</field>
+        </record>
+        
+        <!-- User Performance Dashboard - Read Only -->
+        <record id="group_user_performance_read_only" model="res.groups">
+            <field name="name">User Performance Dashboard - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to user performance dashboard</field>
+        </record>
+        
+        <!-- User Performance Dashboard - Create Only (No Edit) -->
+        <record id="group_user_performance_create_only" model="res.groups">
+            <field name="name">User Performance Dashboard - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create performance data but cannot edit existing ones</field>
+        </record>
+        
+        <!-- User Performance Dashboard - Full Access (No Delete) -->
+        <record id="group_user_performance_full_no_delete" model="res.groups">
+            <field name="name">User Performance Dashboard - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to performance dashboard except delete</field>
+        </record>
+        
+        <!-- User Performance Dashboard - Full Access (Including Delete) -->
+        <record id="group_user_performance_full_delete" model="res.groups">
+            <field name="name">User Performance Dashboard - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to performance dashboard including delete</field>
+        </record>
+        
+        <!-- ===== OFFERINGS AND SERVICES PERMISSIONS ===== -->
+        
+        <!-- Offerings and Services - No Access -->
+        <record id="group_offerings_services_no_access" model="res.groups">
+            <field name="name">Offerings and Services - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to services, packages and bookings</field>
+        </record>
+        
+        <!-- Offerings and Services - Read Only -->
+        <record id="group_offerings_services_read_only" model="res.groups">
+            <field name="name">Offerings and Services - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to services, packages and bookings</field>
+        </record>
+        
+        <!-- Offerings and Services - Create Only (No Edit) -->
+        <record id="group_offerings_services_create_only" model="res.groups">
+            <field name="name">Offerings and Services - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create bookings but cannot edit existing ones</field>
+        </record>
+        
+        <!-- Offerings and Services - Full Access (No Delete) -->
+        <record id="group_offerings_services_full_no_delete" model="res.groups">
+            <field name="name">Offerings and Services - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to services and bookings except delete</field>
+        </record>
+        
+        <!-- Offerings and Services - Full Access (Including Delete) -->
+        <record id="group_offerings_services_full_delete" model="res.groups">
+            <field name="name">Offerings and Services - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to services and bookings including delete permission</field>
+        </record>
+        
+        <!-- ===== DOCTOR MANAGEMENT PERMISSIONS ===== -->
+        
+        <!-- Doctor Management - No Access -->
+        <record id="group_doctor_management_no_access" model="res.groups">
+            <field name="name">Doctor Management - No Access</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">No access to doctor notes, prescriptions and medicine management</field>
+        </record>
+        
+        <!-- Doctor Management - Read Only -->
+        <record id="group_doctor_management_read_only" model="res.groups">
+            <field name="name">Doctor Management - Read Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Read-only access to doctor notes, prescriptions and medicine data</field>
+        </record>
+        
+        <!-- Doctor Management - Create Only (No Edit) -->
+        <record id="group_doctor_management_create_only" model="res.groups">
+            <field name="name">Doctor Management - Create Only</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Can create prescriptions and notes but cannot edit existing ones</field>
+        </record>
+        
+        <!-- Doctor Management - Full Access (No Delete) -->
+        <record id="group_doctor_management_full_no_delete" model="res.groups">
+            <field name="name">Doctor Management - Full (No Delete)</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to doctor management except delete</field>
+        </record>
+        
+        <!-- Doctor Management - Full Access (Including Delete) -->
+        <record id="group_doctor_management_full_delete" model="res.groups">
+            <field name="name">Doctor Management - Full + Delete</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="comment">Full access to doctor management including delete permission</field>
+        </record>
+        
+        <!-- ===== COMBINED ROLE GROUPS FOR EASY ASSIGNMENT ===== -->
+        
+        <!-- Reception Staff Role -->
+        <record id="role_reception_staff" model="res.groups">
+            <field name="name">🏥 Reception Staff Role</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="implied_ids" eval="[
+                (4, ref('group_patient_registration_full_no_delete')),
+                (4, ref('group_appointments_full_no_delete')),
+                (4, ref('group_ht_consultant_read_only')),
+                (4, ref('group_aesthetic_history_read_only')),
+                (4, ref('group_user_activity_create_only')),
+                (4, ref('group_login_audit_read_only')),
+                (4, ref('group_user_performance_read_only')),
+                (4, ref('group_offerings_services_full_no_delete')),
+                (4, ref('group_doctor_management_read_only'))
+            ]"/>
+            <field name="comment">Standard reception staff permissions - can manage patients, appointments, bookings and view doctor data</field>
+        </record>
+        
+        <!-- Medical Staff Role -->
+        <record id="role_medical_staff" model="res.groups">
+            <field name="name">👨‍⚕️ Medical Staff Role</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="implied_ids" eval="[
+                (4, ref('group_patient_registration_read_only')),
+                (4, ref('group_appointments_full_no_delete')),
+                (4, ref('group_ht_consultant_full_no_delete')),
+                (4, ref('group_aesthetic_history_full_no_delete')),
+                (4, ref('group_user_activity_create_only')),
+                (4, ref('group_login_audit_no_access')),
+                (4, ref('group_user_performance_read_only')),
+                (4, ref('group_offerings_services_read_only')),
+                (4, ref('group_doctor_management_full_no_delete'))
+            ]"/>
+            <field name="comment">Medical staff permissions - can handle medical records, consultations, view services and manage doctor data</field>
+        </record>
+        
+        <!-- Supervisor Role -->
+        <record id="role_supervisor" model="res.groups">
+            <field name="name">👔 Supervisor Role</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="implied_ids" eval="[
+                (4, ref('group_patient_registration_full_no_delete')),
+                (4, ref('group_appointments_full_delete')),
+                (4, ref('group_ht_consultant_full_no_delete')),
+                (4, ref('group_aesthetic_history_full_no_delete')),
+                (4, ref('group_user_activity_read_only')),
+                (4, ref('group_login_audit_read_only')),
+                (4, ref('group_user_performance_full_no_delete')),
+                (4, ref('group_offerings_services_full_no_delete')),
+                (4, ref('group_doctor_management_full_no_delete')),
+                (4, ref('group_medical_history_export'))
+            ]"/>
+            <field name="comment">Supervisor permissions - elevated access including services and doctor management</field>
+        </record>
+        
+        <!-- Manager Role -->
+        <record id="role_manager" model="res.groups">
+            <field name="name">👨‍💼 Manager Role</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="implied_ids" eval="[
+                (4, ref('group_patient_registration_full_delete')),
+                (4, ref('group_appointments_full_delete')),
+                (4, ref('group_ht_consultant_full_delete')),
+                (4, ref('group_aesthetic_history_full_delete')),
+                (4, ref('group_user_activity_full_delete')),
+                (4, ref('group_login_audit_full_delete')),
+                (4, ref('group_user_performance_full_delete')),
+                (4, ref('group_offerings_services_full_delete')),
+                (4, ref('group_doctor_management_full_delete')),
+                (4, ref('group_medical_history_export'))
+            ]"/>
+            <field name="comment">Manager permissions - full access to all modules including services, doctor management and delete rights</field>
+        </record>
+        
+        <!-- Read Only Observer Role -->
+        <record id="role_read_only_observer" model="res.groups">
+            <field name="name">👁️ Read Only Observer Role</field>
+            <field name="category_id" ref="category_hospital_management"/>
+            <field name="implied_ids" eval="[
+                (4, ref('group_patient_registration_read_only')),
+                (4, ref('group_appointments_read_only')),
+                (4, ref('group_ht_consultant_read_only')),
+                (4, ref('group_aesthetic_history_read_only')),
+                (4, ref('group_user_activity_read_only')),
+                (4, ref('group_login_audit_read_only')),
+                (4, ref('group_user_performance_read_only')),
+                (4, ref('group_offerings_services_read_only')),
+                (4, ref('group_doctor_management_read_only'))
+            ]"/>
+            <field name="comment">Observer permissions - read-only access to all modules including doctor data for reporting/audit purposes</field>
+        </record>
+        
+    </data>
+</odoo>

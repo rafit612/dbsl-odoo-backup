@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Product Template Form View Extension -->
+    <record id="product_template_form_view_commission" model="ir.ui.view">
+        <field name="name">product.template.form.commission</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Commission" name="commission">
+                    <group>
+                        <group string="Commission Configuration">
+                            <field name="is_product_commission"/>
+                            <field name="commission_rate" 
+                                   invisible="not is_product_commission"
+                                   required="is_product_commission"/>
+                        </group>
+                        <group string="Commission Information">
+                            <div invisible="not is_product_commission" class="alert alert-info">
+                                <p><strong>Commission Product Settings:</strong></p>
+                                <ul>
+                                    <li>This product will generate commission when sold through Commission Product Sales</li>
+                                    <li>Commission rate will be auto-filled when product is selected</li>
+                                    <li>Sales team will earn the specified commission percentage</li>
+                                </ul>
+                            </div>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product Template List View Extension -->
+    <record id="product_template_tree_view_commission" model="ir.ui.view">
+        <field name="name">product.template.tree.commission</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='list_price']" position="after">
+                <field name="is_product_commission"/>
+                <field name="commission_rate" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product Product Form View Extension (for product variants) -->
+    <record id="product_product_form_view_commission" model="ir.ui.view">
+        <field name="name">product.product.form.commission</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Commission" name="commission">
+                    <group>
+                        <group string="Commission Configuration">
+                            <field name="is_product_commission"/>
+                            <field name="commission_rate" 
+                                   invisible="not is_product_commission"
+                                   required="is_product_commission"/>
+                        </group>
+                        <group string="Commission Information">
+                            <div invisible="not is_product_commission" class="alert alert-info">
+                                <p><strong>Commission Product Settings:</strong></p>
+                                <ul>
+                                    <li>This product will generate commission when sold through Commission Product Sales</li>
+                                    <li>Commission rate will be auto-filled when product is selected</li>
+                                    <li>Sales team will earn the specified commission percentage</li>
+                                </ul>
+                            </div>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

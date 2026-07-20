@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ══════════════════════════════════════════════════════════════════════
+         Section A — Meta Pixel + Conversions API
+         Injected inside the Website app settings block (Odoo 15/16 layout:
+         app_settings_block / o_setting_box divs with attrs= expressions)
+         ══════════════════════════════════════════════════════════════════════ -->
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.meta.pixel.tracking</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="20"/>
+        <field name="inherit_id" ref="website.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@data-key='website']" position="inside">
+
+                <h2>Meta Pixel + Conversions API</h2>
+                <div class="row mt16 o_settings_container" id="dotbd_meta_pixel_capi_block">
+                    <div class="col-12 col-lg-6 o_setting_box" id="meta_tracking_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="meta_tracking"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="meta_tracking"/>
+                            <div class="text-muted">
+                                Enable Meta Pixel (browser) and Conversions API (server-side) to track
+                                PageView, ViewContent, AddToCart, InitiateCheckout and Purchase events
+                                with deduplication.
+                            </div>
+                            <div class="content-group" attrs="{'invisible': [('meta_tracking', '=', False)]}">
+                                <div class="row mt16">
+                                    <label for="pixel_id" class="col-lg-4 o_light_label"/>
+                                    <field name="pixel_id"
+                                           attrs="{'required': [('meta_tracking', '=', True)]}"
+                                           placeholder="e.g. 1234567890123456"/>
+                                </div>
+                                <div class="row">
+                                    <label for="capi_access_token" class="col-lg-4 o_light_label"/>
+                                    <field name="capi_access_token"
+                                           password="True"
+                                           placeholder="System User Access Token"/>
+                                </div>
+                                <div class="row">
+                                    <label for="test_event_code" class="col-lg-4 o_light_label"/>
+                                    <field name="test_event_code"
+                                           placeholder="e.g. TEST12345 (optional)"/>
+                                </div>
+                                <p class="text-muted mt8">
+                                    <small>
+                                        Get your Pixel ID and Access Token from
+                                        <strong>Meta Events Manager &#8594; Settings &#8594; Conversions API</strong>.
+                                        Use the Test Event Code to verify events without counting
+                                        real conversions.
+                                    </small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         Section B — Facebook Lead Ads CRM integration
+         Placed under CRM settings (inherits crm.res_config_settings_view_form)
+         ══════════════════════════════════════════════════════════════════════ -->
+    <record id="res_config_settings_view_form_crm_facebook" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.facebook.lead.ads</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="25"/>
+        <field name="inherit_id" ref="crm.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@data-key='crm']" position="inside">
+
+                <h2>Facebook Lead Ads</h2>
+                <div class="row mt16 o_settings_container" name="facebook_lead_ads_block">
+                    <div class="col-12 col-lg-6 o_setting_box" id="fb_lead_ads_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="fb_lead_ads_enabled"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="fb_lead_ads_enabled" string="Receive Facebook Leads in CRM"/>
+                            <div class="text-muted">
+                                Automatically create CRM leads when visitors fill a Facebook Lead Ad
+                                form. Captured via webhook with UTM attribution.
+                            </div>
+                            <div class="content-group" attrs="{'invisible': [('fb_lead_ads_enabled', '=', False)]}">
+                                <div class="alert alert-info mt8" role="status">
+                                    <strong>Webhook Callback URL</strong><br/>
+                                    Paste this in <em>Facebook Developer App &#8594; Webhooks &#8594; Edit Subscription</em>:<br/>
+                                    <code>/facebook/leads/webhook</code>
+                                    (e.g. <code>https://yourdomain.com/facebook/leads/webhook</code>)
+                                </div>
+                                <div class="row mt8">
+                                    <label for="fb_webhook_verify_token" class="col-lg-4 o_light_label"/>
+                                    <field name="fb_webhook_verify_token"
+                                           placeholder="e.g. mySecretVerifyToken123"
+                                           attrs="{'required': [('fb_lead_ads_enabled', '=', True)]}"/>
+                                </div>
+                                <div class="row">
+                                    <label for="fb_page_access_token" class="col-lg-4 o_light_label"/>
+                                    <field name="fb_page_access_token"
+                                           password="True"
+                                           placeholder="Long-lived Page Access Token"
+                                           attrs="{'required': [('fb_lead_ads_enabled', '=', True)]}"/>
+                                </div>
+                                <div class="row">
+                                    <label for="fb_app_secret" class="col-lg-4 o_light_label"/>
+                                    <field name="fb_app_secret"
+                                           password="True"
+                                           placeholder="App Secret (for HMAC signature verification)"/>
+                                </div>
+                                <div class="row">
+                                    <label for="fb_lead_default_team_id" class="col-lg-4 o_light_label"/>
+                                    <field name="fb_lead_default_team_id"
+                                           options="{'no_create': True}"/>
+                                </div>
+                                <div class="row">
+                                    <label for="fb_lead_default_user_id" class="col-lg-4 o_light_label"/>
+                                    <field name="fb_lead_default_user_id"
+                                           domain="[('share', '=', False)]"
+                                           options="{'no_create': True}"/>
+                                </div>
+                                <p class="text-muted mt8">
+                                    <small>
+                                        <strong>Setup checklist:</strong><br/>
+                                        1. Create a Facebook App and add the <em>Webhooks</em> product.<br/>
+                                        2. Subscribe to <em>Page &#8594; leadgen</em> using the URL and Verify Token above.<br/>
+                                        3. Generate a long-lived Page Access Token from <em>App &#8594; Tools &#8594; Access Token Tool</em>.<br/>
+                                        4. Connect your Lead Ad form via <em>Ads Manager &#8594; Lead Ads &#8594; CRM Integration</em>.
+                                    </small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </xpath>
+        </field>
+    </record>
+</odoo>

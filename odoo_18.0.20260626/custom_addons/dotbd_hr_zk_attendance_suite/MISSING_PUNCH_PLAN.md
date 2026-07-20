@@ -1,0 +1,285 @@
+# Missing-Punch Handling — Roadmap (Plans 1–3)
+
+Handling of forgotten check-in / check-out punches for ZKTeco devices, which
+only log raw punches and never pair them. Split into three plans.
+
+## Plan 2 — HR Review of fabricated attendance ✅ (v19 done + runtime-tested)
+
+**Goal:** never silently fabricate a check-in/out into payroll. Use real data
+where possible, otherwise flag for HR.
+
+### What it does
+- **Missing check-out** (Scenario A): auto-close first tries the employee's
+  **last real device punch** (`_find_last_real_punch`); only if none exists does
+  it fall back to shift-end / 23:59 and flag the record.
+- **Missing check-in** (Scenario B, a lonely check-out in traditional modes):
+  creates the record with a **placeholder check-in**
+  (`_guess_check_in_for_orphan_checkout`) and flags it.
+- **Attendance Review page** with Approve / Correct (edit) / Re-open, reason
+  filters, grouping. **Bulk approve** server action. **Daily HR digest email**.
+- **Audit trail**: `dotbd_original_check_in/out`, `dotbd_reviewed_by/on`.
+- **Employee chatter note** on flag + correction (not on hr.attendance — keeps
+  the high-volume table lean).
+- **Opt-in** via Settings → *Attendance Review (Missing Punches)*
+  (`enable_hr_review`). Off ⇒ legacy behaviour. **Payroll untouched.**
+
+### Runtime test results (odoo19ce, shell)
+| Case | Result |
+|---|---|
+| A: forgot checkout, no punch | `auto_shift_end` / `missing_check_out` / pending ✅ |
+| A2: forgot checkout, real punch exists | `auto_last_punch`, check_out = real punch, NOT flagged ✅ |
+| B: orphan checkout | placeholder check-in < check-out, `assumed_check_in` / `missing_check_in` ✅ |
+| Approve | flag cleared, state approved, auditor stamped ✅ |
+| Correct via HR edit | state corrected, auditor stamped ✅ |
+| Digest cron | runs OK ✅ |
+
+Module upgrades clean on odoo19ce (exit 0); review menu + digest cron created.
+
+### Key code (v19)
+- `models/hr_attendance.py` — fields (`dotbd_close_type`, `dotbd_flag_reason`,
+  `dotbd_needs_review`, `dotbd_review_state`, `dotbd_flag_note`,
+  `dotbd_original_check_in/out`, `dotbd_reviewed_by/on`, `dotbd_flag_badge`);
+  `action_dotbd_approve`, `action_dotbd_reset_review`, `write` (auto "corrected"),
+  `_dotbd_post_employee_note`, `_cron_dotbd_review_digest`.
+- `models/biometric_device_details.py` — `_is_hr_review_enabled`,
+  `_flag_attendance`, `_find_last_real_punch`,
+  `_guess_check_in_for_orphan_checkout`, `_create_orphan_checkout_record`; wired
+  into `_close_open_record_at_shift_end`, `_auto_close_stale_per_day`,
+  `_process_traditional_attendance`, `_process_traditional_per_day_attendance`.
+- `models/res_config_settings.py` — `enable_hr_review`.
+- `views/hr_attendance_views.xml` — review list/search/form, menu, bulk action,
+  flag column.
+- `views/res_config_settings_views.xml` — settings block.
+- `data/ir_cron_biometric.xml` — digest cron.
+
+### v19-specific gotchas found & fixed
+- `res.groups.users` → **`user_ids`** in v19 (digest recipients).
+- Search-view `<group expand="0">` invalid in v19 — use bare `<filter>`s.
+- Context flags `dotbd_sync` / `dotbd_reviewing` prevent the sync engine and the
+  approve path from being mis-tagged as HR corrections.
+- Auto mode can't tell a lonely check-out from a check-in (no punch type), so
+  Scenario B placeholder logic only applies to the **traditional** modes.
+
+## Feature A/B + digest mail ✅ DONE (v19/18/17, E2E-tested)
+- **Feature A** (`flag_suspect_direction`, default OFF): in auto modes, if a lone
+  punch becomes a check-in but the RAW device `punch_type` says check-out,
+  soft-flag `suspect_direction` (hint via `_raw_punch_type_at`, no re-pairing).
+- **Feature B** (`flag_no_schedule`, default OFF): flag employees with no
+  PERSONAL work schedule (`_employee_has_own_schedule`, ignores company fallback),
+  reason `no_schedule`, one open reminder per employee (deduped).
+- **Digest email**: `enable_review_digest` (default ON) toggles the daily mail;
+  `review_digest_subject` (supports `{count}`) + `review_digest_intro` customize it.
+- **Large E2E**: ~2.5k punches, 8 companies + 12 branches, 15 devices, all 4 modes,
+  pyzk/adms/hybrid, static/flex/no schedules, multi-company employees — all PASS,
+  incl. dedup, OdooBot chatter notes, and mail enable/disable + custom subject.
+
+## Feature A — Auto-mode missing-check-in soft flag ✅ (done — see above)
+Auto modes ignore the device In/Out button when pairing (employees mispress it).
+But the RAW punch in `zk.machine.attendance` still carries `punch_type`. When a
+lone punch becomes a NEW check-in yet its raw `punch_type` says check-out, it is
+probably a forgotten check-in → **soft-flag** it (reason `suspect_direction`) for
+HR, without changing the pairing. Off by default; never fires where the device
+sends no meaningful punch_type (safe). Wire into `_process_auto_attendance` and
+`_process_auto_per_day_attendance`.
+
+## Feature B — No-schedule soft flag ⏳ (next)
+Working schedule is optional. When an employee with no `resource.calendar` (and no
+roster) is processed/auto-closed and the toggle is on, soft-flag (reason
+`no_schedule`) so HR adds a schedule. Non-blocking. Gated behind `enable_hr_review`
++ a sub-toggle, default OFF.
+
+## Night-Shift Safe Per-Day pairing ✅ DONE (v15–v19, tested)
+Problem: in the two Per-Day modes a 10 PM–5 AM shift split at midnight (first
+record closed at 23:59, exit started a second record). Fix: opt-in setting
+`enable_night_per_day`. When on, Per-Day modes group by the employee's NIGHT
+shift window (crosses midnight) taken from the **Roster OR the fixed Working
+Schedule** (stitches the evening `…–24:00` + next-day `00:00–…` calendar lines,
+see `_calendar_night_window`), via `_get_definite_shift_window` /
+`_perday_group_boundaries`. Flexible/no-schedule employees are left on
+calendar-day grouping (no false night detection). Auto & Traditional modes were
+already night-safe. Default OFF = unchanged. Test: `/tmp/dotbd_night_test.py`
+(roster + working-schedule paths, all 5 versions → one record closing at 05:00).
+Device form has a "Which mode?" note; settings note explains the toggle.
+
+## Plan 1 + Plan 3 — Roster ✅ DONE (v15–v19, runtime-tested)
+- Models: `dotbd.shift.template` (night-shift aware), `dotbd.roster.line`
+  (employee+date+shift, unique/day, history kept), `dotbd.roster.generate`
+  wizard (weekly pattern + rotating A/B cycle, skip weekends, overwrite).
+- Views: templates, roster list + **calendar** + form, generator, menus under
+  Attendance → Roster, employee **Roster smart button**, **XLSX export**
+  (server action; avoids PDF batch/wkhtmltopdf limit).
+- Settings: `enable_roster`, `roster_sync_calendar` (per-employee calendar,
+  never shared), `flag_off_schedule` + `off_schedule_margin_hours`.
+- **Plan 3 integration** (`biometric_device_details.py`): `_get_roster_window`
+  consulted FIRST in `_get_employee_shift_window` (then Enterprise
+  `planning.slot`, then resource.calendar). Orphan placeholder uses rostered
+  start. New `off_schedule` flag reason via `_maybe_flag_off_schedule` wired
+  into all 4 check-in creates. `_sync_roster_calendars` builds per-employee
+  calendars.
+- Tested (`/tmp/dotbd_roster_test.py`) on all 5: shift window from roster,
+  auto-close at rostered end, off-schedule flag, night-shift midnight crossing,
+  weekly + rotating generation, XLSX export, calendar sync. All PASS.
+- Port notes: view_mode `list`→`tree` and `<list>`→`<tree>` for ≤17; `attrs=`
+  for ≤16; settings `o_setting_box` divs for ≤16; roster models are
+  version-agnostic. index.html "What's New" section added (all versions).
+
+## Plan 1 — Roster / shift schedule page ✅ (done — see above)
+- Assign employees to shift templates with date ranges and rotating cycles.
+- Safe working-schedule sync: **per-employee** resource.calendar (never
+  overwrite shared calendars).
+- List/calendar views, PDF + xlsx export, history, employee smart button.
+
+## Plan 3 — Roster-driven auto-close ⏳ (depends on Plan 1)
+- `_get_employee_shift_window` consults roster (and Enterprise `planning.slot`)
+  before resource.calendar. Auto-close at rostered end + flag. Flexible/hourly
+  employees close on last real punch. No-schedule fallback + admin affordance.
+
+## Version port status (Plan 2 + Feature A/B + mail toggle/customization)
+| Version | Status | DB tested |
+|---|---|---|
+| 19.0 (odoo_19.0.20260626) | ✅ done + E2E-tested | odoo19ce |
+| 18.0 (odoo_18.0.20260626) | ✅ done + E2E-tested | odoo18ce |
+| 17.0 (odoo_17.0.20260626) | ✅ done + E2E-tested | odoo17ce |
+| 16.0 (odoo_16.0) | ✅ done + E2E-tested | odoo16ce |
+| 15.0 (odoo_15.0) | ✅ done + E2E-tested | odoo15ce |
+
+Large E2E (`/tmp/dotbd_e2e_test.py`) PASS on all 5: ~2.5k punches, 8 companies +
+12 branches, 15 devices, all 4 modes, pyzk/adms/hybrid, static/flex schedules,
+multi-company employees, dedup, OdooBot chatter, mail enable/disable + custom
+subject. On ≤16 `resource_resource.calendar_id` is NOT NULL, so "no-schedule"
+employees can't exist — Feature B is a correct no-op there (test shows N/A).
+
+Note: odoo_18.0+e (EE) is a SEPARATE copy of the v18 module — not yet ported.
+
+### v15/v16 port specifics (from their own CLAUDE.md)
+- Use `attrs="{'invisible': [...]}"` not `invisible="expr"`; `<tree>` not `<list>`.
+- No `column_invisible` — hide columns with `invisible="1"`.
+- No `<tree>`-header buttons — row buttons + form-header (via `//sheet` before).
+- Settings use `o_setting_box` div layout, not `<setting>`/`<block>` tags.
+- v15 backend is Bootstrap 4 (`ml-*`/`mr-*`, not `ms-*`/`me-*`).
+- Both keep their own CLAUDE.md/AGENTS.md — do not overwrite.
+
+### Per-version gotchas found while porting
+- **v19**: `res.groups.users`→`user_ids`; search `<group expand=>` invalid;
+  `from odoo import registry` gone; `employee_type` moved to hr.version. The v19
+  module in the folder was the newer 8.x codebase (already fixed the registry
+  import). v19 base installs on Community without payroll.
+- **v18**: base installs clean on Odoo 18. `hr.payslip`/`hr.contract` missing
+  comodels are non-fatal WARNINGS in v18 (fatal in v19). `employee_type` still on
+  hr.employee. Uses `<list>` view type (introduced in Odoo 18).
+- **v17**: **NO `<list>` view type** — must use `<tree>` and `view_mode="tree,form"`.
+  v17 also REQUIRES every field referenced in `decoration-*` / `invisible`
+  modifiers to be explicitly present in the view (add them `column_invisible="1"`
+  / `invisible="1"`). v17 base attendance form has **no `<header>`** — create one
+  via `//sheet position="before"` (v18/v19 have a header, use `//header inside`).
+- `res.groups` field is `users` (not `user_ids`) in ≤18 — digest falls back via
+  `'user_ids' in group._fields`. Works on 17/18/19.
+
+### Porting notes (v15–v16, still pending)
+- Views: `<list>`→`<tree>`; `invisible=`/`column_invisible=` modifiers → `attrs="{...}"`.
+- Same "fields must be present for modifiers" rule as v17.
+- Verify `group_hr_manager` / `group_hr_attendance_manager` xml ids per version.
+
+## Roster v2 — Template weekdays + duty-roster grid export ✅ DONE (v15–v19, tested)
+Follow-up to Plan 1 (user request 2026-07-19):
+- **Shift templates now declare their weekdays.** New fields on
+  `dotbd.shift.template`: `is_flexible` (on-demand/hourly — no fixed days/times,
+  excluded from the Working-Schedule sync) and 7 booleans `work_mon..work_sun`
+  (+ computed `weekday_label`, helper `_active_weekdays()`). Static shifts tick
+  the days they cover; flexible shifts skip days entirely.
+- **New generator mode `template`** (now the default): "By Shift Template Days".
+  Pick one/more static templates; each is applied on the weekdays ticked on the
+  template itself (`_template_for` → `_active_weekdays()`). Weekly-pattern &
+  rotation modes unchanged.
+- **Working-Schedule sync fixed** (`_sync_roster_calendars`): lines are now named
+  after the **shift template** (was "Roster 0/1/2…"), the day period is derived
+  (morning if start < 13:00 else afternoon), **night shifts are stitched**
+  (evening →24:00 line + next-weekday 00:00→end tail) instead of truncating, and
+  **flexible shifts are skipped** (no fixed hours to push). Every rostered weekday
+  now appears — "missing days" earlier were simply days that were never rostered.
+- **Duty-roster GRID export** (like classic staff-duty-roster templates):
+  `_roster_matrix` / `_roster_matrix_data` build employees-as-rows ×
+  dates-as-columns; `action_export_xlsx` rewritten to that grid (freeze panes,
+  header band, night "+1" marker); NEW **PDF** report
+  `action_report_dotbd_roster` (QWeb `report_roster_grid`, landscape paperformat,
+  AbstractModel `report.dotbd_hr_zk_attendance_suite.report_roster_grid`) bound to
+  the list Print menu; `action_print_pdf()` helper.
+- Test `/tmp/dotbd_roster_grid_test.py` — PASS on all 5 (14 lines Mon-Fri Day /
+  Sat-Sun Night, 9 stitched calendar lines named by template, grid XLSX + ~14 KB
+  PDF). v15 `_render_qweb_pdf` takes `(res_ids)` not `(ref, res_ids)`.
+- Port notes: model + wizard are version-agnostic (wizard view_mode list→tree for
+  ≤17). Views: `<list>`→`<tree>` for ≤17; `invisible="…"`→`attrs="{…}"` for ≤16.
+
+### Roster v2.1 — Flexible = days + total hours (no fixed clock) ✅ (v15–v19)
+Refinement of the Flexible flag (user: flexible must still have WEEKDAYS and a
+TOTAL HOURS target, just no fixed start/end):
+- `dotbd.shift.template`: new `flex_hours` ("Total Hours / Day"); `is_flexible`
+  now KEEPS the weekdays (form hides start/end, shows Total Hours + Days).
+  `_active_weekdays()` returns ticked days for flexible too; `weekday_label`
+  shows "Mon…Fri · flexible 8h".
+- `dotbd.roster.line`: new `is_flexible` + `flex_hours` (set from template in the
+  onchange & generator; flexible lines store hour_from/to = 0). `crosses_midnight`
+  forced False for flexible. Grid cell shows "Flexible 8h". `_find_for_checkin`
+  skips flexible lines (no fixed window → close on last real punch).
+- Generator: flexible templates are now allowed in "By Shift Template Days"
+  (domain filter removed); they generate flexible lines on their weekdays.
+- `_sync_roster_calendars`: purely-flexible worker → a FLEXIBLE resource.calendar
+  (flexible_hours=True, hours_per_day = avg target) — ONLY where the field exists
+  (v18/v19; v17 has only hours_per_day; v16/v15 have neither → schedule left as-is
+  and auto-close still uses last punch). Mixed static+flexible → normal calendar,
+  flexible days carry no clock line. Guarded via `'flexible_hours' in Cal._fields`.
+- Tests: /tmp/dotbd_flex_test.py (all 5 PASS) + grid test still PASS.
+
+### Dashboard Roster KPIs + Review button ✅ DONE (v15–v19, tested)
+User: show roster on the Attendance dashboard as KPIs; add an Attendance Review
+button + KPI.
+- Controller `controllers/attendance_main_dashboard.py`, route
+  `/attendance/main/dashboard/data`: new helpers `_roster_kpis(today, dept_filter,
+  employee_id, user_tz)` → {rostered, on_shift, present, missing, off_schedule,
+  night, flexible} (gated by `enable_roster`; on_shift checks today+yesterday
+  windows for night roll-over, skips flexible; present = rostered emps punched-in
+  today; off_schedule = punched-but-not-rostered) and `_review_kpi(dept_filter,
+  employee_id)` → {pending} (gated by `enable_hr_review`, counts
+  `dotbd_needs_review=True`). Both return {'enabled': False} when their feature is
+  off so the client hides the row. Added `'roster'` + `'review'` to the response.
+- OWL component `static/src/components/attendance_dashboard/*`: new **Today's
+  Roster** stat row (7 cards, `state.roster.enabled`), **Needs Review** card +
+  **Attendance Review** button (`state.review.enabled`); `openRoster()` opens the
+  roster list filtered to today, `openReview()` opens
+  `action_hr_attendance_review`. SCSS: new icon colours + clickable card hover.
+- Additive & version-safe: controllers are line-identical across versions (only
+  route type json vs jsonrpc, untouched); JS/XML/SCSS edits reuse existing
+  patterns (`o_att_stat_card`, `useService("action")`, `_t`). Test:
+  /tmp/dotbd_roster_kpi_test.py (unit-tests both helpers via a patched request) —
+  PASS on all 5 (rostered 3 / on_shift 1 / present 1 / missing 2 / off 1 / night 1
+  / flexible 1; review pending 1). NOTE: the controller module does
+  `from odoo.http import request`, so in shell tests patch
+  `<module>.request`, not `odoo.http.request`.
+
+### HR pack v3 — form details, over-max-late flag, history report, mode audit ✅ (v15–v19, tested)
+User batch (2026-07-20), all opt-in, payroll untouched:
+- **Review form details**: `view_attendance_form_review` now also injects into
+  `//sheet`: warning alert with `dotbd_flag_note` when pending + a
+  "Missing-Punch Review" group (reason, close type, note, original in/out,
+  reviewed by/on). ≤16 uses attrs; v15 mr-1.
+- **Over-max-late flag** (`flag_over_max_late`, default OFF, needs
+  `enable_hr_review`): in `create_late_check_in_records`, a check-in later than
+  Maximum Late Time still creates NO late.check.in (no money — unchanged), but
+  is flagged reason `over_max_late` (new selection value) + employee chatter
+  note. Only first punch of day, never re-flags handled records. Settings note
+  added in the Attendance Review block.
+- **Review History Report** (`wizard/dotbd_review_report.py` + views):
+  `dotbd.review.report` wizard — date range, employees/departments, status
+  filter (all/pending/approved/corrected), group by employee/department/date;
+  **XLSX** (grouped, summary header) + **PDF** (`report_review_history`,
+  landscape, AbstractModel) via menu Attendance → Review History Report
+  (seq 92). Access rows for attendance admin+manager.
+- **Mode-reset mystery SOLVED**: the "Assumed Check-In" flags are only produced
+  by the TRADITIONAL processing paths → the device really was in traditional
+  mode for a while. No code resets the mode on upgrade; the likely path is ADMS
+  auto-registration (creates the device with default mode='traditional') after
+  a serial re-handshake, or a manual change. Fix: `attendance_mode` now has
+  **tracking=True** so every change is logged in the device chatter.
+- Test `/tmp/dotbd_review_report_test.py` — PASS all 5 (300-min late → no
+  penalty + flagged; toggle-off → not flagged; report groups/XLSX/PDF;
+  v15 `_render_qweb_pdf(res_ids)` signature branch).

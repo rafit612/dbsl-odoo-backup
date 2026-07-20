@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- PDF Report Definition -->
+    <record id="report_commission_dashboard" model="ir.actions.report">
+        <field name="name">Commission Dashboard Report</field>
+        <field name="model">commission.dashboard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.commission_dashboard_pdf_template</field>
+        <field name="report_file">installment_management.commission_dashboard_pdf_template</field>
+        <field name="binding_model_id" ref="model_commission_dashboard"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- PDF Report Template -->
+    <template id="commission_dashboard_pdf_template">
+        <t t-call="web.basic_layout">
+            <div class="page">
+                    <div class="oe_structure"/>
+
+                    <!-- Header -->
+                    <div class="row mb-4">
+                        <div class="col-12 text-center">
+                            <h2>Commission Dashboard Report</h2>
+                            <p class="text-muted">
+                                Period: <span t-out="data.get('period', 'N/A').capitalize()"/>
+                                <t t-if="data.get('date_from') or data.get('date_to')">
+                                    | Date Range:
+                                    <span t-out="data.get('date_from', 'Start')"/> to <span t-out="data.get('date_to', 'End')"/>
+                                </t>
+                            </p>
+                            <p class="text-muted">
+                                Generated on: <span t-out="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M:%S')"/>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Summary -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h4 class="mb-3">Dashboard Statistics</h4>
+                            <table class="table table-sm table-bordered">
+                                <tbody>
+                                    <tr>
+                                        <th style="width: 30%;">Total Sales</th>
+                                        <td><span t-out="'{:,.2f}'.format(data['statistics'].get('total_sales', 0))"/> BDT</td>
+                                        <th style="width: 30%;">Confirmed Plans</th>
+                                        <td><span t-out="data['statistics'].get('confirmed_plans', 0)"/></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Booking Records</th>
+                                        <td><span t-out="data['statistics'].get('booking_records', 0)"/></td>
+                                        <th>Completed Plans</th>
+                                        <td><span t-out="data['statistics'].get('successful_plans', 0)"/></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Total Paid</th>
+                                        <td><span t-out="'{:,.2f}'.format(data['statistics'].get('total_amount_paid', 0))"/> BDT</td>
+                                        <th>Pending Payments</th>
+                                        <td><span t-out="'{:,.2f}'.format(data['statistics'].get('total_amount_due', 0))"/> BDT</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Overdue Payments</th>
+                                        <td><span t-out="'{:,.2f}'.format(data['statistics'].get('total_overdue_amount', 0))"/> BDT</td>
+                                        <th>Collection Rate</th>
+                                        <td><span t-out="'{:.2f}'.format(data['statistics'].get('payment_collection_rate', 0))"/>%</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Total Commission</th>
+                                        <td><span t-out="'{:,.2f}'.format(data['statistics'].get('total_commission', 0))"/> BDT</td>
+                                        <th>Pending Commission</th>
+                                        <td><span t-out="'{:,.2f}'.format(data['statistics'].get('pending_commission', 0))"/> BDT</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Payment Schedules</th>
+                                        <td><span t-out="data['statistics'].get('total_schedules', 0)"/></td>
+                                        <th>SMS Sent</th>
+                                        <td><span t-out="data['statistics'].get('total_sms_sent', 0)"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Top Employees -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h4 class="mb-3">Top Performing Employees</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Employee Name</th>
+                                        <th>Job Title</th>
+                                        <th>Total Sales Amount</th>
+                                        <th>Products Sold (Qty)</th>
+                                        <th>Sales Count</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="data['top_performers'][:10]" t-as="performer">
+                                        <tr>
+                                            <td><t t-out="performer_index + 1"/></td>
+                                            <td><t t-out="performer.get('employee_name', 'N/A')"/></td>
+                                            <td><t t-out="performer.get('job_title', 'N/A')"/></td>
+                                            <td><t t-out="'{:,.2f}'.format(performer.get('total_sales_amount', 0))"/> BDT</td>
+                                            <td><t t-out="'{:,.0f}'.format(performer.get('products_qty', 0))"/></td>
+                                            <td><t t-out="performer.get('sales_count', 0)"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Top Customers -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h4 class="mb-3">Top Customers</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Customer Name</th>
+                                        <th>Phone</th>
+                                        <th>Plans Count</th>
+                                        <th>Total Purchase</th>
+                                        <th>Total Paid</th>
+                                        <th>Total Due</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="data['top_customers'][:10]" t-as="customer">
+                                        <tr>
+                                            <td><t t-out="customer_index + 1"/></td>
+                                            <td><t t-out="customer.get('customer_name', 'N/A')"/></td>
+                                            <td><t t-out="customer.get('customer_phone', 'N/A')"/></td>
+                                            <td><t t-out="customer.get('plans_count', 0)"/></td>
+                                            <td><t t-out="'{:,.2f}'.format(customer.get('total_purchase', 0))"/> BDT</td>
+                                            <td><t t-out="'{:,.2f}'.format(customer.get('total_paid', 0))"/> BDT</td>
+                                            <td><t t-out="'{:,.2f}'.format(customer.get('total_due', 0))"/> BDT</td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Top Products -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h4 class="mb-3">Top Products Sold</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Product Name</th>
+                                        <th>Product Code</th>
+                                        <th>Quantity Sold</th>
+                                        <th>Plans Count</th>
+                                        <th>Total Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="data['top_products'][:10]" t-as="product">
+                                        <tr>
+                                            <td><t t-out="product_index + 1"/></td>
+                                            <td><t t-out="product.get('product_name', 'N/A')"/></td>
+                                            <td><t t-out="product.get('product_code', 'N/A')"/></td>
+                                            <td><t t-out="'{:,.0f}'.format(product.get('quantity_sold', 0))"/></td>
+                                            <td><t t-out="product.get('plans_count', 0)"/></td>
+                                            <td><t t-out="'{:,.2f}'.format(product.get('total_revenue', 0))"/> BDT</td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Employee Target Status -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h4 class="mb-3">Employee Target Status</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Employee Name</th>
+                                        <th>Job Title</th>
+                                        <th>Total Sales</th>
+                                        <th>Monthly Target</th>
+                                        <th>Plans Count</th>
+                                        <th>Target %</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="data['employee_targets'][:10]" t-as="target">
+                                        <tr>
+                                            <td><t t-out="target_index + 1"/></td>
+                                            <td><t t-out="target.get('employee_name', 'N/A')"/></td>
+                                            <td><t t-out="target.get('job_title', 'N/A')"/></td>
+                                            <td><t t-out="'{:,.2f}'.format(target.get('total_sales', 0))"/> BDT</td>
+                                            <td><t t-out="'{:,.2f}'.format(target.get('monthly_target', 0))"/> BDT</td>
+                                            <td><t t-out="target.get('plans_count', 0)"/></td>
+                                            <td><t t-out="'{:.2f}'.format(target.get('target_percentage', 0))"/>%</td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Commission Generation Stats -->
+                    <div class="page-break mt-5">
+                        <h2 class="text-center mb-4">Commission Generation Statistics</h2>
+
+                        <!-- Summary -->
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <div class="alert alert-info">
+                                    <h4>Total Generated</h4>
+                                    <p class="mb-0"><strong><t t-out="data.get('generation_stats', {}).get('total_count', 0)"/></strong> Records</p>
+                                    <p class="mb-0"><strong><t t-out="'{:,.2f}'.format(data.get('generation_stats', {}).get('total_amount', 0))"/></strong> BDT</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- By Payment State -->
+                        <h4 class="mb-3">By Invoice Payment Status</h4>
+                        <div class="table-responsive mb-4">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Payment State</th>
+                                        <th class="text-right">Count</th>
+                                        <th class="text-right">Amount (BDT)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="data.get('generation_stats', {}).get('by_payment_state', {}).items()" t-as="item">
+                                        <tr>
+                                            <td><t t-out="item[1].get('name', item[0])"/></td>
+                                            <td class="text-right"><t t-out="item[1].get('count', 0)"/></td>
+                                            <td class="text-right"><t t-out="'{:,.2f}'.format(item[1].get('amount', 0))"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Top Employees -->
+                        <h4 class="mb-3">Top Employees (Commission Generation)</h4>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Employee</th>
+                                        <th class="text-right">Count</th>
+                                        <th class="text-right">Amount (BDT)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-set="rank" t-value="0"/>
+                                    <t t-foreach="data.get('generation_stats', {}).get('by_employee', [])[:10]" t-as="emp">
+                                        <t t-set="rank" t-value="rank + 1"/>
+                                        <tr>
+                                            <td><t t-out="rank"/></td>
+                                            <td><t t-out="emp.get('employee_name', 'N/A')"/></td>
+                                            <td class="text-right"><t t-out="emp.get('count', 0)"/></td>
+                                            <td class="text-right"><t t-out="'{:,.2f}'.format(emp.get('amount', 0))"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Commission Records Stats -->
+                    <div class="page-break mt-5">
+                        <h2 class="text-center mb-4">Commission Records Statistics</h2>
+
+                        <!-- Summary -->
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <div class="alert alert-success">
+                                    <h4>Total Records</h4>
+                                    <p class="mb-0"><strong><t t-out="data.get('records_stats', {}).get('total_count', 0)"/></strong> Records</p>
+                                    <p class="mb-0"><strong><t t-out="'{:,.2f}'.format(data.get('records_stats', {}).get('total_amount', 0))"/></strong> BDT</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- By State -->
+                        <h4 class="mb-3">By Status</h4>
+                        <div class="table-responsive mb-4">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Status</th>
+                                        <th class="text-right">Count</th>
+                                        <th class="text-right">Amount (BDT)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="data.get('records_stats', {}).get('by_state', {}).items()" t-as="item">
+                                        <tr>
+                                            <td><t t-out="item[1].get('name', item[0])"/></td>
+                                            <td class="text-right"><t t-out="item[1].get('count', 0)"/></td>
+                                            <td class="text-right"><t t-out="'{:,.2f}'.format(item[1].get('amount', 0))"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Top Employees -->
+                        <h4 class="mb-3">Top Employees (Commission Records)</h4>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Employee</th>
+                                        <th class="text-right">Pending</th>
+                                        <th class="text-right">Approved</th>
+                                        <th class="text-right">Paid</th>
+                                        <th class="text-right">Total (BDT)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-set="rank" t-value="0"/>
+                                    <t t-foreach="data.get('records_stats', {}).get('by_employee', [])[:10]" t-as="emp">
+                                        <t t-set="rank" t-value="rank + 1"/>
+                                        <tr>
+                                            <td><t t-out="rank"/></td>
+                                            <td><t t-out="emp.get('employee_name', 'N/A')"/></td>
+                                            <td class="text-right"><t t-out="emp.get('pending_count', 0)"/></td>
+                                            <td class="text-right"><t t-out="emp.get('approved_count', 0)"/></td>
+                                            <td class="text-right"><t t-out="emp.get('paid_count', 0)"/></td>
+                                            <td class="text-right"><t t-out="'{:,.2f}'.format(emp.get('total_amount', 0))"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Commission Withdrawals Stats -->
+                    <div class="page-break mt-5">
+                        <h2 class="text-center mb-4">Commission Withdrawals Statistics</h2>
+
+                        <!-- Summary -->
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <div class="alert alert-warning">
+                                    <h4>Total Withdrawals</h4>
+                                    <p class="mb-0"><strong><t t-out="data.get('withdrawal_stats', {}).get('total_count', 0)"/></strong> Requests</p>
+                                    <p class="mb-0"><strong><t t-out="'{:,.2f}'.format(data.get('withdrawal_stats', {}).get('total_amount', 0))"/></strong> BDT</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- By State -->
+                        <h4 class="mb-3">By Status</h4>
+                        <div class="table-responsive mb-4">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Status</th>
+                                        <th class="text-right">Count</th>
+                                        <th class="text-right">Amount (BDT)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="data.get('withdrawal_stats', {}).get('by_state', {}).items()" t-as="item">
+                                        <tr>
+                                            <td><t t-out="item[1].get('name', item[0])"/></td>
+                                            <td class="text-right"><t t-out="item[1].get('count', 0)"/></td>
+                                            <td class="text-right"><t t-out="'{:,.2f}'.format(item[1].get('amount', 0))"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Top Employees -->
+                        <h4 class="mb-3">Top Employees (Withdrawals)</h4>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Rank</th>
+                                        <th>Employee</th>
+                                        <th class="text-right">Submitted</th>
+                                        <th class="text-right">Approved</th>
+                                        <th class="text-right">Paid</th>
+                                        <th class="text-right">Total (BDT)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-set="rank" t-value="0"/>
+                                    <t t-foreach="data.get('withdrawal_stats', {}).get('by_employee', [])[:10]" t-as="emp">
+                                        <t t-set="rank" t-value="rank + 1"/>
+                                        <tr>
+                                            <td><t t-out="rank"/></td>
+                                            <td><t t-out="emp.get('employee_name', 'N/A')"/></td>
+                                            <td class="text-right"><t t-out="emp.get('pending_count', 0)"/></td>
+                                            <td class="text-right"><t t-out="emp.get('approved_count', 0)"/></td>
+                                            <td class="text-right"><t t-out="emp.get('paid_count', 0)"/></td>
+                                            <td class="text-right"><t t-out="'{:,.2f}'.format(emp.get('total_amount', 0))"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                <div class="oe_structure"/>
+            </div>
+        </t>
+    </template>
+</odoo>

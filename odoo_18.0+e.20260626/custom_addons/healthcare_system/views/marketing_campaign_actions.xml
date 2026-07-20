@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Marketing Campaign Actions -->
+    <record id="action_marketing_campaign" model="ir.actions.act_window">
+        <field name="name">Marketing Campaigns</field>
+        <field name="res_model">hospital.marketing.campaign</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Marketing Campaign!
+            </p>
+            <p>
+                Marketing campaigns allow you to send targeted SMS messages to:
+                <br/>• Registered patients
+                <br/>• Opportunity contacts from CRM
+                <br/>• Both combined
+            </p>
+        </field>
+    </record>
+
+    <!-- Campaign Recipients Action -->
+    <record id="action_marketing_recipient" model="ir.actions.act_window">
+        <field name="name">Campaign Recipients</field>
+        <field name="res_model">hospital.marketing.recipient</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No campaign recipients found!
+            </p>
+            <p>
+                Campaign recipients are automatically generated when you prepare a marketing campaign.
+            </p>
+        </field>
+    </record>
+
+    <!-- Quick Actions for Different Campaign Types -->
+    <record id="action_patient_campaigns" model="ir.actions.act_window">
+        <field name="name">Patient Marketing Campaigns</field>
+        <field name="res_model">hospital.marketing.campaign</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('campaign_type', '=', 'patient')]</field>
+        <field name="context">{'default_campaign_type': 'patient'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create Patient Marketing Campaign!
+            </p>
+            <p>
+                Send targeted SMS messages to your registered patients based on service type, gender, registration date, and more.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_opportunity_campaigns" model="ir.actions.act_window">
+        <field name="name">Opportunity Marketing Campaigns</field>
+        <field name="res_model">hospital.marketing.campaign</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('campaign_type', '=', 'opportunity')]</field>
+        <field name="context">{'default_campaign_type': 'opportunity'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create Opportunity Marketing Campaign!
+            </p>
+            <p>
+                Send targeted SMS messages to your CRM opportunity contacts to convert them into patients.
+            </p>
+        </field>
+    </record>
+
+    <!-- Campaign Analytics Action -->
+    <record id="action_marketing_campaign_graph" model="ir.actions.act_window">
+        <field name="name">Campaign Analytics</field>
+        <field name="res_model">hospital.marketing.campaign</field>
+        <field name="view_mode">graph,pivot</field>
+        <field name="context">{}</field>
+    </record>
+
+    <!-- SMS Statistics Graph View -->
+    <record id="view_marketing_campaign_graph" model="ir.ui.view">
+        <field name="name">hospital.marketing.campaign.graph</field>
+        <field name="model">hospital.marketing.campaign</field>
+        <field name="arch" type="xml">
+            <graph string="Campaign SMS Statistics" type="bar">
+                <field name="campaign_name"/>
+                <field name="sms_sent" type="measure"/>
+                <field name="sms_failed" type="measure"/>
+                <field name="total_targets" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- SMS Statistics Pivot View -->
+    <record id="view_marketing_campaign_pivot" model="ir.ui.view">
+        <field name="name">hospital.marketing.campaign.pivot</field>
+        <field name="model">hospital.marketing.campaign</field>
+        <field name="arch" type="xml">
+            <pivot string="Campaign Performance Analysis">
+                <field name="campaign_type" type="row"/>
+                <field name="target_service_type" type="row"/>
+                <field name="state" type="col"/>
+                <field name="total_targets" type="measure"/>
+                <field name="sms_sent" type="measure"/>
+                <field name="sms_failed" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+</odoo>

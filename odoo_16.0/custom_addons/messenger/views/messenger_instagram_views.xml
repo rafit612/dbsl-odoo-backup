@@ -1,0 +1,89 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <data>
+
+        <!-- Instagram Account List View -->
+        <record id="view_messenger_instagram_list" model="ir.ui.view">
+            <field name="name">messenger.instagram.account.list</field>
+            <field name="model">messenger.instagram.account</field>
+            <field name="arch" type="xml">
+                <tree string="Instagram Accounts">
+                    <field name="username" string="Username"/>
+                    <field name="name" invisible="1"/>
+                    <field name="page_id"/>
+                    <field name="followers_count"/>
+                    <field name="total_conversations"/>
+                    <field name="active_conversations"/>
+                </tree>
+            </field>
+        </record>
+
+        <!-- Instagram Account Form View -->
+        <record id="view_messenger_instagram_form" model="ir.ui.view">
+            <field name="name">messenger.instagram.account.form</field>
+            <field name="model">messenger.instagram.account</field>
+            <field name="arch" type="xml">
+                <form string="Instagram Account">
+                    <header>
+                        <button name="action_refresh_info" string="Refresh Info" type="object" class="btn-primary"/>
+                        <button name="action_view_conversations" string="View Conversations" type="object" class="btn-secondary"/>
+                    </header>
+
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_conversations" type="object" class="oe_stat_button" icon="fa-comments">
+                                <field name="total_conversations" widget="statinfo" string="Total"/>
+                            </button>
+                            <button name="action_view_conversations" type="object" class="oe_stat_button" icon="fa-comment-o">
+                                <field name="active_conversations" widget="statinfo" string="Active"/>
+                            </button>
+                        </div>
+
+                        <field name="profile_picture" widget="image" class="oe_avatar" options="{'preview_image': 'profile_picture', 'size': [128, 128]}"/>
+
+                        <div class="oe_title">
+                            <h1>
+                                <field name="username" placeholder="@username"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group>
+                                <field name="instagram_id" placeholder="e.g. 123456789012345" attrs="{'readonly': [('id', '!=', False)]}"/>
+                                <field name="page_id"/>
+                                <field name="followers_count"/>
+                            </group>
+                            <group invisible="1">
+                                <field name="total_conversations" readonly="1"/>
+                                <field name="active_conversations" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <div class="alert alert-info" role="alert">
+                            <p><strong>Instagram Direct Messaging</strong></p>
+                            <p>This Instagram account is connected to the Facebook Page. Messages from Instagram will appear in Odoo Discuss.</p>
+                            <p><strong>Note:</strong> Due to Instagram privacy settings, you can only see the username, not the full name.</p>
+                        </div>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Instagram Account Action -->
+        <record id="action_messenger_instagram" model="ir.actions.act_window">
+            <field name="name">Instagram Accounts</field>
+            <field name="res_model">messenger.instagram.account</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No Instagram Accounts Found
+                </p>
+                <p>
+                    Instagram Business Accounts connected to your Facebook Pages will appear here.
+                    Make sure your Instagram account is linked to a Facebook Page.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

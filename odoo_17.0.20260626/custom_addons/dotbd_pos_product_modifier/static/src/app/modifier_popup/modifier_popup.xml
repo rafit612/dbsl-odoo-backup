@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="dotbd_pos_product_modifier.ModifierPopup">
+        <div class="popup modifier-popup" style="max-width:480px">
+            <header class="title p-2" t-esc="props.product.display_name"/>
+            <main class="body p-2">
+                <div class="pd-modifier-list">
+                    <t t-foreach="lines" t-as="line" t-key="line.id">
+                        <div class="pd-modifier-row d-flex align-items-center justify-content-between py-2 px-1 border-bottom">
+                            <div class="pd-modifier-name">
+                                <span t-esc="addonName(line)"/>
+                                <small class="text-muted ms-2" t-esc="priceLabel(line)"/>
+                            </div>
+                            <div class="pd-modifier-qty d-flex align-items-center gap-2">
+                                <button class="btn btn-secondary" t-on-click="() => this.dec(line)">-</button>
+                                <span class="pd-modifier-count" t-esc="state.qty[line.id] or 0"/>
+                                <button class="btn btn-secondary" t-on-click="() => this.inc(line)">+</button>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="!lines.length">
+                        <div class="p-3 text-muted">No modifiers configured for this product.</div>
+                    </t>
+                </div>
+            </main>
+            <footer class="footer p-2 d-flex justify-content-end gap-2">
+                <button class="btn btn-primary button confirm" t-on-click="confirm">Add</button>
+                <button class="btn btn-secondary button cancel" t-on-click="cancel">Cancel</button>
+            </footer>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="document_folder_view_list" model="ir.ui.view">
+        <field name="name">document.folder.list</field>
+        <field name="model">document.document</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list default_order="parent_path">
+                <field name="name"/>
+                <field name="folder_id" string="Parent Folder"/>
+                <field name="children_count" string="Items"/>
+                <field name="owner_id" widget="many2one_avatar_user"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="document_folder_view_form" model="ir.ui.view">
+        <field name="name">document.folder.form</field>
+        <field name="model">document.document</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Contracts"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="type" invisible="1"/>
+                            <field name="folder_id" string="Parent Folder"/>
+                            <field name="tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}"/>
+                        </group>
+                        <group>
+                            <field name="owner_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_document_folder" model="ir.actions.act_window">
+        <field name="name">Folders</field>
+        <field name="res_model">document.document</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('type', '=', 'folder')]</field>
+        <field name="context">{'default_type': 'folder'}</field>
+        <field name="view_ids"
+               eval="[(5, 0, 0),
+                      (0, 0, {'view_mode': 'list', 'view_id': ref('document_folder_view_list')}),
+                      (0, 0, {'view_mode': 'form', 'view_id': ref('document_folder_view_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first folder</p>
+        </field>
+    </record>
+</odoo>

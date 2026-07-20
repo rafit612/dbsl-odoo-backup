@@ -1,0 +1,568 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Discount System Views
+LOCATION: healthcare_system/views/discount_system_views.xml
+-->
+<odoo>
+    <data>
+
+        <!-- DISCOUNT CODE VIEWS -->
+
+        <!-- Discount Code List View -->
+        <record id="view_discount_code_list" model="ir.ui.view">
+            <field name="name">hospital.discount.code.list</field>
+            <field name="model">hospital.discount.code</field>
+            <field name="arch" type="xml">
+                <list string="Discount Codes" decoration-success="status == 'active'" 
+                      decoration-warning="status == 'expired'" decoration-muted="status == 'inactive'">
+                    <field name="name"/>
+                    <field name="discount_name"/>
+                    <field name="description"/>
+                    <field name="discount_type"/>
+                    <field name="discount_value"/>
+                    <field name="max_discount_amount" invisible="discount_type != 'percentage'"/>
+                    <field name="valid_from"/>
+                    <field name="valid_until"/>
+                    <field name="usage_count"/>
+                    <field name="usage_remaining"/>
+                    <field name="total_discount_given" widget="monetary"/>
+                    <field name="status" widget="badge"/>
+                    <field name="is_active" widget="boolean_toggle"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Discount Code Form View -->
+        <record id="view_discount_code_form" model="ir.ui.view">
+            <field name="name">hospital.discount.code.form</field>
+            <field name="model">hospital.discount.code</field>
+            <field name="arch" type="xml">
+                <form string="Discount Code">
+                    <header>
+                        <field name="status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button class="oe_stat_button" type="object" name="action_view_usage_history" icon="fa-history">
+                                <field string="Usage History" name="usage_count" widget="statinfo"/>
+                            </button>
+                            <button class="oe_stat_button" type="object" name="action_view_bookings" icon="fa-calendar">
+                                <field string="Bookings" name="usage_count" widget="statinfo"/>
+                            </button>
+                            <button class="oe_stat_button" type="object" name="action_view_customers" icon="fa-users">
+                                <field string="Customers" name="unique_customers_count" widget="statinfo"/>
+                            </button>
+                        </div>
+
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" placeholder="e.g., SUM2024, WM2024"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group string="Basic Information">
+                                <field name="discount_name" placeholder="e.g., Summer2024, Women Day"/>
+                                <field name="description"/>
+                                <field name="is_active"/>
+                            </group>
+                            <group string="Code Generation">
+                                <button name="action_generate_code" string="🎯 Generate Code" type="object" 
+                                        class="btn-primary" help="Generate code from discount name"/>
+                                <p class="text-muted">
+                                    💡 <strong>Auto-Generation Examples:</strong><br/>
+                                    • "Summer2018" → "SUM2018"<br/>
+                                    • "Women Day" → "WD2024"<br/>
+                                    • "Black Friday 2023" → "BLF2023"
+                                </p>
+                            </group>
+                            <group string="Discount Configuration">
+                                <field name="discount_type" widget="radio"/>
+                                <field name="discount_value"/>
+                                <field name="max_discount_amount" invisible="discount_type != 'percentage'"/>
+                            </group>
+                        </group>
+
+                        <group string="🗓️ Validity Period">
+                            <group>
+                                <field name="valid_from"/>
+                                <field name="valid_until"/>
+                            </group>
+                            <group>
+                                <field name="usage_limit"/>
+                                <field name="usage_count" readonly="1"/>
+                                <field name="usage_remaining" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group string="👥 Customer Usage Settings">
+                            <group>
+                                <field name="allow_multiple_use_per_customer"/>
+                                <field name="customer_usage_limit" invisible="allow_multiple_use_per_customer"/>
+                            </group>
+                            <group>
+                                <field name="unique_customers_count" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group string="💰 Purchase Conditions">
+                            <group>
+                                <field name="min_purchase_amount"/>
+                                <field name="max_purchase_amount"/>
+                            </group>
+                            <group>
+                                <field name="total_discount_given" readonly="1" widget="monetary"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="🎯 Service Restrictions">
+                                <group>
+                                    <field name="applicable_to" widget="radio"/>
+                                </group>
+                                <group string="Specific Services" invisible="applicable_to != 'specific'">
+                                    <field name="service_ids" widget="many2many_tags" nolabel="1"/>
+                                </group>
+                                <group string="Service Categories" invisible="applicable_to != 'category'">
+                                    <field name="category_ids" widget="many2many_tags" nolabel="1"/>
+                                </group>
+                            </page>
+                            <page string="📊 Usage Statistics">
+                                <field name="booking_ids">
+                                    <list>
+                                        <field name="name"/>
+                                        <field name="patient_name"/>
+                                        <field name="service_name"/>
+                                        <field name="final_price" widget="monetary"/>
+                                        <field name="discount_amount" widget="monetary"/>
+                                        <field name="booking_date"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="👥 Customer Usage History">
+                                <field name="customer_usage_ids">
+                                    <list create="false" delete="false">
+                                        <field name="usage_date"/>
+                                        <field name="customer_name"/>
+                                        <field name="customer_mobile"/>
+                                        <field name="service_name"/>
+                                        <field name="original_amount" widget="monetary"/>
+                                        <field name="discount_amount" widget="monetary"/>
+                                        <field name="final_amount" widget="monetary"/>
+                                        <field name="payment_type" widget="badge"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    
+                    <!-- Chatter -->
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- REFERRAL CODE VIEWS -->
+
+        <!-- Referral Code List View -->
+        <record id="view_referral_code_list" model="ir.ui.view">
+            <field name="name">hospital.referral.code.list</field>
+            <field name="model">hospital.referral.code</field>
+            <field name="arch" type="xml">
+                <list string="Referral Codes" decoration-success="status == 'active'" 
+                      decoration-warning="status == 'expired'" decoration-muted="status == 'inactive'">
+                    <field name="name"/>
+                    <field name="referral_code"/>
+                    <field name="referral_type"/>
+                    <field name="referrer_name"/>
+                    <field name="referrer_type"/>
+                    <field name="referrer_mobile"/>
+                    <field name="discount_value"/>
+                    <field name="usage_count"/>
+                    <field name="total_earned" widget="monetary"/>
+                    <field name="available_balance" widget="monetary"/>
+                    <field name="status" widget="badge"/>
+                    <field name="is_active" widget="boolean_toggle"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Referral Code Form View -->
+        <record id="view_referral_code_form" model="ir.ui.view">
+            <field name="name">hospital.referral.code.form</field>
+            <field name="model">hospital.referral.code</field>
+            <field name="arch" type="xml">
+                <form string="Referral Code">
+                    <header>
+                        <field name="status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button class="oe_stat_button" type="object" name="action_view_bookings" icon="fa-users">
+                                <field string="Referrals" name="booking_count" widget="statinfo"/>
+                            </button>
+                            <button class="oe_stat_button" type="object" name="action_view_reward_history" icon="fa-money">
+                                <div class="o_field_widget o_stat_info">
+                                    <span class="o_stat_value">৳<field name="available_balance" widget="float"/></span>
+                                    <span class="o_stat_text">Balance</span>
+                                </div>
+                            </button>
+                            <button class="oe_stat_button" type="object" name="action_view_withdrawal_history" icon="fa-history"
+                                    invisible="withdrawal_count == 0">
+                                <field string="Withdrawals" name="withdrawal_count" widget="statinfo"/>
+                            </button>
+                        </div>
+
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group string="Referral Information">
+                                <field name="referral_code"/>
+                                <field name="referral_type" widget="radio"/>
+                                <field name="is_active"/>
+                            </group>
+                            <group string="Customer Discount">
+                                <field name="discount_type" widget="radio"/>
+                                <field name="discount_value"/>
+                            </group>
+                        </group>
+
+                        <group string="👤 Referrer Information">
+                            <group>
+                                <field name="referrer_name"/>
+                                <field name="referrer_mobile"/>
+                                <field name="referrer_email"/>
+                                <field name="referrer_type"/>
+                            </group>
+                            <group>
+                                <field name="referrer_address"/>
+                            </group>
+                        </group>
+
+                        <group string="📍 Location Information (International)">
+                            <group>
+                                <field name="street" placeholder="Street Address"/>
+                                <field name="street2" placeholder="Street 2"/>
+                                <field name="city" placeholder="City"/>
+                            </group>
+                            <group>
+                                <field name="state_id" placeholder="State/Province"/>
+                                <field name="zip" placeholder="Zip Code"/>
+                                <field name="country_id" placeholder="Country"/>
+                            </group>
+                        </group>
+
+                        <!-- Conditional Professional Information -->
+                        <group string="🏥 Medical Professional Details" invisible="referrer_type not in ['doctor', 'nurse']">
+                            <group>
+                                <field name="medical_designation"/>
+                                <field name="hospital_name"/>
+                            </group>
+                            <group>
+                                <field name="medical_license_no"/>
+                                <field name="specialization"/>
+                            </group>
+                        </group>
+
+                        <group string="💊 Medical Representative Details" invisible="referrer_type != 'mr'">
+                            <group>
+                                <field name="pharma_company"/>
+                                <field name="mr_territory"/>
+                            </group>
+                            <group>
+                                <field name="mr_employee_id"/>
+                            </group>
+                        </group>
+
+                        <group string="🏢 Business Details" invisible="referrer_type != 'businessman'">
+                            <group>
+                                <field name="company_name"/>
+                                <field name="business_designation"/>
+                            </group>
+                            <group>
+                                <field name="business_type"/>
+                            </group>
+                        </group>
+
+                        <group string="👔 Employment Details" invisible="referrer_type != 'employee'">
+                            <group>
+                                <field name="employer_name"/>
+                                <field name="employee_designation"/>
+                            </group>
+                            <group>
+                                <field name="employee_id"/>
+                            </group>
+                        </group>
+
+                        <group string="🎓 Educational Details" invisible="referrer_type != 'student'">
+                            <group>
+                                <field name="educational_institution"/>
+                                <field name="course_study"/>
+                            </group>
+                            <group>
+                                <field name="academic_year"/>
+                            </group>
+                        </group>
+
+                        <group string="💼 Other Professional Details" invisible="referrer_type not in ['freelancer', 'other']">
+                            <group>
+                                <field name="other_profession"/>
+                                <field name="other_organization"/>
+                            </group>
+                        </group>
+
+                        <group string="💰 Referrer Rewards">
+                            <group>
+                                <field name="referrer_reward_type" widget="radio"/>
+                                <field name="referrer_reward_value"/>
+                            </group>
+                            <group>
+                                <field name="total_earned" readonly="1" widget="monetary"/>
+                                <field name="available_balance" readonly="1" widget="monetary"/>
+                                <field name="withdrawn_amount" readonly="1" widget="monetary"/>
+                                <field name="preferred_withdrawal_method"/>
+                                <div class="mt8" invisible="available_balance == 0">
+                                    <button name="action_withdraw_balance" type="object" string="Withdraw Full" 
+                                            class="btn-success me-2" icon="fa-credit-card"/>
+                                    <button name="action_partial_withdraw" type="object" string="Custom Amount" 
+                                            class="btn-warning me-2" icon="fa-edit"/>
+                                    <button name="action_download_reward_pdf" type="object" string="Download PDF" 
+                                            class="btn-primary" icon="fa-download"/>
+                                </div>
+                            </group>
+                        </group>
+
+                        <group string="🗓️ Validity" invisible="1">
+                            <group>
+                                <field name="valid_from"/>
+                                <field name="valid_until"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="🎯 Service Restrictions">
+                                <group>
+                                    <field name="applicable_to" widget="radio"/>
+                                </group>
+                                <group string="Specific Services" invisible="applicable_to != 'specific'">
+                                    <field name="service_ids" widget="many2many_tags" nolabel="1"/>
+                                </group>
+                            </page>
+                            <page string="💰 Service-Specific Rates">
+                                <p class="text-muted">Configure different discount and reward rates for different services/packages. If no specific rate is configured, the default rates above will be used.</p>
+                                <field name="service_rate_ids">
+                                    <list editable="bottom">
+                                        <field name="service_id"/>
+                                        <field name="customer_discount_type"/>
+                                        <field name="customer_discount_value"/>
+                                        <field name="referrer_reward_type"/>
+                                        <field name="referrer_reward_value"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="💳 Referral History">
+                                <field name="booking_ids">
+                                    <list>
+                                        <field name="name"/>
+                                        <field name="patient_name"/>
+                                        <field name="service_name"/>
+                                        <field name="final_price" widget="monetary"/>
+                                        <field name="discount_amount" widget="monetary"/>
+                                        <field name="referrer_reward_amount" widget="monetary"/>
+                                        <field name="booking_date"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="💰 Reward History">
+                                <field name="reward_history_ids">
+                                    <list>
+                                        <field name="date_created"/>
+                                        <field name="customer_name"/>
+                                        <field name="service_name"/>
+                                        <field name="booking_amount" widget="monetary"/>
+                                        <field name="customer_discount" widget="monetary"/>
+                                        <field name="referrer_reward" widget="monetary"/>
+                                        <field name="status" widget="badge"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    
+                    <!-- Chatter -->
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- USAGE HISTORY VIEWS -->
+
+        <!-- Discount Usage History List View -->
+        <record id="view_discount_usage_history_list" model="ir.ui.view">
+            <field name="name">hospital.discount.usage.history.list</field>
+            <field name="model">hospital.discount.usage.history</field>
+            <field name="arch" type="xml">
+                <list string="Discount Usage History" create="false" delete="false">
+                    <field name="date_used"/>
+                    <field name="code_id"/>
+                    <field name="booking_id"/>
+                    <field name="customer_name"/>
+                    <field name="service_name"/>
+                    <field name="original_amount" widget="monetary"/>
+                    <field name="discount_amount" widget="monetary"/>
+                    <field name="final_amount" widget="monetary"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Referral Reward History List View -->
+        <record id="view_referral_reward_history_list" model="ir.ui.view">
+            <field name="name">hospital.referral.reward.history.list</field>
+            <field name="model">hospital.referral.reward.history</field>
+            <field name="arch" type="xml">
+                <list string="Referral Reward History" create="false" delete="false">
+                    <field name="date_created"/>
+                    <field name="referral_id"/>
+                    <field name="booking_id"/>
+                    <field name="customer_name"/>
+                    <field name="service_name"/>
+                    <field name="booking_amount" widget="monetary"/>
+                    <field name="customer_discount" widget="monetary"/>
+                    <field name="referrer_reward" widget="monetary"/>
+                    <field name="status" widget="badge"/>
+                    <field name="payment_type"/>
+                </list>
+            </field>
+        </record>
+        
+        <!-- Referral Reward History Search View -->
+        <record id="view_referral_reward_history_search" model="ir.ui.view">
+            <field name="name">hospital.referral.reward.history.search</field>
+            <field name="model">hospital.referral.reward.history</field>
+            <field name="arch" type="xml">
+                <search string="Search Reward History">
+                    <field name="referral_id" string="Referral Code"/>
+                    <field name="customer_name" string="Customer"/>
+                    <field name="service_name" string="Service"/>
+                    <field name="booking_id" string="Booking"/>
+                    <separator/>
+                    <filter name="filter_paid" string="Paid" domain="[('status', '=', 'paid')]"/>
+                    <filter name="filter_processed" string="Processed" domain="[('status', '=', 'processed')]"/>
+                    <filter name="filter_pending" string="Pending" domain="[('status', '=', 'pending')]"/>
+                    <separator/>
+                    <filter name="filter_full_package" string="Full Package" domain="[('payment_type', '=', 'full_package')]"/>
+                    <filter name="filter_session" string="Session Payment" domain="[('payment_type', '=', 'session')]"/>
+                    <separator/>
+                    <filter name="filter_this_month" string="This Month" domain="[('date_created', '&gt;=', (context_today() - relativedelta(months=1)).strftime('%Y-%m-%d'))]"/>
+                    <filter name="filter_this_year" string="This Year" domain="[('date_created', '&gt;=', context_today().strftime('%Y-01-01'))]"/>
+                    <separator/>
+                    <group expand="0" string="Group By">
+                        <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                        <filter string="Payment Type" name="group_payment_type" context="{'group_by': 'payment_type'}"/>
+                        <filter string="Referral Code" name="group_referral" context="{'group_by': 'referral_id'}"/>
+                        <filter string="Date" name="group_date" context="{'group_by': 'date_created'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Referral Withdrawal History List View -->
+        <record id="view_referral_withdrawal_history_list" model="ir.ui.view">
+            <field name="name">hospital.referral.withdrawal.history.list</field>
+            <field name="model">hospital.referral.withdrawal.history</field>
+            <field name="arch" type="xml">
+                <list string="Withdrawal History" create="false" delete="false">
+                    <field name="processed_date"/>
+                    <field name="referral_id"/>
+                    <field name="referrer_name"/>
+                    <field name="withdrawal_amount" widget="monetary"/>
+                    <field name="withdrawal_method"/>
+                    <field name="status" widget="badge"/>
+                    <field name="processed_by"/>
+                    <button name="action_print_withdrawal_receipt" string="🧾 Print Receipt" type="object" 
+                            class="btn-sm btn-primary" invisible="status != 'processed'"/>
+                </list>
+            </field>
+        </record>
+        
+        <!-- Referral Withdrawal History Search View -->
+        <record id="view_referral_withdrawal_history_search" model="ir.ui.view">
+            <field name="name">hospital.referral.withdrawal.history.search</field>
+            <field name="model">hospital.referral.withdrawal.history</field>
+            <field name="arch" type="xml">
+                <search string="Search Withdrawal History">
+                    <field name="referral_id" string="Referral Code"/>
+                    <field name="referrer_name" string="Referrer Name"/>
+                    <field name="processed_by" string="Processed By"/>
+                    <separator/>
+                    <filter name="filter_processed" string="Processed" domain="[('status', '=', 'processed')]"/>
+                    <filter name="filter_pending" string="Pending" domain="[('status', '=', 'pending')]"/>
+                    <filter name="filter_cancelled" string="Cancelled" domain="[('status', '=', 'cancelled')]"/>
+                    <separator/>
+                    <filter name="filter_cash" string="Cash" domain="[('withdrawal_method', '=', 'cash')]"/>
+                    <filter name="filter_bank_transfer" string="Bank Transfer" domain="[('withdrawal_method', '=', 'bank_transfer')]"/>
+                    <filter name="filter_mobile_banking" string="Mobile Banking" domain="[('withdrawal_method', '=', 'mobile_banking')]"/>
+                    <filter name="filter_check" string="Check" domain="[('withdrawal_method', '=', 'check')]"/>
+                    <separator/>
+                    <filter name="filter_today" string="Today" domain="[('processed_date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('processed_date', '&lt;', (context_today() + relativedelta(days=1)).strftime('%Y-%m-%d'))]"/>
+                    <filter name="filter_this_week" string="This Week" domain="[('processed_date', '&gt;=', (context_today() - relativedelta(days=context_today().weekday())).strftime('%Y-%m-%d'))]"/>
+                    <filter name="filter_this_month" string="This Month" domain="[('processed_date', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+                    <separator/>
+                    <group expand="0" string="Group By">
+                        <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                        <filter string="Withdrawal Method" name="group_method" context="{'group_by': 'withdrawal_method'}"/>
+                        <filter string="Referral Code" name="group_referral" context="{'group_by': 'referral_id'}"/>
+                        <filter string="Processed Date" name="group_date" context="{'group_by': 'processed_date'}"/>
+                        <filter string="Processed By" name="group_user" context="{'group_by': 'processed_by'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Withdrawal Wizard Form View -->
+        <record id="view_referral_withdrawal_wizard_form" model="ir.ui.view">
+            <field name="name">hospital.referral.withdrawal.wizard.form</field>
+            <field name="model">hospital.referral.withdrawal</field>
+            <field name="arch" type="xml">
+                <form string="Withdraw Referral Balance">
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>💰 Withdraw Referral Balance</h1>
+                        </div>
+                        
+                        <group>
+                            <group string="Referrer Information">
+                                <field name="referrer_name" readonly="1"/>
+                                <field name="referrer_mobile" readonly="1"/>
+                                <field name="available_balance" widget="monetary" readonly="1" 
+                                       style="font-weight: bold; color: #28a745;"/>
+                            </group>
+                            <group string="Withdrawal Details">
+                                <field name="withdrawal_amount" widget="monetary" 
+                                       placeholder="Enter amount to withdraw"/>
+                                <field name="withdrawal_method"/>
+                                <field name="notes" placeholder="Optional notes"/>
+                            </group>
+                        </group>
+                        
+                        <div class="alert alert-info" role="alert">
+                            <strong>💡 Important:</strong> Once processed, withdrawals cannot be reversed. 
+                            Please ensure all details are correct before proceeding.
+                        </div>
+                    </sheet>
+                    
+                    <footer>
+                        <button name="action_process_withdrawal" string="💸 Process Withdrawal" 
+                                type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,170 @@
+# AGENTS.md — Working on installment_management
+
+Guidance for AI agents (and humans) developing this module. Read this before touching code.
+Companion docs: INFO.md (module overview), QA_GUIDE.md (manual test checklist),
+PLAN.md (roadmap), TODO.md (pending), TASKS.md (work log). Keep ALL of them updated
+after every completed step — standing owner instruction.
+
+## Environment
+
+- **Odoo 19 CE**, source at `/home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626/` (no `odoo-bin`; run as `python -m odoo` from that directory).
+- **Venv**: `/home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/venv/`
+- **PostgreSQL**: self-contained cluster, no sudo. Start with `bash /home/odoo-dbsl/Downloads/odoo/pg-start.sh`. Socket `/tmp`, port 5432, user `odoo`, trust auth. `psql -h /tmp -p 5432 -U odoo`.
+- **Config**: `odoo.conf` one level above the source dir. `db_name = odoo19ce` is the main DB (dbfilter locks to it) — **use a scratch DB for testing**, e.g. `test_fresh_full`.
+- **Accounting**: company uses the free `om_account_accountant` suite (at `/home/odoo-dbsl/Downloads/om_account_accountant-19.0.1.0.3`). It sits on standard `account` — all our journal entries appear in its reports. Do not depend on Enterprise accounting.
+
+### Commands
+
+```bash
+# Start DB
+bash /home/odoo-dbsl/Downloads/odoo/pg-start.sh
+
+# Upgrade module on scratch DB
+cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
+../venv/bin/python -m odoo -c ../odoo.conf -d test_fresh_full --db_host /tmp \
+    --stop-after-init -u installment_management --log-level warn
+
+# Run the module test suite
+../venv/bin/python -m odoo -c ../odoo.conf -d test_fresh_full --db_host /tmp \
+    --stop-after-init --test-enable --test-tags /installment_management
+
+# Functional testing via shell (pipe a script; end it with env.cr.rollback())
+../venv/bin/python -m odoo shell -c ../odoo.conf -d test_fresh_full --db_host /tmp < script.py
+```
+
+## Critical gotchas (learned the hard way)
+
+1. **Logs go to the logfile, not stderr.** `odoo.conf` sets `logfile = odoo-server.log`. Test runs look silent on stdout — grep the logfile by PID or db name. `--log-level warn` hides the test-summary INFO lines, but failures still appear as ERROR and Odoo exits non-zero. Piping through `tail`/`grep` masks the exit code.
+2. **Odoo 19 ignores `_sql_constraints`.** Declare table constraints as class attributes: `_x_uniq = models.Constraint('UNIQUE(...)', 'message')`.
+3. **Search views**: `<group string="..." expand="0">` is invalid in Odoo 19 RelaxNG. Use plain `<group>` with `<filter ... domain="[]" context="{'group_by': ...}"/>` children.
+4. **QWeb `%%` gets eaten.** The XML data loader interpolates `%`, so `'%.2f%%' % x` in a `t-out` becomes a broken `'%.2f%'`. Put literal `%` outside the expression: `<t t-out="'%.2f' % x"/>%`.
+5. **Report data context**: variables like `date_from` passed via `report_action(data=...)` must be guaranteed by a custom `report.<template_name>` AbstractModel `_get_report_values`, or direct printing (empty data) raises NameError in the template.
+6. **`ir.actions.report` groups field is `group_ids`** (not `groups_id`). List views use `<list>` not `<tree>`.
+7. **hr personal fields** (identification_id, marital, sex, private_*) are delegated from `hr.version`.
+8. **IDE/LSP warnings** "odoo.fields not found" / "modelsModel not found" are false positives (odoo not on the LSP path) — ignore them; trust `python -m py_compile` and a real module upgrade.
+9. **Data files with `noupdate="1"`** still CREATE new records on upgrade — safe to append payment types etc.
+10. **Menu load order matters**: a `<menuitem parent="...">` must load after the file defining the parent. Menus for new features go in `views/investment_amount_split_views.xml` or another file loaded after `views/investment_menu.xml` (see `__manifest__.py` data order).
+11. **First PDF print on a fresh DB** shows the "Configure your document layout" dialog wrapping the report action — that's core Odoo, not a bug.
+12. **Upgrade-time setup**: Odoo has no manifest upgrade hook. `hooks.py:_run_setup(env)` (journals, accounts, config params) is re-run via versioned scripts under `migrations/<version>/post-migrate.py`. When a change needs setup to re-run on existing DBs, bump `version` in `__manifest__.py` AND add a migration script.
+
+- **Never pass `default_state` (or other `default_*`) in act_window/doAction contexts
+  that open a form whose buttons cascade-create other models.** The context flows into
+  `action_confirm` etc., and Odoo applies `default_*` to every `create()` inside —
+  `investment.royalty.line` has no 'draft' state, so Confirm crashed with a raw
+  ValueError. The investment/plan confirm+funding actions now `clean_context()`
+  defensively; keep that in place and don't add new default_state contexts.
+
+## Module conventions
+
+- **Rule precedence** everywhere: **customer > project > product > global/default**. A project value overrides the product value if set (checked per-field, "if truthy").
+- **"Paid as sold"**: commission cascades are FROZEN at sale/confirm time into snapshot tables (`installment.plan.commission.structure` for plans, `investment.commission.structure` for investments). Engines read the snapshot first, live rules only as fallback for pre-snapshot records. Never let a promotion or rate edit change an existing contract's payout.
+- **Rounding**: schedules use the "last line absorbs the remainder" pattern (like core `account_payment_term`) so lines always sum exactly.
+- **Idempotency**: generators (schedules, splits, cascades) check for existing records before creating; commissions guard with a `search_count` on the stream.
+- **Crons that iterate records** must wrap each iteration in `self.env.cr.savepoint()` and log with `_logger.exception`.
+- **Accounting**: no silent account fallbacks — raise a clear UserError telling the user which setting to configure. Defaults are auto-created by `hooks.py` (Investment Liability 23010, Royalty Expense 62030). Foreign-currency contracts are refused by `_check_company_currency` (no amount_currency handling yet).
+- **Escape hatches** are context flags: `skip_investment_sync`, `skip_commission_balance_check`. Use the same pattern for new invariants that legitimate multi-step edits must cross temporarily.
+- **Money semantics**: `investment.royalty.line.expected_amount` IS the investor's payout (not a pool). The staff royalty share is computed ON TOP using the royalty.config investor:staff ratio.
+
+## Commission stream map (payment-type codes → commission.record.stream_type)
+
+| Code | Stream | When | Base |
+|---|---|---|---|
+| BOOK/DOWN/INSTALL/… | booking/down/installment | installment plan payments | payment amount |
+| INVEST | invest_sale | investment CONFIRM (one-time) | full investment amount |
+| INVEST_TRAIL | invest_renewal | yearly from year 2 → maturity (cron) | full investment amount, one frozen Year-2-onward rate/amount repeated until maturity |
+| ROYALTY | royalty | royalty line matures (cron) | staff pool derived from royalty.config ratio |
+| REFERRAL | referral | legacy investor onboarding | investment amount |
+| (no code) | incharge | investment confirm + each renewal year; every installment payment | in-charge pool (percent-of-amount or percent-of-premium-above-base), split by per-record share % |
+
+## Invariants to never break
+
+- Company% + Agency% + Commission% + In-charge% + SpecialBonus% = 100 on product/project
+  (`_validate_split_percents`; in-charge counts only for the 'percent' method — 'above_base'
+  lives on the premium outside the equation). Special Bonus is an INACTIVE readonly-0 placeholder.
+- In-charge shares on a record (investment/plan/project-default) must total exactly 100 —
+  enforced on EVERY create/write via `incharge.line.mixin._check_group_total` (each concrete
+  model sets `_parent_field_name` to point at its owner FK), not only at confirm. This is
+  deliberate defense-in-depth: the confirm-time check (`_validate_incharge_lines`) alone once
+  let stale/copied lines through when the live in-charge config happened to be blank at that
+  moment — never gate this check on live config being truthy. Rates freeze at confirm: every renewal line carries the same frozen Year-2-onward `incharge_rate` plus `incharge_pool_base`; plans carry a frozen `incharge_rate`.
+- First-Period Extra % (delayed-implementation royalty compensation) lives on
+  `investment.record`, never on `project.project` — the project only holds an optional policy
+  cap (`first_period_extra_max_percent`). Don't move per-contract decisions onto the project;
+  it breaks the "paid as sold" freeze the moment someone edits the project later.
+- `royalty_percentage`/`royalty_type`/`fixed_royalty_amount`/interval/tenure fields are
+  overwritten from the product/project by `_sync_product_defaults()` on EVERY confirm
+  (no `keep_existing`) — they're readonly in the view once a product is selected so editing
+  them isn't a silent no-op. Don't add UI that implies these are independently editable
+  while a product is set.
+- **Payment-triggered side effects (schedule sync, commission generation) MUST run
+  under `sudo()`.** They fire from invoice/payment reconciliation for WHOEVER records
+  that payment — an accountant, a bank import, a portal payment — never assume that
+  user is the plan's own salesperson or a manager. `installment_plan_user_rule` /
+  `installment_schedule_user_rule` (ir.rule keyed on `user_id`) and
+  `group_installment_user`'s read-only ACL on `commission.record` will otherwise
+  silently no-op these hooks for anyone else — caught by a blanket `except Exception`
+  with no UI-visible error. See `account_move.py:_installment_invoice_change_hooks`.
+- Renewal-year commission savings become `investment.amount.split` records of type
+  'renewal_adjustment' (company amount + note). No journal entry — no money moves.
+- Commission% must equal the sum of designation INVEST rates for the project — enforced from BOTH sides (`_check_commission_percent_matches_designations` / `_check_affected_projects_still_balanced`).
+- Renewal schedule length == royalty tenure; year 1 is the sale commission; renewal years start at 2; last due date strictly BEFORE maturity. New contracts freeze ONE repeating renewal structure (`repeat_from_year=True`, starts at year 2); legacy exact-year snapshots remain valid and take precedence.
+- Investment min/max: project overrides product, enforced in `investment.record._check_investment_rules`.
+- `commission.record.deduction_percent` is frozen at `create()` time (same "paid as sold" rule as everything else) — resolved via project > product > system default (`installment_management.commission_deduction_percent`, default 12.5). Changing the config/project/product later never touches already-earned commissions.
+- `commission.withdrawal` balance/matching is NET-based (`net_amount`, not gross `commission_amount`). The 2-line invoice split (gross expense debit + retention income credit) only happens when `deduction_amount > 0`; a configured `commission_retention_income_account_id` is required whenever there's a nonzero deduction, or `action_create_invoice` raises `UserError`.
+- The deduction is visible in two places: the accounting invoice (`wd.invoice_id`, 2-line split) AND a standalone printable Withdrawal Slip (`report/commission_withdrawal_report*.xml`, bound to `commission.withdrawal` via `binding_model_id` — shows under the record's Print menu, no manual button needed).
+
+- **Employee balance = net approved unconsumed commissions + open credit adjustments −
+  open debit adjustments − pending withdrawals** — the SAME formula in
+  `hr.employee._compute_commission_balance` and
+  `commission.withdrawal._compute_available_balance`; change one, change both.
+  Adjustment-consumed commissions carry `balance_adjustment_id` and state 'paid' — every
+  balance/matching domain must exclude them (`balance_adjustment_id = False`).
+- Balance-adjustment accounting must CLOSE: debit recovery posts Dr Commission Expense /
+  Cr Retention / Cr Employee Advances at settle time; credit grant posts Dr Adjustment
+  Expense / Cr Employee Balance Clearing, and the paying withdrawal's bill carries the
+  matching Dr Clearing line — the clearing account must net to zero per employee once
+  everything is paid (asserted in tests/shell/test_balance_adjustment.py).
+
+- **Commission approval events are fixed (v19.0.2.0.29)** — do not add other
+  auto-approval paths and do not remove these: (a) installment commissions approve
+  when the plan invoice goes paid/in-payment; (b) year-1 investment commissions
+  (invest_sale/referral/incharge, no renewal/royalty/pool link) approve in
+  `investment.royalty.line._process_year_one_commissions` once EVERY year-1
+  royalty payment is posted — funding approves NOTHING (owner rule, do not bring
+  the old funding auto-approval back); (c) renewal-year commissions approve in
+  `investment.renewal.line._approve_if_backed` once every royalty payment of the
+  SAME year_number (and every earlier year) is posted — the owner's mapping is
+  royalty year N → year-N commissions, strictly sequential; the Partial state
+  and the "left to approve" counter track the year's OWN periods only. The WHOLE tenure of
+  commission records is generated at CONFIRM
+  (`_distribute_all_renewal_commissions`); the per-year company-saving records
+  are backfilled at FUNDING because they need the initial split. A partially
+  royalty-paid year shows commission state 'partial'. Approved commissions get
+  `royalty_line_id` of the latest backing royalty line.
+
+- **Renewal years must never outnumber royalty years (v19.0.2.0.31)** —
+  `_generate_renewal_schedule` anchors due dates on `royalty_start_date` (the
+  SAME anchor end_date uses) and caps `year_number` at the royalty schedule's
+  max year. The original funding_date anchor + royalty_start end_date let any
+  implementation delay (Normal preset = 15 days) generate one extra renewal
+  year with no royalty backing — commissions that could never be approved
+  (found via Pritom's CSV exports, INV/2026/00059). Regression scenarios 24–25
+  in tests/shell/test_royalty_approval.py.
+  `commission.record._check_related_royalty_payment_confirmed` enforces the gate
+  server-side for royalty-linked, renewal-linked AND year-1 records.
+- `_ensure_and_approve_employee_commissions` must decide whether to call
+  `distribute_royalty` from records WITHOUT `renewal_line_id` only — renewal
+  commissions share the royalty link, and counting them would silently skip the
+  investor royalty row.
+- The in-charge bucket in `_get_amount_split_percents` is always overridden from
+  `_get_incharge_config()` — split preview/records and the actual pool payout must
+  resolve from the same owner (project overrides product on In-charge % alone,
+  even when the core split percents come from the product).
+
+## Testing checklist for any change
+
+1. `python -m py_compile` changed .py files; `xml.etree.ElementTree.parse` changed .xml files.
+2. Upgrade on scratch DB (`-u installment_management`), check exit code AND grep logfile for ERROR/CRITICAL.
+3. Run the automated suite (`--test-enable --test-tags /installment_management`) — must stay 0 failed.
+4. Functional shell script exercising the new flow end-to-end (create → confirm → distribute → assert amounts), ending with `env.cr.rollback()`.
+5. If views changed: `Model.get_views([(False, 'list'/'form'/'search')])` smoke test.

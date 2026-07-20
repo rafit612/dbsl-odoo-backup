@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="dotbd_pos_product_modifier.ModifierPopup">
+        <Dialog title="props.product.display_name">
+            <div class="pd-modifier-list">
+                <t t-foreach="lines" t-as="line" t-key="line.id">
+                    <div class="pd-modifier-row d-flex align-items-center justify-content-between py-2 px-1 border-bottom">
+                        <div class="pd-modifier-name">
+                            <span t-esc="addonName(line)"/>
+                            <small class="text-muted ms-2" t-esc="priceLabel(line)"/>
+                        </div>
+                        <div class="pd-modifier-qty d-flex align-items-center gap-2">
+                            <button class="btn btn-secondary" t-on-click="() => this.dec(line)">-</button>
+                            <span class="pd-modifier-count" t-esc="state.qty[line.id] or 0"/>
+                            <button class="btn btn-secondary" t-on-click="() => this.inc(line)">+</button>
+                        </div>
+                    </div>
+                </t>
+                <t t-if="!lines.length">
+                    <div class="p-3 text-muted">No modifiers configured for this product.</div>
+                </t>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="confirm">Add</button>
+                <button class="btn btn-secondary" t-on-click="cancel">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

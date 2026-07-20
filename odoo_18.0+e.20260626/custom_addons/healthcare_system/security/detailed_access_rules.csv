@@ -1,0 +1,141 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+# ===== PATIENT REGISTRATION ACCESS RULES =====
+# Patient Registration - Read Only Access
+access_patient_read_only,Patient Registration Read Only,model_hospital_patient,healthcare_system.group_patient_registration_read_only,1,0,0,0
+# Patient Registration - Create Only Access
+access_patient_create_only,Patient Registration Create Only,model_hospital_patient,healthcare_system.group_patient_registration_create_only,1,0,1,0
+# Patient Registration - Full Access (No Delete)
+access_patient_full_no_delete,Patient Registration Full (No Delete),model_hospital_patient,healthcare_system.group_patient_registration_full_no_delete,1,1,1,0
+# Patient Registration - Full Access (Including Delete)
+access_patient_full_delete,Patient Registration Full + Delete,model_hospital_patient,healthcare_system.group_patient_registration_full_delete,1,1,1,1
+
+# ===== APPOINTMENTS ACCESS RULES =====
+# Appointments - Read Only Access
+access_appointments_read_only,Appointments Read Only,model_hospital_appointment,healthcare_system.group_appointments_read_only,1,0,0,0
+# Appointments - Create Only Access
+access_appointments_create_only,Appointments Create Only,model_hospital_appointment,healthcare_system.group_appointments_create_only,1,0,1,0
+# Appointments - Full Access (No Delete)
+access_appointments_full_no_delete,Appointments Full (No Delete),model_hospital_appointment,healthcare_system.group_appointments_full_no_delete,1,1,1,0
+# Appointments - Full Access (Including Delete)
+access_appointments_full_delete,Appointments Full + Delete,model_hospital_appointment,healthcare_system.group_appointments_full_delete,1,1,1,1
+
+# Appointment Fee Access Rules
+access_appointment_fee_read_only,Appointment Fee Read Only,model_hospital_appointment_fee,healthcare_system.group_appointments_read_only,1,0,0,0
+access_appointment_fee_create_only,Appointment Fee Create Only,model_hospital_appointment_fee,healthcare_system.group_appointments_create_only,1,0,1,0
+access_appointment_fee_full_no_delete,Appointment Fee Full (No Delete),model_hospital_appointment_fee,healthcare_system.group_appointments_full_no_delete,1,1,1,0
+access_appointment_fee_full_delete,Appointment Fee Full + Delete,model_hospital_appointment_fee,healthcare_system.group_appointments_full_delete,1,1,1,1
+
+# ===== HT CONSULTANT ACCESS RULES =====
+# Hair Transplant Vital - Read Only Access
+access_ht_vital_read_only,HT Consultant Read Only,model_hospital_hair_transplant_vital,healthcare_system.group_ht_consultant_read_only,1,0,0,0
+# Hair Transplant Vital - Create Only Access
+access_ht_vital_create_only,HT Consultant Create Only,model_hospital_hair_transplant_vital,healthcare_system.group_ht_consultant_create_only,1,0,1,0
+# Hair Transplant Vital - Full Access (No Delete)
+access_ht_vital_full_no_delete,HT Consultant Full (No Delete),model_hospital_hair_transplant_vital,healthcare_system.group_ht_consultant_full_no_delete,1,1,1,0
+# Hair Transplant Vital - Full Access (Including Delete)
+access_ht_vital_full_delete,HT Consultant Full + Delete,model_hospital_hair_transplant_vital,healthcare_system.group_ht_consultant_full_delete,1,1,1,1
+
+# HT Prescription Access Rules
+access_ht_prescription_read_only,HT Prescription Read Only,model_hospital_ht_medical_prescription,healthcare_system.group_ht_consultant_read_only,1,0,0,0
+access_ht_prescription_create_only,HT Prescription Create Only,model_hospital_ht_medical_prescription,healthcare_system.group_ht_consultant_create_only,1,0,1,0
+access_ht_prescription_full_no_delete,HT Prescription Full (No Delete),model_hospital_ht_medical_prescription,healthcare_system.group_ht_consultant_full_no_delete,1,1,1,0
+access_ht_prescription_full_delete,HT Prescription Full + Delete,model_hospital_ht_medical_prescription,healthcare_system.group_ht_consultant_full_delete,1,1,1,1
+
+# HT Images Access Rules
+access_ht_images_read_only,HT Images Read Only,model_hospital_hair_transplant_vital_image,healthcare_system.group_ht_consultant_read_only,1,0,0,0
+access_ht_images_create_only,HT Images Create Only,model_hospital_hair_transplant_vital_image,healthcare_system.group_ht_consultant_create_only,1,0,1,0
+access_ht_images_full_no_delete,HT Images Full (No Delete),model_hospital_hair_transplant_vital_image,healthcare_system.group_ht_consultant_full_no_delete,1,1,1,0
+access_ht_images_full_delete,HT Images Full + Delete,model_hospital_hair_transplant_vital_image,healthcare_system.group_ht_consultant_full_delete,1,1,1,1
+
+# ===== AESTHETIC HISTORY ACCESS RULES =====
+# Skin Vital - Read Only Access
+access_skin_vital_read_only,Aesthetic History Read Only,model_hospital_skin_vital,healthcare_system.group_aesthetic_history_read_only,1,0,0,0
+# Skin Vital - Create Only Access
+access_skin_vital_create_only,Aesthetic History Create Only,model_hospital_skin_vital,healthcare_system.group_aesthetic_history_create_only,1,0,1,0
+# Skin Vital - Full Access (No Delete)
+access_skin_vital_full_no_delete,Aesthetic History Full (No Delete),model_hospital_skin_vital,healthcare_system.group_aesthetic_history_full_no_delete,1,1,1,0
+# Skin Vital - Full Access (Including Delete)
+access_skin_vital_full_delete,Aesthetic History Full + Delete,model_hospital_skin_vital,healthcare_system.group_aesthetic_history_full_delete,1,1,1,1
+
+# Skin Vital Images Access Rules
+access_skin_images_read_only,Skin Images Read Only,model_hospital_skin_vital_image,healthcare_system.group_aesthetic_history_read_only,1,0,0,0
+access_skin_images_create_only,Skin Images Create Only,model_hospital_skin_vital_image,healthcare_system.group_aesthetic_history_create_only,1,0,1,0
+access_skin_images_full_no_delete,Skin Images Full (No Delete),model_hospital_skin_vital_image,healthcare_system.group_aesthetic_history_full_no_delete,1,1,1,0
+access_skin_images_full_delete,Skin Images Full + Delete,model_hospital_skin_vital_image,healthcare_system.group_aesthetic_history_full_delete,1,1,1,1
+
+# Medical History Access Rules
+access_medical_history_read_only,Medical History Read Only,model_hospital_medical_history,healthcare_system.group_aesthetic_history_read_only,1,0,0,0
+access_medical_history_create_only,Medical History Create Only,model_hospital_medical_history,healthcare_system.group_aesthetic_history_create_only,1,0,1,0
+access_medical_history_full_no_delete,Medical History Full (No Delete),model_hospital_medical_history,healthcare_system.group_aesthetic_history_full_no_delete,1,1,1,0
+access_medical_history_full_delete,Medical History Full + Delete,model_hospital_medical_history,healthcare_system.group_aesthetic_history_full_delete,1,1,1,1
+
+# ===== USER ACTIVITY LOG ACCESS RULES =====
+# User Activity Log - Read Only Access
+access_user_activity_read_only,User Activity Log Read Only,model_hospital_user_activity_log,healthcare_system.group_user_activity_read_only,1,0,0,0
+# User Activity Log - Create Only Access
+access_user_activity_create_only,User Activity Log Create Only,model_hospital_user_activity_log,healthcare_system.group_user_activity_create_only,1,0,1,0
+# User Activity Log - Full Access (No Delete)
+access_user_activity_full_no_delete,User Activity Log Full (No Delete),model_hospital_user_activity_log,healthcare_system.group_user_activity_full_no_delete,1,1,1,0
+# User Activity Log - Full Access (Including Delete)
+access_user_activity_full_delete,User Activity Log Full + Delete,model_hospital_user_activity_log,healthcare_system.group_user_activity_full_delete,1,1,1,1
+
+# User Activity Summary Access Rules
+access_user_activity_summary_read_only,User Activity Summary Read Only,model_hospital_user_activity_summary,healthcare_system.group_user_activity_read_only,1,0,0,0
+access_user_activity_summary_create_only,User Activity Summary Create Only,model_hospital_user_activity_summary,healthcare_system.group_user_activity_create_only,1,0,0,0
+access_user_activity_summary_full_no_delete,User Activity Summary Full (No Delete),model_hospital_user_activity_summary,healthcare_system.group_user_activity_full_no_delete,1,0,0,0
+access_user_activity_summary_full_delete,User Activity Summary Full + Delete,model_hospital_user_activity_summary,healthcare_system.group_user_activity_full_delete,1,0,0,0
+
+# ===== LOGIN AUDIT LOGS ACCESS RULES =====
+# Login Audit - Read Only Access
+access_login_audit_read_only,Login Audit Logs Read Only,model_cs_login_audit,healthcare_system.group_login_audit_read_only,1,0,0,0
+# Login Audit - Create Only Access
+access_login_audit_create_only,Login Audit Logs Create Only,model_cs_login_audit,healthcare_system.group_login_audit_create_only,1,0,1,0
+# Login Audit - Full Access (No Delete)
+access_login_audit_full_no_delete,Login Audit Logs Full (No Delete),model_cs_login_audit,healthcare_system.group_login_audit_full_no_delete,1,1,1,0
+# Login Audit - Full Access (Including Delete)
+access_login_audit_full_delete,Login Audit Logs Full + Delete,model_cs_login_audit,healthcare_system.group_login_audit_full_delete,1,1,1,1
+
+# ===== USER PERFORMANCE DASHBOARD ACCESS RULES =====
+# Reception Dashboard - Read Only Access
+access_reception_dashboard_read_only,User Performance Dashboard Read Only,model_reception_dashboard,healthcare_system.group_user_performance_read_only,1,0,0,0
+# Reception Dashboard - Create Only Access
+access_reception_dashboard_create_only,User Performance Dashboard Create Only,model_reception_dashboard,healthcare_system.group_user_performance_create_only,1,0,1,0
+# Reception Dashboard - Full Access (No Delete)
+access_reception_dashboard_full_no_delete,User Performance Dashboard Full (No Delete),model_reception_dashboard,healthcare_system.group_user_performance_full_no_delete,1,1,1,0
+# Reception Dashboard - Full Access (Including Delete)
+access_reception_dashboard_full_delete,User Performance Dashboard Full + Delete,model_reception_dashboard,healthcare_system.group_user_performance_full_delete,1,1,1,1
+
+# ===== ADDITIONAL RELATED MODELS ACCESS =====
+# Vital Signs Access
+access_vital_sign_read_only,Vital Signs Read Only,model_hospital_vital_sign,healthcare_system.group_aesthetic_history_read_only,1,0,0,0
+access_vital_sign_create_only,Vital Signs Create Only,model_hospital_vital_sign,healthcare_system.group_aesthetic_history_create_only,1,0,1,0
+access_vital_sign_full_no_delete,Vital Signs Full (No Delete),model_hospital_vital_sign,healthcare_system.group_aesthetic_history_full_no_delete,1,1,1,0
+access_vital_sign_full_delete,Vital Signs Full + Delete,model_hospital_vital_sign,healthcare_system.group_aesthetic_history_full_delete,1,1,1,1
+
+# Doctor Notes Access
+access_doctor_note_read_only,Doctor Notes Read Only,model_hospital_doctor_note,healthcare_system.group_ht_consultant_read_only,1,0,0,0
+access_doctor_note_create_only,Doctor Notes Create Only,model_hospital_doctor_note,healthcare_system.group_ht_consultant_create_only,1,0,1,0
+access_doctor_note_full_no_delete,Doctor Notes Full (No Delete),model_hospital_doctor_note,healthcare_system.group_ht_consultant_full_no_delete,1,1,1,0
+access_doctor_note_full_delete,Doctor Notes Full + Delete,model_hospital_doctor_note,healthcare_system.group_ht_consultant_full_delete,1,1,1,1
+
+# Treatment Access
+access_treatment_read_only,Treatment Read Only,model_hospital_treatment,healthcare_system.group_ht_consultant_read_only,1,0,0,0
+access_treatment_create_only,Treatment Create Only,model_hospital_treatment,healthcare_system.group_ht_consultant_create_only,1,0,1,0
+access_treatment_full_no_delete,Treatment Full (No Delete),model_hospital_treatment,healthcare_system.group_ht_consultant_full_no_delete,1,1,1,0
+access_treatment_full_delete,Treatment Full + Delete,model_hospital_treatment,healthcare_system.group_ht_consultant_full_delete,1,1,1,1
+
+# ===== COMBINED ROLE ACCESS RULES =====
+# Reception Staff Role Access
+access_patient_reception_role,Patient Reception Role,model_hospital_patient,healthcare_system.role_reception_staff,1,1,1,0
+access_appointment_reception_role,Appointment Reception Role,model_hospital_appointment,healthcare_system.role_reception_staff,1,1,1,0
+access_appointment_fee_reception_role,Appointment Fee Reception Role,model_hospital_appointment_fee,healthcare_system.role_reception_staff,1,1,1,0
+
+# Medical Staff Role Access
+access_ht_vital_medical_role,HT Consultant Medical Role,model_hospital_hair_transplant_vital,healthcare_system.role_medical_staff,1,1,1,0
+access_skin_vital_medical_role,Aesthetic History Medical Role,model_hospital_skin_vital,healthcare_system.role_medical_staff,1,1,1,0
+access_medical_history_medical_role,Medical History Medical Role,model_hospital_medical_history,healthcare_system.role_medical_staff,1,1,1,0
+
+# Manager Role Access - Full permissions handled by individual group memberships
+
+# Read Only Observer Role Access - Handled by individual group memberships

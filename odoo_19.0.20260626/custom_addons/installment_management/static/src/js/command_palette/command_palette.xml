@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="installment_management.CommandPalette">
+    <div class="dbsl-cmd-overlay" t-on-keydown="onKey">
+        <div class="dbsl-cmd-panel">
+            <div class="dbsl-cmd-search">
+                <i class="fa fa-search"/>
+                <input t-ref="input" type="text" placeholder="Search plans, investments, projects, customers… (Ctrl+K)"
+                       t-on-input="onInput" t-att-value="state.q"/>
+                <kbd>ESC</kbd>
+            </div>
+            <div class="dbsl-cmd-results">
+                <t t-if="state.results.length === 0 and state.q">
+                    <div class="dbsl-cmd-empty">No results for "<t t-out="state.q"/>"</div>
+                </t>
+                <t t-foreach="state.results" t-as="r" t-key="r.model + '-' + r.id">
+                    <div class="dbsl-cmd-row" t-on-click="() => this.openResult(r)">
+                        <i t-attf-class="fa {{r.icon}}"/>
+                        <div class="dbsl-cmd-row-main">
+                            <div class="dbsl-cmd-row-name" t-out="r.name"/>
+                            <div class="dbsl-cmd-row-label" t-out="r.label"/>
+                        </div>
+                        <span class="dbsl-cmd-row-arrow">→</span>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </div>
+</t>
+
+</templates>

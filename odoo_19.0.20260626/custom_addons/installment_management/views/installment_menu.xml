@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Main Menu - Opens Dashboard by default -->
+    <menuitem id="menu_installment_root"
+              name="Installment"
+              action="action_commission_dashboard"
+              sequence="10"
+              web_icon="installment_management,static/description/icon.png"/>
+
+    <!-- Installment Plans Menu -->
+    <menuitem id="menu_installment_plans"
+              name="Installment Plans"
+              parent="menu_installment_root"
+              sequence="10"/>
+
+    <menuitem id="menu_installment_plan_all"
+              name="All Plans"
+              parent="menu_installment_plans"
+              action="action_installment_plan"
+              sequence="10"/>
+
+    <menuitem id="menu_installment_plan_draft"
+              name="Draft Plans"
+              parent="menu_installment_plans"
+              action="action_installment_plan_draft"
+              sequence="20"/>
+
+    <menuitem id="menu_installment_plan_confirmed"
+              name="Confirmed Plans"
+              parent="menu_installment_plans"
+              action="action_installment_plan_confirmed"
+              sequence="30"/>
+
+    <menuitem id="menu_installment_plan_booking"
+              name="Booking Records"
+              parent="menu_installment_plans"
+              action="action_installment_plan_booking"
+              sequence="40"/>
+
+    <!-- Installment Schedule Menu -->
+    <menuitem id="menu_installment_schedule"
+              name="Payment Schedule"
+              parent="menu_installment_root"
+              action="action_installment_schedule"
+              sequence="20"/>
+
+    <menuitem id="menu_installment_schedule_pending"
+              name="Pending Payments"
+              parent="menu_installment_root"
+              action="action_installment_schedule_pending"
+              sequence="25"/>
+
+    <menuitem id="menu_installment_schedule_overdue"
+              name="Overdue Payments"
+              parent="menu_installment_root"
+              action="action_installment_schedule_overdue"
+              sequence="30"/>
+
+    <!-- Upfront Payments Menu -->
+    <menuitem id="menu_installment_payment_structure"
+              name="Upfront Payments"
+              parent="menu_installment_root"
+              action="action_installment_payment_structure"
+              sequence="25"/>
+
+    <!-- Payment Receipts Menu -->
+    <menuitem id="menu_installment_receipts"
+              name="Payment Receipts"
+              parent="menu_installment_root"
+              action="action_installment_payment_receipt"
+              sequence="40"/>
+
+    <!-- Payment Refunds Menu -->
+    <menuitem id="menu_installment_refunds"
+              name="Payment Refunds"
+              parent="menu_installment_root"
+              action="action_installment_payment_refund"
+              sequence="50"/>
+
+    <!-- ── History & Tracking ────────────────────────────── -->
+    <menuitem id="menu_re_history"
+              name="History &amp; Tracking"
+              parent="menu_installment_root"
+              sequence="60"/>
+
+    <menuitem id="menu_resale_plans"
+              name="Resale Plans"
+              parent="menu_re_history"
+              action="action_resale_plans"
+              sequence="10"/>
+
+    <menuitem id="menu_cancelled_plans"
+              name="Cancelled Plans"
+              parent="menu_re_history"
+              action="action_cancelled_plans"
+              sequence="20"/>
+
+    <menuitem id="menu_plan_transfer_history"
+              name="Transfer History"
+              parent="menu_re_history"
+              action="action_plan_transfer_history"
+              sequence="30"/>
+
+    <menuitem id="menu_selling_price_history"
+              name="Price Change History"
+              parent="menu_re_history"
+              action="action_selling_price_history"
+              sequence="40"
+              groups="group_pricing_viewer"/>
+
+    <menuitem id="menu_payment_type_shares"
+              name="Distribution Shares"
+              parent="menu_re_history"
+              action="action_payment_type_shares"
+              sequence="50"
+              groups="group_installment_manager"/>
+
+    <!-- Customer Analytics Menu -->
+    <menuitem id="menu_customer_analytics"
+              name="Customer Analytics"
+              parent="menu_installment_root"
+              sequence="35"/>
+
+    <menuitem id="menu_customer_analytics_all"
+              name="All Customers"
+              parent="menu_customer_analytics"
+              action="action_partner_payment_analytics"
+              sequence="10"/>
+
+    <menuitem id="menu_customer_analytics_defaulters"
+              name="Defaulters"
+              parent="menu_customer_analytics"
+              action="action_partner_defaulters"
+              sequence="20"/>
+
+    <menuitem id="menu_customer_analytics_good"
+              name="Good Standing"
+              parent="menu_customer_analytics"
+              action="action_partner_good_standing"
+              sequence="30"/>
+
+    <menuitem id="menu_customer_analytics_mass_comm"
+              name="Mass Communication"
+              parent="menu_customer_analytics"
+              action="action_customer_mass_communication_wizard"
+              sequence="40"
+              groups="group_installment_manager"/>
+
+    <!-- Configuration Menu -->
+    <menuitem id="menu_installment_configuration"
+              name="Configuration"
+              parent="menu_installment_root"
+              sequence="100"
+              groups="group_installment_manager"/>
+
+    <!-- Settings shortcut inside the module (admin only) -->
+    <record id="action_installment_config_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'installment_management'}</field>
+    </record>
+
+    <menuitem id="menu_installment_settings"
+              name="Settings"
+              parent="menu_installment_configuration"
+              action="action_installment_config_settings"
+              sequence="5"
+              groups="group_installment_manager"/>
+
+    <menuitem id="menu_installment_interest_rate"
+              name="Interest Rates"
+              parent="menu_installment_configuration"
+              action="action_installment_interest_rate"
+              sequence="10"
+              groups="group_installment_manager"/>
+
+    <menuitem id="menu_installment_penalty_config"
+              name="Penalty Configurations"
+              parent="menu_installment_configuration"
+              action="action_installment_penalty_config"
+              sequence="20"
+              groups="group_installment_manager"/>
+
+    <menuitem id="menu_installment_sms_log"
+              name="SMS Log"
+              parent="menu_installment_configuration"
+              action="action_installment_sms_log"
+              sequence="30"
+              groups="group_installment_manager"/>
+
+    <menuitem id="menu_installment_payment_types"
+              name="Payment Types"
+              parent="menu_installment_configuration"
+              action="action_installment_payment_type"
+              sequence="40"
+              groups="group_installment_manager"/>
+
+    <menuitem id="menu_installment_sms_template"
+              name="SMS Templates"
+              parent="menu_installment_configuration"
+              action="action_installment_sms_template"
+              sequence="60"
+              groups="group_installment_manager"/>
+
+</odoo>

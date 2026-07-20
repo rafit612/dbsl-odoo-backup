@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Manual Discount Audit Menu Structure
+LOCATION: healthcare_system/views/manual_discount_audit_menu.xml
+-->
+<odoo>
+    <data>
+
+        <!-- MANUAL DISCOUNT AUDIT SUBMENU -->
+        <menuitem id="menu_manual_discount_audit" 
+                  name="Manual Discount Audit"
+                  parent="menu_services_main"
+                  sequence="25"/>
+
+        <!-- Manual Discount Audit -->
+        <menuitem id="menu_manual_discount_audit_all"
+                  name="🔍 All Manual Discounts"
+                  parent="menu_manual_discount_audit"
+                  action="action_manual_discount_audit"
+                  sequence="10"/>
+
+        <!-- Recent Manual Discounts -->
+        <menuitem id="menu_recent_manual_discounts"
+                  name="🕒 Recent Discounts (30 days)"
+                  parent="menu_manual_discount_audit"
+                  action="action_recent_manual_discounts"
+                  sequence="20"/>
+
+        <!-- MANUAL DISCOUNT REPORTS SUBMENU -->
+        <menuitem id="menu_manual_discount_reports"
+                  name="📊 Discount Reports"
+                  parent="menu_manual_discount_audit"
+                  sequence="30"/>
+
+        <!-- Manual Discount by Authorizer -->
+        <menuitem id="menu_manual_discount_by_authorizer"
+                  name="👨‍⚕️ By Authorizer"
+                  parent="menu_manual_discount_reports"
+                  action="action_manual_discount_by_authorizer"
+                  sequence="10"/>
+
+        <!-- Manual Discount by Period -->
+        <menuitem id="menu_manual_discount_by_period"
+                  name="📅 By Period"
+                  parent="menu_manual_discount_reports"
+                  action="action_manual_discount_by_period"
+                  sequence="20"/>
+
+        <!-- Manual Discount Summary -->
+        <menuitem id="menu_manual_discount_summary"
+                  name="📈 Summary Analytics"
+                  parent="menu_manual_discount_reports"
+                  action="action_manual_discount_summary_report"
+                  sequence="30"/>
+
+        <!-- Manual Discount Analytics Report -->
+        <menuitem id="menu_manual_discount_analytics_report"
+                  name="📋 Analytics Report"
+                  parent="menu_manual_discount_reports"
+                  action="action_manual_discount_analytics_window"
+                  sequence="40"/>
+
+        <!-- Generate Complete Analytics PDF -->
+        <menuitem id="menu_generate_complete_analytics_pdf"
+                  name="📄 Generate PDF Report"
+                  parent="menu_manual_discount_reports"
+                  action="action_generate_all_manual_discount_analytics"
+                  sequence="50"/>
+
+    </data>
+</odoo>

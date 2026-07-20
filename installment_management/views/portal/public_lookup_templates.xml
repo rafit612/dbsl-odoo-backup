@@ -1,0 +1,485 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Public Check Status Page -->
+    <template id="public_check_status" name="Check Installment Status">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure installment-portal">
+                <div class="container mt-5 mb-5">
+                    <div class="row justify-content-center">
+                        <div class="col-md-8 col-lg-6 search-container">
+                            <div class="card search-card shadow-lg">
+                                <div class="card-header">
+                                    <h3>Check Your Status</h3>
+                                    <p>Enter your details to check installment or commission status</p>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Error Message -->
+                                    <t t-if="error">
+                                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                            <t t-out="error"/>
+                                            <button type="button" class="btn-close" data-bs-dismiss="alert"/>
+                                        </div>
+                                    </t>
+
+                                    <form method="post" action="/installment/lookup">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                        <!-- Search Type Selection -->
+                                        <div class="mb-4 search-type-selector">
+                                            <label class="form-label fw-bold mb-3">I want to check:</label>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="search_type"
+                                                       id="search_mobile" value="mobile" checked="checked"/>
+                                                <label class="form-check-label" for="search_mobile">
+                                                    <i class="fa fa-mobile me-2"></i>My Installment Status (By Mobile Number)
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="search_type"
+                                                       id="search_plan" value="plan_id"/>
+                                                <label class="form-check-label" for="search_plan">
+                                                    <i class="fa fa-file-text me-2"></i>Installment Plan (By Plan Number)
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="search_type"
+                                                       id="search_employee" value="employee_id"/>
+                                                <label class="form-check-label" for="search_employee">
+                                                    <i class="fa fa-user me-2"></i>My Commission (By Employee ID or Mobile)
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <!-- Search Value Input -->
+                                        <div class="mb-4 search-input-group">
+                                            <label for="search_value" class="form-label fw-bold">Enter Value:</label>
+                                            <input type="text" class="form-control"
+                                                   id="search_value" name="search_value"
+                                                   placeholder="Enter mobile number, plan number, employee ID, or employee mobile"
+                                                   required="required"/>
+                                            <small class="d-block mt-2">
+                                                Examples: 01712345678 (customer), INS-2024-001 (plan), EMP001 (employee ID), 01812345678 (employee mobile)
+                                            </small>
+                                        </div>
+
+                                        <!-- Submit Button -->
+                                        <div class="d-grid">
+                                            <button type="submit" class="btn btn-primary search-submit-btn">
+                                                <i class="fa fa-search"></i> Check Status
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                    <!-- Info Section -->
+                                    <div class="info-section">
+                                        <h6><i class="fa fa-info-circle"/> Need Help?</h6>
+                                        <ul>
+                                            <li><strong>Customers:</strong> Use your registered mobile number to check installment status</li>
+                                            <li><strong>Plan Lookup:</strong> Use the plan number from your agreement to get plan details</li>
+                                            <li><strong>Employees:</strong> Use your Employee ID or mobile number to check commission, sales, and performance</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Public Lookup Results (Customer/Installment) -->
+    <template id="public_lookup_results" name="Lookup Results">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure installment-portal">
+                <div class="container mt-5 mb-5 results-container">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <a href="/installment/check" class="btn btn-modern btn-secondary">
+                                    <i class="fa fa-arrow-left"/> Back to Search
+                                </a>
+                            </div>
+
+                            <t t-if="not results">
+                                <div class="alert custom-alert alert-warning">
+                                    <h5>No Results Found</h5>
+                                    <p>We couldn't find any installment plans matching your search criteria.</p>
+                                    <p>Please check your <strong><t t-out="search_type.replace('_', ' ').title()"/></strong> and try again.</p>
+                                </div>
+                            </t>
+
+                            <t t-else="">
+                                <h3 class="mb-4">Your Installment Plans (<t t-out="len(results)"/>)</h3>
+
+                                <t t-foreach="results" t-as="result">
+                                    <div class="card result-card mb-4">
+                                        <div class="card-header">
+                                            <i class="fa fa-file-text"></i>
+                                            <h5><t t-out="result['plan'].name"/></h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <!-- Customer Info -->
+                                            <div class="row mb-3">
+                                                <div class="col-md-4">
+                                                    <div class="info-section-modern">
+                                                        <h6>Customer Information</h6>
+                                                        <p>
+                                                            <strong>Name:</strong> <t t-out="result['plan'].partner_id.name"/>
+                                                        </p>
+                                                        <p>
+                                                            <strong>Mobile:</strong> <t t-out="result['plan'].partner_id.phone"/>
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="info-section-modern">
+                                                        <h6>Plan Information</h6>
+                                                        <p>
+                                                            <strong>Duration:</strong> <t t-out="result['plan'].installment_months"/> months
+                                                        </p>
+                                                        <p>
+                                                            <strong>Status:</strong>
+                                                            <span t-if="result['plan'].state == 'confirmed'" class="custom-badge badge-primary">Confirmed</span>
+                                                            <span t-elif="result['plan'].state == 'in_progress'" class="custom-badge badge-info">In Progress</span>
+                                                            <span t-else="" class="custom-badge badge-success">Closed</span>
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="info-section-modern">
+                                                        <h6>Sales Representative</h6>
+                                                        <p>
+                                                            <strong>Employee:</strong> <t t-out="result['employee'].name if result['employee'] else 'N/A'"/>
+                                                        </p>
+                                                        <p t-if="result['employee'] and result['employee'].job_id">
+                                                            <strong>Position:</strong> <t t-out="result['employee'].job_id.name"/>
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Products -->
+                                            <div class="row mb-3" t-if="result['products']">
+                                                <div class="col-12">
+                                                    <h6>Products</h6>
+                                                    <div class="table-responsive">
+                                                        <table class="table table-sm table-borderless">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Product</th>
+                                                                    <th>Qty</th>
+                                                                    <th>Price</th>
+                                                                    <th>Subtotal</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                <t t-foreach="result['products']" t-as="line">
+                                                                    <tr>
+                                                                        <td><t t-out="line.product_id.name"/></td>
+                                                                        <td><t t-out="line.quantity"/></td>
+                                                                        <td>৳<t t-out="'{:,}'.format(int(line.price_unit))"/></td>
+                                                                        <td>৳<t t-out="'{:,}'.format(int(line.price_subtotal))"/></td>
+                                                                    </tr>
+                                                                </t>
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Payment Summary -->
+                                            <h6 class="mb-3">Payment Summary</h6>
+                                            <div class="row mb-3">
+                                                <div class="col-md-3">
+                                                    <div class="stat-card">
+                                                        <small>Total Amount</small>
+                                                        <div class="stat-value text-primary">৳<t t-out="'{:,}'.format(int(result['plan'].total_amount))"/></div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="stat-card">
+                                                        <small>Total Paid</small>
+                                                        <div class="stat-value text-success">৳<t t-out="'{:,}'.format(int(result['total_paid']))"/></div>
+                                                        <div class="stat-label">All payments</div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="stat-card">
+                                                        <small>Total Remaining</small>
+                                                        <div class="stat-value text-danger">৳<t t-out="'{:,}'.format(int(result['total_remaining']))"/></div>
+                                                        <div class="stat-label">All pending</div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="stat-card">
+                                                        <small>Payment Progress</small>
+                                                        <div class="stat-value text-info">
+                                                            <t t-out="int((result['total_paid']/result['plan'].total_amount)*100) if result['plan'].total_amount > 0 else 0"/>%
+                                                        </div>
+                                                        <div class="custom-progress mt-2">
+                                                            <div class="progress-bar" role="progressbar"
+                                                                 t-att-style="'width: ' + str(int((result['total_paid']/result['plan'].total_amount)*100) if result['plan'].total_amount > 0 else 0) + '%'"/>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Payment Structure Details (Booking, Down Payment, etc.) -->
+                                            <div class="row mb-3" t-if="result['payment_structure']">
+                                                <div class="col-12">
+                                                    <h6>Payment Structure (Booking, Down Payment, etc.)</h6>
+                                                    <div class="payment-structure-table">
+                                                        <table class="table">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Payment Type</th>
+                                                                    <th>Amount</th>
+                                                                    <th>Payment Date</th>
+                                                                    <th>Status</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                <t t-foreach="result['payment_structure']" t-as="payment">
+                                                                    <tr t-att-class="'table-success' if payment.invoice_id and payment.invoice_id.payment_state in ['in_payment', 'paid'] else ''">
+                                                                        <td><strong><t t-out="payment.payment_type_name"/></strong></td>
+                                                                        <td><strong>৳<t t-out="'{:,}'.format(int(payment.amount))"/></strong></td>
+                                                                        <td><t t-out="payment.payment_date.strftime('%Y-%m-%d') if payment.payment_date else 'N/A'"/></td>
+                                                                        <td>
+                                                                            <span t-if="payment.invoice_id and payment.invoice_id.payment_state in ['in_payment', 'paid']" class="custom-badge badge-success"><i class="fa fa-check"></i>Paid</span>
+                                                                            <span t-elif="payment.invoice_id" class="custom-badge badge-warning"><i class="fa fa-file"></i>Invoice Created</span>
+                                                                            <span t-else="" class="custom-badge badge-info"><i class="fa fa-clock-o"></i>Pending</span>
+                                                                        </td>
+                                                                    </tr>
+                                                                </t>
+                                                                <tr class="table-light">
+                                                                    <td>Subtotal (Payment Structure)</td>
+                                                                    <td colspan="3">
+                                                                        <span class="text-success">Paid: ৳<t t-out="'{:,}'.format(int(result['structure_paid_amount']))"/></span> |
+                                                                        <span class="text-danger">Pending: ৳<t t-out="'{:,}'.format(int(result['structure_pending_amount']))"/></span>
+                                                                    </td>
+                                                                </tr>
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Installments Summary -->
+                                            <div class="row mb-3">
+                                                <div class="col-12">
+                                                    <h6>Monthly Installments</h6>
+                                                    <div class="row">
+                                                        <div class="col-md-4">
+                                                            <div class="stat-card">
+                                                                <small>Paid Installments</small>
+                                                                <div class="stat-value text-success">৳<t t-out="'{:,}'.format(int(result['paid_amount']))"/></div>
+                                                                <div class="stat-label"><t t-out="result['paid_count']"/> paid</div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="stat-card">
+                                                                <small>Due Installments</small>
+                                                                <div class="stat-value text-danger">৳<t t-out="'{:,}'.format(int(result['due_amount']))"/></div>
+                                                                <div class="stat-label"><t t-out="result['due_count']"/> pending</div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-md-4">
+                                                            <div class="stat-card">
+                                                                <small>Monthly Installment</small>
+                                                                <div class="stat-value text-info">৳<t t-out="'{:,}'.format(int(result['plan'].monthly_installment))"/></div>
+                                                                <div class="stat-label">per month</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Next Due -->
+                                            <t t-if="result['next_due']">
+                                                <div class="alert custom-alert alert-warning">
+                                                    <h6><i class="fa fa-calendar"/> Next Payment Due</h6>
+                                                    <p class="mb-0">
+                                                        <strong>Date:</strong> <t t-out="result['next_due'].due_date.strftime('%B %d, %Y')"/> |
+                                                        <strong>Amount:</strong> ৳<t t-out="'{:,}'.format(int(result['next_due'].amount))"/>
+                                                    </p>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </t>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Employee Commission Lookup Results -->
+    <template id="public_employee_lookup" name="Employee Commission Lookup">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure installment-portal">
+                <div class="container mt-5 mb-5 results-container">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <a href="/installment/check" class="btn btn-modern btn-secondary">
+                                    <i class="fa fa-arrow-left"/> Back to Search
+                                </a>
+                            </div>
+
+                            <div class="card result-card mb-4">
+                                <div class="card-header">
+                                    <i class="fa fa-user"></i>
+                                    <h5><t t-out="employee.name"/></h5>
+                                    <p class="mb-0 small" t-if="employee.job_id" style="color: rgba(255,255,255,0.9);">
+                                        <t t-out="employee.job_id.name"/> | Employee ID: <t t-out="employee.identification_id or 'N/A'"/>
+                                    </p>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Commission Summary -->
+                                    <h6 class="mb-3">Commission Summary</h6>
+                                    <div class="row mb-4">
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <small>Available to Withdraw</small>
+                                                <div class="stat-value text-success">৳<t t-out="'{:,}'.format(int(balance))"/></div>
+                                                <div class="stat-label">Ready for withdrawal</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <small>Pending Approval</small>
+                                                <div class="stat-value text-warning">৳<t t-out="'{:,}'.format(int(pending_commission))"/></div>
+                                                <div class="stat-label">Awaiting approval</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <small>Total Earned</small>
+                                                <div class="stat-value text-primary">৳<t t-out="'{:,}'.format(int(total_earned))"/></div>
+                                                <div class="stat-label">All time</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <small>Total Withdrawn</small>
+                                                <div class="stat-value text-info">৳<t t-out="'{:,}'.format(int(total_withdrawn))"/></div>
+                                                <div class="stat-label">All time</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Sales Summary -->
+                                    <h6 class="mb-3">Sales Performance</h6>
+                                    <div class="row mb-4">
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <small>Total Sales Amount</small>
+                                                <div class="stat-value text-primary">৳<t t-out="'{:,}'.format(int(total_sales_amount))"/></div>
+                                                <div class="stat-label"><t t-out="total_plans"/> plans</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <small>Total Customers</small>
+                                                <div class="stat-value text-info"><t t-out="total_customers"/></div>
+                                                <div class="stat-label">unique customers</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <small>Paid Installments</small>
+                                                <div class="stat-value text-success"><t t-out="paid_installments"/></div>
+                                                <div class="stat-label">completed</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="stat-card">
+                                                <small>Pending Installments</small>
+                                                <div class="stat-value text-danger"><t t-out="pending_installments"/></div>
+                                                <div class="stat-label">remaining</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Products Sold -->
+                                    <h6 class="mb-3">Products Sold</h6>
+                                    <div class="payment-structure-table mb-4">
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Product</th>
+                                                    <th>Total Quantity</th>
+                                                    <th>Total Amount</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-foreach="products_sold" t-as="product_data">
+                                                    <tr>
+                                                        <td><strong><t t-out="product_data['product'].name"/></strong></td>
+                                                        <td><t t-out="product_data['quantity']"/></td>
+                                                        <td class="fw-bold">৳<t t-out="'{:,}'.format(int(product_data['total_amount']))"/></td>
+                                                    </tr>
+                                                </t>
+                                                <t t-if="not products_sold">
+                                                    <tr>
+                                                        <td colspan="3" class="text-center text-muted">No products sold yet</td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Commission Records -->
+                                    <h6 class="mb-3">Recent Commission Records (Last 20 of <t t-out="total_commission_records"/>)</h6>
+                                    <div class="payment-structure-table">
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Type</th>
+                                                    <th>Plan</th>
+                                                    <th>Customer</th>
+                                                    <th>Amount</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-foreach="commission_records" t-as="record">
+                                                    <tr>
+                                                        <td><t t-out="record.create_date.strftime('%Y-%m-%d')"/></td>
+                                                        <td>
+                                                            <span t-if="record.is_direct_sale" class="custom-badge badge-primary"><i class="fa fa-star"></i>Direct Sale</span>
+                                                            <span t-else="" class="custom-badge badge-info"><i class="fa fa-users"></i>Team Commission</span>
+                                                        </td>
+                                                        <td><t t-out="record.installment_plan_id.name if record.installment_plan_id else 'N/A'"/></td>
+                                                        <td><t t-out="record.partner_id.name if record.partner_id else 'N/A'"/></td>
+                                                        <td class="fw-bold">৳<t t-out="'{:,}'.format(int(record.commission_amount))"/></td>
+                                                        <td>
+                                                            <span t-if="record.state == 'pending'" class="custom-badge badge-warning"><i class="fa fa-clock-o"></i>Pending</span>
+                                                            <span t-elif="record.state == 'approved'" class="custom-badge badge-success"><i class="fa fa-check"></i>Approved</span>
+                                                            <span t-else="" class="custom-badge badge-info"><i class="fa fa-money"></i>Paid</span>
+                                                        </td>
+                                                    </tr>
+                                                </t>
+                                                <t t-if="not commission_records">
+                                                    <tr>
+                                                        <td colspan="6" class="text-center text-muted">No commission records found</td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>

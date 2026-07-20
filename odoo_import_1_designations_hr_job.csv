@@ -1,0 +1,9 @@
+id,name,hierarchy_level,enable_commission
+a2z_import.job_company_account,Company Account,0,False
+a2z_import.job_company,Company,1,True
+a2z_import.job_board_director,Board Director,2,True
+a2z_import.job_director,Director,3,True
+a2z_import.job_joint_director,Joint Director,4,True
+a2z_import.job_deputy_director,Deputy Director,5,True
+a2z_import.job_assistant_director,Assistant Director,6,True
+a2z_import.job_marketing_manager,Marketing Manager,7,True

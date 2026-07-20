@@ -1,0 +1,48 @@
+# ============================================================================
+# Backup repo for the Odoo workspace.
+#
+# KEPT (tracked):   custom_addons/ (all module work), odoo.conf files,
+#                   shell scripts (*.sh), docs (*.md, *.docx, *.pdf),
+#                   data files (*.csv, *.xlsx), archives (*.zip)
+# IGNORED:          Odoo source trees (re-downloadable), virtualenvs,
+#                   PostgreSQL cluster, filestore/sessions, logs, caches
+# ============================================================================
+
+# --- Odoo source trees (community + enterprise, every version) --------------
+# e.g. odoo_19.0.20260626/odoo-19.0.post20260626/, odoo_18.0+e.20260626/odoo-18.0+e.20260626/
+odoo_*/odoo-1*/
+
+# --- Python virtual environments --------------------------------------------
+venv/
+odoo_*/venv/
+.venv/
+
+# --- PostgreSQL data cluster (live DB — use pg_dump for real DB backups) ----
+pgdata/
+
+# --- Odoo filestore / sessions / caches -------------------------------------
+odoo_*/data-dir/
+
+# --- Logs --------------------------------------------------------------------
+*.log
+logs/
+
+# --- Python caches -----------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# --- Editor / OS junk --------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# --- Node (browser-extension side projects) ----------------------------------
+node_modules/
+
+# --- Always keep documentation (safety net — *.md is never ignored) ----------
+!*.md
+!**/*.md

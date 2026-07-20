@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_referral_rewards">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="oe_structure"/>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <h2>Referral Rewards Summary</h2>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt16">
+                            <div class="col-6">
+                                <strong>Referrer Information:</strong><br/>
+                                <span t-field="o.referrer_name"/><br/>
+                                <span t-field="o.referrer_mobile"/><br/>
+                                <span t-field="o.referrer_email"/><br/>
+                                Type: <span t-field="o.referrer_type"/>
+                            </div>
+                            <div class="col-6">
+                                <strong>Referral Code:</strong> <span t-field="o.referral_code"/><br/>
+                                <strong>Generated:</strong> <span t-field="o.create_date" t-options="{'widget': 'date'}"/><br/>
+                                <strong>Status:</strong> <span t-field="o.status"/>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt32">
+                            <div class="col-12">
+                                <h3>💰 Rewards Summary</h3>
+                                <table class="table table-bordered">
+                                    <tr>
+                                        <td><strong>Total Earned:</strong></td>
+                                        <td class="text-right">৳<span t-field="o.total_earned" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Available Balance:</strong></td>
+                                        <td class="text-right">৳<span t-field="o.available_balance" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Withdrawn Amount:</strong></td>
+                                        <td class="text-right">৳<span t-field="o.withdrawn_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Total Referrals:</strong></td>
+                                        <td class="text-right"><span t-field="o.usage_count"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt32" t-if="o.reward_history_ids">
+                            <div class="col-12">
+                                <h3>🏆 Reward History</h3>
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Customer</th>
+                                            <th>Service</th>
+                                            <th class="text-right">Booking Amount</th>
+                                            <th class="text-right">Customer Discount</th>
+                                            <th class="text-right">Your Reward</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="o.reward_history_ids" t-as="reward">
+                                            <tr>
+                                                <td><span t-field="reward.date_created" t-options="{'widget': 'date'}"/></td>
+                                                <td><span t-field="reward.customer_name"/></td>
+                                                <td><span t-field="reward.service_name"/></td>
+                                                <td class="text-right">৳<span t-field="reward.booking_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td class="text-right">৳<span t-field="reward.customer_discount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td class="text-right">৳<span t-field="reward.referrer_reward" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td><span t-field="reward.status"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt32" t-if="o.booking_ids">
+                            <div class="col-12">
+                                <h3>👥 Referral History</h3>
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Booking</th>
+                                            <th>Customer</th>
+                                            <th>Service</th>
+                                            <th class="text-right">Final Price</th>
+                                            <th class="text-right">Discount Given</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="o.booking_ids" t-as="booking">
+                                            <tr>
+                                                <td><span t-field="booking.booking_date" t-options="{'widget': 'date'}"/></td>
+                                                <td><span t-field="booking.name"/></td>
+                                                <td><span t-field="booking.patient_name"/></td>
+                                                <td><span t-field="booking.service_name"/></td>
+                                                <td class="text-right">৳<span t-field="booking.final_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td class="text-right">৳<span t-field="booking.discount_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="oe_structure"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

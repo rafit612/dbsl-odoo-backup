@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- SMS Template: Portal Invitation -->
+        <record id="inst_sms_tpl_portal_invitation" model="installment.sms.template">
+            <field name="name">Portal Invitation</field>
+            <field name="template_type">portal_invitation</field>
+            <field name="sequence">10</field>
+            <field name="message">Hi {customer_name}!
+
+Your portal access is ready.
+
+Activate your account:
+{signup_url}
+
+Username: {email}
+
+- {company_name}</field>
+            <field name="notes">Sent when portal access is granted to customer</field>
+        </record>
+
+        <!-- SMS Template: Plan Confirmation -->
+        <record id="inst_sms_tpl_plan_confirmation" model="installment.sms.template">
+            <field name="name">Plan Confirmation</field>
+            <field name="template_type">plan_confirmation</field>
+            <field name="sequence">20</field>
+            <field name="message">Dear {customer_name},
+
+Your installment plan {plan_name} has been confirmed!
+
+Total: {total_amount}
+Monthly: {monthly_amount}
+Duration: {duration}
+
+View details: {portal_url}
+
+- {company_name}</field>
+            <field name="notes">Sent when installment plan is confirmed</field>
+        </record>
+
+        <!-- SMS Template: Payment Received -->
+        <record id="inst_sms_tpl_payment_received" model="installment.sms.template">
+            <field name="name">Payment Received</field>
+            <field name="template_type">payment_received</field>
+            <field name="sequence">30</field>
+            <field name="message">Dear {customer_name},
+
+Payment received: {amount}
+Plan: {plan_name}
+Date: {payment_date}
+
+Remaining balance: {remaining}
+
+Thank you!
+- {company_name}</field>
+            <field name="notes">Sent when customer makes a payment</field>
+        </record>
+
+        <!-- SMS Template: Reminder 3 Days Before -->
+        <record id="inst_sms_tpl_reminder_3d_before" model="installment.sms.template">
+            <field name="name">Reminder: 3 Days Before</field>
+            <field name="template_type">reminder_3d_before</field>
+            <field name="sequence">40</field>
+            <field name="message">Hello {customer_name} 👋
+
+Friendly reminder: Your payment of {amount} for {plan_name} is due in 3 DAYS ({due_date}).
+
+Please prepare payment.
+
+Thank you!
+- {company_name}</field>
+            <field name="notes">Sent 3 days before installment due date</field>
+        </record>
+
+        <!-- SMS Template: Reminder 1 Day Before -->
+        <record id="inst_sms_tpl_reminder_1d_before" model="installment.sms.template">
+            <field name="name">Reminder: 1 Day Before</field>
+            <field name="template_type">reminder_1d_before</field>
+            <field name="sequence">50</field>
+            <field name="message">Hello {customer_name}
+
+⏰ REMINDER: Your payment of {amount} is due TOMORROW ({due_date}).
+
+Plan: {plan_name}
+
+Please pay on time to avoid late fees.
+
+- {company_name}</field>
+            <field name="notes">Sent 1 day before installment due date</field>
+        </record>
+
+        <!-- SMS Template: Reminder Due Date -->
+        <record id="inst_sms_tpl_reminder_due_date" model="installment.sms.template">
+            <field name="name">Reminder: Due Date</field>
+            <field name="template_type">reminder_due_date</field>
+            <field name="sequence">60</field>
+            <field name="message">URGENT: {customer_name}
+
+⚠️ Your payment of {amount} is DUE TODAY ({due_date})
+
+Plan: {plan_name}
+
+Please pay immediately to avoid penalties.
+
+Pay now: {payment_url}
+
+- {company_name}</field>
+            <field name="notes">Sent on installment due date</field>
+        </record>
+
+        <!-- SMS Template: Reminder 1 Day Overdue -->
+        <record id="inst_sms_tpl_reminder_1d_overdue" model="installment.sms.template">
+            <field name="name">Reminder: 1 Day Overdue</field>
+            <field name="template_type">reminder_1d_overdue</field>
+            <field name="sequence">70</field>
+            <field name="message">🚨 OVERDUE: {customer_name}
+
+Your payment of {amount} was due yesterday ({due_date})
+
+Plan: {plan_name}
+Late Penalty: {late_fee}
+Total Due: {total_due}
+
+Please pay immediately to minimize penalties.
+
+- {company_name}</field>
+            <field name="notes">Sent 1 day after due date if not paid</field>
+        </record>
+
+        <!-- SMS Template: Reminder 3 Days Overdue -->
+        <record id="inst_sms_tpl_reminder_3d_overdue" model="installment.sms.template">
+            <field name="name">Reminder: 3 Days Overdue</field>
+            <field name="template_type">reminder_3d_overdue</field>
+            <field name="sequence">80</field>
+            <field name="message">🚨 URGENT - OVERDUE: {customer_name}
+
+Your payment is 3 DAYS OVERDUE
+
+Original Amount: {amount}
+Due Date: {due_date}
+Total Due (with penalty): {total_due}
+
+Plan: {plan_name}
+
+Please pay immediately!
+
+- {company_name}</field>
+            <field name="notes">Sent 3 days after due date if not paid</field>
+        </record>
+
+        <!-- SMS Template: Reminder 7 Days Overdue -->
+        <record id="inst_sms_tpl_reminder_7d_overdue" model="installment.sms.template">
+            <field name="name">Reminder: 7 Days Overdue</field>
+            <field name="template_type">reminder_7d_overdue</field>
+            <field name="sequence">90</field>
+            <field name="message">🚨 FINAL NOTICE: {customer_name}
+
+Your payment is 7 DAYS OVERDUE
+
+Original Amount: {amount}
+Due Date: {due_date}
+Total Due: {total_due}
+
+Plan: {plan_name}
+
+URGENT: Please contact us immediately to avoid further action.
+
+- {company_name}</field>
+            <field name="notes">Sent 7 days after due date if not paid</field>
+        </record>
+
+        <!-- SMS Template: Commission Earned -->
+        <record id="inst_sms_tpl_commission_earned" model="installment.sms.template">
+            <field name="name">Commission Earned</field>
+            <field name="template_type">commission_earned</field>
+            <field name="sequence">100</field>
+            <field name="message">Congratulations {employee_name}!
+
+Commission approved: {commission_amount}
+Customer: {customer_name}
+Plan: {plan_name}
+
+Total commission balance: Check portal
+
+- {company_name}</field>
+            <field name="notes">Sent when employee earns commission</field>
+        </record>
+
+        <!-- SMS Template: Commission Withdrawal Approved -->
+        <record id="inst_sms_tpl_commission_withdrawal" model="installment.sms.template">
+            <field name="name">Commission Withdrawal Approved</field>
+            <field name="template_type">commission_withdrawal</field>
+            <field name="sequence">110</field>
+            <field name="message">Great news {employee_name}!
+
+Your commission withdrawal of {withdrawal_amount} has been PAID.
+
+Payment method: {payment_method}
+Payment date: {payment_date}
+
+Check your bank account.
+
+Thank you!
+- {company_name}</field>
+            <field name="notes">Sent when commission withdrawal is paid</field>
+        </record>
+
+        <!-- SMS Template: Plan Rescheduled -->
+        <record id="inst_sms_tpl_plan_reschedule" model="installment.sms.template">
+            <field name="name">Plan Rescheduled</field>
+            <field name="template_type">plan_reschedule</field>
+            <field name="sequence">120</field>
+            <field name="message">Dear {customer_name},
+
+Your installment {plan_name} has been rescheduled.
+
+Old date: {old_date}
+New date: {new_date}
+
+Reason: {reason}
+
+View updated schedule: {payment_url}
+
+- {company_name}</field>
+            <field name="notes">Sent when installment plan is rescheduled</field>
+        </record>
+
+    </data>
+</odoo>

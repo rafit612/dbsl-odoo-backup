@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_website_form_fraud_check" model="ir.ui.view">
+        <field name="name">website.form.fraud.check</field>
+        <field name="model">website</field>
+        <field name="inherit_id" ref="website.view_website_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Fraud Check" name="page_fraud_check">
+                    <group>
+                        <field name="fraud_check_use_company_config"/>
+                    </group>
+                    <group invisible="fraud_check_use_company_config">
+                        <field name="fraud_check_enabled"/>
+                        <field name="fraud_check_provider" invisible="not fraud_check_enabled"/>
+                        <field name="fraud_check_api_key" password="True" invisible="not fraud_check_enabled"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

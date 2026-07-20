@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Services, Products & Packages Actions
+LOCATION: healthcare_system/views/service_package_actions.xml
+-->
+<odoo>
+    <data>
+
+        <!-- SERVICE PACKAGE ACTIONS -->
+
+        <!-- Service Package Action -->
+        <record id="action_service_package" model="ir.actions.act_window">
+            <field name="name">Services, Products &amp; Packages</field>
+            <field name="res_model">hospital.service.package</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first Service or Package!
+                </p>
+                <p>
+                    Add services, products, and packages that you offer to customers.
+                    Define pricing, sessions, and manage bookings efficiently.
+                </p>
+            </field>
+        </record>
+
+        <!-- Service Booking Action -->
+        <record id="action_service_booking" model="ir.actions.act_window">
+            <field name="name">Service Bookings</field>
+            <field name="res_model">hospital.service.booking</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="context">{'search_default_group_state': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No service bookings yet!
+                </p>
+                <p>
+                    Service bookings will appear here when customers book your services.
+                    Track session progress and payments easily.
+                </p>
+            </field>
+        </record>
+
+        <!-- Session Payment Action - All -->
+        <record id="action_session_payment" model="ir.actions.act_window">
+            <field name="name">All Session Payments</field>
+            <field name="res_model">hospital.service.session.payment</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No session payments yet!
+                </p>
+                <p>
+                    Session payments will appear here as customers book services.
+                    Track payments and session completion status.
+                </p>
+            </field>
+        </record>
+
+        <!-- Paid Sessions Action -->
+        <record id="action_session_payment_paid" model="ir.actions.act_window">
+            <field name="name">Paid Sessions</field>
+            <field name="res_model">hospital.service.session.payment</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('paid_status', '=', True)]</field>
+            <field name="context">{'default_paid_status': True}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No paid sessions yet!
+                </p>
+                <p>
+                    All sessions that have been paid for will appear here.
+                    Track completed payments and session progress.
+                </p>
+            </field>
+        </record>
+
+        <!-- Unpaid Sessions Action -->
+        <record id="action_session_payment_unpaid" model="ir.actions.act_window">
+            <field name="name">Unpaid Sessions</field>
+            <field name="res_model">hospital.service.session.payment</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('paid_status', '=', False)]</field>
+            <field name="context">{'default_paid_status': False}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No unpaid sessions!
+                </p>
+                <p>
+                    Sessions that need payment will appear here.
+                    Follow up with customers for pending payments.
+                </p>
+            </field>
+        </record>
+
+        <!-- Sessions Report Action -->
+        <record id="action_session_payment_report" model="ir.actions.act_window">
+            <field name="name">Sessions Report</field>
+            <field name="res_model">hospital.service.session.payment</field>
+            <field name="view_mode">list</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No session data for reporting!
+                </p>
+                <p>
+                    Generate reports for future sessions, missed sessions, payments and more.
+                    Use filters to customize your reports.
+                </p>
+            </field>
+        </record>
+        
+        <!-- Profit Analysis Report Action -->
+        <record id="action_profit_analysis_report" model="ir.actions.act_window">
+            <field name="name">Profit Analysis Report</field>
+            <field name="res_model">hospital.service.booking</field>
+            <field name="view_mode">pivot,graph,list</field>
+            <field name="domain">[('manual_state', '!=', 'cancelled')]</field>
+            <field name="context">{
+                'search_default_group_service': 1,
+                'pivot_measures': ['final_price', 'total_cost_price', 'profit_amount', 'profit_margin'],
+                'graph_measure': 'profit_amount'
+            }</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No booking data for profit analysis!
+                </p>
+                <p>
+                    Analyze profit margins, costs, and revenue from service bookings.
+                    Compare performance across different services and time periods.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

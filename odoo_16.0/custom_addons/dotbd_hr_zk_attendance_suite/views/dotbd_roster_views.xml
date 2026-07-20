@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Shift Templates ===================== -->
+    <record id="view_dotbd_shift_template_list" model="ir.ui.view">
+        <field name="name">dotbd.shift.template.list</field>
+        <field name="model">dotbd.shift.template</field>
+        <field name="arch" type="xml">
+            <tree string="Shift Templates">
+                <field name="name"/>
+                <field name="is_flexible"/>
+                <field name="flex_hours" widget="float_time" optional="show"/>
+                <field name="hour_from" widget="float_time"/>
+                <field name="hour_to" widget="float_time"/>
+                <field name="duration_hours"/>
+                <field name="weekday_label"/>
+                <field name="crosses_midnight"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_dotbd_shift_template_form" model="ir.ui.view">
+        <field name="name">dotbd.shift.template.form</field>
+        <field name="model">dotbd.shift.template</field>
+        <field name="arch" type="xml">
+            <form string="Shift Template">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="is_flexible"/>
+                            <field name="flex_hours" widget="float_time" attrs="{'invisible': [('is_flexible', '=', False)]}"/>
+                            <field name="hour_from" widget="float_time" attrs="{'invisible': [('is_flexible', '=', True)]}"/>
+                            <field name="hour_to" widget="float_time" attrs="{'invisible': [('is_flexible', '=', True)]}"/>
+                            <field name="duration_hours" attrs="{'invisible': [('is_flexible', '=', True)]}"/>
+                            <field name="crosses_midnight" attrs="{'invisible': [('is_flexible', '=', True)]}"/>
+                        </group>
+                        <group>
+                            <field name="color" widget="color_picker"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                            <field name="weekday_label"/>
+                        </group>
+                    </group>
+                    <group string="Days of Week">
+                        <div>
+                            <field name="work_mon"/> Mon &#160;
+                            <field name="work_tue"/> Tue &#160;
+                            <field name="work_wed"/> Wed &#160;
+                            <field name="work_thu"/> Thu &#160;
+                            <field name="work_fri"/> Fri &#160;
+                            <field name="work_sat"/> Sat &#160;
+                            <field name="work_sun"/> Sun
+                        </div>
+                    </group>
+                    <div class="text-muted mt-2">
+                        Enter hours in 24h decimal form: 9.5 = 09:30, 22.0 = 22:00.
+                        If End ≤ Start the shift crosses midnight (night shift).
+                        Tick the <b>Days of Week</b> this shift runs so <b>Generate Roster →
+                        By Shift Template Days</b> knows when to apply it and the
+                        Working Schedule shows every working day.
+                        Tick <b>Flexible</b> for hourly/on-demand staff: keep the days and
+                        set a <b>Total Hours/Day</b> target, but no fixed start/end time —
+                        auto-close then uses their last real punch, and the Working Schedule
+                        becomes a flexible calendar (Odoo 18/19).
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dotbd_shift_template" model="ir.actions.act_window">
+        <field name="name">Shift Templates</field>
+        <field name="res_model">dotbd.shift.template</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- ===================== Roster Lines ===================== -->
+    <record id="view_dotbd_roster_line_list" model="ir.ui.view">
+        <field name="name">dotbd.roster.line.list</field>
+        <field name="model">dotbd.roster.line</field>
+        <field name="arch" type="xml">
+            <tree string="Roster" multi_edit="1">
+                <field name="date"/>
+                <field name="employee_id"/>
+                <field name="shift_template_id"/>
+                <field name="is_flexible" optional="show"/>
+                <field name="flex_hours" widget="float_time" optional="hide"/>
+                <field name="hour_from" widget="float_time"/>
+                <field name="hour_to" widget="float_time"/>
+                <field name="crosses_midnight" optional="show"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_dotbd_roster_line_calendar" model="ir.ui.view">
+        <field name="name">dotbd.roster.line.calendar</field>
+        <field name="model">dotbd.roster.line</field>
+        <field name="arch" type="xml">
+            <calendar string="Roster" date_start="date" color="shift_template_id" mode="month">
+                <field name="employee_id"/>
+                <field name="shift_template_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_dotbd_roster_line_form" model="ir.ui.view">
+        <field name="name">dotbd.roster.line.form</field>
+        <field name="model">dotbd.roster.line</field>
+        <field name="arch" type="xml">
+            <form string="Roster Line">
+                <sheet>
+                    <group>
+                        <field name="employee_id"/>
+                        <field name="date"/>
+                        <field name="shift_template_id"/>
+                        <field name="is_flexible"/>
+                        <field name="flex_hours" widget="float_time" attrs="{'invisible': [('is_flexible', '=', False)]}"/>
+                        <field name="hour_from" widget="float_time" attrs="{'invisible': [('is_flexible', '=', True)]}"/>
+                        <field name="hour_to" widget="float_time" attrs="{'invisible': [('is_flexible', '=', True)]}"/>
+                        <field name="crosses_midnight" attrs="{'invisible': [('is_flexible', '=', True)]}"/>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_dotbd_roster_line_search" model="ir.ui.view">
+        <field name="name">dotbd.roster.line.search</field>
+        <field name="model">dotbd.roster.line</field>
+        <field name="arch" type="xml">
+            <search string="Roster">
+                <field name="employee_id"/>
+                <field name="shift_template_id"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="upcoming" string="Upcoming" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="past" string="History (Past)" domain="[('date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="grp_emp" string="Employee" context="{'group_by': 'employee_id'}"/>
+                <filter name="grp_shift" string="Shift" context="{'group_by': 'shift_template_id'}"/>
+                <filter name="grp_date" string="Date" context="{'group_by': 'date'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dotbd_roster_line" model="ir.actions.act_window">
+        <field name="name">Roster</field>
+        <field name="res_model">dotbd.roster.line</field>
+        <field name="view_mode">tree,calendar,form</field>
+        <field name="search_view_id" ref="view_dotbd_roster_line_search"/>
+        <field name="context">{'search_default_upcoming': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No roster yet</p>
+            <p>Create shifts here, or use <b>Generate Roster</b> to build a weekly
+               pattern or a rotating cycle (e.g. week A morning / week B night).</p>
+        </field>
+    </record>
+
+    <!-- Export XLSX (server action, works on the current selection/filter) -->
+    <record id="action_dotbd_roster_export_xlsx" model="ir.actions.server">
+        <field name="name">Export Roster (XLSX)</field>
+        <field name="model_id" ref="model_dotbd_roster_line"/>
+        <field name="binding_model_id" ref="model_dotbd_roster_line"/>
+        <field name="binding_view_types">tree</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_export_xlsx()</field>
+    </record>
+
+    <!-- ===================== Generator Wizard ===================== -->
+    <record id="view_dotbd_roster_generate_form" model="ir.ui.view">
+        <field name="name">dotbd.roster.generate.form</field>
+        <field name="model">dotbd.roster.generate</field>
+        <field name="arch" type="xml">
+            <form string="Generate Roster">
+                <group>
+                    <field name="employee_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    <field name="date_from"/>
+                    <field name="date_to"/>
+                    <field name="pattern_type" widget="radio"/>
+                    <field name="skip_weekends"/>
+                    <field name="overwrite"/>
+                    <field name="sync_calendar"/>
+                </group>
+                <group string="Shift Templates" attrs="{'invisible': [('pattern_type', '!=', 'template')]}">
+                    <field name="template_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    <div class="text-muted" colspan="2">
+                        Each selected shift is applied on the weekdays ticked on the
+                        template itself (its <b>Days of Week</b>). Set those on
+                        <b>Roster → Shift Templates</b>. Flexible templates are excluded.
+                    </div>
+                </group>
+                <group string="Weekly Pattern" attrs="{'invisible': [('pattern_type', '!=', 'weekly')]}">
+                    <field name="mon_id"/>
+                    <field name="tue_id"/>
+                    <field name="wed_id"/>
+                    <field name="thu_id"/>
+                    <field name="fri_id"/>
+                    <field name="sat_id"/>
+                    <field name="sun_id"/>
+                </group>
+                <group string="Rotating Cycle" attrs="{'invisible': [('pattern_type', '!=', 'rotation')]}">
+                    <field name="rotation_template_ids" widget="many2many_tags"/>
+                    <field name="days_per_shift"/>
+                    <div class="text-muted" colspan="2">
+                        Shifts rotate in the order listed, each lasting the given number of
+                        days. Example: two shifts with 7 days each = week A / week B / week A…
+                    </div>
+                </group>
+                <footer>
+                    <button name="action_generate" type="object" string="Generate" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dotbd_roster_generate" model="ir.actions.act_window">
+        <field name="name">Generate Roster</field>
+        <field name="res_model">dotbd.roster.generate</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- ===================== Grid PDF Report ===================== -->
+    <record id="paperformat_dotbd_roster" model="report.paperformat">
+        <field name="name">Roster Grid Landscape</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">10</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_dotbd_roster" model="ir.actions.report">
+        <field name="name">Roster (Grid)</field>
+        <field name="model">dotbd.roster.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hr_zk_attendance_suite.report_roster_grid</field>
+        <field name="report_file">dotbd_hr_zk_attendance_suite.report_roster_grid</field>
+        <field name="binding_model_id" ref="model_dotbd_roster_line"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_dotbd_roster"/>
+    </record>
+
+    <template id="report_roster_grid">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <div class="page">
+                    <h2 class="text-center" style="color:#6b4f9e;margin-bottom:2px;">
+                        <t t-esc="company_name or title"/>
+                    </h2>
+                    <div class="text-center text-muted" style="margin-bottom:12px;">
+                        <strong t-esc="title"/>
+                        <span t-if="span"> — <t t-esc="span"/></span>
+                    </div>
+                    <table class="table table-sm table-bordered" style="font-size:10px;">
+                        <thead>
+                            <tr style="background-color:#6b4f9e;color:white;">
+                                <th style="min-width:120px;">Employee</th>
+                                <th t-foreach="columns" t-as="col" class="text-center"
+                                    style="color:white;">
+                                    <t t-esc="col['weekday']"/><br/>
+                                    <small t-esc="col['date']"/>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="rows" t-as="row">
+                                <td><strong t-esc="row['employee']"/></td>
+                                <td t-foreach="row['cells']" t-as="c" class="text-center"
+                                    t-attf-style="vertical-align:middle;#{'color:#bbbbbb;' if c['off'] else ''}">
+                                    <t t-if="c['off']">—</t>
+                                    <t t-else="">
+                                        <strong t-if="c['name']" t-esc="c['name']"/>
+                                        <br t-if="c['name']"/>
+                                        <span t-esc="c['text'].split('\n')[-1]"/>
+                                    </t>
+                                </td>
+                            </tr>
+                            <tr t-if="not rows">
+                                <td colspan="99" class="text-center text-muted">No roster lines selected.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- ===================== Menus ===================== -->
+    <menuitem id="menu_dotbd_roster_root" name="Roster"
+              parent="hr_attendance.menu_hr_attendance_root" sequence="45"/>
+    <menuitem id="menu_dotbd_roster_lines" name="Roster"
+              parent="menu_dotbd_roster_root" action="action_dotbd_roster_line" sequence="10"/>
+    <menuitem id="menu_dotbd_roster_generate" name="Generate Roster"
+              parent="menu_dotbd_roster_root" action="action_dotbd_roster_generate" sequence="20"/>
+    <menuitem id="menu_dotbd_shift_template" name="Shift Templates"
+              parent="menu_dotbd_roster_root" action="action_dotbd_shift_template" sequence="30"/>
+</odoo>

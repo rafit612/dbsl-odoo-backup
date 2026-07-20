@@ -1,0 +1,31 @@
+# Byte-compiled Python
+__pycache__/
+*.py[cod]
+
+# Built artifacts
+*.deb
+public/
+
+# GPG / secrets — never commit signing keys
+*.key
+*.asc
+secring.*
+
+# Editor/OS noise
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Debian source-build artifacts
+debian/odoo-companion/
+debian/files
+debian/*.debhelper
+debian/*.debhelper.log
+debian/*.substvars
+debian/debhelper-build-stamp
+obj-*/
+*.tar.gz
+*.dsc
+*.changes
+*.buildinfo

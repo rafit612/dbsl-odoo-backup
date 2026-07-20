@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Add A2Z legacy fields at the top of the Information Form tab -->
+    <record id="view_employee_form_info_form_a2z" model="ir.ui.view">
+        <field name="name">hr.employee.form.information.form.a2z</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id"
+               ref="employee_information_form.view_employee_form_info_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='eif_family']" position="before">
+                <group string="A2Z Legacy Information" name="eif_a2z_legacy">
+                    <group>
+                        <field name="legacy_agent_code"/>
+                        <field name="occupation"/>
+                    </group>
+                    <group>
+                        <field name="hierarchy_level_id" readonly="1"/>
+                        <field name="job_hierarchy_level" readonly="1"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Make the legacy agent code searchable from the employee list -->
+    <record id="view_employee_filter_a2z" model="ir.ui.view">
+        <field name="name">hr.employee.search.a2z</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="legacy_agent_code"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

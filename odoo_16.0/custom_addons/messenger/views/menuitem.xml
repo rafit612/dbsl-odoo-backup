@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<odoo>
+    <!-- Action-Referencing Menus - Loaded After Views -->
+
+    <!-- Facebook Messenger Setup -->
+    <menuitem
+        id="messenger_setup_sub_root_menu"
+        name="Facebook Setup"
+        action="messenger_setup_action"
+        parent="messenger_configuration_menu"
+        sequence="10"
+    />
+
+    <!-- Page Info Menu -->
+    <menuitem
+        id="messenger_page_info_menu"
+        name="Page Info"
+        action="messenger_page_action"
+        parent="menu_messenger_root"
+        sequence="3"
+    />
+
+    <!-- Message Logs Menu (Read Only) -->
+    <menuitem
+        id="messenger_message_log_menu"
+        name="Message Logs"
+        action="messenger_message_action"
+        parent="menu_messenger_root"
+        sequence="10"
+    />
+
+    <!-- Contacts Menu (Read Only) -->
+    <menuitem
+        id="messenger_contacts_menu"
+        name="Contacts"
+        action="messenger_sender_action"
+        parent="menu_messenger_root"
+        sequence="20"
+    />
+</odoo>

@@ -1,0 +1,61 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'A2Z Employee Information (Client Edition)',
+    'version': '19.0.1.1.0',
+    'category': 'Human Resources/Employees',
+    'summary': 'A2Z Employee Information Form | Legacy Agent Code | MLM Designation & Commission on PDF | Installment Integration',
+    'description': """
+        A2Z Employee Information - Client Edition
+        ==========================================
+        Client-specific extension of the universal Employee Information Form
+        for A2Z Business Solution, integrated with the Installment EMI
+        Management module (MLM commission system).
+
+        KEY FEATURES:
+        * Everything from the universal Employee Information Form module
+        * Legacy Agent Code (AG-XXXXXX) from the previous A2Z system,
+          searchable and shown on the employee form
+        * Occupation field (migrated from the legacy agent register)
+        * "A2Z Employee Information Form" PDF including:
+          - MLM Designation & Hierarchy Level
+          - Upline Manager (referrer)
+          - Commission enabled flag, sales target & target period
+        * Built for the legacy agent data migration
+          (agent_a2z / designation_a2z CSV imports)
+
+        REQUIRES:
+        - employee_information_form (universal module)
+        - installment_management (Installment EMI Management)
+    """,
+    'author': 'Dot BD Solutions Limited',
+    'website': 'https://www.dotbdsolutions.com',
+    'depends': [
+        'employee_information_form',
+        'installment_management',
+    ],
+    'data': [
+        # Security
+        'security/ir.model.access.csv',
+
+        # Wizards
+        'wizard/a2z_agent_import_views.xml',
+
+        # Views
+        'views/hr_employee_views.xml',
+
+        # Reports
+        'report/employee_info_a2z_report.xml',
+        'report/employee_info_a2z_report_template.xml',
+    ],
+    'demo': [],
+    'images': ['static/description/banner.png'],
+    'tags': [
+        'employee information', 'A2Z', 'agent code', 'legacy migration',
+        'MLM employee', 'commission employee', 'employee pdf',
+        'installment employee', 'agent information',
+    ],
+    'installable': True,
+    'application': False,
+    'auto_install': False,
+    'license': 'OPL-1',
+}

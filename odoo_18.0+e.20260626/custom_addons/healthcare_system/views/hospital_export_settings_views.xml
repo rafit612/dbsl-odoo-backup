@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hospital Export Settings Form View -->
+    <record id="view_hospital_export_settings_form" model="ir.ui.view">
+        <field name="name">hospital.export.settings.form</field>
+        <field name="model">hospital.export.settings</field>
+        <field name="arch" type="xml">
+            <form string="Hospital Export Control Settings">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                        <h3>Global Export Control Configuration</h3>
+                    </div>
+
+                    <group>
+                        <group string="📊 Data Export Controls">
+                            <field name="enable_patient_export" widget="boolean_toggle"/>
+                            <field name="enable_appointment_export" widget="boolean_toggle"/>
+                            <field name="enable_medical_history_export" widget="boolean_toggle"/>
+                            <field name="enable_financial_export" widget="boolean_toggle"/>
+                            <field name="enable_service_export" widget="boolean_toggle"/>
+                            <field name="enable_analytics_export" widget="boolean_toggle"/>
+                        </group>
+
+                        <group string="🔐 Security Settings">
+                            <field name="export_audit_log" widget="boolean_toggle"/>
+                            <field name="restrict_export_to_managers" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="📋 Export Categories">
+                            <group>
+                                <group string="Patient Data">
+                                    <div class="alert alert-info" role="alert">
+                                        <strong>Patient Data Export includes:</strong><br/>
+                                        • Patient registration information<br/>
+                                        • Contact details and demographics<br/>
+                                        • Medical history records<br/>
+                                        • Treatment plans and prescriptions
+                                    </div>
+                                </group>
+                                <group string="Financial Data">
+                                    <div class="alert alert-warning" role="alert">
+                                        <strong>Financial Data Export includes:</strong><br/>
+                                        • Payment records and fees<br/>
+                                        • Service booking payments<br/>
+                                        • Commission sales data<br/>
+                                        • Discount and refund information
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="🔍 Audit Trail">
+                            <group>
+                                <group string="Last Modification">
+                                    <field name="last_modified_by" readonly="1"/>
+                                    <field name="last_modified_date" readonly="1"/>
+                                </group>
+                            </group>
+
+                            <div class="alert alert-success" role="alert">
+                                <strong>🛡️ Security Notice:</strong><br/>
+                                All export setting changes are automatically logged for security audit purposes.
+                                Export activities are tracked when audit logging is enabled.
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <!-- Chatter for tracking changes -->
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Hospital Export Settings Action -->
+    <record id="action_hospital_export_settings" model="ir.actions.act_window">
+        <field name="name">Export Control Settings</field>
+        <field name="res_model">hospital.export.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Configure Global Export Settings
+            </p>
+            <p>
+                Control which data can be exported from the hospital management system.
+                All exports are disabled by default for security.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item for Export Settings (Under Settings) -->
+    <menuitem id="menu_hospital_export_settings"
+              name="Export Control"
+              parent="base.menu_administration"
+              action="action_hospital_export_settings"
+              sequence="50"
+              groups="base.group_system"/>
+
+</odoo>

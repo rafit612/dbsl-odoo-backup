@@ -1,0 +1,574 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_product_template_form_inherit_investment" model="ir.ui.view">
+        <field name="name">product.template.form.inherit.investment</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+
+            <!-- Resale smart button on product form -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_resale_plans" type="object"
+                        class="oe_stat_button" icon="fa-refresh"
+                        invisible="re_resale_count == 0">
+                    <field name="re_resale_count" widget="statinfo" string="Resales"/>
+                </button>
+                <button name="action_view_company_earnings" type="object"
+                        class="oe_stat_button" icon="fa-money"
+                        invisible="company_earning_count == 0">
+                    <field name="company_earning_count" widget="statinfo" string="Earnings"/>
+                </button>
+                <button name="action_view_amount_splits" type="object"
+                        class="oe_stat_button" icon="fa-pie-chart"
+                        invisible="amount_split_count == 0">
+                    <field name="amount_split_count" widget="statinfo" string="Amount Splits"/>
+                </button>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+
+                <!-- Always-visible Project tab. Linking a product to a project
+                     auto-fills the project on any installment plan that uses it. -->
+                <page string="Project" name="real_estate_project">
+                    <group>
+                        <group string="Real Estate / Investment Project">
+                            <field name="real_estate_project_id"
+                                   options="{'no_create_edit': True}"/>
+                            <span colspan="2" class="text-muted o_form_label">
+                                When this product is added to an installment plan,
+                                the plan's <strong>Project</strong> field is filled
+                                automatically from this product's project.
+                            </span>
+                        </group>
+                    </group>
+                </page>
+
+                <!-- Real Estate Specifications tab -->
+                <page string="Real Estate Specs" name="real_estate_specs">
+
+                    <!-- UoM info banner -->
+                    <div class="alert alert-info" role="alert" style="margin-bottom:12px;">
+                        <i class="fa fa-info-circle me-1" title="Info circle"/>
+                        Custom land &amp; property units (Sq Ft, Katha, Decimal, Bigha, Acre, Sq Meter, Feet, Inch, Cm, Meter, Km)
+                        are created <strong>automatically on module upgrade</strong>.
+                        Click <strong>Add Missing Land Units</strong> to create them instantly without an upgrade.
+                        <br/>
+                        <button name="action_open_uom_config" type="object"
+                                class="btn btn-sm btn-secondary mt-2 me-2"
+                                context="{}">
+                            <i class="fa fa-list me-1" title="List"/> View Units of Measure
+                        </button>
+                        <button name="action_setup_land_uom" type="object"
+                                class="btn btn-sm btn-primary mt-2"
+                                context="{}">
+                            <i class="fa fa-plus me-1" title="Plus"/> Add Missing Land Units
+                        </button>
+                    </div>
+
+                    <!-- Hidden compute helpers for conditional section visibility -->
+                    <field name="re_is_residential" invisible="1"/>
+                    <field name="re_is_plot" invisible="1"/>
+                    <field name="re_is_commercial_space" invisible="1"/>
+                    <field name="re_is_community" invisible="1"/>
+
+                    <!-- Property Type Picker -->
+                    <group string="Property Type">
+                        <field name="real_estate_type" nolabel="1"/>
+                    </group>
+
+                    <!-- Common Fields -->
+                    <group string="Property Details" invisible="not real_estate_type">
+                        <group>
+                            <field name="re_size"/>
+                            <field name="re_size_unit_id" options="{'no_create': True}"/>
+                            <field name="re_location" placeholder="e.g. Bashundhara R/A, Dhaka"/>
+                            <field name="re_facing"/>
+                            <field name="re_road_width"/>
+                            <field name="re_road_width_uom_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="re_availability" widget="badge"
+                                   decoration-success="re_availability == 'available'"
+                                   decoration-warning="re_availability == 'booked'"
+                                   decoration-danger="re_availability == 'sold'"
+                                   decoration-info="re_availability == 'under_construction'"/>
+                            <field name="re_handover_date"/>
+                            <field name="re_ownership_type"/>
+                        </group>
+                    </group>
+
+                    <!-- Selling Price History moved to its own "Selling Update" tab. -->
+
+                    <!-- Pricing (computed summary) -->
+                    <group string="Pricing Summary" invisible="not real_estate_type">
+                        <group string="Selling Price">
+                            <field name="re_price_per_unit" widget="monetary"
+                                   string="Current Price / Unit" readonly="1"/>
+                            <field name="re_price_effective_date" string="Effective From"
+                                   readonly="1"/>
+                            <field name="re_total_selling_price" widget="monetary" readonly="1"/>
+                        </group>
+                        <group string="Internal Cost (Confidential)"
+                               groups="installment_management.group_pricing_viewer">
+                            <field name="re_cost_per_unit" widget="monetary"/>
+                            <field name="re_total_cost" widget="monetary" readonly="1"/>
+                            <field name="re_margin_amount" widget="monetary" readonly="1"/>
+                            <field name="re_margin_percent" string="Margin %"
+                                   widget="percentage" options="{'digits': [5,2]}"
+                                   readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Residential Unit Details -->
+                    <group string="Unit Details" invisible="not re_is_residential">
+                        <group>
+                            <field name="re_unit_number" placeholder="e.g. 5A"/>
+                            <field name="re_floor_number"/>
+                            <field name="re_total_floors"/>
+                            <field name="re_bedrooms"/>
+                            <field name="re_bathrooms"/>
+                            <field name="re_balcony"/>
+                        </group>
+                        <group string="Facilities">
+                            <field name="re_has_parking" widget="boolean_toggle"/>
+                            <field name="re_has_lift" widget="boolean_toggle"/>
+                            <field name="re_has_generator" widget="boolean_toggle"/>
+                            <field name="re_has_gas" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <!-- Plot / Land Details -->
+                    <group string="Plot &amp; Land Details" invisible="not re_is_plot">
+                        <group>
+                            <field name="re_plot_number" placeholder="e.g. Plot-12"/>
+                            <field name="re_block_sector" placeholder="e.g. Block-C, Sector-7"/>
+                            <field name="re_land_category"/>
+                            <field name="re_mouza" placeholder="Mouza name"/>
+                            <field name="re_khatian_no"/>
+                            <field name="re_dag_no"/>
+                        </group>
+                        <group string="Legal Status">
+                            <field name="re_is_rajuk_approved" widget="boolean_toggle"/>
+                            <field name="re_is_mutation_done" widget="boolean_toggle"/>
+                            <field name="re_is_deed_done" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <!-- Commercial / Space Details -->
+                    <group string="Space Details" invisible="not re_is_commercial_space">
+                        <group>
+                            <field name="re_ceiling_height"/>
+                            <field name="re_front_width"/>
+                            <field name="re_service_charge" widget="monetary"/>
+                        </group>
+                        <group>
+                            <field name="re_has_truck_access" widget="boolean_toggle"
+                                   invisible="real_estate_type != 'warehouse_space'"/>
+                        </group>
+                    </group>
+
+                    <!-- Community Facilities -->
+                    <group string="Community Facilities" invisible="not re_is_community">
+                        <group>
+                            <field name="re_has_mosque" widget="boolean_toggle"/>
+                            <field name="re_has_school" widget="boolean_toggle"/>
+                            <field name="re_has_park" widget="boolean_toggle"/>
+                            <field name="re_has_club" widget="boolean_toggle"/>
+                        </group>
+                        <group>
+                            <field name="re_has_pool" widget="boolean_toggle"/>
+                            <field name="re_has_security" widget="boolean_toggle"/>
+                            <field name="re_maintenance_fee" widget="monetary"/>
+                        </group>
+                    </group>
+
+                    <!-- Building / Developer (Flats & Apartments) -->
+                    <group string="Building &amp; Developer">
+                        <group>
+                            <field name="re_developer_name" placeholder="e.g. ABC Developers Ltd."/>
+                            <field name="re_construction_quality"/>
+                        </group>
+                        <group>
+                            <field name="re_building_plan_approved" widget="boolean_toggle"/>
+                            <field name="re_building_plan_no"
+                                   invisible="not re_building_plan_approved"
+                                   placeholder="RAJUK / City Corp approval no."/>
+                        </group>
+                    </group>
+
+                    <!-- Utilities & Risk -->
+                    <group string="Utilities &amp; Risk">
+                        <group string="Utilities">
+                            <field name="re_has_electricity" widget="boolean_toggle"/>
+                            <field name="re_has_water_supply" widget="boolean_toggle"/>
+                            <field name="re_has_internet" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Risk Assessment">
+                            <field name="re_flood_risk" widget="badge"
+                                   decoration-success="re_flood_risk == 'none'"
+                                   decoration-warning="re_flood_risk == 'medium'"
+                                   decoration-danger="re_flood_risk == 'high'"/>
+                            <field name="re_waterlogging_risk" widget="badge"
+                                   decoration-success="re_waterlogging_risk == 'none'"
+                                   decoration-warning="re_waterlogging_risk == 'medium'"
+                                   decoration-danger="re_waterlogging_risk == 'high'"/>
+                            <field name="re_near_zone"/>
+                        </group>
+                    </group>
+
+                    <!-- Legal Due Diligence -->
+                    <group string="Legal Due Diligence">
+                        <group string="Ownership Documents">
+                            <field name="re_deed_type"/>
+                            <field name="re_chain_years"/>
+                            <field name="re_land_tax_paid_date"/>
+                            <field name="re_has_non_encumbrance" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Legal Status">
+                            <field name="re_has_litigation" widget="boolean_toggle"/>
+                            <field name="re_has_injunction" widget="boolean_toggle"/>
+                            <field name="re_is_mortgaged" widget="boolean_toggle"/>
+                            <field name="re_mortgage_bank"
+                                   invisible="not re_is_mortgaged"
+                                   placeholder="Bank name"/>
+                            <field name="re_bank_noc"
+                                   invisible="not re_is_mortgaged"
+                                   widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <!-- Khatian Records Verified -->
+                    <group string="Khatian Records Verified">
+                        <group>
+                            <field name="re_cs_verified" widget="boolean_toggle"/>
+                            <field name="re_sa_verified" widget="boolean_toggle"/>
+                        </group>
+                        <group>
+                            <field name="re_rs_verified" widget="boolean_toggle"/>
+                            <field name="re_bs_verified" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <!-- Seller Verification -->
+                    <group string="Seller Verification" invisible="not real_estate_type">
+                        <group>
+                            <field name="re_seller_nid_verified" widget="boolean_toggle"/>
+                            <field name="re_is_multiple_owners" widget="boolean_toggle"/>
+                            <field name="re_all_owners_consented"
+                                   invisible="not re_is_multiple_owners"
+                                   widget="boolean_toggle"/>
+                            <field name="re_has_warishan_cert" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Power of Attorney">
+                            <field name="re_has_poa" widget="boolean_toggle"/>
+                            <field name="re_poa_registered"
+                                   invisible="not re_has_poa"
+                                   widget="boolean_toggle"/>
+                            <field name="re_poa_valid_until"
+                                   invisible="not re_has_poa"/>
+                        </group>
+                    </group>
+
+                    <!-- Special Land Status -->
+                    <group string="Special Land Status" invisible="not real_estate_type">
+                        <group>
+                            <field name="re_is_khas_land" widget="boolean_toggle"/>
+                            <field name="re_is_waqf" widget="boolean_toggle"/>
+                            <field name="re_is_lease_rajuk" widget="boolean_toggle"/>
+                            <field name="re_is_shikosthi" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <!-- Survey & Registration -->
+                    <group string="Survey &amp; Registration" invisible="not real_estate_type">
+                        <group>
+                            <field name="re_physical_survey_done" widget="boolean_toggle"/>
+                            <field name="re_surveyor_name"
+                                   invisible="not re_physical_survey_done"
+                                   placeholder="Licensed surveyor / amin name"/>
+                            <field name="re_bs_recorded" widget="boolean_toggle"/>
+                        </group>
+                        <group>
+                            <field name="re_deed_reg_no" placeholder="Deed registration no."/>
+                            <field name="re_deed_reg_date"/>
+                            <field name="re_sub_registry" placeholder="Sub-registry office name"/>
+                        </group>
+                    </group>
+
+                </page>
+
+                <!-- Investment / Installment identification. Royalty/commission
+                     config has moved to Commission Rules. -->
+                <page string="Investment / Installment" name="investment_installment">
+                    <group>
+                        <group string="Investment &amp; Installment Settings">
+                            <field name="is_investment_product"/>
+                            <field name="is_installment_product"/>
+                            <field name="real_estate_project_id"
+                                   invisible="not is_investment_product"
+                                   options="{'no_create_edit': True}"/>
+                            <field name="investment_min_amount"
+                                   invisible="not is_investment_product"/>
+                            <field name="investment_max_amount"
+                                   invisible="not is_investment_product"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Implementation"
+                               invisible="not is_investment_product">
+                            <field name="implementation_duration"/>
+                            <field name="implementation_duration_unit"/>
+                        </group>
+                    </group>
+                    <group invisible="not is_investment_product">
+                        <group string="Royalty Schedule">
+                            <field name="royalty_interval_value"/>
+                            <field name="royalty_interval_unit"/>
+                            <field name="royalty_tenure_value"/>
+                            <field name="royalty_tenure_unit"/>
+                            <field name="royalty_frequency"/>
+                            <field name="royalty_duration_years"/>
+                        </group>
+                        <group string="Royalty Amount">
+                            <field name="royalty_type"/>
+                            <field name="royalty_percent"
+                                   invisible="royalty_type != 'percent'"/>
+                            <field name="fixed_royalty_amount"
+                                   invisible="royalty_type != 'fixed'"/>
+                            <field name="allow_investor_transfer"/>
+                            <field name="referral_commission_percent"/>
+                        </group>
+                    </group>
+                    <group invisible="not is_investment_product">
+                        <group string="Amount Split (must total 100%)">
+                            <field name="split_company_percent"/>
+                            <field name="split_agency_percent"/>
+                            <field name="split_commission_percent"/>
+                            <label for="renewal_start_value"/>
+                            <div class="o_row">
+                                <field name="renewal_start_value"/>
+                                <field name="renewal_start_unit"/>
+                            </div>
+                            <field name="commission_deduction_percent"/>
+                            <field name="split_special_bonus_percent" readonly="1" help="Reserved bucket; distribution not active yet."/>
+                        </group>
+                        <group>
+                            <div class="text-muted" colspan="2">
+                                When an investment is funded, the amount is recorded in parts:
+                                Company / Agency / Commission (designation) / In-charge / Special Bonus.
+                                Company + Agency + Commission + In-charge + Special Bonus must total 100%.
+                                Project-level percentages override these when set.
+                            </div>
+                        </group>
+                    </group>
+                    <group invisible="not is_investment_product">
+                        <group string="In-charge Commission">
+                            <field name="incharge_type"/>
+                            <field name="incharge_percent"/>
+                            <field name="incharge_base_price" invisible="incharge_type != 'above_base'"/>
+                            <field name="renewal_incharge_percent"/>
+                        </group>
+
+                    </group>
+                    <field name="royalty_notes" invisible="not is_investment_product"/>
+                    <div class="alert alert-info" role="alert" style="margin-top:12px;"
+                         invisible="not is_investment_product">
+                        <i class="fa fa-info-circle" title="Info circle"/>
+                        The investment contract copies project rules first when this product belongs to a real estate project.
+                        Product rules are used as fallback where the project rule is empty.
+                        Commission Rules remain available for referral/staff commission cascades.
+                    </div>
+                </page>
+
+                <!-- ── Selling Update tab: add a line to set a new selling price ── -->
+                <page string="Selling Update" name="selling_update">
+                    <div class="alert alert-info" role="alert" style="margin-bottom:10px;">
+                        <i class="fa fa-info-circle me-1" title="Info circle"/>
+                        Click <strong>Add a line</strong> and enter the new selling price. After
+                        saving, the product's selling price updates to this new value and the
+                        previous line is kept as <strong>history</strong>. The latest line
+                        (effective date ≤ today) is always the current selling price and the
+                        product's Sales Price.
+                    </div>
+                    <field name="selling_price_history_ids" nolabel="1">
+                        <list editable="bottom" default_order="effective_date desc">
+                            <field name="effective_date" string="Effective Date"/>
+                            <field name="previous_price" widget="monetary" string="Previous Price / Unit" readonly="1"/>
+                            <field name="price_per_unit" widget="monetary" string="New Selling Price / Unit"/>
+                            <field name="price_change" widget="monetary" string="Change" readonly="1"
+                                   decoration-success="price_change &gt; 0" decoration-danger="price_change &lt; 0"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="notes" placeholder="Reason for change (e.g. Q3 revision, new tower launch)…"/>
+                            <field name="created_by_id" string="Changed By"/>
+                            <field name="installment_plan_count" string="Plans Used" widget="statinfo"/>
+                            <button name="action_view_plans" type="object" icon="fa-external-link"
+                                    title="View plans using this price"
+                                    invisible="installment_plan_count == 0"/>
+                        </list>
+                    </field>
+                    <group class="oe_subtotal_footer oe_right">
+                        <field name="re_price_per_unit" widget="monetary"
+                               string="Current Selling Price / Unit" readonly="1"/>
+                        <field name="re_price_effective_date" string="Effective From" readonly="1"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                </page>
+
+                <!-- ── Company tab: per-unit earning + earnings history ── -->
+                <page string="Company" name="company_earning">
+                    <div class="alert alert-info" role="alert" style="margin-bottom:10px;">
+                        <i class="fa fa-info-circle me-1" title="Info circle"/>
+                        Set the <strong>company earning per unit</strong>. Each time this product
+                        is sold (a sales order is confirmed or an installment plan is created),
+                        a company-earning record is logged — open the <strong>Earnings</strong>
+                        smart button at the top to see the full history.
+                    </div>
+                    <group>
+                        <group string="Company Earning">
+                            <field name="company_earn_per_unit" widget="monetary"/>
+                            <field name="re_size" string="Size (Units)" readonly="1"/>
+                            <field name="company_total_earn" widget="monetary" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Realized">
+                            <field name="realized_company_earning" widget="monetary" readonly="1"/>
+                            <field name="company_earning_count" string="Earning Records" readonly="1"/>
+                        </group>
+                    </group>
+                    <separator string="Company Earnings History"/>
+                    <field name="company_earning_ids" nolabel="1" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="source"/>
+                            <field name="partner_id"/>
+                            <field name="sale_order_id" optional="show"/>
+                            <field name="installment_plan_id" optional="show"/>
+                            <field name="quantity"/>
+                            <field name="earn_per_unit" widget="monetary"/>
+                            <field name="total_earn" widget="monetary" sum="Total Earned"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </page>
+
+            </xpath>
+
+            <!-- ── Installment payment Min/Max limits, on the Sales tab ──
+                 Set the allowed range for each payment type (Booking, Down
+                 Payment, Installment, …) for this product. When a plan uses
+                 this product, amounts outside the range are rejected. -->
+            <xpath expr="//page[@name='sales']" position="inside">
+                <group string="Installment Payment Limits (Min / Max per Payment Type)"
+                       name="installment_payment_limits">
+                    <div class="text-muted" colspan="2" style="margin-bottom:8px;">
+                        <i class="fa fa-info-circle me-1" title="Info circle"/>
+                        Define the <strong>minimum and maximum</strong> allowed amount for each
+                        installment payment type for this product. On an installment plan,
+                        a payment amount <strong>below the minimum or above the maximum is rejected
+                        with an error</strong>. Leave a type out to fall back to the project-level
+                        limit, or the payment type's own default.
+                    </div>
+                    <field name="payment_min_max_ids" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="payment_type_id"/>
+                            <field name="amount_basis"/>
+                            <field name="min_percent"
+                                   invisible="amount_basis not in ['percent_of_total','percent_of_selling_price']"/>
+                            <field name="max_percent"
+                                   invisible="amount_basis not in ['percent_of_total','percent_of_selling_price']"/>
+                            <field name="min_amount" widget="monetary"
+                                   invisible="amount_basis != 'fixed'"/>
+                            <field name="max_amount" widget="monetary"
+                                   invisible="amount_basis != 'fixed'"/>
+                            <field name="per_unit_amount" widget="monetary"
+                                   invisible="amount_basis != 'per_unit_area'"/>
+                            <field name="per_unit_uom_id"
+                                   invisible="amount_basis != 'per_unit_area'"/>
+                            <field name="notes" optional="hide"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Add "Installment" and "Investment" product-type filters next to
+         the standard Goods / Services / Combo filters in the product list. -->
+    <record id="product_template_search_inherit_installment" model="ir.ui.view">
+        <field name="name">product.template.search.inherit.installment</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <filter name="combo" position="after">
+                <filter string="Installment" name="installment"
+                        domain="[('type', '=', 'installment')]"/>
+                <filter string="Investment" name="investment"
+                        domain="[('type', '=', 'investment')]"/>
+            </filter>
+        </field>
+    </record>
+
+    <!-- Same filters in the Product Catalog search view. -->
+    <record id="product_catalog_search_inherit_installment" model="ir.ui.view">
+        <field name="name">product.catalog.search.inherit.installment</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_view_search_catalog"/>
+        <field name="arch" type="xml">
+            <filter name="goods" position="after">
+                <filter string="Installment" name="installment"
+                        domain="[('type', '=', 'installment')]"/>
+                <filter string="Investment" name="investment"
+                        domain="[('type', '=', 'investment')]"/>
+            </filter>
+        </field>
+    </record>
+
+    <!-- Company Earning views (used by the product's Earnings smart button). -->
+    <record id="view_company_earning_list" model="ir.ui.view">
+        <field name="name">installment.company.earning.list</field>
+        <field name="model">installment.company.earning</field>
+        <field name="arch" type="xml">
+            <list string="Company Earnings" create="0">
+                <field name="date"/>
+                <field name="product_tmpl_id"/>
+                <field name="source"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id" optional="show"/>
+                <field name="installment_plan_id" optional="show"/>
+                <field name="quantity"/>
+                <field name="earn_per_unit" widget="monetary"/>
+                <field name="total_earn" widget="monetary" sum="Total Earned"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_company_earning_form" model="ir.ui.view">
+        <field name="name">installment.company.earning.form</field>
+        <field name="model">installment.company.earning</field>
+        <field name="arch" type="xml">
+            <form string="Company Earning">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_tmpl_id"/>
+                            <field name="date"/>
+                            <field name="source"/>
+                            <field name="partner_id"/>
+                        </group>
+                        <group>
+                            <field name="sale_order_id"/>
+                            <field name="installment_plan_id"/>
+                            <field name="quantity"/>
+                            <field name="earn_per_unit" widget="monetary"/>
+                            <field name="total_earn" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

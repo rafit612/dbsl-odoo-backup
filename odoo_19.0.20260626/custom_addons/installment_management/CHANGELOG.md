@@ -1,0 +1,282 @@
+## 19.0.2.0.31 (2026-07-20)
+
+### Fixed — one extra renewal year beyond the royalty tenure
+- Diagnosed from Pritom's CSV exports (INV/2026/00059, 3-year tenure): a
+  4th renewal-commission year existed with NO royalty year behind it, so
+  its commissions could never be approved. Cause: renewal due dates were
+  anchored on the funding date while maturity (end_date) runs from the
+  royalty start date — any implementation delay (the Normal preset's 15
+  days) squeezed one extra year in before maturity.
+- Renewal years are now anchored on royalty_start_date (same anchor as the
+  royalty schedule and end_date) AND hard-capped at the royalty schedule's
+  last year — a 3-year tenure always gives renewal years [2, 3].
+- Migration cancels orphan renewal lines past the last royalty year, cancels
+  their commissions (unless withdrawn/recovered), and removes their
+  renewal-adjustment splits, with a chatter note per investment.
+- Also verified from the same CSVs: year-1 designation payout CAN exceed the
+  Commission bucket when the referrer chain holds DUPLICATE designations
+  (two Joint Directors + two Board Directors paid 11,200 on an 11,000
+  bucket). That is the known parked "commission pool overrun warning"
+  (PLAN #16) — data/hierarchy dependent, not a calculation bug.
+
+## 19.0.2.0.30 (2026-07-19)
+
+### Fixed — royalty year N releases YEAR-N commissions (owner mapping)
+- The pairing was off by one: renewal year N was released by the year-(N-1)
+  royalty payment, so posting a "next year" royalty looked like it generated
+  first-year commissions and the Linked Commissions page showed the wrong
+  year. Now: royalty year 1 → year-1 commissions; royalty year 2 → the first
+  renewal (Next Year rates); royalty year 3 → next; … strictly sequential
+  (a year never approves while an earlier year is unpaid).
+- The Partial state and the "X of Y paid — N left" counter now track the
+  year's OWN periods only; approved commissions link to the year's own last
+  royalty payment.
+- In-charge renewal years already used the Renewal In-charge % from
+  product/project (frozen at confirm) — unchanged, now simply released by
+  the right year's payment.
+- Migration resets renewal commissions released one year early by the old
+  pairing (unless withdrawn/recovered) and re-syncs Partial states.
+
+## 19.0.2.0.29 (2026-07-19)
+
+### Changed — royalty payment is the ONLY approval event (owner rule)
+- Funding no longer approves anything. Year-1 commissions (Investment Sale /
+  referral / in-charge) now behave exactly like renewal years: Pending →
+  Partial (as year-1 royalty periods pay) → Approved when EVERY year-1
+  royalty payment is posted, linked to the royalty schedule line. The
+  server-side gate blocks manual/bulk/RPC approval before that.
+- The WHOLE tenure of commission records (employee + in-charge, year 1
+  through maturity) is generated at CONFIRM — everything visible as Pending
+  from day one, everything linked (investment ↔ renewal line ↔ royalty
+  line), approval strictly year by year.
+- An Investment Manager may now post a royalty payment EARLY manually (with
+  the confirmation dialog + chatter note); the cron and non-managers still
+  wait for the due date.
+- Migration resets year-1 commissions wrongly auto-approved by v24–v28 (when
+  year-1 royalties are unpaid and nothing was withdrawn), distributes all
+  remaining renewal years up front, and re-approves years already fully
+  royalty-paid.
+- Renewal company-saving records are backfilled at funding (the initial
+  split they compare against is created there).
+
+## 19.0.2.0.28 (2026-07-19)
+
+### Added — Investor Royalty Withdraw (new)
+- Posting a royalty payment no longer pays cash directly: it CREDITS the new
+  **Investor Royalty Payable** account per investor (Dr Royalty Expense /
+  Cr Investor Royalty Payable), so the royalty lands on the investor's
+  balance and is visible in the journal.
+- New **Royalty Withdraw** submenu under Investments:
+  - **Investor Balances**: every investor with Royalty Accrued / Withdrawn /
+    Ready to Withdraw / Royalties Remaining (unpaid periods), searchable,
+    with a Withdraw button per row.
+  - **Withdrawals**: ROYW-numbered records; paying one posts
+    Dr Investor Royalty Payable / Cr Bank-Cash. Over-balance withdrawals are
+    blocked; paid records are delete-protected; manager-only.
+- Investor partner form gets a Royalty Withdrawals smart button; the payable
+  account is auto-provisioned (23210 range) and changeable in Settings.
+- Royalty payments posted before this version paid cash directly and are
+  left untouched by the migration.
+
+## 19.0.2.0.27 (2026-07-19)
+
+### Added — Partial commission state + consecutive-year chain
+- New commission status **Partial**: the moment the FIRST royalty payment of a
+  year is posted, that year's employee + in-charge commission records are
+  GENERATED and shown as Partial (orange) instead of invisible/Pending. When
+  the LAST royalty payment of the year posts, they approve automatically —
+  always the FULL year amount, never a per-period fraction.
+- Partial applies only when the year's OWN royalty periods start paying
+  (year 3 does not turn Partial just because year 1 paid); a reversal that
+  leaves zero periods paid flips Partial back to Pending.
+- Renewal cron now also finishes early-distributed years, so the chain runs
+  year 1 → 2 → 3 … to the end whether payments are manual or automatic.
+- Commission list/form show the Partial badge + a "Partial (Royalty Year
+  Running)" filter; approving a Partial record early stays blocked.
+
+## 19.0.2.0.26 (2026-07-19)
+
+### Added — per-year approval visibility + manual-post confirmation
+- Post Royalty Payment now asks for confirmation when clicked manually
+  ("you are doing this manually — the cron would post it on the due date").
+- Renewal Commissions tab shows, per commission year, "Royalty Payments
+  (year): X of Y paid — N left", a Waiting Royalty / **Partial** / Year Paid
+  status badge, and a red/green "Left to Approve" counter —
+  a year can hold 1, 2, 4… royalty periods, and the year's employee +
+  in-charge commissions approve only when EVERY period of that year is paid
+  (commission is per YEAR, never per individual schedule).
+
+## 19.0.2.0.25 (2026-07-19)
+
+### Fixed — RPC_ERROR on Confirm from the dashboard create button
+- Confirming an investment opened from an act_window that passes
+  `default_state='draft'` (e.g. the new dashboard "Investment Plan" button)
+  crashed with `Wrong value for investment.royalty.line.state: 'draft'` — the
+  context default leaked into the royalty/renewal line creates.
+  `action_confirm` / `action_register_funding` (investment) and
+  `action_confirm` (installment plan) now strip `default_*` context keys
+  (`clean_context`), and the dashboard create buttons no longer pass
+  `default_state` at all.
+
+## 19.0.2.0.24 (2026-07-19)
+
+### Fixed / Changed — royalty-driven commission approval (completes #61)
+- Year-1 commissions (Investment Sale / referral / in-charge) now auto-approve
+  when funding posts — previously nothing ever approved them, so every payout
+  sat in Pending forever.
+- Renewal-year employee + in-charge commissions now auto-approve when their
+  backing royalty payment posts (manual button OR cron), are linked to the
+  royalty schedule line, and appear on its new "Linked Commissions" page.
+  Pairing is by DATE: renewal year N is payable once every active royalty
+  period due on or before it is paid.
+- The #61 approval gate now also covers renewal-linked commissions (they had
+  no royalty link before, so the server-side block never applied to them).
+- Amount Split in-charge % now always resolves from the same owner as the
+  actual in-charge payout (project overrides product on In-charge % alone).
+- Investment form: project default in-charge people appear immediately on
+  product selection; new Live Pool Preview (Year-1 %, Year-2+ %, pool amount,
+  config source).
+- Dashboard: "Designation Rules" → "Commission Rules"; "New Plan" →
+  "Installment Plan"; new "Investment Plan" create button/card.
+- Migration approves historical stuck year-1 commissions of funded investments
+  and renewal commissions already backed by paid royalties.
+
+## 19.0.2.0.23 (2026-07-19)
+
+### Added / Changed — GitHub #56–#63
+- **#63:** Investment Commission rules now show **First Year Rate (%)** and
+  **Next Year Rate (%)** on the same Investment Sale line. The Next Year value
+  repeats from Year 2 through maturity and both values are frozen at confirmation.
+- **#62:** Paid royalty schedules, linked commissions and accounting history are
+  deletion-protected. Paid schedules may be archived, and corrections require a
+  manager reversal with a mandatory reason and offsetting journal entry.
+- **#61:** Employee commissions linked to royalty periods cannot be approved or
+  marked paid until the source royalty payment has a posted accounting entry.
+  The restriction is enforced in ORM create/write/actions, including imports/RPC.
+- **#60:** Daily royalty cron now posts eligible due payments through the same
+  atomic/idempotent workflow as the manual action, then approves only employee
+  commissions linked to that paid royalty period. Failures retain an error reason.
+- **#59:** Cancelled royalty history is archived and excluded from default totals.
+  A partial unique database index permits only one active investment/year/period.
+- **#58:** Financially linked invoices/journal entries cannot be hard-deleted;
+  users are directed to cancel, reverse, unreconcile, refund or credit-note them.
+- **#57:** **Post Funding** now posts the funding entry and automatically moves the
+  investment to Royalty Active in the same transaction. The redundant Activate
+  button was removed and concurrent/repeated funding requests are row-locked.
+- **#56:** Investments confirmed without in-charge recipients freeze an auditable
+  **Unallocated In-charge Pool**. Managers may allocate it partially or fully to
+  employees, company or agency; posting reclassifies the frozen liability and
+  reversals preserve all accounting and administrator history.
+
+### Upgrade
+- Copies the old hidden INVEST_TRAIL Year-2 value into the new visible Next Year
+  field without changing already-confirmed frozen contracts.
+- Archives legacy cancelled/duplicate royalty rows and creates the active-period
+  uniqueness index.
+- Provisions configurable Unallocated In-charge, Employee Commission and Agency
+  payable accounts when missing.
+
+## 19.0.2.0.22 (2026-07-19)
+
+### Changed
+- Replaced separate Year 2 / Year 3 / Year 4 / Year 5 designation renewal tables with one **Renewal Rate (Year 2 Onward)** that repeats unchanged until investment maturity.
+- Added **Renewal In-charge % (Year 2 Onward)** on project/product; it may be lower than Year 1 and is frozen on confirmation.
+- New frozen renewal snapshots use `repeat_from_year=True`; legacy exact-year snapshots remain supported so old confirmed contracts keep their original paid-as-sold terms.
+
+### Added
+- Confirmation-time pool validation: renewal designation payout cannot exceed the original Commission Amount pool, and renewal in-charge cannot exceed the Year-1 in-charge pool.
+- Structured renewal adjustment audit fields showing designation paid/retained and in-charge paid/retained; total retained amount continues to increase the company amount record without a journal entry.
+- Upgrade migration that converts legacy Year-2 configuration into the repeating structure while leaving existing frozen contracts untouched.
+
+
+## 19.0.2.0.17
+
+- Added pre-migration that deletes the stale `split_chairman_percent` field
+  (`ir_model_fields` row + orphan column, if any) on `product.template`,
+  `product.product` and `project.project`. Leftover from an older build, it
+  made every product.template fetch crash with
+  `UndefinedColumn: product_template.split_chairman_percent does not exist`
+  (seen on investment.record list views), and a plain upgrade did not clear it.
+
+## 19.0.2.0.11
+
+- Added migration to create `installment_interest_rate.duration_months_to` for existing databases.
+- Keeps existing interest-rate records as exact-duration rows by leaving the new upper-bound column empty.
+
+# Changelog
+
+## 19.0.2.0.8 (2026-06-28)
+
+### Fixed
+- **#5 Real-estate price mapping**: the standard Sales Price is now treated as the
+  TOTAL property price; the per-unit price is derived as Total ÷ Size (e.g. 20,000
+  for a 5-Katha plot → 4,000 / Katha). Plan and quotation lines now produce
+  `Size × Price/Unit = Total` instead of double-counting the size. The Sales Price
+  field value itself is never overwritten.
+- **#4 Product domain on plan lines**: the Product picker on installment plan lines
+  (model + view) now only lists products flagged *Installment Product* (or of type
+  *installment*), preventing plain inventory goods from being added to a plan.
+- **#6 Duplicate "Mark as Paid" button**: removed the redundant button (and its
+  dead method) from the installment-schedule form. "Record Payment" stays — it
+  already posts a proper invoice + journal entry + reconciliation.
+
+### Changed
+- **#2 "Recalculate Schedule" button** is now shown only on Draft plans. Confirmed
+  plans generate the schedule automatically on confirm and use "Reschedule Plan".
+
+### Verified (already correct in code; covered by new tests)
+- **#1** Reschedule wizard recalculates EMI/interest from live values on duration change.
+- **#3** Generated installment/down-payment/structure invoices carry no default tax.
+- **#7** Invoices in `in_payment` with zero residual sync the schedule to Paid.
+- **#8** Schedule statusbar already presents Pending → Paid; the 4 internal states
+  remain because overdue/penalty/SMS crons and analytics depend on them.
+
+## 19.0.2.0.0 (2026-02-16)
+
+### Added
+- **Commission Targets** (Phase 6): Target-based tiered commission rates with monthly auto-generation
+- **Admin Withdrawal Wizard** (Phase 7): Streamlined admin withdrawal creation with auto-pay
+- **Integration Tests** (Phase 11): Comprehensive test suite for plans, commissions, and payments
+- **Migration Scripts** (Phase 5): Pre/post migration for data integrity during upgrades
+- **Database Indexes** (Phase 10): Performance indexes on plans, schedules, and commission records
+
+### Changed
+- Optimized dashboard queries using `read_group()` for aggregations
+- Enhanced `hooks.py` with data migration helpers (schedule-to-term linking, receipt-to-payment linking)
+- Soft-deprecated `installment.payment.receipt` (kept for backwards compatibility)
+
+### Removed
+- 24 obsolete documentation .md files from module root
+- Consolidated all documentation into README.md and CHANGELOG.md
+
+## 19.0.1.14.7 (2025-11)
+
+### Added
+- Phase 4: Auto portal access for customers and employees
+- Phase 4: Automated payment reminders (SMS + email, 6 types)
+- Phase 4: Payment terms integration with Odoo accounting
+
+## 19.0.1.12.12 (2025-10)
+
+### Added
+- Phase 3: Hybrid payment recording (installments + upfront)
+- Phase 3: Real-time payment sync from Accounting module
+- Phase 3: Auto-reconciliation with invoices
+- Phase 3: Multi-month payment distribution
+
+## 19.0.1.6.0 (2025-10-30)
+
+### Added
+- Clickable dashboard cards for quick navigation
+- Bulk approve submitted withdrawals
+- Auto-creation of commission expense accounts
+- Auto-sync commission withdrawals with invoice payment states
+
+### Fixed
+- Commission withdrawal state mismatch
+- Company mismatch error when approving withdrawals
+- PDF download compatibility with Odoo 19
+
+## 19.0.1.0.0 (2025-10-28)
+
+- Initial release with full installment management, commission system, portals, and dashboard

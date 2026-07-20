@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Manual Discount Audit Actions
+LOCATION: healthcare_system/views/manual_discount_audit_actions.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Manual Discount Audit List Action -->
+        <record id="action_manual_discount_audit" model="ir.actions.act_window">
+            <field name="name">Manual Discount Audit</field>
+            <field name="res_model">hospital.service.booking</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('manual_discount_amount', '&gt;', 0)]</field>
+            <field name="context">{
+                'search_default_group_by_authorized_by': 1,
+                'search_default_this_month': 1,
+            }</field>
+            <field name="view_id" ref="healthcare_system.view_manual_discount_audit_tree"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No manual discounts found!
+                </p>
+                <p>
+                    Manual discounts will appear here when doctors or staff authorize special discounts for patients.
+                    This audit trail shows who authorized each discount, when, and for what reason.
+                </p>
+            </field>
+        </record>
+
+        <!-- Manual Discount by Authorizer Action -->
+        <record id="action_manual_discount_by_authorizer" model="ir.actions.act_window">
+            <field name="name">Manual Discounts by Authorizer</field>
+            <field name="res_model">hospital.service.booking</field>
+            <field name="view_mode">list,pivot,graph</field>
+            <field name="domain">[('manual_discount_amount', '&gt;', 0)]</field>
+            <field name="context">{
+                'group_by': ['manual_discount_authorized_by'],
+                'search_default_group_by_authorized_by': 1,
+                'pivot_measures': ['manual_discount_amount'],
+                'pivot_row_groupby': ['manual_discount_authorized_by'],
+                'graph_measure': 'manual_discount_amount',
+                'graph_groupbys': ['manual_discount_authorized_by'],
+                'graph_mode': 'bar',
+            }</field>
+            <field name="view_id" ref="healthcare_system.view_manual_discount_authorizer_tree"/>
+        </record>
+
+        <!-- Manual Discount by Period Action -->
+        <record id="action_manual_discount_by_period" model="ir.actions.act_window">
+            <field name="name">Manual Discounts by Period</field>
+            <field name="res_model">hospital.service.booking</field>
+            <field name="view_mode">list,pivot,graph</field>
+            <field name="domain">[('manual_discount_amount', '&gt;', 0)]</field>
+            <field name="context">{
+                'group_by': ['manual_discount_date:month'],
+                'search_default_group_by_month': 1,
+                'pivot_measures': ['manual_discount_amount'],
+                'pivot_row_groupby': ['manual_discount_date:month'],
+                'graph_measure': 'manual_discount_amount',
+                'graph_groupbys': ['manual_discount_date:month'],
+                'graph_mode': 'line',
+            }</field>
+            <field name="view_id" ref="healthcare_system.view_manual_discount_period_tree"/>
+        </record>
+
+        <!-- Manual Discount Summary Report Action -->
+        <record id="action_manual_discount_summary_report" model="ir.actions.act_window">
+            <field name="name">Manual Discount Summary</field>
+            <field name="res_model">hospital.service.booking</field>
+            <field name="view_mode">pivot,graph</field>
+            <field name="domain">[('manual_discount_amount', '&gt;', 0)]</field>
+            <field name="context">{
+                'pivot_measures': ['manual_discount_amount'],
+                'pivot_row_groupby': ['manual_discount_authorized_by', 'manual_discount_date:month'],
+                'pivot_col_groupby': [],
+                'graph_measure': 'manual_discount_amount',
+                'graph_groupbys': ['manual_discount_authorized_by'],
+                'graph_mode': 'pie',
+            }</field>
+        </record>
+
+        <!-- Recent Manual Discounts Action (Last 30 days) -->
+        <record id="action_recent_manual_discounts" model="ir.actions.act_window">
+            <field name="name">Recent Manual Discounts</field>
+            <field name="res_model">hospital.service.booking</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[
+                ('manual_discount_amount', '>', 0),
+                ('manual_discount_date', '>=', (context_today() - datetime.timedelta(days=30)).strftime('%Y-%m-%d'))
+            ]</field>
+            <field name="context">{
+                'search_default_group_by_authorized_by': 1,
+            }</field>
+            <field name="view_id" ref="healthcare_system.view_recent_manual_discount_tree"/>
+            <field name="limit">100</field>
+        </record>
+
+        <!-- Manual Discount Analytics Report Action -->
+        <record id="action_manual_discount_analytics_window" model="ir.actions.act_window">
+            <field name="name">Manual Discount Analytics</field>
+            <field name="res_model">hospital.service.booking</field>
+            <field name="view_mode">list</field>
+            <field name="domain">[('manual_discount_amount', '&gt;', 0)]</field>
+            <field name="context">{
+                'search_default_group_by_authorized_by': 1,
+            }</field>
+            <field name="view_id" ref="healthcare_system.view_manual_discount_audit_tree"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No manual discounts found for analytics!
+                </p>
+                <p>
+                    Manual discounts will appear here when doctors or staff authorize special discounts for patients.
+                    You can generate detailed analytics reports from the Action menu or by selecting records and using Print.
+                </p>
+            </field>
+        </record>
+
+        <!-- Generate All Manual Discount Analytics Server Action -->
+        <record id="action_generate_all_manual_discount_analytics" model="ir.actions.server">
+            <field name="name">Generate Complete Analytics Report</field>
+            <field name="model_id" ref="model_hospital_service_booking"/>
+            <field name="state">code</field>
+            <field name="code">
+# Get all manual discount records
+manual_discount_records = env['hospital.service.booking'].search([('manual_discount_amount', '>', 0)])
+
+if manual_discount_records:
+    # Generate report for all records
+    report_action = env.ref('healthcare_system.action_report_manual_discount_summary')._render_qweb_pdf('healthcare_system.manual_discount_summary_template', manual_discount_records.ids)[0]
+    
+    action = {
+        'type': 'ir.actions.report',
+        'report_name': 'healthcare_system.manual_discount_summary_template',
+        'report_type': 'qweb-pdf',
+        'context': env.context,
+        'data': {'ids': manual_discount_records.ids},
+    }
+else:
+    raise UserError("No manual discount records found to generate report.")
+            </field>
+        </record>
+
+    </data>
+</odoo>

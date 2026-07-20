@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- List View -->
+    <record id="shurjopay_ipn_log_list" model="ir.ui.view">
+        <field name="name">shurjopay.ipn.log.list</field>
+        <field name="model">shurjopay.ipn.log</field>
+        <field name="arch" type="xml">
+            <tree string="shurjoPay IPN Notifications" decoration-success="is_processed==True" decoration-danger="error_message!=False">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="sp_order_id"/>
+                <field name="transaction_status"/>
+                <field name="bank_status"/>
+                <field name="amount"/>
+                <field name="method"/>
+                <field name="create_date"/>
+                <field name="is_processed" widget="boolean_toggle"/>
+                <field name="error_message" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="shurjopay_ipn_log_form" model="ir.ui.view">
+        <field name="name">shurjopay.ipn.log.form</field>
+        <field name="model">shurjopay.ipn.log</field>
+        <field name="arch" type="xml">
+            <form string="shurjoPay IPN Notification">
+                <header>
+                    <button name="action_reprocess"
+                            string="Reprocess"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="is_processed==True or error_message==False"/>
+                    <field name="is_processed" widget="boolean_toggle"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="transaction_id"/>
+                            <field name="order_id"/>
+                            <field name="sp_order_id"/>
+                            <field name="transaction_status"/>
+                            <field name="bank_status"/>
+                        </group>
+                        <group>
+                            <field name="create_date"/>
+                            <field name="transaction_time"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Payment Details">
+                            <group>
+                                <group string="Amount Information">
+                                    <field name="amount"/>
+                                    <field name="currency"/>
+                                </group>
+                                <group string="Payment Method">
+                                    <field name="method"/>
+                                    <field name="bank_trx_id"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Customer Information">
+                                    <field name="customer_name"/>
+                                    <field name="customer_email"/>
+                                    <field name="customer_phone"/>
+                                    <field name="customer_address"/>
+                                    <field name="customer_city"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Raw Payload">
+                            <field name="ipn_payload" widget="ace" options="{'mode': 'json'}" nolabel="1"/>
+                        </page>
+                        <page string="Error" invisible="error_message==False">
+                            <group>
+                                <field name="error_message" nolabel="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="shurjopay_ipn_log_search" model="ir.ui.view">
+        <field name="name">shurjopay.ipn.log.search</field>
+        <field name="model">shurjopay.ipn.log</field>
+        <field name="arch" type="xml">
+            <search string="IPN Notifications">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="sp_order_id"/>
+                <field name="customer_name"/>
+                <field name="customer_email"/>
+                <filter string="Processed" name="processed" domain="[('is_processed', '=', True)]"/>
+                <filter string="Unprocessed" name="unprocessed" domain="[('is_processed', '=', False)]"/>
+                <filter string="With Errors" name="with_errors" domain="[('error_message', '!=', False)]"/>
+                <separator/>
+                <filter string="Create Date" name="create_date" date="create_date"/>
+                <filter string="Transaction Status" name="group_transaction_status" context="{'group_by': 'transaction_status'}"/>
+                <filter string="Payment Method" name="group_method" context="{'group_by': 'method'}"/>
+                <filter string="Processed" name="group_processed" context="{'group_by': 'is_processed'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_shurjopay_ipn_log" model="ir.actions.act_window">
+        <field name="name">IPN Notifications</field>
+        <field name="res_model">shurjopay.ipn.log</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_processed': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No IPN Notifications Yet
+            </p>
+            <p>
+                IPN (Instant Payment Notification) logs will appear here when shurjoPay sends webhook notifications.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_shurjopay_ipn_log"
+              name="IPN Notifications"
+              parent="menu_shurjopay_root"
+              action="action_shurjopay_ipn_log"
+              sequence="20"/>
+
+</odoo>

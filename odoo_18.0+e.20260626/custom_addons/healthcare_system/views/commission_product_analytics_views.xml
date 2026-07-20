@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Commission Product Analytics Tree View -->
+    <record id="view_commission_product_analytics_tree" model="ir.ui.view">
+        <field name="name">commission.product.analytics.tree</field>
+        <field name="model">commission.product.analytics</field>
+        <field name="arch" type="xml">
+            <list string="Product Sales Analytics" create="false" delete="false" edit="false">
+                <field name="product_name"/>
+                <field name="product_category_id"/>
+                <field name="total_quantity" sum="Total Quantity"/>
+                <field name="total_sales" sum="Total Sales"/>
+                <field name="total_amount" sum="Total Sale Amount" widget="monetary"/>
+                <field name="total_cost" sum="Total Cost (Vendor)" widget="monetary" string="Vendor Cost"/>
+                <field name="total_commission" sum="Your Commission" widget="monetary" string="Your Profit"/>
+                <field name="avg_unit_price" avg="Average Unit Price" widget="monetary" optional="show"/>
+                <field name="avg_commission_rate" avg="Average Commission %" optional="show"/>
+                <field name="sale_month" optional="show"/>
+                <field name="payment_method" optional="hide"/>
+                <field name="state" optional="hide"/>
+                <field name="sale_person" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Commission Product Analytics Graph View -->
+    <record id="view_commission_product_analytics_graph" model="ir.ui.view">
+        <field name="name">commission.product.analytics.graph</field>
+        <field name="model">commission.product.analytics</field>
+        <field name="arch" type="xml">
+            <graph string="Product Sales Analytics" type="bar">
+                <field name="product_name" type="row"/>
+                <field name="total_amount" type="measure"/>
+                <field name="total_cost" type="measure"/>
+                <field name="profit_amount" type="measure"/>
+                <field name="total_quantity" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Commission Product Analytics Pivot View -->
+    <record id="view_commission_product_analytics_pivot" model="ir.ui.view">
+        <field name="name">commission.product.analytics.pivot</field>
+        <field name="model">commission.product.analytics</field>
+        <field name="arch" type="xml">
+            <pivot string="Product Sales Analytics">
+                <field name="product_name" type="row"/>
+                <field name="sale_month" type="col"/>
+                <field name="total_amount" type="measure"/>
+                <field name="total_cost" type="measure"/>
+                <field name="profit_amount" type="measure"/>
+                <field name="total_quantity" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Commission Product Analytics Search View -->
+    <record id="view_commission_product_analytics_search" model="ir.ui.view">
+        <field name="name">commission.product.analytics.search</field>
+        <field name="model">commission.product.analytics</field>
+        <field name="arch" type="xml">
+            <search string="Product Sales Analytics">
+                <field name="product_name"/>
+                <field name="product_category_id"/>
+                <field name="sale_person"/>
+                <field name="sale_month"/>
+                
+                <!-- Date Filters -->
+                <filter string="This Month" name="filter_this_month" 
+                        domain="[('sale_date', '>=', (context_today() - relativedelta(months=0, day=1)))]"/>
+                <filter string="Last Month" name="filter_last_month" 
+                        domain="[('sale_date', '>=', (context_today() - relativedelta(months=1, day=1))), 
+                                 ('sale_date', '&lt;', (context_today() - relativedelta(months=0, day=1)))]"/>
+                <filter string="Last 3 Months" name="filter_last_3_months" 
+                        domain="[('sale_date', '>=', (context_today() - relativedelta(months=3)))]"/>
+                <filter string="This Year" name="filter_this_year" 
+                        domain="[('sale_date', '>=', (context_today() - relativedelta(years=0, month=1, day=1)))]"/>
+                
+                <separator/>
+                <!-- Status Filters -->
+                <filter string="Delivered" name="filter_delivered" domain="[('state', '=', 'delivered')]"/>
+                <filter string="Confirmed" name="filter_confirmed" domain="[('state', '=', 'confirmed')]"/>
+                
+                <separator/>
+                <!-- Profit Analysis Filters -->
+                <filter string="🔴 Loss Making" name="filter_loss" domain="[('profit_amount', '&lt;', 0)]"/>
+                
+                <separator/>
+                <!-- Payment Method Filters -->
+                <filter string="Cash" name="filter_cash" domain="[('payment_method', '=', 'cash')]"/>
+                <filter string="bKash" name="filter_bkash" domain="[('payment_method', '=', 'bkash')]"/>
+                <filter string="Card" name="filter_card" domain="[('payment_method', '=', 'card')]"/>
+                
+                <group expand="0" string="Group By">
+                    <filter string="Product" name="group_product" context="{'group_by': 'product_name'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'product_category_id'}"/>
+                    <filter string="Month" name="group_month" context="{'group_by': 'sale_month'}"/>
+                    <filter string="Year" name="group_year" context="{'group_by': 'sale_year'}"/>
+                    <filter string="Payment Method" name="group_payment_method" context="{'group_by': 'payment_method'}"/>
+                    <filter string="Salesperson" name="group_salesperson" context="{'group_by': 'sale_person'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+</odoo>

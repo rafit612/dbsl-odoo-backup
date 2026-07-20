@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- shurjoPay-specific smart button on quotations/sales orders -->
+    <record id="sale_order_view_form_shurjopay" model="ir.ui.view">
+        <field name="name">sale.order.form.shurjopay</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="shurjopay_transaction_count" invisible="1"/>
+                <button name="action_view_shurjopay_transactions"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-money"
+                        invisible="not shurjopay_transaction_count">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">shurjoPay</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

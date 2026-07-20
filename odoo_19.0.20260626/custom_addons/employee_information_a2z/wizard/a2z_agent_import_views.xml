@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_a2z_agent_import_wizard_form" model="ir.ui.view">
+        <field name="name">a2z.agent.import.wizard.form</field>
+        <field name="model">a2z.agent.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="A2Z Legacy Agent Import">
+                <field name="state" invisible="1"/>
+
+                <!-- Step 1: Upload -->
+                <group invisible="state != 'upload'">
+                    <group string="Legacy CSV Files">
+                        <field name="agent_file" filename="agent_filename"/>
+                        <field name="agent_filename" invisible="1"/>
+                        <field name="designation_file" filename="designation_filename"/>
+                        <field name="designation_filename" invisible="1"/>
+                    </group>
+                    <group>
+                        <div class="text-muted" colspan="2">
+                            Upload the raw legacy export (agent_a2z CSV) as-is —
+                            no editing needed. The wizard reads the agent code,
+                            name, designation (xdoctype), upline (xrefid),
+                            father/mother name, NID, mobile, address, religion
+                            and status, and shows a preview before anything is
+                            written. Re-importing the same file updates existing
+                            agents instead of duplicating them.
+                        </div>
+                    </group>
+                </group>
+
+                <!-- Step 2: Preview -->
+                <div invisible="state != 'preview'">
+                    <group>
+                        <group string="Preview">
+                            <field name="count_total"/>
+                            <field name="count_new"/>
+                            <field name="count_update"/>
+                        </group>
+                        <group string="Attention">
+                            <field name="count_archived"/>
+                            <field name="count_invalid"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="1">
+                        <list decoration-success="status == 'new'"
+                              decoration-info="status == 'update'"
+                              decoration-danger="status == 'invalid'"
+                              limit="200">
+                            <field name="agent_code"/>
+                            <field name="name"/>
+                            <field name="designation"/>
+                            <field name="manager_code"/>
+                            <field name="mobile"/>
+                            <field name="status" widget="badge"
+                                   decoration-success="status == 'new'"
+                                   decoration-info="status == 'update'"
+                                   decoration-danger="status == 'invalid'"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                </div>
+
+                <!-- Step 3: Done -->
+                <div invisible="state != 'done'" class="p-3">
+                    <field name="result_summary"/>
+                </div>
+
+                <footer>
+                    <button name="action_preview" type="object"
+                            string="Preview" class="btn-primary"
+                            invisible="state != 'upload'"/>
+                    <button name="action_import" type="object"
+                            string="Import Agents" class="btn-primary"
+                            invisible="state != 'preview'"
+                            confirm="Import the previewed agents into Employees?"/>
+                    <button name="action_back" type="object" string="Back"
+                            invisible="state != 'preview'"/>
+                    <button name="action_open_employees" type="object"
+                            string="View Imported Agents" class="btn-primary"
+                            invisible="state != 'done'"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_a2z_agent_import_wizard" model="ir.actions.act_window">
+        <field name="name">A2Z Legacy Import</field>
+        <field name="res_model">a2z.agent.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Employees app > A2Z Legacy Import -->
+    <menuitem id="menu_a2z_agent_import"
+              name="A2Z Legacy Import"
+              parent="hr.menu_hr_root"
+              action="action_a2z_agent_import_wizard"
+              sequence="90"
+              groups="hr.group_hr_manager"/>
+
+</odoo>

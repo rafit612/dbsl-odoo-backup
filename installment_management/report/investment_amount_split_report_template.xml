@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_investment_amount_split">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <div class="oe_structure"/>
+
+                    <h2 class="text-center">Investment Amount Split Report</h2>
+                    <p class="text-center text-muted" t-if="date_from or date_to">
+                        <t t-if="date_from">From <span t-out="date_from"/></t>
+                        <t t-if="date_to"> To <span t-out="date_to"/></t>
+                    </p>
+
+                    <table class="table table-sm mt-4">
+                        <thead>
+                            <tr class="table-active">
+                                <th>Reference</th>
+                                <th>Date</th>
+                                <th>Investment</th>
+                                <th>Investor</th>
+                                <th>Project</th>
+                                <th>Referred By</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end">Company</th>
+                                <th class="text-end">Agency</th>
+                                <th class="text-end">Commission</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="o">
+                                <td><span t-field="o.name"/></td>
+                                <td><span t-field="o.date"/></td>
+                                <td><span t-field="o.investment_record_id"/></td>
+                                <td><span t-field="o.partner_id"/></td>
+                                <td><span t-field="o.project_id"/></td>
+                                <td><span t-field="o.referrer_employee_id"/></td>
+                                <td class="text-end"><span t-field="o.total_amount"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                <td class="text-end"><span t-field="o.company_amount"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                    <br/><small class="text-muted"><t t-out="'%.2f' % o.company_percent"/>%</small></td>
+                                <td class="text-end"><span t-field="o.agency_amount"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                    <br/><small class="text-muted"><t t-out="'%.2f' % o.agency_percent"/>%</small></td>
+                                <td class="text-end"><span t-field="o.commission_amount"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                    <br/><small class="text-muted"><t t-out="'%.2f' % o.commission_percent"/>%</small></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-active fw-bold">
+                                <td colspan="6">Total (<t t-out="len(docs)"/> records)</td>
+                                <td class="text-end"><span t-out="sum(docs.mapped('total_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': docs[:1].currency_id or env.company.currency_id}"/></td>
+                                <td class="text-end"><span t-out="sum(docs.mapped('company_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': docs[:1].currency_id or env.company.currency_id}"/></td>
+                                <td class="text-end"><span t-out="sum(docs.mapped('agency_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': docs[:1].currency_id or env.company.currency_id}"/></td>
+                                <td class="text-end"><span t-out="sum(docs.mapped('commission_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': docs[:1].currency_id or env.company.currency_id}"/></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="oe_structure"/>
+                </div>
+            </t>
+        </t>
+    </template>
+
+</odoo>

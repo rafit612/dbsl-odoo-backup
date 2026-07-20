@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Default workspace tree, mirroring the Enterprise layout -->
+    <record id="folder_recruitment" model="document.document">
+        <field name="name">Recruitment</field>
+        <field name="type">folder</field>
+        <field name="folder_id" ref="folder_company"/>
+        <field name="owner_id" eval="False"/>
+    </record>
+    <record id="folder_hr" model="document.document">
+        <field name="name">HR</field>
+        <field name="type">folder</field>
+        <field name="folder_id" ref="folder_company"/>
+        <field name="owner_id" eval="False"/>
+    </record>
+    <record id="folder_projects" model="document.document">
+        <field name="name">Projects</field>
+        <field name="type">folder</field>
+        <field name="folder_id" ref="folder_company"/>
+        <field name="owner_id" eval="False"/>
+    </record>
+    <record id="folder_products" model="document.document">
+        <field name="name">Products</field>
+        <field name="type">folder</field>
+        <field name="folder_id" ref="folder_company"/>
+        <field name="owner_id" eval="False"/>
+    </record>
+    <record id="folder_finance" model="document.document">
+        <field name="name">Finance</field>
+        <field name="type">folder</field>
+        <field name="folder_id" ref="folder_company"/>
+        <field name="owner_id" eval="False"/>
+    </record>
+    <record id="folder_legal" model="document.document">
+        <field name="name">Legal</field>
+        <field name="type">folder</field>
+        <field name="folder_id" ref="folder_company"/>
+        <field name="owner_id" eval="False"/>
+    </record>
+    <record id="folder_fleet" model="document.document">
+        <field name="name">Fleet</field>
+        <field name="type">folder</field>
+        <field name="folder_id" ref="folder_company"/>
+        <field name="owner_id" eval="False"/>
+    </record>
+    <record id="folder_inbox" model="document.document">
+        <field name="name">Inbox</field>
+        <field name="type">folder</field>
+        <field name="folder_id" ref="folder_company"/>
+        <field name="owner_id" eval="False"/>
+    </record>
+
+    <!-- Files Centralization presets (only fire when the app is installed) -->
+    <record id="rule_recruitment" model="document.centralize.rule">
+        <field name="name">Recruitment (CVs, applications)</field>
+        <field name="model_name">hr.applicant</field>
+        <field name="folder_id" ref="folder_recruitment"/>
+    </record>
+    <record id="rule_hr_employee" model="document.centralize.rule">
+        <field name="name">Employees (contracts, files)</field>
+        <field name="model_name">hr.employee</field>
+        <field name="folder_id" ref="folder_hr"/>
+    </record>
+    <record id="rule_project_task" model="document.centralize.rule">
+        <field name="name">Project Tasks</field>
+        <field name="model_name">project.task</field>
+        <field name="folder_id" ref="folder_projects"/>
+    </record>
+    <record id="rule_project" model="document.centralize.rule">
+        <field name="name">Projects</field>
+        <field name="model_name">project.project</field>
+        <field name="folder_id" ref="folder_projects"/>
+    </record>
+    <record id="rule_product" model="document.centralize.rule">
+        <field name="name">Products</field>
+        <field name="model_name">product.template</field>
+        <field name="folder_id" ref="folder_products"/>
+    </record>
+    <record id="rule_account_move" model="document.centralize.rule">
+        <field name="name">Accounting (invoices, bills)</field>
+        <field name="model_name">account.move</field>
+        <field name="folder_id" ref="folder_finance"/>
+    </record>
+    <record id="rule_fleet" model="document.centralize.rule">
+        <field name="name">Fleet (vehicle documents)</field>
+        <field name="model_name">fleet.vehicle</field>
+        <field name="folder_id" ref="folder_fleet"/>
+    </record>
+</odoo>

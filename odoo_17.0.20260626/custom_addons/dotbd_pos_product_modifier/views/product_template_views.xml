@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_view_modifier" model="ir.ui.view">
+        <field name="name">product.template.form.pos.modifier</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="POS Modifiers" name="pos_modifiers">
+                    <group>
+                        <field name="pos_modifier_ok"/>
+                    </group>
+                    <field name="pos_modifier_line_ids" invisible="not pos_modifier_ok">
+                        <tree editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="product_id"/>
+                            <field name="extra_price"/>
+                        </tree>
+                    </field>
+                    <div class="text-muted" invisible="not pos_modifier_ok">
+                        Add-ons are existing products. When this product is added in the
+                        POS, a popup asks for these extras; each selected add-on appears
+                        as a sub-line on the order and receipt with its price.
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

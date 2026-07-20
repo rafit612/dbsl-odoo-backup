@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_fraud_check_record_user,fraud.check.record.user,model_fraud_check_record,base.group_user,1,1,1,0
+access_fraud_check_record_manager,fraud.check.record.manager,model_fraud_check_record,sales_team.group_sale_manager,1,1,1,1
+access_fraud_check_courier_line_user,fraud.check.courier.line.user,model_fraud_check_courier_line,base.group_user,1,1,1,0
+access_fraud_check_courier_line_manager,fraud.check.courier.line.manager,model_fraud_check_courier_line,sales_team.group_sale_manager,1,1,1,1
