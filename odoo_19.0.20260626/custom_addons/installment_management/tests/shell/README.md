@@ -48,3 +48,17 @@ adds a renewal year past the royalty tenure (v19.0.2.0.31 regression — renewal
 years exactly [2, 3] on a 3-year tenure, no orphan commissions); the
 investor's own royalty payout is labeled `investor_royalty`, not
 `direct`/"Direct Sales" (v19.0.2.0.32). Last green: 2026-07-20.
+
+`test_special_bonus.py` — 21-scenario verification of Special Bonus, entered
+per-sale, on BOTH sides (v19.0.2.1.1). Investment (16): SB % entered on the
+investment; nearest-per-designation dedup skips the duplicate Marketer from
+normal commission and freezes it as an SB candidate; SB lines reject a
+normal-commission recipient and shares over 100; a valid skipped upline gets 60%
+of the SB pool (600 of 1000), 12.5% deduction applies (net 525); SB is carved
+from company (initial split company 90%->89%, SB 1%, total 100); the
+undistributed 40% (400/year) is recorded as company `sb_adjustment` splits;
+renewal-year SB frozen and distributed; SB approves only when its year's royalty
+payment posts. Installment plan (5): SB % on the plan; dedup freezes the skipped
+Marketer; SB line rejects a normal recipient; the plan BOOK cascade skips the
+duplicate upline; a 50000 payment distributes SB pool 500, 60% = 300 to the
+skipped upline (undistributed 200 to company). Last green: 2026-07-20.

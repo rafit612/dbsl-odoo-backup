@@ -56,6 +56,7 @@ from . import investment_commission_structure  # Frozen commission cascade per i
 from . import investment_renewal_line  # Yearly renewal-commission schedule per investment
 from . import designation_commission_year_rate  # Legacy per-year rates (upgrade compatibility)
 from . import incharge_line  # In-charge year rates + per-record in-charge lines
+from . import sb_line  # Special Bonus eligible candidates (frozen) + per-record recipients
 from . import commission_balance_adjustment  # Employee commission balance adjustments (loans/bonuses/etc.)
 # Phase Next: Resale / transfer audit
 from . import installment_plan_transfer

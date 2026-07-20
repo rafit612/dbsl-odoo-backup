@@ -197,13 +197,8 @@ class Project(models.Model):
              'is made per investment.',
     )
 
-    # ── Special Bonus (INACTIVE placeholder — 100% equation only) ──
-    split_special_bonus_percent = fields.Float(
-        string='Special Bonus %',
-        digits=(5, 2),
-        help='Reserved bucket of the 100%% split. Distribution is not active yet. '
-             'Overrides the product value when set.',
-    )
+    # ── Special Bonus (SB) is NOT configured on the project. It is entered on
+    #    each investment / installment plan at sale time. ──────────────────
 
     # ── Renewal commission timing (project overrides product; default 1 year) ──
     renewal_start_value = fields.Integer(
@@ -271,7 +266,7 @@ class Project(models.Model):
     )
 
     @api.constrains('split_company_percent', 'split_agency_percent', 'split_commission_percent',
-                    'incharge_type', 'incharge_percent', 'split_special_bonus_percent')
+                    'incharge_type', 'incharge_percent')
     def _check_amount_split_percents(self):
         ProductTemplate = self.env['product.template']
         for project in self:
@@ -281,7 +276,6 @@ class Project(models.Model):
                 project.split_commission_percent,
                 _('project %s') % project.display_name,
                 incharge=project.incharge_percent if project.incharge_type == 'percent' else 0.0,
-                special_bonus=project.split_special_bonus_percent,
             )
             project._check_commission_percent_matches_designations()
 

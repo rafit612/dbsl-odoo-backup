@@ -80,11 +80,14 @@ class InvestmentAmountSplit(models.Model):
     split_type = fields.Selection([
         ('initial', 'Initial Split'),
         ('renewal_adjustment', 'Renewal-Year Company Adjustment'),
+        ('sb_adjustment', 'Special Bonus Company Adjustment'),
     ], string='Type', default='initial', required=True, index=True,
         help='Initial Split: the funding-time Company/Agency/Commission/In-charge split. '
              'Renewal-Year Company Adjustment: in renewal years the commission and '
              'in-charge percentages are lower than year 1; the saved difference is '
-             'recorded here as an addition to the company amount, with details in the note.')
+             'recorded here as an addition to the company amount, with details in the note. '
+             'Special Bonus Company Adjustment: the undistributed part of the SB pool '
+             '(recipients selected for less than 100%% of it) added to the company amount.')
     year_number = fields.Integer(
         string='Year',
         help='Investment year for renewal-year adjustments (year 1 is the initial split).',

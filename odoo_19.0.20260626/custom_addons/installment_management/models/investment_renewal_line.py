@@ -65,6 +65,17 @@ class InvestmentRenewalLine(models.Model):
         help='Amount the in-charge percent applies to, FROZEN at confirmation '
              '(full amount, or the premium above base price).',
     )
+    sb_rate = fields.Float(
+        string='Special Bonus %',
+        digits=(5, 2),
+        help='Special Bonus pool percent for this renewal year, FROZEN at '
+             'confirmation (the Year-2-onward SB rate).',
+    )
+    sb_pool_base = fields.Monetary(
+        string='SB Pool Base',
+        currency_field='currency_id',
+        help='Amount the SB percent applies to, FROZEN at confirmation (full amount).',
+    )
     state = fields.Selection([
         ('pending', 'Upcoming'),
         ('due', 'Distributed'),

@@ -168,6 +168,35 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
   new money each row. Do not re-add a `sum=` there; the Company/Agency/
   Commission/In-charge columns are fine to sum because those are real
   incremental amounts per period.
+
+- **Special Bonus (SB) — BOTH sides (v19.0.2.1.1).** Normal designation
+  commission is DEDUPED at the snapshot on BOTH investments and installment
+  plans: only the nearest upline per designation is paid (both
+  `_snapshot_commission_structure` methods track `seen_designations`); skipped
+  duplicates are frozen as `investment.sb.candidate` /
+  `installment.plan.sb.candidate` and are the ONLY employees eligible for SB
+  (enforced in the sb.line `_check_eligibility` and again at confirm). Do not
+  un-dedupe (reopens the pool overrun) and never let a normal-commission
+  recipient receive SB.
+  - **SB % is entered on the RECORD (investment/plan), NOT on product/project.**
+    Do not re-add `split_special_bonus_percent` to product/project. Investment:
+    `sb_percent` (Year 1) + `sb_renewal_percent` (Year 2+). Plan: `sb_percent`.
+  - **Investment SB is carved from the company amount** in
+    `_get_amount_split_percents` (`company -= sb_percent`), so the split totals
+    EXACTLY 100 — `company + agency + commission + in-charge + SB = 100` (owner's
+    hard invariant, never less/more). Confirm guard blocks SB > company. Shares
+    may total UP TO 100 (unlike In-charge's exact 100); the remainder is company
+    money recorded by `_backfill_sb_company_remainders` at funding as
+    `sb_adjustment` splits (no journal — no cash moves). Investment SB approves
+    through the EXISTING royalty-driven gate unchanged (year-1 SB has no renewal
+    link → year-1 gate; renewal SB carries `renewal_line_id` → renewal gate).
+  - **Plan SB is per-payment** (mirrors `_cascade_incharge_for_payment`):
+    `_cascade_sb_for_payment` runs after in-charge in the collection flow, carves
+    `sb_percent` of each payment, shares it among skipped uplines; undistributed
+    part stays with the company residual. Plan SB has no royalty/renewal links,
+    so it is NOT gated — it approves with each collected payment like every plan
+    commission. Keep the royalty gates stream-agnostic. Stream `special_bonus`,
+    commission type `sb_bonus` on both sides.
 - `_ensure_and_approve_employee_commissions` must decide whether to call
   `distribute_royalty` from records WITHOUT `renewal_line_id` only — renewal
   commissions share the royalty link, and counting them would silently skip the

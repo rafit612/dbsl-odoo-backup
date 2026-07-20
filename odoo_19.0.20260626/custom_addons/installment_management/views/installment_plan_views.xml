@@ -169,6 +169,40 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Special Bonus" name="special_bonus">
+                            <div class="text-muted mb-2">
+                                Special Bonus (SB) is entered HERE on the sale (not on the product/project).
+                                Each payment carves an SB pool (SB % of the payment) from the company
+                                residual and shares it among upline employees who were SKIPPED from normal
+                                commission because a nearer employee with the SAME designation already took
+                                that slot. Shares may total up to 100%; any undistributed part stays with the
+                                company. SB is generated and approved with each collected payment, like In-charge.
+                            </div>
+                            <group>
+                                <field name="sb_percent" readonly="state not in ['draft']"/>
+                            </group>
+                            <separator string="Eligible Skipped Uplines"/>
+                            <field name="sb_candidate_ids" readonly="1" invisible="not sb_candidate_ids">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="employee_id"/>
+                                    <field name="designation_id"/>
+                                    <field name="blocker_employee_id"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                            <field name="sb_eligible_preview_ids" readonly="1"
+                                   invisible="sb_candidate_ids or not sb_eligible_preview_ids"
+                                   widget="many2many_tags"/>
+                            <separator string="Special Bonus Recipients"/>
+                            <field name="sb_line_ids" readonly="state not in ['draft']"
+                                   context="{'default_plan_id': id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="employee_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="share_percent" sum="Total distributed %"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Products" name="products">
                             <field name="product_line_ids" readonly="state in ['confirmed', 'in_progress', 'completed', 'cancelled']">
                                 <list string="Product Lines" editable="bottom">

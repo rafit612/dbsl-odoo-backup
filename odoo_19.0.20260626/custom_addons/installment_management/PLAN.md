@@ -86,11 +86,19 @@ Separately from the 100% split:
     time on the investment form; dashboard renames (Commission Rules,
     Installment Plan + new Investment Plan button).
 
+14. **Special Bonus (SB) — DONE on BOTH sides (v19.0.2.1.1, 2026-07-20).**
+    Normal commission pays only the nearest employee per designation (frozen at
+    snapshot, paid as sold); skipped duplicate-designation uplines are the only
+    ones eligible for SB. SB % is entered at SALE on the record (investment or
+    plan), NOT on product/project. Investment: Year-1 + Year-2-onward rates,
+    carved from the company amount so the split totals exactly 100, approves with
+    its year's royalty payment. Installment plan: per-payment distribution
+    (mirrors plan in-charge), approves with each collected payment. Undistributed
+    SB stays with the company on both sides. Owner invariant: company + agency +
+    commission + in-charge + SB = 100 exactly (next-year differences go to
+    company).
+
 ### Next (owner will trigger; do NOT build unopposed)
-14. **Special Bonus** — still INACTIVE ("keep inactive, I will tell"). The
-   `split_special_bonus_percent` field exists on project/product (readonly-0 in the UI)
-   and already participates in the 100% equation, so activating it later is: make the
-   field editable + build its distribution logic + decide its payee.
 15. **Agency entity** — who the 7% agency amount is paid to. Likely `res.partner` (external),
    distinct from `referrer_employee_id`. Then: agency payable accounting entry at funding.
 16. **Commission pool overrun warning** — warn when actual commissions issued for an
@@ -124,6 +132,22 @@ Separately from the 100% split:
   (v19.0.2.0.32), kept distinct from `'direct'` ("Direct Sales", an
   employee's own sale) — it has no `employee_id` and must never be counted
   in employee-facing "Direct Sales" totals or groupings.
+
+- Normal designation commission on investments pays only the NEAREST upline per
+  designation (v19.0.2.1.0). Duplicate-designation uplines are skipped and become
+  the Special Bonus eligible pool. This is frozen at the commission snapshot
+  (paid as sold); the live-rule fallback for pre-snapshot legacy contracts is NOT
+  deduped (their behaviour stays frozen). Do not reintroduce paying every
+  duplicate — that was the pool overrun.
+- Special Bonus % is entered on the SALE (investment/plan), never on
+  product/project. On investments it is carved from the company amount so the
+  amount split totals EXACTLY 100 (company + agency + commission + in-charge + SB
+  = 100 — owner's hard invariant; next-year/undistributed differences go to the
+  company). Recipients must be eligible skipped uplines and can never also be a
+  normal-commission recipient; shares may total up to (not exactly) 100 of the
+  SB pool, remainder to the company. Investment SB approves with its year's
+  royalty payment (reuses the royalty-driven gate); installment-plan SB is
+  distributed per collected payment (mirrors plan in-charge) and approved with it.
 
 - Sale commission fires at **CONFIRM** (investor pays full money up front), not funding/activation.
 - Snapshot-first engines; live rules only for pre-snapshot records.

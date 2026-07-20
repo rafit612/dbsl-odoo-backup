@@ -122,14 +122,15 @@
                                     <field name="renewal_start_unit"/>
                                 </div>
                                 <field name="commission_deduction_percent"/>
-                                <field name="split_special_bonus_percent" readonly="1" help="Reserved bucket; distribution not active yet."/>
                             </group>
                             <group>
                                 <div class="text-muted" colspan="2">
                                     When an investment under this project is funded, the amount is
                                     recorded in parts: Company / Agency / Commission (designation) /
-                                    In-charge / Special Bonus — they must total 100%.
+                                    In-charge — they must total 100%.
                                     Leave empty to use the product's percentages.
+                                    Special Bonus is entered per sale on the investment (carved from Company),
+                                    not configured here.
                                 </div>
                             </group>
                         </group>

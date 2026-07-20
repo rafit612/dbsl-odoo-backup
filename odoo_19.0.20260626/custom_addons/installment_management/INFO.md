@@ -4,7 +4,7 @@ What `installment_management` is and how its pieces fit. For dev conventions rea
 AGENTS.md; for the roadmap PLAN.md; for the work log TASKS.md; for manual testing
 QA_GUIDE.md.
 
-**Version 19.0.2.0.32 · Odoo 19 CE · ~30,000 lines · 60+ models**
+**Version 19.0.2.1.1 · Odoo 19 CE · ~30,000 lines · 60+ models**
 Accounting sits on standard `account` (works with the free `om_account_accountant` suite).
 
 ## What it does (business view)
@@ -63,6 +63,7 @@ Withdrawal → vendor bill: Dr Commission Expense (gross)
 
 booking · down · installment (plan payments) · invest_sale (at investment
 confirm) · invest_renewal (yearly, same frozen Year-2-onward structure, cron) · incharge (both sides) ·
+special_bonus (investment: skipped same-designation uplines, Year-1 + renewal) ·
 royalty (investor payout) · referral/legacy (historic).
 
 Every record stores gross `commission_amount`, frozen `deduction_percent`,
@@ -188,9 +189,40 @@ the "Commission Rules" card (formerly Designation Rules).
 - `referrer_employee_id` (Referred By) is required in the UI and blocks confirm
   if empty — it drives the entire commission cascade.
 
+## Special Bonus (SB) — investments AND installment plans (v19.0.2.1.1)
+
+SB rewards upline employees who were skipped from normal commission. It is
+**entered at sale on the record itself** (investment or plan) — NOT configured
+on product/project like in-charge.
+
+- **Nearest-per-designation normal commission**: when the seller's chain holds
+  two employees of the same designation, only the nearest is paid that
+  designation's commission. The farther one is skipped and becomes SB-eligible.
+  Frozen at the commission snapshot (paid as sold) — this also fixed the
+  duplicate-designation pool overrun.
+- **Investment SB**: `sb_percent` (Year 1) + `sb_renewal_percent` (Year 2
+  onward) on the investment, editable in draft. The pool is **carved from the
+  company amount**, so `company + agency + commission + in-charge + SB = 100`
+  exactly. Admin picks recipients from the eligible skipped uplines and assigns
+  shares (up to 100%); the undistributed remainder is retained by the company
+  (`sb_adjustment` amount split per year, no journal — no cash moves). SB
+  commissions are generated at confirm (Pending) and approve with their year's
+  royalty payment, exactly like in-charge; 12.5% deduction applies.
+- **Installment-plan SB**: `sb_percent` on the plan; per-payment distribution
+  (mirrors plan in-charge) — every collected payment carves `sb_percent` of the
+  payment and shares it among the selected skipped uplines; the undistributed
+  part stays with the company residual. Generated and approved with each
+  collected payment.
+- **Eligibility is enforced** on both sides: recipients must be eligible
+  skipped uplines and can never be a normal-commission recipient.
+- UI: a **Special Bonus tab** on both the investment and the plan form (SB rate
+  input, eligible skipped-upline list, recipients).
+- Models: `investment.sb.candidate` / `investment.sb.line`,
+  `installment.plan.sb.candidate` / `installment.plan.sb.line`. Stream
+  `special_bonus`, commission type `sb_bonus`.
+
 ## Explicitly inactive / parked
 
-- **Special Bonus**: field exists (readonly 0, in the equation) — owner will say
-  when to activate, do not build unprompted.
+- Special Bonus is now built on BOTH sides. Nothing SB-related is parked.
 - Agency payee entity, multi-currency journal entries, pool-overrun warning:
   see TODO.md.

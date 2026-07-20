@@ -624,3 +624,53 @@ dashboard's Direct-Sales analytics with investor money — added a distinct
 `investor_royalty` type and a migration to relabel existing rows. Royalty
 suite 26/26 (new assertion on the type), master 27/27, live odoo19ce
 upgraded to 19.0.2.0.32.
+
+## 2026-07-20 — v19.0.2.1.0 Special Bonus (SB) activated [investment]
+
+Owner activated the parked Special Bonus with the full ChatGPT-spec model
+(clarified via 3 questions: full nearest-per-designation cascade, investment
+first, SB only to skipped same-designation uplines). Built:
+- Nearest-per-designation dedup in `_snapshot_commission_structure` (only the
+  closest upline per designation is paid normal commission; duplicates skipped).
+  Frozen, paid-as-sold — existing contracts untouched.
+- `investment.sb.candidate` (frozen skipped-upline eligibility + blocker) and
+  `investment.sb.line` (recipients + shares, <=100 total, eligibility + no-dup
+  constraints). New `sb_line.py`, security rows, inline views.
+- Product/project `split_special_bonus_percent` (now editable) +
+  `renewal_special_bonus_percent`; `_get_sb_config/_pool_base/_renewal_rate/
+  _eligible_employee_ids`; SB bucket in `_get_amount_split_percents`.
+- Engine `distribute_sb_pool` (shares may total <100, remainder to company);
+  year-1 `_cascade_sb_commission`; renewal SB in `distribute_renewal`; frozen
+  `sb_rate`/`sb_pool_base` on renewal lines; `_backfill_sb_company_remainders`
+  at funding creating `sb_adjustment` splits (no journal — no cash moves).
+- Approval reuses the existing royalty-driven gate/approval unchanged (SB
+  records are stream-agnostic there: year-1 SB has no renewal link, renewal SB
+  carries renewal_line_id). 12.5% deduction applies.
+- Investment form Special Bonus tab (preview + eligible list + recipients);
+  SB rates on product/project forms.
+- `tests/shell/test_special_bonus.py` 15/15; master 27/27, royalty 26/26 (no
+  regression — dedup is a no-op without duplicate designations). No migration
+  (new feature, frozen past). Deferred: installment-side SB.
+
+## 2026-07-20 — v19.0.2.1.1 SB entered per-sale + installment-plan SB
+
+Owner: SB must NOT be configured on product/project (unlike in-charge) — the
+admin enters it when selling; then the same on the installment plan. Also the
+hard invariant: company+agency+commission+in-charge+SB = 100 exactly (next-year
+differences go to company). Done:
+- Investment: removed split_special_bonus_percent/renewal_special_bonus_percent
+  from product/project; added sb_percent + sb_renewal_percent ON the investment
+  (editable in draft). SB carved from company in _get_amount_split_percents
+  (company -= sb), so the split totals exactly 100. Confirm guard: SB <= company.
+  Rewired _compute_sb_preview / _cascade_sb_commission / _backfill_sb_company_
+  remainders / _generate_renewal_schedule to read record fields; dropped
+  _get_sb_config.
+- Installment plan: sb_percent on the plan; nearest-per-designation dedup in the
+  plan _snapshot_commission_structure + installment.plan.sb.candidate freeze;
+  installment.plan.sb.line recipients; _cascade_sb_for_payment (per-payment,
+  mirrors _cascade_incharge_for_payment) wired after in-charge in the collection
+  flow; _validate_sb_lines at confirm; eligibility helper. SB approves with each
+  collected payment (no royalty gate on the plan side). Special Bonus tab on the
+  plan form. Undistributed SB stays with the company residual.
+- test_special_bonus.py 21/21 (16 investment + 5 plan); master 27/27, royalty
+  26/26. Deferred earlier "installment SB" item now DONE.

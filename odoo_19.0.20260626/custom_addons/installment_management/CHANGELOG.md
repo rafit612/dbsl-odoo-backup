@@ -1,3 +1,70 @@
+## 19.0.2.1.1 (2026-07-20) — SB entered per sale + installment-plan SB
+
+### Changed — Special Bonus is entered on the SALE, not on product/project
+Owner: "SB will not be connected in project or product like in-charge — the
+admin gives it when selling." So the Special Bonus percentage is no longer
+configured on product/project; it is entered directly on the record at sale:
+
+- Investment: `sb_percent` (Year 1) + `sb_renewal_percent` (Year 2 onward) on
+  the investment form, editable in draft. The SB pool is **carved from the
+  company amount**, so the split still totals EXACTLY 100 —
+  `company + agency + commission + in-charge + SB = 100`, never less or more
+  (owner's invariant). The undistributed part of the pool and the renewal-year
+  differences flow to the company account (the "next year" exceptions).
+- The `split_special_bonus_percent` / `renewal_special_bonus_percent` fields
+  were removed from product & project; the product/project 100% equation is
+  back to `company + agency + commission + in-charge = 100`.
+- Confirm-time guard: SB % cannot exceed the company share it is carved from.
+
+### New — Special Bonus on installment plans
+The same feature now works on the installment-plan page:
+
+- `sb_percent` entered on the plan; nearest-per-designation dedup on the plan's
+  commission snapshot (only the closest upline per designation is paid, the
+  farther same-designation upline is skipped) with the skipped uplines frozen
+  as `installment.plan.sb.candidate`.
+- Per-payment distribution (mirrors plan in-charge): every collected payment
+  carves an SB pool of `sb_percent` of the payment and shares it among the
+  selected skipped uplines; the undistributed part stays with the company (the
+  company residual). SB is generated and approved with each collected payment,
+  like in-charge. New `installment.plan.sb.line`, a Special Bonus tab on the
+  plan form.
+- Shell suite `test_special_bonus.py` extended to 21 scenarios (investment +
+  plan). master 27/27, royalty 26/26 (no regression).
+
+## 19.0.2.1.0 (2026-07-20) — Special Bonus (SB) activated [investment side]
+
+### New — nearest-per-designation normal commission + Special Bonus pool
+Owner activated the long-parked Special Bonus, with the full-fidelity rule set:
+
+- **Normal commission now pays only the NEAREST employee per designation.**
+  When the seller's upline chain holds two people of the same designation, only
+  the closest one receives that designation's commission; the farther one is
+  SKIPPED. This closes the pool-overrun (duplicate designations were all being
+  paid) and is the foundation the SB eligibility rests on. Applied at the frozen
+  snapshot, so it is "paid as sold" — existing confirmed investments are
+  untouched; only newly confirmed ones use the deduped cascade.
+- **Skipped uplines become the SB-eligible pool**, frozen at confirmation as
+  `investment.sb.candidate` (who, their designation, and the "blocker" who took
+  the slot). Live-previewed in draft from the current hierarchy.
+- **SB behaves like In-charge:** a Year-1 rate + a Year-2-onward renewal rate on
+  product/project (`split_special_bonus_percent` / `renewal_special_bonus_percent`,
+  project overrides product), a per-record recipient list with shares, frozen at
+  confirmation. Shares may total UP TO 100% of the SB pool — any undistributed
+  remainder is retained by the company (recorded as an `sb_adjustment` amount
+  split per year, no journal entry since no cash moves).
+- **Eligibility is enforced:** a recipient must be an eligible skipped upline;
+  a normal-commission recipient can never receive SB; shares can't exceed 100%.
+- **Royalty-driven approval, same as In-charge:** SB commissions are generated at
+  confirm (whole tenure), stay Pending, and approve automatically when their
+  year's royalty payment posts — year-1 SB with the year-1 royalty, renewal-year
+  SB with that year's royalty. The company 12.5% deduction applies to SB too.
+- Investment form gains a **Special Bonus tab** (live pool preview, eligible
+  skipped-upline list, recipient lines); product & project forms expose the two
+  SB rates. New shell suite `tests/shell/test_special_bonus.py` (15/15).
+- Scope: **investment side only** for now (owner's choice); installment-plan SB
+  is a planned follow-up.
+
 ## 19.0.2.0.32 (2026-07-20)
 
 ### Fixed — investor royalty commission mislabeled as "Direct Sales"

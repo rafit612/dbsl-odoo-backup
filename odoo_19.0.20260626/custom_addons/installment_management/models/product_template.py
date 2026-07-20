@@ -229,15 +229,9 @@ class ProductTemplate(models.Model):
         help='Legacy compatibility data; hidden from the current UI.',
     )
 
-    # ── Special Bonus (INACTIVE placeholder — participates in the 100%
-    #    equation only; distribution logic is not built yet on owner's
-    #    instruction) ────────────────────────────────────────────────
-    split_special_bonus_percent = fields.Float(
-        string='Special Bonus %',
-        digits=(5, 2),
-        help='Reserved bucket of the 100%% split. Distribution is not active yet. '
-             'Project value overrides this when set.',
-    )
+    # ── Special Bonus (SB) is NOT configured here. It is entered on each
+    #    investment / installment plan at sale time (carved from company),
+    #    so there is no product/project Special Bonus field. ────────────────
 
     # ── Renewal commission timing (project overrides this; default 1 year) ──
     renewal_start_value = fields.Integer(
@@ -548,7 +542,7 @@ class ProductTemplate(models.Model):
         }
 
     @api.constrains('split_company_percent', 'split_agency_percent', 'split_commission_percent',
-                    'incharge_type', 'incharge_percent', 'split_special_bonus_percent')
+                    'incharge_type', 'incharge_percent')
     def _check_amount_split_percents(self):
         for tmpl in self:
             tmpl._validate_split_percents(
@@ -557,7 +551,6 @@ class ProductTemplate(models.Model):
                 tmpl.split_commission_percent,
                 _('product %s') % tmpl.display_name,
                 incharge=tmpl.incharge_percent if tmpl.incharge_type == 'percent' else 0.0,
-                special_bonus=tmpl.split_special_bonus_percent,
             )
             tmpl._check_commission_percent_matches_designations()
 

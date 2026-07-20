@@ -318,6 +318,56 @@ class MlmCommissionEngine(models.AbstractModel):
             created |= Commission.create(vals)
         return created
 
+    # ==================== SPECIAL BONUS (SB) POOL ====================
+
+    def distribute_sb_pool(self, pool_amount, sb_lines, vals_base,
+                           renewal_line=None):
+        """Split a Special Bonus pool among the record's SB recipient lines.
+
+        Unlike in-charge, SB shares may total LESS than 100 — each line gets
+        share% of the pool and any undistributed remainder is NOT forced onto a
+        line (the caller routes it to the company). Returns the created
+        commission records. The last DISTRIBUTED line absorbs only the rounding
+        of the distributed portion, never the deliberately-undistributed part.
+        """
+        Commission = self.env['commission.record']
+        created = Commission
+        lines = sb_lines.sorted(lambda l: (l.sequence, l.id))
+        if not lines or pool_amount <= 0:
+            return created
+        currency = self.env['res.currency'].browse(vals_base.get('currency_id'))
+        total_share = sum(lines.mapped('share_percent'))
+        distributed_target = pool_amount * min(total_share, 100.0) / 100.0
+        distributed_target = currency.round(distributed_target) if currency else distributed_target
+        running = 0.0
+        last_index = len(lines) - 1
+        for index, line in enumerate(lines):
+            if index == last_index:
+                amount = currency.round(distributed_target - running) if currency \
+                    else distributed_target - running
+            else:
+                amount = currency.round(pool_amount * line.share_percent / 100.0) \
+                    if currency else pool_amount * line.share_percent / 100.0
+                running += amount
+            if amount <= 0:
+                continue
+            vals = dict(vals_base,
+                        employee_id=line.employee_id.id,
+                        commission_amount=amount,
+                        commission_type='sb_bonus',
+                        commission_rate=line.share_percent,
+                        base_amount=pool_amount,
+                        is_direct_sale=False,
+                        hierarchy_level=0,
+                        cascade_level=0,
+                        stream_type='special_bonus',
+                        designation_level=line.employee_id.job_id.id or False,
+                        state='pending')
+            if renewal_line is not None:
+                vals['renewal_line_id'] = renewal_line.id
+            created |= Commission.create(vals)
+        return created
+
     def distribute_renewal(self, renewal_line):
         """Pay the yearly Renewal Commission for a matured schedule line.
 
@@ -436,6 +486,24 @@ class MlmCommissionEngine(models.AbstractModel):
                     'currency_id': record.currency_id.id,
                 }, renewal_line=renewal_line)
             created |= incharge_created
+
+        # Special Bonus renewal: FROZEN rate/pool base captured on the line at
+        # confirmation, split among the record's SB recipient lines. Any
+        # undistributed part of the pool stays with the company (recorded by
+        # the SB remainder backfill at funding).
+        if renewal_line.sb_rate and record.sb_line_ids:
+            sb_pool = record.currency_id.round(
+                (renewal_line.sb_pool_base or 0.0) * renewal_line.sb_rate / 100.0
+            )
+            sb_created = self.distribute_sb_pool(
+                sb_pool, record.sb_line_ids, {
+                    'partner_id': record.partner_id.id,
+                    'investment_record_id': record.id,
+                    'project_id': record.project_id.id,
+                    'company_id': record.company_id.id,
+                    'currency_id': record.currency_id.id,
+                }, renewal_line=renewal_line)
+            created |= sb_created
 
         self._record_renewal_company_saving(renewal_line, created)
 

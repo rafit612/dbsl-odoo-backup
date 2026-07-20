@@ -277,6 +277,48 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Special Bonus" name="special_bonus">
+                            <div class="text-muted mb-2">
+                                Special Bonus (SB) is entered HERE on the sale (not on the product/project).
+                                It is carved from the company amount and shared among upline employees who
+                                were SKIPPED from normal commission because a nearer employee with the SAME
+                                designation already took that designation's slot. Pick recipients from the
+                                eligible list and give each a share of the SB pool. Shares may total up to
+                                100%; any undistributed part of the pool stays with the company. SB approves
+                                with its year's royalty payment, exactly like In-charge.
+                            </div>
+                            <group>
+                                <group string="Special Bonus Rates (entered at sale)">
+                                    <field name="sb_percent" readonly="state != 'draft'"/>
+                                    <field name="sb_renewal_percent" readonly="state != 'draft'"/>
+                                </group>
+                                <group string="Live Pool Preview">
+                                    <field name="sb_pool_preview"/>
+                                </group>
+                            </group>
+                            <separator string="Eligible Skipped Uplines"/>
+                            <field name="sb_candidate_ids" readonly="1" invisible="not sb_candidate_ids">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="employee_id"/>
+                                    <field name="designation_id"/>
+                                    <field name="blocker_employee_id"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                            <field name="sb_eligible_preview_ids" readonly="1"
+                                   invisible="sb_candidate_ids or not sb_eligible_preview_ids"
+                                   widget="many2many_tags"/>
+                            <separator string="Special Bonus Recipients"/>
+                            <field name="sb_line_ids" readonly="state != 'draft'"
+                                   context="{'default_record_id': id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="employee_id"
+                                           options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="share_percent" sum="Total distributed %"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Renewal Commissions" groups="installment_management.group_installment_manager">
                             <div class="text-muted mb-2">
                                 Yearly renewal commission on the full investment amount, from year 2 until maturity,

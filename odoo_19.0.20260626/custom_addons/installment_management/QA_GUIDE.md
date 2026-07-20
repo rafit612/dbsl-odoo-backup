@@ -209,6 +209,49 @@ Lives on the INVESTMENT, not the project (project only holds an optional policy 
    - ☐ Company/Agency/Commission/In-charge column footers still sum
      correctly (those are real incremental amounts).
 
+### 2.4j Special Bonus (SB) — investment side (v19.0.2.1.1)
+Setup: a referrer whose upline chain has TWO employees of the SAME designation
+(e.g. two Marketers), each designation with an active rule. Product/project split
+is Company+Agency+Commission+In-charge = 100 (SB is NOT on product/project).
+1. Open a new investment under that project. On the **Special Bonus tab**:
+   - ☐ Enter Special Bonus % (Year 1) and (Year 2 Onward) HERE on the investment.
+   - ☐ Live Pool Preview shows the pool amount (SB % of the investment amount).
+   - ☐ Before confirm, the eligible list shows the FARTHER same-designation
+     upline (the one who will be skipped), not the nearer one.
+   - ☐ On the Amount Splits page after funding, the initial split still totals
+     100: Company is reduced by the SB %, SB shows its bucket (carved from Company).
+2. Add an SB recipient:
+   - ☐ Picking the nearer employee (who gets normal commission) is REJECTED.
+   - ☐ Picking the eligible skipped upline is accepted; total share can be < 100;
+     a total over 100 is rejected.
+3. Confirm:
+   - ☐ Only the NEAREST of the duplicate designation appears in normal (Sale)
+     commissions — the farther one does not.
+   - ☐ The skipped upline is frozen in "Eligible Skipped Uplines" with its blocker.
+   - ☐ An SB commission (share % of the pool) is created, Pending, 12.5% deducted.
+4. Fund the investment:
+   - ☐ The undistributed part of the SB pool appears as a "Special Bonus Company
+     Adjustment" row on the Amount Splits page (per year), added to Company.
+5. Post the year-1 royalty payment:
+   - ☐ The year-1 SB commission approves automatically and links to the royalty line.
+   - ☐ Year-2 SB stays Pending until the year-2 royalty is posted.
+   - ☐ SB cannot be approved manually before its royalty is posted.
+
+### 2.4k Special Bonus (SB) — installment plan (v19.0.2.1.1)
+Setup: an installment plan whose salesperson's upline has two same-designation
+employees (each with an active rule). On the plan's **Special Bonus tab** enter
+the Special Bonus %.
+1. Before confirm: the eligible list shows the skipped (farther) same-designation
+   upline only; picking a normal-commission recipient is rejected.
+2. Add the skipped upline as an SB recipient with a share, confirm the plan:
+   - ☐ Only the nearest same-designation upline is paid normal commission; the
+     farther one is skipped and frozen in "Eligible Skipped Uplines".
+3. Collect a payment (register payment on an invoice):
+   - ☐ An SB commission of (share % of SB % of the payment) is generated for the
+     skipped upline and approved with that collection.
+   - ☐ If the SB shares total under 100, the undistributed part is not paid (it
+     stays with the company).
+
 ### 2.5 Terminate
 1. Click Terminate. ☐ Pending royalty AND renewal lines become Cancelled.
 

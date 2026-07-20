@@ -319,6 +319,48 @@ class InvestmentRecord(models.Model):
         compute='_compute_incharge_preview',
     )
 
+    # ── Special Bonus (SB) — entered per sale on the investment itself
+    #    (NOT configured on product/project like in-charge). ──────────────
+    sb_percent = fields.Float(
+        string='Special Bonus % (Year 1)', digits=(5, 2),
+        help='Special Bonus pool percent for Year 1, entered at sale. The pool '
+             'is carved from the company amount and distributed among selected '
+             'skipped same-designation uplines; any undistributed part stays '
+             'with the company.',
+    )
+    sb_renewal_percent = fields.Float(
+        string='Special Bonus % (Year 2 Onward)', digits=(5, 2),
+        help='Special Bonus pool percent repeated every renewal year from Year 2 '
+             'until maturity, entered at sale and frozen at confirmation.',
+    )
+    sb_candidate_ids = fields.One2many(
+        'investment.sb.candidate', 'record_id', string='SB Eligible Uplines',
+        help='Upline employees skipped from normal commission (a nearer '
+             'same-designation employee was paid). Frozen at confirmation.',
+    )
+    sb_line_ids = fields.One2many(
+        'investment.sb.line', 'record_id', string='Special Bonus Recipients',
+    )
+    sb_rate_preview = fields.Float(
+        string='SB % (Year 1)', digits=(5, 2), compute='_compute_sb_preview',
+    )
+    sb_renewal_rate_preview = fields.Float(
+        string='SB % (Year 2+)', digits=(5, 2), compute='_compute_sb_preview',
+    )
+    sb_pool_preview = fields.Monetary(
+        string='SB Pool (Year 1)', compute='_compute_sb_preview',
+        currency_field='currency_id',
+    )
+    sb_config_source = fields.Char(
+        string='SB Config From', compute='_compute_sb_preview',
+    )
+    sb_eligible_preview_ids = fields.Many2many(
+        'hr.employee', compute='_compute_sb_preview',
+        string='SB Eligible (live)',
+        help='Live preview in draft of who is eligible for SB from the current '
+             'referrer hierarchy; frozen into SB Eligible Uplines at confirm.',
+    )
+
     total_royalty_paid = fields.Monetary(
         string='Royalty Paid',
         compute='_compute_royalty_totals',
@@ -469,6 +511,62 @@ class InvestmentRecord(models.Model):
             ) if record.currency_id else pool_base * (config.incharge_percent or 0.0) / 100.0
             record.incharge_config_source = _('Project: %s') % config.display_name \
                 if config._name == 'project.project' else _('Product: %s') % config.display_name
+
+    @api.depends(
+        'amount', 'referrer_employee_id', 'project_id',
+        'state', 'sb_candidate_ids', 'sb_percent', 'sb_renewal_percent',
+    )
+    def _compute_sb_preview(self):
+        for record in self:
+            record.sb_rate_preview = record.sb_percent or 0.0
+            record.sb_renewal_rate_preview = record.sb_renewal_percent or 0.0
+            pool = record._get_sb_pool_base() * (record.sb_percent or 0.0) / 100.0
+            record.sb_pool_preview = record.currency_id.round(pool) \
+                if record.currency_id else pool
+            # SB is entered on the sale itself — there is no product/project source.
+            record.sb_config_source = _('Entered on this investment')
+            record.sb_eligible_preview_ids = [
+                (6, 0, list(record._get_sb_eligible_employee_ids()))
+            ]
+
+    def _get_sb_pool_base(self):
+        """SB pool base is the full investment amount (percent method only)."""
+        self.ensure_one()
+        return self.amount or 0.0
+
+    def _get_sb_renewal_rate(self):
+        """Static SB rate repeated from Year 2 until maturity, frozen onto each
+        renewal line at confirmation. Entered per sale on the investment."""
+        self.ensure_one()
+        return self.sb_renewal_percent or 0.0
+
+    def _get_sb_eligible_employee_ids(self):
+        """Employee ids eligible to receive Special Bonus on this investment.
+
+        After confirmation the frozen ``sb_candidate_ids`` are authoritative
+        (paid as sold). In draft (no frozen candidates yet) the eligible set is
+        computed live from the current referrer hierarchy: upline employees
+        skipped from normal commission because a nearer same-designation
+        employee (with an active rule) was paid.
+        """
+        self.ensure_one()
+        if self.sb_candidate_ids:
+            return set(self.sb_candidate_ids.mapped('employee_id').ids)
+        engine = self.env['mlm.commission.engine']
+        Rule = self.env['designation.commission.rule']
+        seen = set()
+        skipped = set()
+        for _level, employee in engine._get_upline(self.referrer_employee_id):
+            designation = employee.job_id
+            if not designation:
+                continue
+            if not Rule.find_rule(designation, self.project_id):
+                continue
+            if designation.id in seen:
+                skipped.add(employee.id)
+            else:
+                seen.add(designation.id)
+        return skipped
 
     def _compute_unallocated_incharge_pool_count(self):
         for record in self:
@@ -709,12 +807,14 @@ class InvestmentRecord(models.Model):
             record._sync_product_defaults()
             record._check_effective_royalty_configured()
             record._validate_incharge_lines()
+            record._validate_sb_lines()
             record._validate_renewal_commission_structure()
             record._generate_royalty_schedule()
             record._snapshot_commission_structure()
             record._reserve_unallocated_incharge_pool()
             record._cascade_investment_sale_commission()
             record._cascade_incharge_commission()
+            record._cascade_sb_commission()
             record._generate_renewal_schedule()
             record._distribute_all_renewal_commissions()
             record.state = 'confirmed'
@@ -838,6 +938,10 @@ class InvestmentRecord(models.Model):
                     renewal,
                     renewal.commission_record_ids.filtered(lambda c: c.state != 'cancelled'),
                 )
+            # Undistributed Special Bonus (recipients selected for < 100% of the
+            # pool, or none) is retained by the company — record it now that the
+            # initial split exists.
+            record._backfill_sb_company_remainders()
             if split:
                 record.message_post(body=_(
                     'Funding receipt posted: %(move)s. Amount split recorded (%(split)s): '
@@ -1086,6 +1190,16 @@ class InvestmentRecord(models.Model):
             raise UserError(_(
                 'Only an Installment/Investment Manager can approve a First-Period Extra %.'
             ))
+
+    @api.constrains('sb_percent', 'sb_renewal_percent')
+    def _check_sb_percent(self):
+        for record in self:
+            for value, label in ((record.sb_percent, _('Special Bonus %% (Year 1)')),
+                                 (record.sb_renewal_percent, _('Special Bonus %% (Year 2 Onward)'))):
+                if not (0 <= value <= 100):
+                    raise ValidationError(_(
+                        '%(label)s on %(rec)s must be between 0 and 100.'
+                    ) % {'label': label, 'rec': record.display_name})
 
     @api.constrains('first_period_extra_percent')
     def _check_first_period_extra_percent(self):
@@ -1474,7 +1588,9 @@ class InvestmentRecord(models.Model):
                 'agency': owner.split_agency_percent,
                 'commission': owner.split_commission_percent,
                 'incharge': owner.incharge_percent if owner.incharge_type == 'percent' else 0.0,
-                'special_bonus': owner.split_special_bonus_percent,
+                # Special Bonus is NOT configured on product/project — it is
+                # entered on the investment itself and carved from company below.
+                'special_bonus': 0.0,
             }
 
         project = self.project_id
@@ -1506,6 +1622,12 @@ class InvestmentRecord(models.Model):
             if incharge_config and incharge_config.incharge_type == 'percent'
             else 0.0
         )
+        # Special Bonus is entered on the investment (not product/project) and
+        # carved from the company amount: company funds the bonus out of its
+        # own share, so the buckets still total exactly 100.
+        sb_pct = self.sb_percent or 0.0
+        percents['special_bonus'] = sb_pct
+        percents['company'] = max(0.0, (percents['company'] or 0.0) - sb_pct)
         return percents, source
 
     def _get_incharge_config(self):
@@ -1609,6 +1731,13 @@ class InvestmentRecord(models.Model):
         Snap = self.env['investment.commission.structure'].sudo()
 
         rows = []
+        # Nearest-per-designation rule: only the closest upline employee of
+        # each designation receives normal commission. Farther employees who
+        # share a designation are SKIPPED and become the Special Bonus (SB)
+        # eligible pool, frozen below as investment.sb.candidate rows.
+        seen_designations = set()
+        blocker_by_designation = {}
+        skipped_candidates = []
         for level, employee in engine._get_upline(self.referrer_employee_id):
             designation = employee.job_id
             if not designation:
@@ -1616,6 +1745,20 @@ class InvestmentRecord(models.Model):
             rule = Rule.find_rule(designation, self.project_id)
             if not rule:
                 continue
+            if designation.id in seen_designations:
+                # A nearer same-designation employee already took this
+                # designation's single commission slot — skip for normal
+                # commission, mark eligible for Special Bonus.
+                skipped_candidates.append({
+                    'record_id': self.id,
+                    'employee_id': employee.id,
+                    'designation_id': designation.id,
+                    'cascade_level': level,
+                    'blocker_employee_id': blocker_by_designation[designation.id].id,
+                })
+                continue
+            seen_designations.add(designation.id)
+            blocker_by_designation[designation.id] = employee
             codes = set(rule.commission_line_ids.mapped('payment_type_id.code'))
             # INVEST_TRAIL is a hidden legacy configuration. New rules keep
             # First Year and Next Year values on one INVEST line.
@@ -1670,6 +1813,16 @@ class InvestmentRecord(models.Model):
                 'levels': len({row['cascade_level'] for row in rows}),
             })
             self._warn_duplicate_commission_recipients(rows)
+        # Freeze the SB-eligible skipped uplines (paid-as-sold eligibility) —
+        # done even when a record already has some candidates cleared, so it is
+        # idempotent per confirmation.
+        if skipped_candidates and not self.sb_candidate_ids:
+            self.env['investment.sb.candidate'].sudo().create(skipped_candidates)
+            self.message_post(body=_(
+                '%(count)d upline employee(s) were skipped from normal commission '
+                '(a nearer same-designation employee was paid) and are now eligible '
+                'for Special Bonus.'
+            ) % {'count': len(skipped_candidates)})
 
     def _warn_duplicate_commission_recipients(self, rows):
         """Non-blocking heads-up when the same employee appears at several
@@ -1821,6 +1974,8 @@ class InvestmentRecord(models.Model):
             incharge_config = record._get_incharge_config()
             incharge_pool_base = record._get_incharge_pool_base(incharge_config) if incharge_config else 0.0
             renewal_incharge_rate = record._get_incharge_renewal_rate(incharge_config)
+            sb_pool_base = record._get_sb_pool_base()
+            renewal_sb_rate = record._get_sb_renewal_rate()
             lines = []
             year = 2
             guard = 0
@@ -1838,6 +1993,9 @@ class InvestmentRecord(models.Model):
                     # pool base on every schedule line ("paid as sold").
                     'incharge_rate': renewal_incharge_rate,
                     'incharge_pool_base': incharge_pool_base,
+                    # Same for the Year-2-onward Special Bonus rate/base.
+                    'sb_rate': renewal_sb_rate,
+                    'sb_pool_base': sb_pool_base,
                 })
                 due = due + relativedelta(years=1)
                 year += 1
@@ -1973,3 +2131,168 @@ class InvestmentRecord(models.Model):
                     'base': pool_base,
                     'count': len(created),
                 })
+
+    # ==================== SPECIAL BONUS (SB) ====================
+
+    def _validate_sb_lines(self):
+        """Blocking checks at confirmation for Special Bonus recipients.
+
+        The per-line constraints already enforce eligibility, the 0<share<=100
+        range and the <=100 group total on every create/write. This is the
+        second confirm-time layer: recipients require a configured SB pool, and
+        no recipient may also be a normal-commission recipient (a skipped
+        upline can never simultaneously hold that designation's paid slot, so
+        the eligibility set already excludes them — this re-asserts it).
+        """
+        for record in self:
+            # SB is carved from company, so it can never exceed the company
+            # share — checked even without recipients (the pool still carves).
+            percents, _src = record._get_amount_split_percents()
+            if percents and (record.sb_percent or record.sb_renewal_percent):
+                base_company = (percents.get('company', 0.0) or 0.0) + (record.sb_percent or 0.0)
+                worst = max(record.sb_percent or 0.0, record.sb_renewal_percent or 0.0)
+                if worst - base_company > 0.01:
+                    raise UserError(_(
+                        'Special Bonus %% (%(sb)s) on %(rec)s exceeds the company '
+                        'share (%(company)s%%) it is carved from. Lower the SB %% or '
+                        'raise the company split.'
+                    ) % {'sb': worst, 'rec': record.display_name, 'company': base_company})
+            if not record.sb_line_ids:
+                continue
+            if not record.sb_percent:
+                raise UserError(_(
+                    'Investment %s has Special Bonus recipients but the Special '
+                    'Bonus %% (Year 1) on the investment is 0. Enter it before confirming.'
+                ) % record.display_name)
+            eligible = record._get_sb_eligible_employee_ids()
+            bad = record.sb_line_ids.filtered(
+                lambda line: line.employee_id.id not in eligible)
+            if bad:
+                raise UserError(_(
+                    'These Special Bonus recipients are not eligible skipped '
+                    'uplines on %(rec)s: %(names)s.'
+                ) % {
+                    'rec': record.display_name,
+                    'names': ', '.join(bad.mapped('employee_id.display_name')),
+                })
+
+    def _cascade_sb_commission(self):
+        """Distribute the year-1 Special Bonus pool among the record's SB
+        recipient lines at confirmation (idempotent). The undistributed part of
+        the pool is routed to the company by the funding-time remainder
+        backfill (the initial split does not exist yet at confirm)."""
+        engine = self.env['mlm.commission.engine']
+        Commission = self.env['commission.record']
+        for record in self:
+            if not record.sb_percent or not record.sb_line_ids:
+                continue
+            existing = Commission.search_count([
+                ('investment_record_id', '=', record.id),
+                ('stream_type', '=', 'special_bonus'),
+                ('renewal_line_id', '=', False),
+            ])
+            if existing:
+                continue
+            pool_base = record._get_sb_pool_base()
+            pool = record.currency_id.round(
+                pool_base * (record.sb_percent or 0.0) / 100.0)
+            if pool <= 0:
+                continue
+            created = engine.distribute_sb_pool(
+                pool, record.sb_line_ids, {
+                    'partner_id': record.partner_id.id,
+                    'investment_record_id': record.id,
+                    'project_id': record.project_id.id,
+                    'company_id': record.company_id.id,
+                    'currency_id': record.currency_id.id,
+                })
+            if created:
+                record.message_post(body=_(
+                    'Special Bonus distributed (pool %(pool).2f = %(rate)s%% of '
+                    '%(base).2f) among %(count)d skipped upline(s), total %(paid).2f.'
+                ) % {
+                    'pool': pool,
+                    'rate': record.sb_percent,
+                    'base': pool_base,
+                    'count': len(created),
+                    'paid': sum(created.mapped('commission_amount')),
+                })
+
+    def _backfill_sb_company_remainders(self):
+        """Record the undistributed part of each year's Special Bonus pool as a
+        company-amount addition (split type 'sb_adjustment'). Called at funding,
+        when the initial split exists. Idempotent per year."""
+        Split = self.env['investment.amount.split'].sudo()
+        Commission = self.env['commission.record']
+        for record in self:
+            if not record.sb_percent and not record.sb_renewal_percent:
+                continue
+            currency = record.currency_id
+            # Year 1
+            year1_pool = currency.round(
+                record._get_sb_pool_base()
+                * (record.sb_percent or 0.0) / 100.0)
+            year1_paid = currency.round(sum(Commission.search([
+                ('investment_record_id', '=', record.id),
+                ('stream_type', '=', 'special_bonus'),
+                ('renewal_line_id', '=', False),
+                ('state', '!=', 'cancelled'),
+            ]).mapped('commission_amount')))
+            record._record_sb_company_remainder(
+                1, year1_pool, year1_paid,
+                record.funding_date or fields.Date.context_today(record))
+            # Renewal years
+            for renewal in record.renewal_line_ids.filtered(
+                    lambda line: line.state != 'cancelled' and line.sb_rate):
+                pool = currency.round(
+                    (renewal.sb_pool_base or 0.0) * renewal.sb_rate / 100.0)
+                paid = currency.round(sum(renewal.commission_record_ids.filtered(
+                    lambda c: c.stream_type == 'special_bonus'
+                    and c.state != 'cancelled').mapped('commission_amount')))
+                record._record_sb_company_remainder(
+                    renewal.year_number, pool, paid, renewal.due_date)
+
+    def _record_sb_company_remainder(self, year_number, pool, distributed, due_date):
+        """Create/refresh the 'sb_adjustment' split for one year: pool minus
+        distributed = the company's retained Special Bonus. No journal entry —
+        no cash moves; the company simply pays out less SB that year (same
+        rationale as the renewal-year company savings)."""
+        self.ensure_one()
+        currency = self.currency_id
+        remainder = currency.round((pool or 0.0) - (distributed or 0.0))
+        Split = self.env['investment.amount.split'].sudo()
+        existing = Split.search([
+            ('investment_record_id', '=', self.id),
+            ('split_type', '=', 'sb_adjustment'),
+            ('year_number', '=', year_number),
+        ], limit=1)
+        if remainder <= 0:
+            if existing:
+                existing.unlink()
+            return
+        note = _(
+            'Special Bonus year %(year)s of %(rec)s: pool %(pool).2f, distributed '
+            '%(paid).2f, retained by the company %(rem).2f. No journal entry — no '
+            'cash moves; the company simply pays out less Special Bonus this year.'
+        ) % {
+            'year': year_number, 'rec': self.display_name,
+            'pool': pool, 'paid': distributed, 'rem': remainder,
+        }
+        vals = {
+            'investment_record_id': self.id,
+            'partner_id': self.partner_id.id,
+            'referrer_employee_id': self.referrer_employee_id.id,
+            'product_id': self.product_id.id,
+            'project_id': self.project_id.id,
+            'date': due_date or fields.Date.context_today(self),
+            'split_type': 'sb_adjustment',
+            'year_number': year_number,
+            'total_amount': self.amount,
+            'company_amount': remainder,
+            'note': note,
+        }
+        if existing:
+            existing.write(vals)
+        else:
+            Split.create(vals)
+        self.message_post(body=note)

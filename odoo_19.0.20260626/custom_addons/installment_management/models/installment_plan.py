@@ -350,6 +350,28 @@ class InstallmentPlan(models.Model):
     )
     incharge_commission_count = fields.Integer(compute='_compute_incharge_commission_count')
 
+    # ── Special Bonus (SB) — entered per sale on the plan (NOT on product/
+    #    project). Each payment carves an SB pool from the company residual and
+    #    shares it among skipped same-designation uplines. ─────────────────
+    sb_percent = fields.Float(
+        string='Special Bonus %', digits=(5, 2), copy=False,
+        help='Special Bonus pool percent of each payment, entered at sale. '
+             'Distributed among selected skipped same-designation uplines; any '
+             'undistributed part stays with the company.',
+    )
+    sb_candidate_ids = fields.One2many(
+        'installment.plan.sb.candidate', 'plan_id', string='SB Eligible Uplines',
+        help='Upline employees skipped from normal commission (a nearer '
+             'same-designation employee was paid). Frozen at confirmation.',
+    )
+    sb_line_ids = fields.One2many(
+        'installment.plan.sb.line', 'plan_id', string='Special Bonus Recipients',
+    )
+    sb_eligible_preview_ids = fields.Many2many(
+        'hr.employee', compute='_compute_sb_eligible_preview',
+        string='SB Eligible (live)',
+    )
+
     refund_pending_amount_old_customer = fields.Monetary(
         string='Refund Pending (Old Customer)',
         currency_field='currency_id',
@@ -895,6 +917,88 @@ class InstallmentPlan(models.Model):
             rate = 0.0
         self.incharge_rate = rate
 
+    # ==================== SPECIAL BONUS (SB) ====================
+
+    def _get_plan_sb_eligible_employee_ids(self):
+        """Employee ids eligible for Special Bonus on this plan. After confirm
+        the frozen ``sb_candidate_ids`` are authoritative; in draft the eligible
+        set is computed live from the current employee hierarchy (upline
+        employees skipped from normal commission because a nearer
+        same-designation employee with an active rule was paid)."""
+        self.ensure_one()
+        if self.sb_candidate_ids:
+            return set(self.sb_candidate_ids.mapped('employee_id').ids)
+        engine = self.env['mlm.commission.engine']
+        Rule = self.env['designation.commission.rule']
+        seen = set()
+        skipped = set()
+        for _level, employee in engine._get_upline(self.employee_id):
+            designation = employee.job_id
+            if not designation:
+                continue
+            if not Rule.find_rule(designation, self.project_id):
+                continue
+            if designation.id in seen:
+                skipped.add(employee.id)
+            else:
+                seen.add(designation.id)
+        return skipped
+
+    @api.depends('employee_id', 'project_id', 'sb_candidate_ids')
+    def _compute_sb_eligible_preview(self):
+        for plan in self:
+            plan.sb_eligible_preview_ids = [
+                (6, 0, list(plan._get_plan_sb_eligible_employee_ids()))]
+
+    @api.constrains('sb_percent')
+    def _check_sb_percent(self):
+        for plan in self:
+            if not (0 <= plan.sb_percent <= 100):
+                raise ValidationError(_(
+                    'Special Bonus %% on %s must be between 0 and 100.') % plan.display_name)
+
+    def _validate_sb_lines(self):
+        """Confirm-time: recipients require an SB %, and every recipient must be
+        an eligible skipped upline."""
+        self.ensure_one()
+        if not self.sb_line_ids:
+            return
+        if not self.sb_percent:
+            raise UserError(_(
+                'Plan %s has Special Bonus recipients but the Special Bonus %% is 0. '
+                'Enter it before confirming.') % self.display_name)
+        eligible = self._get_plan_sb_eligible_employee_ids()
+        bad = self.sb_line_ids.filtered(lambda line: line.employee_id.id not in eligible)
+        if bad:
+            raise UserError(_(
+                'These Special Bonus recipients are not eligible skipped uplines on '
+                '%(rec)s: %(names)s.'
+            ) % {'rec': self.display_name,
+                 'names': ', '.join(bad.mapped('employee_id.display_name'))})
+
+    def _cascade_sb_for_payment(self, base_amount, invoice=None, schedule=None):
+        """Generate Special Bonus commissions for a payment: sb_percent of the
+        payment amount, split among the SB recipient lines (shares may total
+        <100 — the undistributed part stays with the company). Mirrors the
+        in-charge per-payment distribution."""
+        self.ensure_one()
+        if not self.sb_percent or not self.sb_line_ids or not base_amount:
+            return self.env['commission.record']
+        pool = self.currency_id.round(base_amount * self.sb_percent / 100.0)
+        created = self.env['mlm.commission.engine'].distribute_sb_pool(
+            pool, self.sb_line_ids, {
+                'partner_id': self.partner_id.id,
+                'installment_plan_id': self.id,
+                'sale_order_id': self.sale_order_id.id if self.sale_order_id else False,
+                'installment_schedule_id': schedule.id if schedule else False,
+                'project_id': self.project_id.id if self.project_id else False,
+                'company_id': self.company_id.id,
+                'currency_id': self.currency_id.id,
+            })
+        if created and invoice:
+            created.write({'invoice_id': invoice.id})
+        return created
+
     def _cascade_incharge_for_payment(self, base_amount, invoice=None, schedule=None):
         """Generate in-charge commissions for a payment: the FROZEN plan
         rate applied to the payment amount, split among the in-charge lines."""
@@ -1258,6 +1362,9 @@ class InstallmentPlan(models.Model):
 
         # In-charge: require lines totalling 100% and freeze the rate (paid as sold)
         self._validate_and_freeze_incharge()
+
+        # Special Bonus: recipients must be eligible skipped uplines.
+        self._validate_sb_lines()
 
         # Save paid/posted invoice links before deleting schedules
         # (deleting schedules clears invoice.installment_schedule_id via ondelete='set null')
@@ -2625,6 +2732,12 @@ class InstallmentPlan(models.Model):
         plan_project = self.project_id or None
 
         rows = []
+        # Nearest-per-designation rule (same as investments): only the closest
+        # upline employee of each designation is paid normal commission; farther
+        # same-designation uplines are SKIPPED and become the Special Bonus pool.
+        seen_designations = set()
+        blocker_by_designation = {}
+        skipped_candidates = []
         for level, employee in engine._get_upline(self.employee_id):
             designation = employee.job_id
             if not designation:
@@ -2632,6 +2745,17 @@ class InstallmentPlan(models.Model):
             rule = Rule.find_rule(designation, self.project_id)
             if not rule:
                 continue
+            if designation.id in seen_designations:
+                skipped_candidates.append({
+                    'plan_id': self.id,
+                    'employee_id': employee.id,
+                    'designation_id': designation.id,
+                    'cascade_level': level,
+                    'blocker_employee_id': blocker_by_designation[designation.id].id,
+                })
+                continue
+            seen_designations.add(designation.id)
+            blocker_by_designation[designation.id] = employee
             # Freeze the best-matching rate for every payment type this rule covers.
             for code in set(rule.commission_line_ids.mapped('payment_type_id.code')):
                 if not code:
@@ -2659,6 +2783,13 @@ class InstallmentPlan(models.Model):
                      % (len(rows), len({r["cascade_level"] for r in rows})),
                 subject=_('Commission Structure Snapshot'),
             )
+        if skipped_candidates and not self.sb_candidate_ids:
+            self.env['installment.plan.sb.candidate'].sudo().create(skipped_candidates)
+            self.message_post(body=_(
+                '%(count)d upline employee(s) were skipped from normal commission '
+                '(a nearer same-designation employee was paid) and are now eligible '
+                'for Special Bonus.'
+            ) % {'count': len(skipped_candidates)})
 
     def _record_company_earnings(self):
         """Log the company's earning for each product on this plan (Company tab)."""
@@ -2783,6 +2914,9 @@ class InstallmentPlan(models.Model):
         # In-charge pool on the same payment (frozen plan rate, split among
         # the plan's in-charge lines).
         self._cascade_incharge_for_payment(base_amount, invoice=invoice, schedule=schedule)
+        # Special Bonus pool on the same payment (skipped same-designation
+        # uplines). Undistributed part stays with the company.
+        self._cascade_sb_for_payment(base_amount, invoice=invoice, schedule=schedule)
         return
 
     def _calculate_product_commission(self):
