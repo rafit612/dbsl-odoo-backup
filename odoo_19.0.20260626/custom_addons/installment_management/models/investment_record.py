@@ -529,6 +529,25 @@ class InvestmentRecord(models.Model):
                 (6, 0, list(record._get_sb_eligible_employee_ids()))
             ]
 
+    def _get_sb_config(self):
+        """Resolve the SB configuration owner (project overrides product when
+        the project's default Special Bonus % is set). Returns the owner record
+        (project.project / product.template) or an empty recordset. Used to
+        pre-fill the per-sale SB % and to keep the amount split at 100%."""
+        self.ensure_one()
+        project = self.project_id
+        if project and project.split_special_bonus_percent:
+            return project
+        tmpl = self.product_id.product_tmpl_id
+        if tmpl and tmpl.split_special_bonus_percent:
+            return tmpl
+        return self.env['product.template'].browse()
+
+    def _get_config_sb_percent(self):
+        """The default Year-1 SB % from project/product (0 if none)."""
+        config = self._get_sb_config()
+        return config.split_special_bonus_percent if config else 0.0
+
     def _get_sb_pool_base(self):
         """SB pool base is the full investment amount (percent method only)."""
         self.ensure_one()
@@ -649,6 +668,13 @@ class InvestmentRecord(models.Model):
                         })
                         for line in project.default_incharge_line_ids
                     ]
+                # Pre-fill the Special Bonus % from the project/product default
+                # (project overrides product). Editable per sale.
+                config = record._get_sb_config()
+                if config and not record.sb_percent:
+                    record.sb_percent = config.split_special_bonus_percent or 0.0
+                if config and not record.sb_renewal_percent:
+                    record.sb_renewal_percent = config.renewal_special_bonus_percent or 0.0
 
     # ==================== CONSTRAINTS / CREATE ====================
 
@@ -1622,12 +1648,16 @@ class InvestmentRecord(models.Model):
             if incharge_config and incharge_config.incharge_type == 'percent'
             else 0.0
         )
-        # Special Bonus is entered on the investment (not product/project) and
-        # carved from the company amount: company funds the bonus out of its
-        # own share, so the buckets still total exactly 100.
-        sb_pct = self.sb_percent or 0.0
-        percents['special_bonus'] = sb_pct
-        percents['company'] = max(0.0, (percents['company'] or 0.0) - sb_pct)
+        # Special Bonus is a config bucket (its default is on project/product,
+        # already excluded from the auto-filled Commission %) that pre-fills the
+        # sale and can be adjusted per sale. The amount split uses the SALE SB %;
+        # the company absorbs any DIFFERENCE from the config default, so the
+        # buckets still total exactly 100 (Company + Agency + Commission +
+        # In-charge + SB = 100).
+        config_sb = self._get_config_sb_percent()
+        sale_sb = self.sb_percent or 0.0
+        percents['special_bonus'] = sale_sb
+        percents['company'] = max(0.0, (percents['company'] or 0.0) + config_sb - sale_sb)
         return percents, source
 
     def _get_incharge_config(self):

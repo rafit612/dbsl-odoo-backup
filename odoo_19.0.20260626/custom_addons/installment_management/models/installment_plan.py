@@ -563,6 +563,27 @@ class InstallmentPlan(models.Model):
                     plan.project_id = project
                     break
 
+    def _get_plan_config_sb_percent(self):
+        """Default Special Bonus % for this plan: the project's value overrides
+        the product's (0 if neither is set)."""
+        self.ensure_one()
+        if self.project_id and self.project_id.split_special_bonus_percent:
+            return self.project_id.split_special_bonus_percent
+        tmpl = self.product_line_ids[:1].product_id.product_tmpl_id
+        if tmpl and tmpl.split_special_bonus_percent:
+            return tmpl.split_special_bonus_percent
+        return 0.0
+
+    @api.onchange('project_id', 'product_line_ids')
+    def _onchange_prefill_sb_percent(self):
+        """Pre-fill the plan's Special Bonus % from the project/product default.
+        Editable per plan."""
+        for plan in self:
+            if not plan.sb_percent:
+                default_sb = plan._get_plan_config_sb_percent()
+                if default_sb:
+                    plan.sb_percent = default_sb
+
     # Counts
     schedule_count = fields.Integer(
         string='Schedule Count',

@@ -1,0 +1,34 @@
+# -*- coding: utf-8 -*-
+from odoo import api, fields, models
+
+
+class FaceRecognitionEvent(models.Model):
+    _name = "face.recognition.event"
+    _description = "Face Recognition Event (raw audit)"
+    _inherit = ["mail.thread", "face.snapshot.mixin"]
+    _order = "ts desc, id desc"
+
+    identity_id = fields.Many2one("face.identity", string="Identity", ondelete="set null")
+    camera_id = fields.Many2one("face.camera", string="Camera", ondelete="set null")
+    ts = fields.Datetime(string="Timestamp", required=True, index=True)
+    direction = fields.Selection(
+        [("in", "In"), ("out", "Out"), ("unknown", "Unknown")], default="unknown",
+    )
+    score = fields.Float(string="Match Score", digits=(4, 3))
+    track_id = fields.Char(help="Server-side track id (one person across frames).")
+    snapshot = fields.Image(string="Snapshot (face)", max_width=640, max_height=640)
+    snapshot_full = fields.Image(string="Snapshot (full view)", max_width=1280, max_height=1280)
+    event_uid = fields.Char(string="Event UID", index=True, copy=False,
+                            help="Client-side unique id for idempotent replays.")
+
+    _event_uid_uniq = models.Constraint(
+        "unique(event_uid)", "Recognition event UID must be unique."
+    )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        for rec in records:
+            name = rec.identity_id.name if rec.identity_id else "Unknown"
+            rec._post_snapshot_chatter(f"Recognition: {name} ({rec.score:.0%})")
+        return records

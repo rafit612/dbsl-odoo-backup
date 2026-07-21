@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="face_recording_view_list" model="ir.ui.view">
+        <field name="name">face.recording.list</field>
+        <field name="model">face.recording</field>
+        <field name="arch" type="xml">
+            <list string="Recordings">
+                <field name="ts"/>
+                <field name="camera_id"/>
+                <field name="reason" widget="badge"/>
+                <field name="duration_s"/>
+                <field name="video_filename"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="face_recording_view_form" model="ir.ui.view">
+        <field name="name">face.recording.form</field>
+        <field name="model">face.recording</field>
+        <field name="arch" type="xml">
+            <form string="Recording">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="camera_id"/>
+                            <field name="reason"/>
+                            <field name="ts"/>
+                        </group>
+                        <group>
+                            <field name="duration_s"/>
+                            <field name="video" filename="video_filename"/>
+                            <field name="video_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <p class="text-muted">The clip is also attached in the chatter below, where it
+                        can be played inline.</p>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="face_recording_view_search" model="ir.ui.view">
+        <field name="name">face.recording.search</field>
+        <field name="model">face.recording</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="camera_id"/>
+                <filter name="motion" string="Motion" domain="[('reason','=','motion')]"/>
+                <filter name="attendance" string="Attendance"
+                        domain="[('reason','in',['check_in','check_out'])]"/>
+                <filter name="unknown" string="Unknown" domain="[('reason','=','unknown')]"/>
+                <group>
+                    <filter name="group_camera" string="Camera" domain="[]"
+                            context="{'group_by':'camera_id'}"/>
+                    <filter name="group_reason" string="Reason" domain="[]"
+                            context="{'group_by':'reason'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="face_recording_action" model="ir.actions.act_window">
+        <field name="name">Recordings</field>
+        <field name="res_model">face.recording</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Manual delete: by age (previous N days), date range, or all -->
+    <record id="face_recording_purge_view_form" model="ir.ui.view">
+        <field name="name">face.recording.purge.form</field>
+        <field name="model">face.recording.purge</field>
+        <field name="arch" type="xml">
+            <form string="Delete Recordings">
+                <group>
+                    <field name="mode" widget="radio"/>
+                    <field name="days" invisible="mode != 'days'"
+                           required="mode == 'days'"/>
+                    <field name="date_from" invisible="mode != 'range'"
+                           required="mode == 'range'"/>
+                    <field name="date_to" invisible="mode != 'range'"
+                           required="mode == 'range'"/>
+                    <field name="camera_id"/>
+                    <field name="match_count" readonly="1"/>
+                </group>
+                <p class="text-muted">This permanently deletes the matching recording rows and
+                    their video attachments. Attendance/hr records are not affected.</p>
+                <footer>
+                    <button name="action_purge" type="object" string="Delete"
+                            class="btn-danger"
+                            confirm="Permanently delete the matching recordings?"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="face_recording_purge_action" model="ir.actions.act_window">
+        <field name="name">Delete Recordings</field>
+        <field name="res_model">face.recording.purge</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

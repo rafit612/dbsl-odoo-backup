@@ -1,0 +1,55 @@
+# DotBD Face Attendance — server config (Phase 1 skeleton)
+# Copy to config.yaml and edit. SECRETS (passwords, API key) come from env vars, never here.
+
+server:
+  name: face-server-1
+  host: 0.0.0.0        # bind for the live-feed / health API
+  port: 8899
+  live_fps: 12         # frames/sec pushed to browser viewers
+
+odoo:
+  base_url: http://localhost:8069
+  db: odoo19
+  # API key is read from this env var (set in .env / systemd), not stored here:
+  api_key_env: FACE_API_KEY
+  heartbeat_interval: 30   # seconds
+  request_timeout: 8
+
+storage:
+  sqlite_path: ./data/queue.sqlite
+  # Retention (Phase 5b). Age caps in days; 0 = never purge.
+  retention:
+    recognition_events_days: 14
+    unknown_snapshots_days: 14
+    # storage-cap recycling for local snapshot/clip cache:
+    snapshot_dir: ./data/snapshots
+    quota_mb: 2048
+    high_water_pct: 80    # start deleting oldest above this
+    low_water_pct: 60     # stop when back under this
+
+recognition:
+  enabled: false          # set true once ML deps + model are installed (Python 3.12 venv)
+  model_root: ./models    # buffalo_l (~330 MB) downloads here on first run
+  model_name: buffalo_l
+  det_size: 640
+  known_threshold: 0.35   # cosine; raise to be stricter about "known"
+  detect_every: 3         # run detection every Nth processed frame
+  target_fps: 4.0         # recognition frames/sec per camera (independent of live feed)
+  exit_timeout_s: 600     # presence-timeout auto check-out after this many seconds unseen
+  unknown_cooldown_s: 30  # min seconds between unknown-visitor snapshots per camera
+  gallery_sync_interval_s: 300
+
+# Cameras are managed DYNAMICALLY from the Odoo module (Face Attendance → Cameras).
+# The server pulls the list from Odoo every `camera_sync_interval_s` and connects/disconnects
+# automatically — add a camera in Odoo, set its host + password, hit "Test Connection", and
+# it appears here. No restart, no editing this file.
+#
+# The `cameras:` list below is an OPTIONAL fallback, used only if Odoo is unreachable at first
+# start (dev convenience). Leave it empty/commented for normal operation.
+cameras: []
+#   - id: cam142
+#     name: "Cam 2 (wired)"
+#     host: 192.168.10.142
+#     username: admin
+#     password_env: CAM142_PASS
+#     subtype: 1

@@ -1,0 +1,15 @@
+# Phase 1 — server skeleton (CPU, no recognition yet)
+fastapi>=0.115
+uvicorn[standard]>=0.30
+PyYAML>=6.0
+requests>=2.31
+
+# Phase 3+ (recognition) — install later, kept here for reference.
+# Verified against deepinsight/insightface setup.py (Jul 2026): the insightface wheel's
+# install_requires already pulls opencv-python + onnxruntime + numpy + scikit-image, so you
+# mostly just need insightface itself. On a headless server, pre-install
+# opencv-python-headless so insightface reuses it instead of the GUI build.
+# insightface>=0.7          # brings opencv-python, onnxruntime, numpy, scikit-image
+# onnxruntime>=1.18         # onnxruntime-gpu when a GPU is available
+# opencv-python-headless>=4.9   # install BEFORE insightface on headless servers
+# norfair>=2.2              # or a ByteTrack implementation (tracking)

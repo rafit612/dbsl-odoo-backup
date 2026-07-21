@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- GitHub repo URL shown on the in-app Setup Guide (edit in Technical → System Parameters) -->
+        <record id="param_github_url" model="ir.config_parameter">
+            <field name="key">face_attendance.github_url</field>
+            <field name="value">https://github.com/dotbd/dotbd_face_attendance</field>
+        </record>
+
+        <!-- Sequence for unknown visitors -->
+        <record id="seq_face_unknown_visitor" model="ir.sequence">
+            <field name="name">Unknown Visitor</field>
+            <field name="code">face.unknown.visitor</field>
+            <field name="prefix">UNK/%(year)s/</field>
+            <field name="padding">5</field>
+        </record>
+
+        <!-- Default retention policies (edit or disable in the UI) -->
+        <record id="retention_recognition_events" model="face.retention.policy">
+            <field name="name">Recognition events — 14 days</field>
+            <field name="model_target">face.recognition.event</field>
+            <field name="max_age_days">14</field>
+        </record>
+        <record id="retention_unknown_visitors" model="face.retention.policy">
+            <field name="name">Unknown visitors — 14 days</field>
+            <field name="model_target">face.unknown.visitor</field>
+            <field name="max_age_days">14</field>
+        </record>
+        <record id="retention_attendance_events" model="face.retention.policy">
+            <field name="name">Attendance audit — keep forever</field>
+            <field name="model_target">face.attendance.event</field>
+            <field name="max_age_days">0</field>
+        </record>
+
+        <!-- Daily cron: purge old rows per policy -->
+        <record id="cron_face_retention_purge" model="ir.cron">
+            <field name="name">Face Attendance: retention purge</field>
+            <field name="model_id" ref="model_face_retention_policy"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_purge()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
+
+        <!-- Mark stale servers offline every few minutes -->
+        <record id="cron_face_server_stale" model="ir.cron">
+            <field name="name">Face Attendance: mark stale servers offline</field>
+            <field name="model_id" ref="model_face_server"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_mark_stale_offline()</field>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+        </record>
+    </data>
+</odoo>

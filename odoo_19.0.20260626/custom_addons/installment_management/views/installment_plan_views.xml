@@ -171,7 +171,7 @@
                         </page>
                         <page string="Special Bonus" name="special_bonus">
                             <div class="text-muted mb-2">
-                                Special Bonus (SB) is entered HERE on the sale (not on the product/project).
+                                Special Bonus (SB) pre-fills from the project/product default and can be adjusted HERE per plan.
                                 Each payment carves an SB pool (SB % of the payment) from the company
                                 residual and shares it among upline employees who were SKIPPED from normal
                                 commission because a nearer employee with the SAME designation already took

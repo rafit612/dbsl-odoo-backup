@@ -1,0 +1,17 @@
+[Unit]
+Description=DotBD Face Attendance server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Adjust paths/user for your server:
+User=odoo
+WorkingDirectory=/opt/dotbd_face_attendance/server
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/dotbd_face_attendance/server/.venv/bin/python run.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

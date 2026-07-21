@@ -17,6 +17,9 @@ venv/
 odoo_*/venv/
 .venv/
 
+# --- video --------------------------------------------
+*.mp4
+
 # --- PostgreSQL data cluster (live DB — use pg_dump for real DB backups) ----
 pgdata/
 

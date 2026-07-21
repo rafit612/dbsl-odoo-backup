@@ -4,7 +4,7 @@ What `installment_management` is and how its pieces fit. For dev conventions rea
 AGENTS.md; for the roadmap PLAN.md; for the work log TASKS.md; for manual testing
 QA_GUIDE.md.
 
-**Version 19.0.2.1.1 · Odoo 19 CE · ~30,000 lines · 60+ models**
+**Version 19.0.2.1.2 · Odoo 19 CE · ~30,000 lines · 60+ models**
 Accounting sits on standard `account` (works with the free `om_account_accountant` suite).
 
 ## What it does (business view)
@@ -24,8 +24,10 @@ Sale/payment happens
  │                             designation per payment-type, FROZEN at sale
  ├─ In-charge commissions    → small pool (e.g. 1%) split among the in-charge
  │                             employees added on the record (shares total 100%)
- ├─ Amount Split (investment)→ Company / Agency / Commission / In-charge /
- │                             Special Bonus buckets — must total 100%
+ ├─ Amount Split (investment)→ Company / Agency / Commission / In-charge
+ │                             buckets total 100% (Commission auto-fills as the
+ │                             remainder); Special Bonus is entered on the sale
+ │                             and carves from Company
  └─ Company deduction        → 12.5% (configurable) retained from EVERY
                                commission before payout (service charge)
 Withdrawal → vendor bill: Dr Commission Expense (gross)
@@ -34,8 +36,10 @@ Withdrawal → vendor bill: Dr Commission Expense (gross)
 ```
 
 **The money rules (enforced, blocking):**
-- Company% + Agency% + Commission% + In-charge% + SpecialBonus% = 100
-  (product level, project overrides).
+- Company% + Agency% + Commission% + In-charge% = 100 (product level, project
+  overrides). Commission% AUTO-FILLS as the remainder (100 − Company − Agency −
+  In-charge). Special Bonus is entered on the sale (not here) and carves from
+  Company, so the full at-sale total (incl. SB) is still exactly 100.
 - Commission% must equal the sum of designation Investment-Sale rates.
 - In-charge shares per record must total exactly 100 when recipients are
   selected. With no recipient, the full configured amount is frozen as an

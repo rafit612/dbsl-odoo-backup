@@ -115,7 +115,9 @@ class Project(models.Model):
     split_commission_percent = fields.Float(
         string='Commission Amount %',
         digits=(5, 2),
-        help='Share reserved as the commission pool (designation commission + special bonus + in-charge). '
+        help='Designation commission pool — auto-filled as the remainder '
+             '(100 - Company - Agency - In-charge - Special Bonus). The '
+             'designation commission rates for this project must add up to this %. '
              'Overrides the product value if set.',
     )
     amount_split_ids = fields.One2many(
@@ -197,8 +199,21 @@ class Project(models.Model):
              'is made per investment.',
     )
 
-    # ── Special Bonus (SB) is NOT configured on the project. It is entered on
-    #    each investment / installment plan at sale time. ──────────────────
+    # ── Special Bonus (SB) — DEFAULT % that pre-fills onto each sale and is
+    #    part of the 100% split equation. Overrides the product value. ──────
+    split_special_bonus_percent = fields.Float(
+        string='Special Bonus %',
+        digits=(5, 2),
+        help='Default Year-1 Special Bonus pool %. Part of the 100%% split '
+             '(Company + Agency + Commission + In-charge + SB = 100). Pre-fills '
+             'onto each sale, where it can be adjusted. Overrides the product value.',
+    )
+    renewal_special_bonus_percent = fields.Float(
+        string='Renewal Special Bonus % (Year 2 Onward)',
+        digits=(5, 2),
+        help='Default Special Bonus pool % from Year 2 onward. Pre-fills onto '
+             'each investment and is frozen at confirmation. Overrides the product value.',
+    )
 
     # ── Renewal commission timing (project overrides product; default 1 year) ──
     renewal_start_value = fields.Integer(
@@ -266,7 +281,7 @@ class Project(models.Model):
     )
 
     @api.constrains('split_company_percent', 'split_agency_percent', 'split_commission_percent',
-                    'incharge_type', 'incharge_percent')
+                    'incharge_type', 'incharge_percent', 'split_special_bonus_percent')
     def _check_amount_split_percents(self):
         ProductTemplate = self.env['product.template']
         for project in self:
@@ -276,8 +291,25 @@ class Project(models.Model):
                 project.split_commission_percent,
                 _('project %s') % project.display_name,
                 incharge=project.incharge_percent if project.incharge_type == 'percent' else 0.0,
+                special_bonus=project.split_special_bonus_percent,
             )
             project._check_commission_percent_matches_designations()
+
+    @api.onchange('split_company_percent', 'split_agency_percent',
+                  'incharge_percent', 'incharge_type', 'split_special_bonus_percent')
+    def _onchange_autofill_commission(self):
+        """Commission % = remainder of the 100% split, auto-filled:
+        Commission = 100 - Company - Agency - In-charge - Special Bonus. The
+        designation commission rates must then add up to this Commission %."""
+        for project in self:
+            if not (project.split_company_percent or project.split_agency_percent):
+                continue
+            inch = project.incharge_percent if project.incharge_type == 'percent' else 0.0
+            remainder = 100.0 - (project.split_company_percent or 0.0) \
+                - (project.split_agency_percent or 0.0) - (inch or 0.0) \
+                - (project.split_special_bonus_percent or 0.0)
+            if remainder >= -0.01:
+                project.split_commission_percent = max(0.0, round(remainder, 2))
 
     @api.onchange('investment_preset')
     def _onchange_investment_preset(self):

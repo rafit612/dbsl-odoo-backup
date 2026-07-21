@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="setup_guide_page" name="Face Attendance Setup Guide">
+        <html>
+            <head>
+                <title>Face Attendance — Server Setup Guide</title>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <style>
+                    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+                         color:#1f2937;background:#f9fafb;margin:0;line-height:1.6}
+                    .wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+                    h1{font-size:28px;margin:0 0 4px}
+                    .sub{color:#6b7280;margin:0 0 24px}
+                    h2{font-size:20px;margin:34px 0 10px;padding-top:10px;border-top:1px solid #e5e7eb}
+                    .repo{display:inline-block;background:#111827;color:#fff;padding:10px 16px;
+                          border-radius:8px;text-decoration:none;font-weight:600}
+                    .repo:hover{background:#374151}
+                    code{background:#eef2ff;color:#3730a3;padding:2px 6px;border-radius:4px;
+                         font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+                    pre{background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:8px;
+                        overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+                    ol{padding-left:22px}
+                    ol li{margin:14px 0}
+                    .step{font-weight:600}
+                    .note{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;
+                          padding:12px 16px;margin:16px 0}
+                    .ok{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:12px 16px;margin:16px 0}
+                    .pill{display:inline-block;background:#e0e7ff;color:#3730a3;border-radius:999px;
+                          padding:1px 10px;font-size:12px;font-weight:600;margin-left:6px}
+                    table{border-collapse:collapse;width:100%;margin:10px 0}
+                    td,th{border:1px solid #e5e7eb;padding:8px 10px;text-align:left;font-size:14px}
+                    a{color:#4f46e5}
+                </style>
+            </head>
+            <body>
+                <div class="wrap">
+                    <h1>Face Attendance — Server Setup</h1>
+                    <p class="sub">How to install and run the recognition server application that
+                        powers this module. Do this once, on the machine that will talk to your
+                        cameras.</p>
+
+                    <p>
+                        <a class="repo" t-att-href="github_url" target="_blank">⬇ Get the code on GitHub</a>
+                        <span class="pill">the "application"</span>
+                    </p>
+                    <p style="color:#6b7280;font-size:13px">
+                        Repository: <a t-att-href="github_url" t-esc="github_url" target="_blank"/>
+                    </p>
+
+                    <h2>What you need</h2>
+                    <table>
+                        <tr><th>Requirement</th><th>Notes</th></tr>
+                        <tr><td>A Linux server</td><td>Reachable from your cameras <em>and</em> from this Odoo.</td></tr>
+                        <tr><td><code>python3.12</code></td><td>Recognition needs 3.12 (onnxruntime has no 3.14 wheels).</td></tr>
+                        <tr><td><code>ffmpeg</code></td><td>Used to read RTSP + the "Test Connection" probe. <code>sudo apt install ffmpeg</code></td></tr>
+                        <tr><td>Network</td><td>Cameras on the same LAN, WiFi AP/client isolation <b>off</b>.</td></tr>
+                    </table>
+
+                    <h2>Step by step</h2>
+                    <ol>
+                        <li><span class="step">Get the code.</span>
+                            <pre>git clone <t t-esc="github_url"/>.git
+cd dotbd_face_attendance/server</pre></li>
+
+                        <li><span class="step">Create the environment &amp; install.</span>
+                            <pre>python3.12 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+# for face recognition also:
+pip install insightface onnxruntime opencv-python-headless</pre></li>
+
+                        <li><span class="step">Create a Server record in Odoo.</span>
+                            Go to <b>Face Attendance → Configuration → Servers</b>, create one, set its
+                            <b>Base URL</b> to where this app will run (e.g. <code>http://YOUR_SERVER_IP:8899</code>),
+                            and copy its <b>API Key</b>.
+                            <t t-if="server">
+                                <div class="ok">A server record already exists: <b t-esc="server.name"/>
+                                    (<span t-esc="server.base_url or 'no base URL yet'"/>). Open it to copy the API Key.</div>
+                            </t>
+                        </li>
+
+                        <li><span class="step">Configure the app.</span>
+                            <pre>cp config.example.yaml config.yaml
+cp .env.example .env</pre>
+                            In <code>config.yaml</code> set <code>odoo.base_url</code> to this Odoo
+                            (<code><t t-esc="odoo_base"/></code>). In <code>.env</code> set
+                            <code>FACE_API_KEY</code> to the API Key you copied.
+                            <div class="note">Do <b>not</b> list cameras here — you add them in Odoo (next step).</div>
+                        </li>
+
+                        <li><span class="step">Run it — as a service (recommended).</span>
+                            Running under systemd lets you <b>Restart / Shutdown from Odoo</b> and
+                            auto-recovers on crash or reboot.
+                            <pre>sudo cp systemd/face-attendance.service /etc/systemd/system/
+# edit WorkingDirectory / User / paths inside the file first
+sudo systemctl daemon-reload
+sudo systemctl enable --now face-attendance
+sudo systemctl status face-attendance</pre>
+                            (Quick dev run instead: <code>python run.py</code>.) Open
+                            <code>http://YOUR_SERVER_IP:8899/</code> to see the live grid.
+                            <div class="note"><b>Why systemd:</b> Odoo's <b>Restart</b>/<b>Shutdown</b>
+                                stop the process; systemd's <code>Restart=always</code> brings it
+                                back. Without it, only <b>Pause/Resume</b> work (they don't kill the
+                                process).</div></li>
+
+                        <li><span class="step">Add cameras — in Odoo.</span>
+                            <b>Face Attendance → Cameras → New</b>: set host, username, password,
+                            channel/subtype, role. Click <b>Test Connection</b> — it should report the
+                            stream resolution. The server picks the camera up automatically (no restart).
+                            <div class="note"><b>Remote / multi-site cameras:</b> if the camera is on
+                                another site, set <b>host</b> to that site's public IP and <b>port</b>
+                                to the forwarded port (e.g. <code>203.0.113.9 : 555</code>). Better:
+                                put the server and cameras on a <b>VPN</b> and use private IPs —
+                                never expose RTSP to the open internet.</div></li>
+
+                        <li><span class="step">Confirm.</span>
+                            On the Server record click <b>Test Connection</b> and <b>Sync Cameras Now</b>.
+                            Cameras show <b>Online</b> when connected. Open
+                            <b>Face Attendance → Camera Wall</b> to see every feed at once.</li>
+
+                        <li><span class="step">(Optional) Turn on face recognition.</span>
+                            Set <code>recognition.enabled: true</code> in <code>config.yaml</code>
+                            (first run downloads the ~330 MB model), then enroll people under
+                            <b>Configuration → Enrolled Identities</b>.</li>
+                    </ol>
+
+                    <h2>Managing it from Odoo</h2>
+                    <p>Once connected, you control everything from the module — no SSH needed:</p>
+                    <table>
+                        <tr><th>Where</th><th>What you can do</th></tr>
+                        <tr><td>Configuration → Servers</td><td><b>Test Connection</b>, <b>Sync Cameras Now</b>, <b>Pause</b>/<b>Resume</b> processing, <b>Restart</b>/<b>Shutdown</b> (needs systemd), regenerate API key.</td></tr>
+                        <tr><td>Configuration → Cameras</td><td>Add/edit/enable/disable cameras, <b>Test Connection</b>, <b>Capture Snapshot</b>, Live View.</td></tr>
+                        <tr><td>Operations → Camera Wall</td><td>All live feeds in one grid.</td></tr>
+                        <tr><td>Operations</td><td>Presence board, attendance &amp; recognition events, unknown visitors.</td></tr>
+                        <tr><td>Configuration → Retention</td><td>Auto-purge policies + <b>Run Purge Now</b>.</td></tr>
+                    </table>
+
+                    <h2>Troubleshooting</h2>
+                    <table>
+                        <tr><th>Symptom</th><th>Fix</th></tr>
+                        <tr><td>Test Connection: 401 Unauthorized</td><td>Wrong camera password, or the device's local password differs from the app login.</td></tr>
+                        <tr><td>Test Connection: timed out</td><td>Camera unreachable — check IP, and turn off WiFi AP/client isolation.</td></tr>
+                        <tr><td>Server "Test Connection" fails</td><td>App not running, or the Server <b>Base URL</b> is wrong / firewalled (port 8899).</td></tr>
+                        <tr><td>403 Forbidden from a camera</td><td>Too many wrong logins locked the account — wait 5–30 min, don't retry passwords.</td></tr>
+                        <tr><td>Restart/Shutdown does nothing (won't come back)</td><td>App isn't under systemd. Install the service (step 5) so <code>Restart=always</code> relaunches it — or just use <b>Pause/Resume</b>.</td></tr>
+                        <tr><td>Recognition won't start</td><td>Needs Python 3.12 + <code>insightface</code>/<code>onnxruntime</code>; first run downloads the ~330 MB model.</td></tr>
+                    </table>
+
+                    <p style="margin-top:30px;color:#9ca3af;font-size:13px">
+                        Dot BD Solutions Limited — Face Attendance. Full docs are in the repository.
+                    </p>
+                </div>
+            </body>
+        </html>
+    </template>
+</odoo>

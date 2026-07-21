@@ -1,3 +1,21 @@
+## 19.0.2.1.2 (2026-07-20) — Commission % auto-fills as the remainder
+
+### Fixed — stale "Special Bonus" in the split validation + Commission % auto-fill
+- After SB was moved off product/project, the split-total error message still
+  said "Company + Agency + Commission + In-charge + **Special Bonus** must total
+  100%", and admins were left 1% short with no SB field to fill it. The message
+  now reads "Company + Agency + Commission + In-charge must total 100% (Special
+  Bonus is entered on the sale and carved from Company)". The `special_bonus`
+  argument was dropped from `_validate_split_percents`.
+- **Commission % now auto-fills as the remainder**: on product and project,
+  entering Company / Agency / In-charge sets Commission % = 100 − Company −
+  Agency − In-charge automatically (read-only in the form). So the split always
+  totals 100 and the admin never gets stuck. The designation commission rates
+  must then add up to this Commission % (settable per project/product via the
+  Scope column on each rate line). Owner's formula, enforced:
+  `Commission = 100 − (Company + Agency + In-charge)`; at the sale SB carves
+  from Company, keeping the full 5-way total at exactly 100.
+
 ## 19.0.2.1.1 (2026-07-20) — SB entered per sale + installment-plan SB
 
 ### Changed — Special Bonus is entered on the SALE, not on product/project

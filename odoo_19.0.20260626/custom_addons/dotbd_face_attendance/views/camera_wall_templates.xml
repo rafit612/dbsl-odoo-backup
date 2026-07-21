@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="camera_wall_page" name="Face Attendance Camera Wall">
+        <html>
+            <head>
+                <title>Face Attendance — Camera Wall</title>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <style>
+                    body{margin:0;background:#0b0f19;color:#e5e7eb;
+                         font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+                    header{padding:12px 18px;background:#111827;display:flex;
+                           align-items:center;justify-content:space-between}
+                    header h1{font-size:16px;margin:0}
+                    .grid{display:grid;gap:12px;padding:14px;
+                          grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+                    .cam{background:#000;border-radius:10px;overflow:hidden;position:relative;
+                         cursor:pointer}
+                    .cam .bar{position:absolute;top:0;left:0;right:0;padding:6px 10px;
+                              background:linear-gradient(#000a,transparent);font-size:13px;
+                              display:flex;justify-content:space-between;z-index:2}
+                    .cam img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000}
+                    .cam .fs{position:absolute;bottom:8px;right:8px;z-index:3;background:#000a;
+                             color:#e5e7eb;border:0;border-radius:6px;padding:4px 8px;font-size:12px;
+                             cursor:pointer}
+                    /* when a .cam is fullscreen, fill the screen and letterbox the feed */
+                    .cam:fullscreen{background:#000;cursor:default}
+                    .cam:fullscreen img{width:100%;height:100%;aspect-ratio:auto;object-fit:contain}
+                    .tag{font-size:11px;color:#9ca3af}
+                    .empty{padding:40px;color:#9ca3af;text-align:center}
+                    a{color:#93c5fd}
+                    .toggle{display:flex;align-items:center;gap:6px;font-size:13px;color:#cbd5e1}
+                    .legend{font-size:11px;color:#9ca3af;padding:0 14px 6px}
+                    .legend b{padding:0 4px}
+                    /* live server-resource overlay, pinned to the corner */
+                    #res{position:fixed;bottom:12px;left:12px;z-index:50;background:#0f172aee;
+                         border:1px solid #1e293b;border-radius:10px;padding:8px 12px;font-size:12px;
+                         color:#cbd5e1;box-shadow:0 4px 18px #0008;min-width:150px}
+                    #res h4{margin:0 0 6px;font-size:11px;color:#94a3b8;text-transform:uppercase;
+                            letter-spacing:.04em}
+                    #res .row{display:flex;justify-content:space-between;gap:14px;margin:2px 0}
+                    #res .v{font-variant-numeric:tabular-nums;color:#e5e7eb}
+                    #res .off{color:#f87171}
+                </style>
+            </head>
+            <body>
+                <header>
+                    <h1>Face Attendance — Camera Wall</h1>
+                    <label class="toggle">
+                        <input type="checkbox" id="boxesToggle" checked="checked"/>
+                        Show detection boxes
+                    </label>
+                </header>
+                <p class="legend">
+                    <b style="color:#22c55e">■</b> known person
+                    <b style="color:#ef4444">■</b> unknown person
+                    <b style="color:#eab308">■</b> person detected
+                    — boxes only appear once recognition is enabled on the server.
+                </p>
+                <t t-if="cameras">
+                    <div class="grid">
+                        <t t-foreach="cameras" t-as="cam">
+                            <div class="cam" title="Click to full-screen">
+                                <div class="bar">
+                                    <span t-esc="cam.name"/>
+                                    <span class="tag" t-esc="cam.location or cam.role"/>
+                                </div>
+                                <img t-att-data-src="cam.live_url" t-att-alt="cam.name"/>
+                                <button class="fs" type="button">⛶ Fullscreen</button>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="empty">No enabled cameras. Add them under
+                        <b>Face Attendance → Cameras</b>.</div>
+                </t>
+                <div id="res">
+                    <h4>Server load</h4>
+                    <div class="row"><span>CPU</span><span class="v" id="m-cpu">—</span></div>
+                    <div class="row"><span>RAM</span><span class="v" id="m-ram">—</span></div>
+                    <div class="row"><span>GPU</span><span class="v" id="m-gpu">—</span></div>
+                    <div class="row"><span>Storage</span><span class="v" id="m-disk">—</span></div>
+                </div>
+                <script>
+                    <![CDATA[
+                    // Load feeds and auto-reconnect a stalled MJPEG stream every 15s.
+                    // The "Show detection boxes" toggle switches every feed between the plain
+                    // stream and the annotated one (?boxes=1) served by the camera app.
+                    function boxesOn(){
+                        var el = document.getElementById('boxesToggle');
+                        return el ? el.checked : true;
+                    }
+                    function boot(){
+                        var withBoxes = boxesOn();
+                        document.querySelectorAll('img[data-src]').forEach(function(img){
+                            var src = img.getAttribute('data-src');
+                            if(!src) return;
+                            function load(){
+                                var qp = (src.indexOf('?')>=0?'&':'?') + 'boxes=' + (withBoxes?1:0)
+                                       + '&_t=' + Date.now();
+                                img.src = src + qp;
+                            }
+                            img.onerror = function(){ setTimeout(load, 3000); };
+                            load();
+                        });
+                    }
+                    boot();
+                    setInterval(boot, 15000);
+                    var t = document.getElementById('boxesToggle');
+                    if (t) t.addEventListener('change', boot);
+
+                    // Click a camera (or its button) to full-screen just that feed.
+                    function goFull(cam){
+                        if (document.fullscreenElement === cam) {
+                            document.exitFullscreen();
+                        } else if (cam.requestFullscreen) {
+                            cam.requestFullscreen();
+                        }
+                    }
+                    document.querySelectorAll('.cam').forEach(function(cam){
+                        cam.addEventListener('click', function(){ goFull(cam); });
+                    });
+
+                    // Poll live server resource usage for the corner overlay.
+                    function fmtPct(x){ return (x==null?'—':Math.round(x)+'%'); }
+                    function refreshMetrics(){
+                        fetch('/face_attendance/metrics', {headers:{'X-Requested-With':'fetch'}})
+                          .then(function(r){ return r.json(); })
+                          .then(function(d){
+                            var cpu=document.getElementById('m-cpu'),
+                                ram=document.getElementById('m-ram'),
+                                gpu=document.getElementById('m-gpu'),
+                                disk=document.getElementById('m-disk');
+                            if(!d || !d.online){
+                                cpu.textContent='offline'; cpu.className='v off';
+                                ram.textContent='—'; gpu.textContent='—'; disk.textContent='—';
+                                return;
+                            }
+                            cpu.className='v';
+                            cpu.textContent=fmtPct(d.cpu);
+                            ram.textContent=fmtPct(d.ram)+' ('+d.ram_used_mb+'/'+d.ram_total_mb+'MB)';
+                            gpu.textContent=(d.gpu_info && d.gpu_info.indexOf('No GPU')>=0)
+                                            ? 'none' : fmtPct(d.gpu);
+                            disk.textContent=fmtPct(d.disk)+' ('+d.disk_used_gb+'/'+d.disk_total_gb+'GB)';
+                          })
+                          .catch(function(){});
+                    }
+                    refreshMetrics();
+                    setInterval(refreshMetrics, 5000);
+                    ]]>
+                </script>
+            </body>
+        </html>
+    </template>
+</odoo>

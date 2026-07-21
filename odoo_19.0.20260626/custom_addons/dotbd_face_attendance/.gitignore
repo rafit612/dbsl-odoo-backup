@@ -1,0 +1,19 @@
+# Secrets / local-only
+CLAUDE.local.md
+server/.env
+*.env
+
+# Server app runtime
+server/models/          # downloaded recognition models (~300MB)
+server/*.sqlite
+server/*.sqlite3
+server/snapshots/
+server/clips/
+server/logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+server/config.yaml

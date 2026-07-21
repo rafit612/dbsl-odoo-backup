@@ -115,7 +115,8 @@
                             <group string="Amount Split (overrides product; must total 100%)">
                                 <field name="split_company_percent"/>
                                 <field name="split_agency_percent"/>
-                                <field name="split_commission_percent"/>
+                                <field name="split_commission_percent" readonly="1"
+                                       help="Auto-filled: 100 - Company - Agency - In-charge. Set the designation commission rates to add up to this."/>
                                 <label for="renewal_start_value"/>
                                 <div class="o_row">
                                     <field name="renewal_start_value"/>
@@ -127,10 +128,10 @@
                                 <div class="text-muted" colspan="2">
                                     When an investment under this project is funded, the amount is
                                     recorded in parts: Company / Agency / Commission (designation) /
-                                    In-charge — they must total 100%.
+                                    In-charge / Special Bonus — they must total 100%
+                                    (Commission auto-fills as the remainder). The Special Bonus %
+                                    below pre-fills onto each sale and can be adjusted there.
                                     Leave empty to use the product's percentages.
-                                    Special Bonus is entered per sale on the investment (carved from Company),
-                                    not configured here.
                                 </div>
                             </group>
                         </group>
@@ -140,6 +141,8 @@
                                 <field name="incharge_percent"/>
                                 <field name="incharge_base_price" invisible="incharge_type != 'above_base'"/>
                                 <field name="renewal_incharge_percent"/>
+                                <field name="split_special_bonus_percent"/>
+                                <field name="renewal_special_bonus_percent"/>
                             </group>
                             <group string="Default In-charge Distribution (copied to new investments)">
                                 <field name="default_incharge_line_ids" nolabel="1" colspan="2">

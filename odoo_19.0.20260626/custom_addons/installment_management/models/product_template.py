@@ -181,8 +181,10 @@ class ProductTemplate(models.Model):
     split_commission_percent = fields.Float(
         string='Commission Amount %',
         digits=(5, 2),
-        help='Share reserved as the commission pool (designation commission + special bonus + in-charge). '
-             'Project value overrides this if set.',
+        help='Designation commission pool — auto-filled as the remainder '
+             '(100 - Company - Agency - In-charge - Special Bonus). The '
+             'designation commission rates must add up to this %. Project value '
+             'overrides this if set.',
     )
     amount_split_ids = fields.One2many(
         'investment.amount.split', 'product_tmpl_id', string='Amount Splits',
@@ -229,9 +231,24 @@ class ProductTemplate(models.Model):
         help='Legacy compatibility data; hidden from the current UI.',
     )
 
-    # ── Special Bonus (SB) is NOT configured here. It is entered on each
-    #    investment / installment plan at sale time (carved from company),
-    #    so there is no product/project Special Bonus field. ────────────────
+    # ── Special Bonus (SB) — DEFAULT % that pre-fills onto each sale and is
+    #    part of the 100% split equation (Company + Agency + Commission +
+    #    In-charge + SB = 100). Editable per sale on the investment/plan. ────
+    split_special_bonus_percent = fields.Float(
+        string='Special Bonus %',
+        digits=(5, 2),
+        help='Default Year-1 Special Bonus pool %. Part of the 100%% split '
+             '(Company + Agency + Commission + In-charge + SB = 100). Pre-fills '
+             'onto each sale, where it can be adjusted. Project value overrides '
+             'this when set.',
+    )
+    renewal_special_bonus_percent = fields.Float(
+        string='Renewal Special Bonus % (Year 2 Onward)',
+        digits=(5, 2),
+        help='Default Special Bonus pool % from Year 2 onward. Pre-fills onto '
+             'each investment and is frozen at confirmation. Project value '
+             'overrides this when set.',
+    )
 
     # ── Renewal commission timing (project overrides this; default 1 year) ──
     renewal_start_value = fields.Integer(
@@ -542,7 +559,7 @@ class ProductTemplate(models.Model):
         }
 
     @api.constrains('split_company_percent', 'split_agency_percent', 'split_commission_percent',
-                    'incharge_type', 'incharge_percent')
+                    'incharge_type', 'incharge_percent', 'split_special_bonus_percent')
     def _check_amount_split_percents(self):
         for tmpl in self:
             tmpl._validate_split_percents(
@@ -551,6 +568,7 @@ class ProductTemplate(models.Model):
                 tmpl.split_commission_percent,
                 _('product %s') % tmpl.display_name,
                 incharge=tmpl.incharge_percent if tmpl.incharge_type == 'percent' else 0.0,
+                special_bonus=tmpl.split_special_bonus_percent,
             )
             tmpl._check_commission_percent_matches_designations()
 
@@ -599,11 +617,29 @@ class ProductTemplate(models.Model):
                 'designation': designation_total,
             })
 
+    @api.onchange('split_company_percent', 'split_agency_percent',
+                  'incharge_percent', 'incharge_type', 'split_special_bonus_percent')
+    def _onchange_autofill_commission(self):
+        """Commission % is the remainder of the 100% split — auto-fill it so the
+        admin sets Company / Agency / In-charge / Special Bonus and the total
+        always makes 100:  Commission = 100 - Company - Agency - In-charge - SB.
+        (Then the designation commission rates must add up to this Commission %.)"""
+        for tmpl in self:
+            if not (tmpl.split_company_percent or tmpl.split_agency_percent):
+                continue
+            inch = tmpl.incharge_percent if tmpl.incharge_type == 'percent' else 0.0
+            remainder = 100.0 - (tmpl.split_company_percent or 0.0) \
+                - (tmpl.split_agency_percent or 0.0) - (inch or 0.0) \
+                - (tmpl.split_special_bonus_percent or 0.0)
+            if remainder >= -0.01:
+                tmpl.split_commission_percent = max(0.0, round(remainder, 2))
+
     @api.model
     def _validate_split_percents(self, company, agency, commission, owner_label,
                                  incharge=0.0, special_bonus=0.0):
         """Shared validator: if any split percent is set, all buckets must be
-        non-negative and total exactly 100.
+        non-negative and total exactly 100:
+        Company + Agency + Commission + In-charge + Special Bonus = 100.
 
         ``incharge`` only participates for the 'percent' in-charge method —
         the 'above_base' method is charged on the premium above base price and
@@ -618,8 +654,8 @@ class ProductTemplate(models.Model):
         total = sum(values)
         if abs(total - 100.0) > 0.01:
             raise ValidationError(_(
-                'Company + Agency + Commission + In-charge + Special Bonus percentages '
-                'must total 100%% on %(owner)s (currently %(total)s%%).'
+                'Company + Agency + Commission + In-charge + Special Bonus '
+                'percentages must total 100%% on %(owner)s (currently %(total)s%%).'
             ) % {'owner': owner_label, 'total': total})
 
     @api.constrains('commission_deduction_percent')

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.face.attendance</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Face Attendance" name="dotbd_face_attendance"
+                     logo="/dotbd_face_attendance/static/description/icon.png">
+                    <block title="Detection Features"
+                           help="Turn pipeline stages on/off. Stages marked (needs server model) require the matching model/deps installed on the camera server — see the Setup Guide.">
+                        <setting string="Face recognition &amp; attendance"
+                                 help="Recognize enrolled people and create hr.attendance. (buffalo_l / ArcFace)">
+                            <field name="face_recognition_enabled"/>
+                        </setting>
+                        <setting string="Person detection"
+                                 help="Draw boxes around people (needs server model — OpenCV HOG or YOLO).">
+                            <field name="person_detection_enabled"/>
+                        </setting>
+                        <setting string="Object detection"
+                                 help="Vehicles, animals, cylinders, etc. (needs YOLO model on server).">
+                            <field name="object_detection_enabled"/>
+                            <div class="content-group mt16" invisible="not object_detection_enabled">
+                                <label for="object_classes" string="Classes"/>
+                                <field name="object_classes"/>
+                            </div>
+                        </setting>
+                        <setting string="Number-plate recognition (ANPR)"
+                                 help="Read vehicle plates (needs a dedicated ANPR model on server).">
+                            <field name="plate_recognition_enabled"/>
+                        </setting>
+                        <setting string="Fight / violence detection"
+                                 help="Flag physical altercations (needs an action-recognition model on server).">
+                            <field name="fight_detection_enabled"/>
+                        </setting>
+                    </block>
+                    <block title="Event Video Recording"
+                           help="Record a short clip around each event. Clips are attached to the record's chatter and listed under Operations → Recordings.">
+                        <setting string="Record event video clips"
+                                 help="On by default. Records a clip for attendance, unknown-face and motion events.">
+                            <field name="event_recording_enabled"/>
+                            <div class="content-group mt16" invisible="not event_recording_enabled">
+                                <label for="event_recording_seconds" string="Clip length (seconds)"/>
+                                <field name="event_recording_seconds"/>
+                                <span class="text-muted">Includes a few seconds of pre-roll. Max 120s (1–2 min).</span>
+                            </div>
+                        </setting>
+                        <setting string="Also record on motion"
+                                 help="Record whenever motion starts, not only on recognised events."
+                                 invisible="not event_recording_enabled">
+                            <field name="motion_recording_enabled"/>
+                        </setting>
+                    </block>
+                    <block title="Performance &amp; Hardware">
+                        <setting string="Performance preset"
+                                 help="Eco minimizes CPU (motion-gated, low fps); Accurate maximizes hit rate.">
+                            <field name="perf_preset"/>
+                        </setting>
+                        <setting string="Use GPU"
+                                 help="If the server has an NVIDIA GPU + onnxruntime-gpu, run inference on it. See Setup Guide.">
+                            <field name="use_gpu"/>
+                        </setting>
+                    </block>
+                    <block title="Help">
+                        <setting string="Setup &amp; optimization guide"
+                                 help="How to deploy, optimize CPU/RAM, and enable GPU on the server.">
+                            <button type="url" name="/face_attendance/setup" string="Open Setup Guide"
+                                    class="btn-link" icon="fa-arrow-right"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_face_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'dotbd_face_attendance'}</field>
+    </record>
+</odoo>

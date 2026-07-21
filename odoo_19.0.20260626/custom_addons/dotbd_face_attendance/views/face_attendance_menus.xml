@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Root app menu -->
+    <menuitem id="menu_face_root" name="Face Attendance"
+              web_icon="dotbd_face_attendance,static/description/icon.png"
+              sequence="60"
+              groups="group_face_user"/>
+
+    <!-- Operations -->
+    <menuitem id="menu_face_ops" name="Operations"
+              parent="menu_face_root" sequence="10"/>
+    <!-- Presence Board is first so the app lands on a normal in-app screen, not a
+         full-page act_url (act_url items must NOT be first, or clicking the app icon
+         hijacks the whole UI into that external page). -->
+    <menuitem id="menu_face_presence" name="Presence Board"
+              parent="menu_face_ops" action="face_presence_action" sequence="10"/>
+    <menuitem id="menu_face_attendance_events" name="Attendance Events"
+              parent="menu_face_ops" action="face_attendance_event_action" sequence="20"/>
+    <menuitem id="menu_face_recognition_events" name="Recognition Events"
+              parent="menu_face_ops" action="face_recognition_event_action" sequence="30"/>
+    <menuitem id="menu_face_unknown" name="Unknown Visitors"
+              parent="menu_face_ops" action="face_unknown_visitor_action" sequence="40"
+              groups="group_face_manager"/>
+    <menuitem id="menu_face_recordings" name="Recordings"
+              parent="menu_face_ops" action="face_recording_action" sequence="45"/>
+    <menuitem id="menu_face_recordings_purge" name="Delete Recordings"
+              parent="menu_face_ops" action="face_recording_purge_action" sequence="46"
+              groups="group_face_manager"/>
+    <record id="action_camera_wall" model="ir.actions.act_url">
+        <field name="name">Camera Wall</field>
+        <field name="url">/face_attendance/wall</field>
+        <field name="target">new</field>
+    </record>
+    <menuitem id="menu_face_wall" name="Camera Wall"
+              parent="menu_face_ops" action="action_camera_wall" sequence="50"/>
+
+    <!-- Setup Guide (how to deploy the server app) — a sub-menu, opens in a new tab,
+         never the app's landing item. -->
+    <record id="action_setup_guide" model="ir.actions.act_url">
+        <field name="name">Setup Guide</field>
+        <field name="url">/face_attendance/setup</field>
+        <field name="target">new</field>
+    </record>
+    <menuitem id="menu_face_setup_guide" name="Setup Guide"
+              parent="menu_face_root" action="action_setup_guide" sequence="95"/>
+
+    <!-- Configuration (managers) -->
+    <menuitem id="menu_face_config" name="Configuration"
+              parent="menu_face_root" sequence="90"
+              groups="group_face_manager"/>
+    <menuitem id="menu_face_identities" name="Enrolled Identities"
+              parent="menu_face_config" action="face_identity_action" sequence="10"/>
+    <menuitem id="menu_face_cameras" name="Cameras"
+              parent="menu_face_config" action="face_camera_action" sequence="20"/>
+    <menuitem id="menu_face_servers" name="Servers"
+              parent="menu_face_config" action="face_server_action" sequence="30"/>
+    <menuitem id="menu_face_retention" name="Retention Policies"
+              parent="menu_face_config" action="face_retention_policy_action" sequence="40"/>
+    <menuitem id="menu_face_settings" name="Settings"
+              parent="menu_face_config" action="action_face_settings" sequence="50"
+              groups="base.group_system"/>
+</odoo>
