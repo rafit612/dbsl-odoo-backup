@@ -18,6 +18,9 @@ class FaceRecognitionEvent(models.Model):
     track_id = fields.Char(help="Server-side track id (one person across frames).")
     snapshot = fields.Image(string="Snapshot (face)", max_width=640, max_height=640)
     snapshot_full = fields.Image(string="Snapshot (full view)", max_width=1280, max_height=1280)
+    snapshot_filename = fields.Char(
+        readonly=True, help="Link-mode: filename on the camera server (no upload).")
+    snapshot_full_filename = fields.Char(readonly=True)
     event_uid = fields.Char(string="Event UID", index=True, copy=False,
                             help="Client-side unique id for idempotent replays.")
 
@@ -31,4 +34,6 @@ class FaceRecognitionEvent(models.Model):
         for rec in records:
             name = rec.identity_id.name if rec.identity_id else "Unknown"
             rec._post_snapshot_chatter(f"Recognition: {name} ({rec.score:.0%})")
+            if rec.identity_id:
+                rec.identity_id._touch_presence_session(rec.camera_id, rec.ts)
         return records

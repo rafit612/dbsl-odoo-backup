@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import collections
 import logging
+import os
+import select
 import subprocess
 import threading
 import time
@@ -25,6 +27,7 @@ log = logging.getLogger("camera")
 
 _SOI = b"\xff\xd8"  # JPEG start-of-image
 _EOI = b"\xff\xd9"  # JPEG end-of-image
+_STALL_TIMEOUT_S = 15.0  # no bytes at all for this long -> treat the stream as dead and reconnect
 
 # level -> (subtype, ffmpeg -q:v [2=best..31=worst], fps)
 _QUALITY_LEVELS = {
@@ -61,6 +64,10 @@ class CameraWorker:
         self._clean_since: float = 0.0
         self._auto_idx = 0  # index into _AUTO_LADDER when cam.quality == 'auto'
         self._active_level = "medium"
+        self._manual_reconnect = False
+
+        self._ping_ms: float | None = None
+        self._ping_thread: threading.Thread | None = None
 
     # ---- lifecycle -------------------------------------------------
     def start(self) -> None:
@@ -69,12 +76,26 @@ class CameraWorker:
         self._stop.clear()
         self._thread = threading.Thread(target=self._run, name=f"cam-{self.cam.id}", daemon=True)
         self._thread.start()
+        self._ping_thread = threading.Thread(target=self._ping_loop, name=f"ping-{self.cam.id}",
+                                             daemon=True)
+        self._ping_thread.start()
 
     def stop(self) -> None:
         self._stop.set()
         self._kill_proc()
         if self._thread:
             self._thread.join(timeout=3)
+        if self._ping_thread:
+            self._ping_thread.join(timeout=3)
+
+    def _ping_loop(self) -> None:
+        """TCP-connect latency to the camera's RTSP port — a portable stand-in for ICMP ping
+        (which needs root). Runs independently of the stream connection so it still reports a
+        number (or None = unreachable) while the stream itself is reconnecting."""
+        from .pingcheck import tcp_ping_ms
+        while not self._stop.is_set():
+            self._ping_ms = tcp_ping_ms(self.cam.host, self.cam.port)
+            self._stop.wait(10)
 
     def _kill_proc(self) -> None:
         if self._proc and self._proc.poll() is None:
@@ -83,6 +104,13 @@ class CameraWorker:
             except Exception:
                 pass
         self._proc = None
+
+    def force_reconnect(self) -> None:
+        """Manual/administrative reconnect: kill the current ffmpeg (if any), which unblocks
+        the read loop (EOF) and sends it straight back to `_connect_and_read` with no backoff
+        wait. Used by the Odoo 'Reconnect' button and by the automatic stall watchdog below."""
+        self._manual_reconnect = True
+        self._kill_proc()
 
     # ---- quality resolution -----------------------------------------
     def _resolve_stream_params(self) -> tuple[int, int, int]:
@@ -140,6 +168,9 @@ class CameraWorker:
                 self._note_connect_result(ok)
             if self._stop.is_set():
                 break
+            if self._manual_reconnect:
+                self._manual_reconnect = False
+                backoff = 1  # a manual reconnect should retry immediately, not wait out backoff
             log.info("cam %s reconnecting in %ss (quality=%s)", self.cam.id, backoff,
                      self._active_level)
             self._stop.wait(backoff)
@@ -154,19 +185,42 @@ class CameraWorker:
         self._proc = subprocess.Popen(
             [
                 "ffmpeg", "-nostdin", "-loglevel", "error",
+                # low-latency: don't let ffmpeg build up internal buffers — verified against
+                # the installed ffmpeg (8.0.1) with a real RTSP camera before wiring in.
+                "-fflags", "nobuffer", "-flags", "low_delay",
                 "-rtsp_transport", "tcp",
+                # bound ffmpeg's own network I/O so a dead/half-open RTSP connection can't hang
+                # it forever (belt-and-suspenders alongside the select()-based watchdog below).
+                # NOTE: `-rw_timeout` is NOT registered on this build's rtsp demuxer ("Option
+                # not found", connect fails immediately); `-timeout` is what it accepts.
+                "-timeout", "15000000",  # microseconds
                 "-i", url,
                 "-f", "image2pipe", "-vcodec", "mjpeg",
-                "-q:v", str(jpeg_q), "-r", str(fps), "-an", "-",
+                "-q:v", str(jpeg_q), "-r", str(fps), "-an",
+                "-max_delay", "0", "-flush_packets", "1", "-",
             ],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
         )
         buf = bytearray()
         assert self._proc.stdout is not None
+        fd = self._proc.stdout.fileno()
+        last_data_ts = time.time()
         while not self._stop.is_set():
-            chunk = self._proc.stdout.read(65536)
+            if self._manual_reconnect:
+                raise ConnectionError("manual reconnect requested")
+            # bound the read to 1s so a stalled/half-open stream (camera dropped off the
+            # network without closing the TCP connection) can't block this thread forever —
+            # previously a plain blocking read() here meant a dead camera just hung silently
+            # with no automatic recovery until something external killed the process.
+            ready, _, _ = select.select([fd], [], [], 1.0)
+            if not ready:
+                if time.time() - last_data_ts > _STALL_TIMEOUT_S:
+                    raise ConnectionError(f"no data for {_STALL_TIMEOUT_S:.0f}s — stream stalled")
+                continue
+            chunk = os.read(fd, 65536)
             if not chunk:
                 raise ConnectionError("ffmpeg stream ended")
+            last_data_ts = time.time()
             buf.extend(chunk)
             # extract complete JPEG frames (SOI..EOI)
             while True:
@@ -229,4 +283,5 @@ class CameraWorker:
             "online": self.online,
             "quality": self._active_level,
             "last_frame_age_s": round(time.time() - self._last_frame_ts, 1) if self._last_frame_ts else None,
+            "ping_ms": self._ping_ms,
         }

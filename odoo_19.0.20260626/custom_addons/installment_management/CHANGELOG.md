@@ -1,3 +1,66 @@
+## 19.0.2.1.4 (2026-07-20) — Commission % is now a REAL computed field (critical fix)
+
+### Fixed — Commission % looked right on screen but didn't save (real user bug)
+Reported by the owner: a project ("Project Alpha") with Company 82 + Agency 6 +
+In-charge 1 + Special Bonus 1 showed "Commission Amount %: 10.00" on the form
+(matching the designation rules, which summed to exactly 10) — but clicking
+Save raised "must total 100% (currently 90.0%)". The 10% Commission never
+actually reached the database.
+
+Root cause: v19.0.2.1.2/.3 made Commission % a **plain field only updated by
+an `onchange`**, marked readonly in the view. Onchange-computed values on a
+readonly field are not reliably included in the web client's save payload —
+they render correctly but can silently fail to persist. This is a fragile
+pattern in general, and it was failing for real users.
+
+**Fix**: `split_commission_percent` on both `product.template` and
+`project.project` is now a genuine `compute=` field with `store=True`
+(`_compute_split_commission_percent`, `@api.depends` on Company/Agency/
+In-charge/Special Bonus). The ORM recomputes it automatically on **every**
+create/write — through the form, a script, an import, XML-RPC, anywhere —
+with no dependency on onchange or view state. The `_onchange_autofill_commission`
+methods were removed; they're now dead code the compute replaces entirely.
+
+- One side effect, by design: changing Company/Agency/In-charge/SB now ALWAYS
+  keeps the split at exactly 100 (Commission silently rebalances). The only
+  way to still get a blocking "must total 100%" error is if the other four
+  buckets alone exceed 100 (Commission floors at 0). The **separate**,
+  still-blocking check is designation rates vs. the (now always-correct)
+  Commission % — that's the one admins actually need to align, exactly as
+  before.
+- `test_special_bonus.py` gained a direct regression reproducing the reported
+  bug (Project Alpha: 82+6+in-charge 1+SB 1 → Commission auto-computes to 10,
+  total exactly 100) — 27/27. `master_test.py`'s split-guard scenarios were
+  updated to reflect the new self-rebalancing behavior (still catches the
+  genuine remaining failure modes) — 28/28. Full regression clean (26/15/13/13
+  on the other suites).
+
+## 19.0.2.1.3 (2026-07-20) — Special Bonus % back on Project/Product as a default
+
+### Changed — owner reversed course: SB config lives on Project/Product again
+Owner: SB must be part of the 100% equation *at config time* too (not only at
+the sale), placed right below the In-charge field. So `split_special_bonus_percent`
+and `renewal_special_bonus_percent` are back on `product.template` and
+`project.project` (project overrides product), directly under the In-charge group.
+
+- **Commission % auto-fill formula is now the full one**:
+  `Commission = 100 − Company − Agency − In-charge − Special Bonus` (still
+  read-only, still auto-computed — v19.0.2.1.2's partial formula is superseded).
+- **The config SB % is a DEFAULT, not a fixed value.** It pre-fills onto every
+  new investment/plan (`_onchange_product_id` / `_onchange_prefill_sb_percent`)
+  the moment a product/project is picked, and the admin can still adjust it
+  per sale on the Special Bonus tab — matching how In-charge already behaves.
+- **Company absorbs the sale-time SB difference.** If the admin leaves SB at
+  the config default, Company is unchanged. If they raise or lower SB on a
+  specific sale, Company absorbs exactly that difference, so
+  `Company + Agency + Commission + In-charge + SB` is still always exactly 100
+  for that sale (`_get_amount_split_percents`: `company += config_sb - sale_sb`).
+- Validation message restored to include Special Bonus in the 100% total.
+- `test_special_bonus.py` extended to 26 scenarios (+5: project auto-fill
+  formula, investment/plan pre-fill from config, no-override parity, sale-time
+  override absorption). Full regression green (master 27/27, royalty 26/26,
+  balance 13/13, follow-up 15/15, QA 13/13).
+
 ## 19.0.2.1.2 (2026-07-20) — Commission % auto-fills as the remainder
 
 ### Fixed — stale "Special Bonus" in the split validation + Commission % auto-fill

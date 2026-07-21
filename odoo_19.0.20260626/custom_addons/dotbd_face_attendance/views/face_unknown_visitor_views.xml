@@ -6,6 +6,7 @@
         <field name="arch" type="xml">
             <kanban create="false" class="o_kanban_mobile">
                 <field name="snapshot"/>
+                <field name="media_thumb_url"/>
                 <field name="name"/>
                 <field name="state"/>
                 <field name="first_seen"/>
@@ -13,8 +14,14 @@
                 <templates>
                     <t t-name="card">
                         <div class="o_kanban_image">
-                            <img t-att-src="'/web/image/face.unknown.visitor/' + record.id.raw_value + '/snapshot'"
+                            <img t-if="record.snapshot.value"
+                                 t-att-src="'/web/image/face.unknown.visitor/' + record.id.raw_value + '/snapshot'"
                                  alt="Snapshot" style="width:100%;height:160px;object-fit:cover;border-radius:4px"/>
+                            <img t-elif="record.media_thumb_url.value" t-att-src="record.media_thumb_url.value"
+                                 alt="Snapshot" style="width:100%;height:160px;object-fit:cover;border-radius:4px"/>
+                            <div t-else="" style="width:100%;height:160px;display:flex;align-items:center;justify-content:center;background:#f3f4f6;border-radius:4px">
+                                <i class="fa fa-user fa-2x text-muted"/>
+                            </div>
                         </div>
                         <div class="oe_kanban_details">
                             <strong><field name="name"/></strong>
@@ -57,10 +64,14 @@
                     <button name="action_resolve" type="object" string="Resolve as Identity"
                             class="btn-primary"
                             invisible="not resolved_identity_id or state == 'resolved'"/>
+                    <button name="action_create_identity" type="object" string="Create New Identity"
+                            invisible="state == 'resolved'"
+                            help="Open a blank Identity pre-filled with this photo. After saving, set 'Resolved As' here and click Resolve so this sighting is also learned from."/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
-                    <field name="snapshot" widget="image" class="oe_avatar"/>
+                    <field name="snapshot" widget="image" class="oe_avatar" invisible="not snapshot"/>
+                    <field name="media_preview" widget="html" nolabel="1" invisible="not media_preview"/>
                     <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
                     <group>
                         <group>
@@ -70,7 +81,7 @@
                         </group>
                         <group>
                             <field name="resolved_identity_id"
-                                   help="Pick who this really was, then click Resolve as Identity."/>
+                                   help="Pick who this really was, then click Resolve as Identity. This photo is then added as a new training photo for that person, improving future matching."/>
                             <field name="track_id"/>
                         </group>
                     </group>

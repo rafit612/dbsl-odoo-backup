@@ -2,6 +2,8 @@
 import logging
 from datetime import timedelta
 
+from markupsafe import Markup, escape
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
@@ -11,7 +13,7 @@ _logger = logging.getLogger(__name__)
 class FaceRecording(models.Model):
     _name = "face.recording"
     _description = "Face Attendance Event Recording (video clip)"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "face.media.mixin"]
     _order = "ts desc, id desc"
 
     name = fields.Char(compute="_compute_name", store=True)
@@ -20,22 +22,40 @@ class FaceRecording(models.Model):
     reason = fields.Selection(
         [
             ("motion", "Motion"),
+            ("person", "Person Detected"),
             ("check_in", "Check In"),
             ("check_out", "Check Out"),
             ("unknown", "Unknown Visitor"),
             ("recognition", "Recognition"),
         ],
         default="motion", required=True, tracking=True,
+        help="'Motion' = the lightweight pixel-diff trigger (works even with recognition off, "
+             "may fire on lighting changes, wind, etc). 'Person Detected' = a person was "
+             "confirmed in-frame by the object detector during that motion (needs Object "
+             "Detection enabled) — a stronger, more specific signal than plain motion.",
     )
     duration_s = fields.Float(string="Duration (s)")
     # attachment=True keeps the (potentially large) MP4 in the filestore, not the DB row.
     video = fields.Binary(string="Video", attachment=True)
     video_filename = fields.Char(string="File Name")
     event_uid = fields.Char(string="Event UID", index=True, copy=False)
+    video_preview = fields.Html(compute="_compute_video_preview", sanitize=False)
 
     _event_uid_uniq = models.Constraint(
         "unique(event_uid)", "Recording UID must be unique."
     )
+
+    @api.depends("video", "video_filename")
+    def _compute_video_preview(self):
+        for rec in self:
+            if rec.video or not rec.video_filename:
+                rec.video_preview = False  # uploaded mode already shows the real Video field
+                continue
+            url = rec._media_url("clip", rec.video_filename)
+            rec.video_preview = Markup(
+                f'<video src="{escape(url)}" controls="controls" preload="metadata" '
+                f'style="max-width:100%;max-height:100%;border-radius:8px"></video>'
+            ) if url else False
 
     @api.depends("camera_id.name", "reason", "ts")
     def _compute_name(self):
@@ -52,22 +72,30 @@ class FaceRecording(models.Model):
         return records
 
     def _post_video_chatter(self):
-        """Attach the MP4 clip to the record's chatter so it can be played/downloaded there."""
+        """Attach the clip to chatter (upload mode) or post a download link (link mode, the
+        default — the file stays on the camera server, see face.media.mixin)."""
         self.ensure_one()
-        if not self.video:
-            return
+        title = f"Event clip recorded ({self.duration_s:.0f}s, {self.reason})."
         try:
-            attachment = self.env["ir.attachment"].sudo().create({
-                "name": self.video_filename or "clip.mp4",
-                "datas": self.video,
-                "mimetype": "video/mp4",
-                "res_model": self._name,
-                "res_id": self.id,
-            })
-            self.message_post(
-                body=f"Event clip recorded ({self.duration_s:.0f}s, {self.reason}).",
-                attachment_ids=[attachment.id],
-            )
+            if self.video:
+                attachment = self.env["ir.attachment"].sudo().create({
+                    "name": self.video_filename or "clip.mp4",
+                    "datas": self.video,
+                    "mimetype": "video/mp4",
+                    "res_model": self._name,
+                    "res_id": self.id,
+                })
+                self.message_post(body=title, attachment_ids=[attachment.id])
+                return
+            url = self._media_url("clip", self.video_filename) if self.video_filename else False
+            if url:
+                body = Markup(title) + Markup(
+                    ' <a href="{}" target="_blank">Play clip</a>'
+                ).format(escape(url))
+                self.message_post(body=body)
+            else:
+                _logger.warning("face.recording._post_video_chatter(%s): no video and no "
+                               "reachable link (camera/server not set up?)", self.id)
         except Exception:
             _logger.exception("face.recording._post_video_chatter failed")
 

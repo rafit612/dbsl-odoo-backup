@@ -52,13 +52,32 @@
                             <field name="motion_recording_enabled"/>
                         </setting>
                     </block>
+                    <block title="Media Storage"
+                           help="Where event photos/clips end up: kept on the camera server with a download link (default — lighter on Odoo/Odoo.sh), or uploaded into Odoo as attachments.">
+                        <setting string="Upload event photos &amp; video into Odoo"
+                                 help="OFF by default (link mode): chatter gets a download link, files stay on the camera server — saves Odoo.sh/on-prem filestore space. Turn ON to store them as Odoo attachments instead.">
+                            <field name="media_upload_enabled"/>
+                        </setting>
+                    </block>
+                    <block title="Auto-Learning"
+                           help="The gallery keeps improving from real sightings, not just the enrollment photo.">
+                        <setting string="Auto-learn from confident matches"
+                                 help="ON by default. A high-confidence match on an already-enrolled person is added as a new reference photo automatically — helps when someone starts missing matches after turning their head, lighting changes, glasses, etc. Runs alongside manual learning via Unknown Visitor → Resolve, not instead of it.">
+                            <field name="auto_learn_enabled"/>
+                        </setting>
+                        <setting string="Scan existing history now"
+                                 help="Re-checks every past Recognition Event (which already logged a match score) and pulls any high-confidence one into the gallery — a bulk catch-up pass, for history from before auto-learn existed or after enrolling someone new. To run this automatically at a specific time instead, activate 'Face Attendance: auto-learn scan' under Settings → Technical → Scheduled Actions.">
+                            <button type="object" name="action_run_auto_learn_scan"
+                                    string="Scan &amp; Learn Now" class="btn-primary"/>
+                        </setting>
+                    </block>
                     <block title="Performance &amp; Hardware">
                         <setting string="Performance preset"
-                                 help="Eco minimizes CPU (motion-gated, low fps); Accurate maximizes hit rate.">
+                                 help="Eco minimizes CPU (motion-gated, low fps); Accurate maximizes hit rate. Applies live — no restart needed.">
                             <field name="perf_preset"/>
                         </setting>
                         <setting string="Use GPU"
-                                 help="If the server has an NVIDIA GPU + onnxruntime-gpu, run inference on it. See Setup Guide.">
+                                 help="Only has an effect if the server machine has an NVIDIA GPU + onnxruntime-gpu installed. Click Restart on the Server record after changing this — the execution provider is loaded at process start.">
                             <field name="use_gpu"/>
                         </setting>
                     </block>

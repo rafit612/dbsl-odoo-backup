@@ -80,7 +80,11 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
 
 - Company% + Agency% + Commission% + In-charge% + SpecialBonus% = 100 on product/project
   (`_validate_split_percents`; in-charge counts only for the 'percent' method — 'above_base'
-  lives on the premium outside the equation). Special Bonus is an INACTIVE readonly-0 placeholder.
+  lives on the premium outside the equation). Commission% is a REAL COMPUTED field
+  (`_compute_split_commission_percent`, `store=True`, both models — v19.0.2.1.4) —
+  don't make it a plain field again, it must recompute on every write/create
+  regardless of caller. SpecialBonus% on product/project is a DEFAULT that pre-fills
+  each sale and stays editable there (v19.0.2.1.3) — see the SB invariant below.
 - In-charge shares on a record (investment/plan/project-default) must total exactly 100 —
   enforced on EVERY create/write via `incharge.line.mixin._check_group_total` (each concrete
   model sets `_parent_field_name` to point at its owner FK), not only at confirm. This is
@@ -169,7 +173,7 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
   Commission/In-charge columns are fine to sum because those are real
   incremental amounts per period.
 
-- **Special Bonus (SB) — BOTH sides (v19.0.2.1.1).** Normal designation
+- **Special Bonus (SB) — BOTH sides (v19.0.2.1.3).** Normal designation
   commission is DEDUPED at the snapshot on BOTH investments and installment
   plans: only the nearest upline per designation is paid (both
   `_snapshot_commission_structure` methods track `seen_designations`); skipped
@@ -178,15 +182,28 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
   (enforced in the sb.line `_check_eligibility` and again at confirm). Do not
   un-dedupe (reopens the pool overrun) and never let a normal-commission
   recipient receive SB.
-  - **SB % is entered on the RECORD (investment/plan), NOT on product/project.**
-    Do not re-add `split_special_bonus_percent` to product/project. Investment:
-    `sb_percent` (Year 1) + `sb_renewal_percent` (Year 2+). Plan: `sb_percent`.
-  - **Investment SB is carved from the company amount** in
-    `_get_amount_split_percents` (`company -= sb_percent`), so the split totals
-    EXACTLY 100 — `company + agency + commission + in-charge + SB = 100` (owner's
-    hard invariant, never less/more). Confirm guard blocks SB > company. Shares
-    may total UP TO 100 (unlike In-charge's exact 100); the remainder is company
-    money recorded by `_backfill_sb_company_remainders` at funding as
+  - **SB % is configured on Project/Product as a DEFAULT (v19.0.2.1.3
+    reversal — do NOT remove `split_special_bonus_percent` /
+    `renewal_special_bonus_percent` again)**, placed directly below the
+    In-charge fields in both forms (owner-specified position). It participates
+    in the 100% equation and Commission % auto-computation
+    (`_compute_split_commission_percent`: `commission = 100 - company - agency -
+    incharge - sb`, both product and project — a real stored compute field, see
+    the v19.0.2.1.4 fix above). The config value PRE-FILLS onto
+    each new sale (`investment_record._onchange_product_id` /
+    `installment_plan._onchange_prefill_sb_percent`) and stays editable per
+    sale — same UX pattern as In-charge. Investment: `sb_percent` (Year 1) +
+    `sb_renewal_percent` (Year 2+) on the record. Plan: `sb_percent` on the record.
+  - **Investment SB: company absorbs the SALE-vs-CONFIG difference**, not the
+    full sale SB, in `_get_amount_split_percents`:
+    `company += config_sb - sale_sb` (via `_get_config_sb_percent()` /
+    `_get_sb_config()`). If the admin leaves SB at the config default, Company is
+    unchanged (it's already priced in). If they raise/lower it per sale, Company
+    absorbs exactly that delta — the 5-way total stays EXACTLY 100 either way.
+    Do not go back to a flat `company -= sale_sb` (v19.0.2.1.1/.2 behavior) —
+    that double-subtracts when SB is already budgeted in Company at config time.
+    Shares may total UP TO 100 (unlike In-charge's exact 100); the remainder is
+    company money recorded by `_backfill_sb_company_remainders` at funding as
     `sb_adjustment` splits (no journal — no cash moves). Investment SB approves
     through the EXISTING royalty-driven gate unchanged (year-1 SB has no renewal
     link → year-1 gate; renewal SB carries `renewal_line_id` → renewal gate).
@@ -197,6 +214,21 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
     so it is NOT gated — it approves with each collected payment like every plan
     commission. Keep the royalty gates stream-agnostic. Stream `special_bonus`,
     commission type `sb_bonus` on both sides.
+  - **`split_commission_percent` is a REAL `compute=`/`store=True` field
+    (v19.0.2.1.4 — `_compute_split_commission_percent`, `@api.depends` on
+    Company/Agency/In-charge/SB), NOT a plain field + onchange.** It was a
+    plain field for one release and that was a real bug: onchange-computed
+    values on a readonly field can render correctly in the form yet silently
+    fail to persist on save (reported by the owner as "shows 10.00 on screen,
+    save says only 90%"). Do not go back to onchange-only — the ORM must
+    recompute this on EVERY write/create regardless of caller (form, script,
+    migration, import, XML-RPC). A plain `write()` from a test/migration now
+    recomputes it correctly with no special handling needed. One consequence:
+    changing Company/Agency/In-charge/SB now ALWAYS keeps the split at 100
+    (Commission silently rebalances) — the only way to still get a "must total
+    100%" error is the OTHER four buckets alone exceeding 100. See
+    `master_test.py`'s split-guard scenarios (PASS 04/05) for the updated
+    still-blocking cases.
 - `_ensure_and_approve_employee_commissions` must decide whether to call
   `distribute_royalty` from records WITHOUT `renewal_line_id` only — renewal
   commissions share the royalty link, and counting them would silently skip the

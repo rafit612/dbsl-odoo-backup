@@ -115,8 +115,10 @@ class Project(models.Model):
     split_commission_percent = fields.Float(
         string='Commission Amount %',
         digits=(5, 2),
-        help='Designation commission pool — auto-filled as the remainder '
-             '(100 - Company - Agency - In-charge - Special Bonus). The '
+        compute='_compute_split_commission_percent', store=True, readonly=False,
+        help='Designation commission pool — auto-computed as the remainder '
+             '(100 - Company - Agency - In-charge - Special Bonus), recomputed '
+             'on every save regardless of how the record was edited. The '
              'designation commission rates for this project must add up to this %. '
              'Overrides the product value if set.',
     )
@@ -295,21 +297,22 @@ class Project(models.Model):
             )
             project._check_commission_percent_matches_designations()
 
-    @api.onchange('split_company_percent', 'split_agency_percent',
-                  'incharge_percent', 'incharge_type', 'split_special_bonus_percent')
-    def _onchange_autofill_commission(self):
-        """Commission % = remainder of the 100% split, auto-filled:
+    @api.depends('split_company_percent', 'split_agency_percent',
+                 'incharge_percent', 'incharge_type', 'split_special_bonus_percent')
+    def _compute_split_commission_percent(self):
+        """Commission % = remainder of the 100% split, computed (not just
+        onchange-suggested — see product_template's identical field for why):
         Commission = 100 - Company - Agency - In-charge - Special Bonus. The
         designation commission rates must then add up to this Commission %."""
         for project in self:
             if not (project.split_company_percent or project.split_agency_percent):
+                project.split_commission_percent = 0.0
                 continue
             inch = project.incharge_percent if project.incharge_type == 'percent' else 0.0
             remainder = 100.0 - (project.split_company_percent or 0.0) \
                 - (project.split_agency_percent or 0.0) - (inch or 0.0) \
                 - (project.split_special_bonus_percent or 0.0)
-            if remainder >= -0.01:
-                project.split_commission_percent = max(0.0, round(remainder, 2))
+            project.split_commission_percent = max(0.0, round(remainder, 2))
 
     @api.onchange('investment_preset')
     def _onchange_investment_preset(self):
@@ -320,10 +323,12 @@ class Project(models.Model):
         self.implementation_duration = 15 if self.investment_preset == 'normal' else 75
         self.implementation_duration_unit = 'days'
         if not (self.split_company_percent or self.split_agency_percent
-                or self.split_commission_percent or self.incharge_percent):
+                or self.incharge_percent):
             self.split_company_percent = 82.0
             self.split_agency_percent = 6.0
-            self.split_commission_percent = 11.0
+            # split_commission_percent is a computed field (100 - Company -
+            # Agency - In-charge - SB) — no need to set it; it recomputes
+            # automatically to 11.0 once Company/Agency/In-charge are set here.
             self.incharge_type = 'percent'
             self.incharge_percent = 1.0
             self.renewal_incharge_percent = 1.0

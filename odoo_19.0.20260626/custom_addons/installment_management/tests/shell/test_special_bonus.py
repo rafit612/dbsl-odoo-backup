@@ -47,11 +47,12 @@ env['designation.commission.rule'].create({
     'designation_level_id': job_dir.id, 'project_id': project.id,
     'commission_line_ids': [(0, 0, {'payment_type_id': invest_pt.id,
                                     'rate_type': 'percent', 'rate': 2.0, 'next_rate': 1.0})]})
-# SB is NOT on product/project — company+agency+commission+incharge = 100.
+# This project has no SB/In-charge configured — Commission is a computed
+# field (100 - Company - Agency - In-charge - SB), auto-recomputes to 5 here.
 project.write({
     'split_company_percent': 90.0, 'split_agency_percent': 5.0,
-    'split_commission_percent': 5.0,
 })
+assert project.split_commission_percent == 5.0, project.split_commission_percent
 tmpl = env['product.template'].create({
     'name': 'SB Share', 'is_investment_product': True,
     'real_estate_project_id': project.id,
@@ -175,6 +176,65 @@ sb2.invalidate_recordset()
 assert sb2.state == 'approved'
 ok('year-2 royalty posted -> year-2 SB approved automatically')
 
+# ── 7. SB config on project/product: pre-fill + Commission auto-fill + company absorption ──
+job_cfg = env['hr.job'].create({'name': 'SB Cfg Marketer'})
+seller_cfg = env['hr.employee'].create({
+    'name': 'SB Cfg Seller', 'job_id': job_cfg.id, 'enable_commission': True})
+project_cfg = env['project.project'].create({
+    'name': 'SB Cfg Project', 'is_real_estate': True,
+    'royalty_interval_value': 1, 'royalty_interval_unit': 'years',
+    'royalty_tenure_value': 1, 'royalty_tenure_unit': 'years',
+    'royalty_type': 'percent', 'royalty_percent': 12.0,
+})
+env['designation.commission.rule'].create({
+    'designation_level_id': job_cfg.id, 'project_id': project_cfg.id,
+    'commission_line_ids': [(0, 0, {'payment_type_id': invest_pt.id,
+                                    'rate_type': 'percent', 'rate': 12.0})]})
+# Commission % is a real computed field (v19.0.2.1.4) — it recomputes from a
+# plain ORM write() with NO onchange/UI round-trip needed. This is the fix for
+# the bug where a readonly onchange-only value looked right on the form but
+# silently failed to persist on save.
+project_cfg.write({
+    'split_company_percent': 81.0, 'split_agency_percent': 6.0,
+    'split_special_bonus_percent': 1.0, 'renewal_special_bonus_percent': 1.0,
+})
+assert project_cfg.split_commission_percent == 12.0, project_cfg.split_commission_percent
+ok('project Commission % auto-COMPUTES (not just onchange-suggests) from a plain write(): 100-81-6-0-1=12')
+
+tmpl_cfg = env['product.template'].create({
+    'name': 'SB Cfg Share', 'is_investment_product': True,
+    'real_estate_project_id': project_cfg.id,
+    'investment_min_amount': 1000.0, 'investment_max_amount': 5000000.0,
+})
+
+draft_cfg = env['investment.record'].new({'partner_id': partner.id})
+draft_cfg.product_id = tmpl_cfg.product_variant_id
+draft_cfg._onchange_product_id()
+assert draft_cfg.sb_percent == 1.0 and draft_cfg.sb_renewal_percent == 1.0
+ok('new investment: SB %% pre-fills from the project default (1%%) on product selection')
+
+inv_cfg = env['investment.record'].create({
+    'partner_id': partner.id, 'product_id': tmpl_cfg.product_variant_id.id,
+    'project_id': project_cfg.id, 'amount': 100000.0, 'duration_years': 1,
+    'referrer_employee_id': seller_cfg.id, 'sb_percent': 1.0,
+})
+percents_cfg, _src = inv_cfg._get_amount_split_percents()
+assert percents_cfg['special_bonus'] == 1.0 and percents_cfg['company'] == 81.0
+ok('sale SB %% == config default (1%%): company stays at the configured 81%%')
+
+inv_cfg2 = env['investment.record'].create({
+    'partner_id': partner.id, 'product_id': tmpl_cfg.product_variant_id.id,
+    'project_id': project_cfg.id, 'amount': 100000.0, 'duration_years': 1,
+    'referrer_employee_id': seller_cfg.id, 'sb_percent': 3.0,
+})
+percents_cfg2, _src2 = inv_cfg2._get_amount_split_percents()
+assert percents_cfg2['special_bonus'] == 3.0
+assert percents_cfg2['company'] == 79.0, percents_cfg2  # 81 + 1(config) - 3(sale) = 79
+total_cfg2 = (percents_cfg2['company'] + percents_cfg2['agency'] + percents_cfg2['commission']
+             + percents_cfg2.get('incharge', 0.0) + percents_cfg2['special_bonus'])
+assert abs(total_cfg2 - 100.0) < 0.01, total_cfg2
+ok('sale SB %% overridden to 3%% (config was 1%%): company absorbs the +2%% difference, split still totals 100')
+
 # ══════════════════ INSTALLMENT PLAN SIDE ══════════════════
 partner.write({'phone': '01700000000', 'street': 'SB Street'})
 book_pt = env['installment.payment.type'].search([('code', '=', 'BOOK')], limit=1)
@@ -227,6 +287,44 @@ assert len(sb_pay) == 1 and sb_pay.employee_id == upline_mkt
 assert sb_pay.commission_amount == 300.0, sb_pay.commission_amount  # 60% of 1% of 50000
 assert sb_pay.stream_type == 'special_bonus' and sb_pay.commission_type == 'sb_bonus'
 ok('plan payment 50000: SB pool 500, 60%% = 300 to the skipped upline (undistributed 200 stays with company)')
+
+# ── Plan SB %% pre-fill from project/product default ──
+plan_draft = env['installment.plan'].new({'partner_id': partner.id})
+plan_draft.product_line_ids = [(0, 0, {'product_id': tmpl_cfg.product_variant_id.id,
+                                        'quantity': 1, 'price_unit': 100000.0})]
+plan_draft._onchange_product_lines_set_project()
+plan_draft._onchange_prefill_sb_percent()
+assert plan_draft.sb_percent == 1.0, plan_draft.sb_percent
+ok('new plan: SB %% pre-fills from the project default (1%%) when a product is added')
+
+# ── Regression: real-user "Project Alpha" bug (v19.0.2.1.4) ──
+# The old onchange-only Commission % looked correct on screen (10.00) but
+# silently failed to persist, so the constraint saw only 90% and blocked the
+# save. Commission % must be a REAL computed field so a single write() (what
+# the form's Save button actually sends) always recomputes it correctly.
+job_dir_r = env['hr.job'].create({'name': 'Director Regr'})
+job_ad_r = env['hr.job'].create({'name': 'Asst Director Regr'})
+job_exec_r = env['hr.job'].create({'name': 'Executive Regr'})
+job_mkt_r = env['hr.job'].create({'name': 'Marketer Regr'})
+project_alpha = env['project.project'].create({'name': 'Project Alpha Regr', 'is_real_estate': True})
+# Scoped to project_alpha (NOT global) — global rules would leak into every
+# other project created earlier in this same test run.
+for job_r, rate_r in [(job_dir_r, 3.0), (job_ad_r, 2.0), (job_exec_r, 2.0), (job_mkt_r, 3.0)]:
+    env['designation.commission.rule'].create({
+        'designation_level_id': job_r.id, 'project_id': project_alpha.id,
+        'commission_line_ids': [(0, 0, {'payment_type_id': invest_pt.id,
+                                        'rate_type': 'percent', 'rate': rate_r})]})
+project_alpha.write({
+    'split_company_percent': 82.0, 'split_agency_percent': 6.0,
+    'incharge_type': 'percent', 'incharge_percent': 1.0, 'renewal_incharge_percent': 0.5,
+    'split_special_bonus_percent': 1.0, 'renewal_special_bonus_percent': 0.5,
+})
+assert project_alpha.split_commission_percent == 10.0, project_alpha.split_commission_percent
+total_alpha = (project_alpha.split_company_percent + project_alpha.split_agency_percent
+              + project_alpha.split_commission_percent + project_alpha.incharge_percent
+              + project_alpha.split_special_bonus_percent)
+assert abs(total_alpha - 100.0) < 0.01, total_alpha
+ok('regression: Project Alpha (82+6+incharge1+SB1) saves with Commission auto-computed to 10, total exactly 100')
 
 env.cr.rollback()
 print()

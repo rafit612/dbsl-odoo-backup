@@ -51,5 +51,28 @@
             <field name="interval_number">5</field>
             <field name="interval_type">minutes</field>
         </record>
+
+        <!-- Close presence sessions nobody ever explicitly ended (person just left) -->
+        <record id="cron_face_presence_session_stale" model="ir.cron">
+            <field name="name">Face Attendance: close stale presence sessions</field>
+            <field name="model_id" ref="model_face_identity"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_close_stale_presence_sessions()</field>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+        </record>
+
+        <!-- Scheduled bulk auto-learn scan — OFF by default (manual "Scan & Learn Now" in
+             Settings always works regardless). Edit this record's schedule under Settings →
+             Technical → Scheduled Actions to run it automatically at a specific time. -->
+        <record id="cron_face_auto_learn_scan" model="ir.cron">
+            <field name="name">Face Attendance: auto-learn scan</field>
+            <field name="model_id" ref="model_face_identity"/>
+            <field name="state">code</field>
+            <field name="code">model.run_auto_learn_scan()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="False"/>
+        </record>
     </data>
 </odoo>

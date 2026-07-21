@@ -22,7 +22,16 @@ def main() -> None:
     if not config_path.exists():
         raise SystemExit(f"config not found: {config_path} (copy config.example.yaml)")
 
+    from app.autotune import autotune, ensure_first_run_prompt
+    ensure_first_run_prompt(config_path)  # ask once (interactive only): co-located? tier?
     config = load_config(config_path)
+    config._config_path = str(config_path)  # so a hardware-setting change can persist itself
+                                             # to disk before restarting (see supervisor.py)
+    autotune(config)  # detect CPU/RAM/GPU + co-location, tune recognition before it starts
+
+    from app.onnx_threads import configure_onnx_threads
+    configure_onnx_threads(config.recognition.intra_threads, config.recognition.inter_threads)
+
     # import here so config is available to the app factory
     from app.api import create_app
 

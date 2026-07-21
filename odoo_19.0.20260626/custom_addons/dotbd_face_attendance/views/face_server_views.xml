@@ -54,6 +54,7 @@
                             <field name="last_heartbeat"/>
                             <field name="uptime_s"/>
                             <field name="queue_pending"/>
+                            <field name="odoo_ping_ms"/>
                             <field name="paused" widget="boolean_toggle" readonly="1"/>
                         </group>
                     </group>
@@ -90,6 +91,10 @@
                             </div>
                             <field name="metrics_updated"/>
                         </group>
+                    </group>
+                    <group string="Auto-Optimization" invisible="not optimize_summary">
+                        <field name="optimize_tier" string="Tier"/>
+                        <field name="optimize_summary" string="Detail"/>
                     </group>
                     <notebook>
                         <page string="Cameras">

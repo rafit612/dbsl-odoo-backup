@@ -47,10 +47,31 @@ class FaceSetupGuide(http.Controller):
                 "disk_total_gb": round(server.disk_total_gb or 0.0, 1),
                 "gpu": round(server.gpu_percent or 0.0),
                 "gpu_info": server.gpu_info or "No GPU",
+                "odoo_ping_ms": round(server.odoo_ping_ms or 0.0, 1),
             }
+        cameras = {}
+        for cam in request.env["face.camera"].sudo().search([("enabled", "=", True)]):
+            cameras[cam.id] = {
+                "online": cam.online,
+                "ping_ms": round(cam.ping_ms or 0.0, 1) if cam.ping_ms else None,
+                "avg_ping_ms": round(cam.avg_ping_ms or 0.0, 1) if cam.avg_ping_ms else None,
+            }
+        data["cameras"] = cameras
         return request.make_response(
             json.dumps(data), headers=[("Content-Type", "application/json")],
         )
+
+    @http.route("/face_attendance/camera/<int:cam_id>/reconnect", type="json", auth="user")
+    def camera_reconnect(self, cam_id, **kw):
+        """Called by the Reconnect button on the camera wall / live view (JS fetch)."""
+        cam = request.env["face.camera"].browse(cam_id)
+        if not cam.exists():
+            return {"ok": False, "error": "camera not found"}
+        try:
+            cam.action_reconnect()
+        except Exception as exc:  # pragma: no cover - surfaced to the JS toast
+            return {"ok": False, "error": str(exc)}
+        return {"ok": True}
 
     @http.route("/face_attendance/live/<int:cam_id>", type="http", auth="user", website=False)
     def camera_live(self, cam_id, **kw):

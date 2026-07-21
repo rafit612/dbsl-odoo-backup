@@ -181,10 +181,12 @@ class ProductTemplate(models.Model):
     split_commission_percent = fields.Float(
         string='Commission Amount %',
         digits=(5, 2),
-        help='Designation commission pool — auto-filled as the remainder '
-             '(100 - Company - Agency - In-charge - Special Bonus). The '
-             'designation commission rates must add up to this %. Project value '
-             'overrides this if set.',
+        compute='_compute_split_commission_percent', store=True, readonly=False,
+        help='Designation commission pool — auto-computed as the remainder '
+             '(100 - Company - Agency - In-charge - Special Bonus), recomputed '
+             'on every save regardless of how the record was edited (form, '
+             'import, script). The designation commission rates must add up to '
+             'this %. Project value overrides this if set.',
     )
     amount_split_ids = fields.One2many(
         'investment.amount.split', 'product_tmpl_id', string='Amount Splits',
@@ -617,22 +619,31 @@ class ProductTemplate(models.Model):
                 'designation': designation_total,
             })
 
-    @api.onchange('split_company_percent', 'split_agency_percent',
-                  'incharge_percent', 'incharge_type', 'split_special_bonus_percent')
-    def _onchange_autofill_commission(self):
-        """Commission % is the remainder of the 100% split — auto-fill it so the
-        admin sets Company / Agency / In-charge / Special Bonus and the total
-        always makes 100:  Commission = 100 - Company - Agency - In-charge - SB.
-        (Then the designation commission rates must add up to this Commission %.)"""
+    @api.depends('split_company_percent', 'split_agency_percent',
+                 'incharge_percent', 'incharge_type', 'split_special_bonus_percent')
+    def _compute_split_commission_percent(self):
+        """Commission % is the remainder of the 100% split — computed (not just
+        onchange-suggested) so the admin sets Company / Agency / In-charge /
+        Special Bonus and the total always makes 100:
+        Commission = 100 - Company - Agency - In-charge - SB.
+
+        A REAL stored compute field (not a plain field + onchange): the ORM
+        recomputes it on every write/create regardless of how the record is
+        edited (form, `write()` from a script/migration, XML-RPC, import) —
+        an onchange-only value can look right in the form but silently fail to
+        persist, which is exactly the bug this replaces (readonly field values
+        set only by onchange are not reliably included in the save payload).
+        (Then the designation commission rates must add up to this Commission %.)
+        """
         for tmpl in self:
             if not (tmpl.split_company_percent or tmpl.split_agency_percent):
+                tmpl.split_commission_percent = 0.0
                 continue
             inch = tmpl.incharge_percent if tmpl.incharge_type == 'percent' else 0.0
             remainder = 100.0 - (tmpl.split_company_percent or 0.0) \
                 - (tmpl.split_agency_percent or 0.0) - (inch or 0.0) \
                 - (tmpl.split_special_bonus_percent or 0.0)
-            if remainder >= -0.01:
-                tmpl.split_commission_percent = max(0.0, round(remainder, 2))
+            tmpl.split_commission_percent = max(0.0, round(remainder, 2))
 
     @api.model
     def _validate_split_percents(self, company, agency, commission, owner_label,

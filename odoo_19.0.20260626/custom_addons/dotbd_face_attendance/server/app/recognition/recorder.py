@@ -21,10 +21,11 @@ log = logging.getLogger("recognition.recorder")
 
 
 class ClipRecorder:
-    def __init__(self, recording_cfg, queue, clips_dir: str = "./data/clips"):
+    def __init__(self, recording_cfg, queue, clips_dir: str = "./data/clips", media_cfg=None):
         self.cfg = recording_cfg
         self.queue = queue
         self.clips_dir = clips_dir
+        self.media_cfg = media_cfg
         os.makedirs(self.clips_dir, exist_ok=True)
         self._active: dict[str, float] = {}   # cam_key -> time a clip finishes (cooldown)
         self._lock = threading.Lock()
@@ -95,18 +96,26 @@ class ClipRecorder:
 
     def _enqueue(self, cam_key, reason, ts, duration_s, path, fname) -> None:
         size_mb = os.path.getsize(path) / (1024 * 1024)
-        if size_mb > self.cfg.max_upload_mb:
-            log.warning("cam %s: clip %.1fMB exceeds max_upload_mb (%.1f); kept on server only "
-                        "at %s", cam_key, size_mb, self.cfg.max_upload_mb, path)
-            return
-        with open(path, "rb") as fh:
-            video_b64 = base64.b64encode(fh.read()).decode()
-        self.queue.enqueue("clip", {"events": [{
+        payload = {
             "camera": cam_key, "ts": _fmt(ts), "reason": reason,
-            "duration_s": duration_s, "filename": fname, "video_b64": video_b64,
+            "duration_s": duration_s, "filename": fname,
             "event_uid": f"clip-{cam_key}-{int(ts * 1000)}",
-        }]})
-        log.info("cam %s: clip queued (%.1fMB, %ss, %s)", cam_key, size_mb, duration_s, reason)
+        }
+        upload = self.media_cfg is None or self.media_cfg.upload_enabled
+        mode = "upload"
+        if upload:
+            if size_mb > self.cfg.max_upload_mb:
+                log.warning("cam %s: clip %.1fMB exceeds max_upload_mb (%.1f); kept on server "
+                            "only at %s", cam_key, size_mb, self.cfg.max_upload_mb, path)
+                return
+            with open(path, "rb") as fh:
+                payload["video_b64"] = base64.b64encode(fh.read()).decode()
+        else:
+            mode = "link"  # file already on disk at `path` — Odoo builds a signed URL from
+                            # `filename` (no bytes sent over HTTP at all)
+        self.queue.enqueue("clip", {"events": [payload]})
+        log.info("cam %s: clip queued (%.1fMB, %ss, %s, mode=%s)",
+                 cam_key, size_mb, duration_s, reason, mode)
 
 
 def _fmt(ts: float) -> str:

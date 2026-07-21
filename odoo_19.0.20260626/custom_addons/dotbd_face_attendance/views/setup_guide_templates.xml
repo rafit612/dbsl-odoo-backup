@@ -51,11 +51,86 @@
                     <h2>What you need</h2>
                     <table>
                         <tr><th>Requirement</th><th>Notes</th></tr>
-                        <tr><td>A Linux server</td><td>Reachable from your cameras <em>and</em> from this Odoo.</td></tr>
+                        <tr><td>A Linux machine</td><td>Reachable from your cameras <em>and</em> from this Odoo. Can be a dedicated server, a desktop PC, or even a laptop — see sizing below.</td></tr>
                         <tr><td><code>python3.12</code></td><td>Recognition needs 3.12 (onnxruntime has no 3.14 wheels).</td></tr>
                         <tr><td><code>ffmpeg</code></td><td>Used to read RTSP + the "Test Connection" probe. <code>sudo apt install ffmpeg</code></td></tr>
                         <tr><td>Network</td><td>Cameras on the same LAN, WiFi AP/client isolation <b>off</b>.</td></tr>
                     </table>
+
+                    <h2>Hardware sizing</h2>
+                    <p>Sizing depends mostly on <b>how many cameras run face recognition at once</b>
+                        and whether this machine also runs <b>Odoo + PostgreSQL</b>.</p>
+
+                    <table>
+                        <tr><th>Tier</th><th>Minimum</th><th>Recommended</th><th>Good for</th></tr>
+                        <tr>
+                            <td><b>Laptop</b> (dev / small site)</td>
+                            <td>2 cores, 4 GB RAM, any SSD</td>
+                            <td>4 cores, 8 GB RAM</td>
+                            <td>1–2 cameras, testing, a single small office.</td>
+                        </tr>
+                        <tr>
+                            <td><b>Desktop PC</b></td>
+                            <td>4 cores, 8 GB RAM, 128 GB SSD</td>
+                            <td>6–8 cores, 16 GB RAM, 256 GB SSD</td>
+                            <td>3–6 cameras with recognition, moderate event-clip storage.</td>
+                        </tr>
+                        <tr>
+                            <td><b>Dedicated server</b></td>
+                            <td>8 cores, 16 GB RAM, 512 GB SSD</td>
+                            <td>12+ cores, 32 GB RAM, 1 TB+ SSD/NVMe</td>
+                            <td>7+ cameras, always-on recognition + recording, multiple sites.</td>
+                        </tr>
+                        <tr>
+                            <td><b>GPU-accelerated</b></td>
+                            <td>Any tier above + NVIDIA GPU (4 GB VRAM) + <code>onnxruntime-gpu</code></td>
+                            <td>NVIDIA GPU with 8 GB+ VRAM</td>
+                            <td>Many cameras at high accuracy/fps with low CPU load.</td>
+                        </tr>
+                    </table>
+
+                    <div class="note">
+                        <b>Running Odoo + this app on the SAME machine?</b> Budget roughly
+                        <b>double</b> the numbers above — Odoo + PostgreSQL need their own
+                        CPU/RAM headroom. The app detects this automatically (see below) and
+                        halves the CPU budget it plans around, but more RAM/cores still helps.
+                    </div>
+
+                    <div class="note">
+                        <b>Splitting them onto separate servers</b> (this app on one machine,
+                        Odoo + PostgreSQL on another) is generally the <b>better setup</b> — no
+                        CPU contention between the two, and each can be sized independently
+                        using the table above.
+                        <br/><br/>
+                        Either way, auto-optimization here only tunes <b>this</b> app
+                        (recognition/detection). If you also want the <b>Odoo/PostgreSQL side</b>
+                        tuned (worker counts, <code>shared_buffers</code>, memory limits, etc.),
+                        that's a separate, standard Odoo-deployment task — not something this
+                        module handles.
+                    </div>
+
+                    <h3>Auto-optimization (built in)</h3>
+                    <p>You don't have to hand-tune performance settings. The <b>first time</b> you
+                        run <code>python run.py</code> in a terminal, it asks two quick questions:</p>
+                    <pre>== Face Attendance — first-run performance setup ==
+Detected: 8 CPU cores, 16.0 GB RAM, GPU: none detected
+Does this machine ALSO run Odoo + PostgreSQL (same server)? [y/N]:
+Machine tiers: [1] Laptop  [2] Desktop PC  [3] Dedicated server  [4] Auto-detect (recommended)
+Choose 1-4 [4]:</pre>
+                    <p>The answer is saved into <code>config.yaml</code> under <code>optimize:</code>
+                        (asked once, never again). From then on, every start detects CPU cores,
+                        RAM, and an NVIDIA GPU, and tunes detection resolution, frames/sec, and
+                        frame-skip to fit — a laptop gets a lighter, calmer profile; a dedicated
+                        server or a GPU box gets a heavier, more accurate one.</p>
+                    <p>Running unattended under systemd (no terminal)? It skips the questions and
+                        just auto-detects. You can also skip the prompt yourself by adding an
+                        <code>optimize:</code> block to <code>config.yaml</code> before first run
+                        (see the commented example in <code>config.example.yaml</code>), or turn
+                        auto-tuning off entirely (<code>optimize.auto: false</code>) to keep full
+                        manual control of the <code>recognition:</code> settings.</p>
+                    <p>The chosen tier and a one-line explanation show up on the
+                        <b>Server</b> record in Odoo under <b>Auto-Optimization</b> once it's
+                        sent its first heartbeat.</p>
 
                     <h2>Step by step</h2>
                     <ol>

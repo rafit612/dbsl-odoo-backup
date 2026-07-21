@@ -674,3 +674,97 @@ differences go to company). Done:
   plan form. Undistributed SB stays with the company residual.
 - test_special_bonus.py 21/21 (16 investment + 5 plan); master 27/27, royalty
   26/26. Deferred earlier "installment SB" item now DONE.
+
+## 2026-07-20 — v19.0.2.1.2 Commission % auto-fill + validation message fix
+
+Bug found via user error screenshot: after v19.0.2.1.1 removed SB from
+product/project, the split-total validation message still listed "Special
+Bonus" as a bucket, and admins were left short a percent with no field to
+absorb it. Fixed the message (dropped `special_bonus` from
+`_validate_split_percents`) and added `_onchange_autofill_commission` on both
+product and project: Commission % is now computed as the remainder
+(100 - Company - Agency - In-charge) and made read-only in the form, so the
+split always totals 100 without the admin doing the arithmetic. Owner's
+formula from this point: designation commission rates must add up to the
+auto-filled Commission %, settable per project/product via the Scope column
+on each rate line (pre-existing feature, just clarified/documented).
+
+## 2026-07-20 — v19.0.2.1.3 SB % restored to Project/Product as a default
+
+Owner reversed the v19.0.2.1.1 decision: SB must be part of the 100% equation
+at CONFIG time too, placed directly below the In-charge field on product and
+project (owner: "you add that field sb where incharge field is there, below
+incharge amount field"). Done:
+- Re-added `split_special_bonus_percent` / `renewal_special_bonus_percent` on
+  `product.template` and `project.project`, placed in the "In-charge
+  Commission" group, right after `renewal_incharge_percent`.
+- `_onchange_autofill_commission` (both models) now includes SB:
+  `Commission = 100 - Company - Agency - In-charge - SB`. Validation restored
+  to include Special Bonus in the "must total 100%" check.
+- Investment: new `_get_sb_config()` / `_get_config_sb_percent()` resolve the
+  project/product default (project overrides product). `_onchange_product_id`
+  pre-fills `sb_percent` / `sb_renewal_percent` from the config the moment a
+  product is picked (same pattern as in-charge lines). `_get_amount_split_
+  percents` now does `company += config_sb - sale_sb` instead of a flat
+  `company -= sale_sb` — so leaving SB at the config default doesn't touch
+  Company (it's already budgeted in), and only a sale-time OVERRIDE shifts
+  Company by the delta. Total for every sale is still exactly 100.
+- Installment plan: new `_get_plan_config_sb_percent()` +
+  `_onchange_prefill_sb_percent` (fires on project_id/product_line_ids) mirror
+  the investment pre-fill.
+- Views: SB % fields added to product/project forms right after Renewal
+  In-charge %; SB tab wording on investment/plan updated ("pre-fills from the
+  project/product default and can be adjusted here").
+- `test_special_bonus.py` extended from 21 to 26 scenarios (+5: project
+  Commission auto-fill with SB in the formula, investment pre-fill from
+  config, plan pre-fill from config, no-override parity assertion,
+  override-absorption assertion). Full regression green: master 27/27,
+  royalty 26/26, balance 13/13, follow-up 15/15, QA 13/13.
+- Gotcha documented in AGENTS.md: the auto-fill onchange only fires from
+  UI/`.new()`/onchange calls, not from a raw `write()`/`create()` — direct ORM
+  writes (scripts, migrations, tests) must set `split_commission_percent`
+  explicitly.
+
+## 2026-07-20 — v19.0.2.1.4 CRITICAL FIX: Commission % is now a real computed field
+
+Owner reported a real bug via screenshot: Project Alpha (Company 82 + Agency 6
++ In-charge 1 + Special Bonus 1) showed "Commission Amount %: 10.00" on the
+form (matching designation rules summing to 10), but Save raised "must total
+100% (currently 90.0%)". The auto-filled Commission value never persisted.
+
+Root cause: `split_commission_percent` was a PLAIN field updated only via
+`@api.onchange`, marked readonly in the view. Onchange-computed values on a
+readonly field can render correctly in the browser but are not reliably
+included in the save payload — a fragile pattern that was silently dropping
+the computed Commission % on save for real users.
+
+Fix: converted `split_commission_percent` on BOTH `product.template` and
+`project.project` to a genuine `compute='_compute_split_commission_percent'`,
+`store=True` field with `@api.depends` on Company/Agency/In-charge/Special
+Bonus. The ORM now recomputes it on every create/write regardless of the
+caller (form Save, script, migration, import, XML-RPC) — eliminating the
+entire class of "looks right on screen, wrong in the DB" bugs for this field.
+Removed the now-dead `_onchange_autofill_commission` methods from both models.
+Simplified `_onchange_investment_preset` (no longer needs to explicitly set
+Commission % — the compute produces the same 11.0 automatically once Company/
+Agency/In-charge are set by the preset).
+
+Side effect (by design, matches the owner's formula): changing Company/Agency/
+In-charge/SB now ALWAYS keeps the split at exactly 100 (Commission silently
+rebalances to the remainder). The only way to still hit "must total 100%" is
+the other four buckets alone exceeding 100 (Commission floors at 0). The
+still-genuinely-blocking check is designation rates vs. the (now
+always-correct) Commission % — same as before, that's what admins align via
+the Scope column on each designation rate line.
+
+Updated `master_test.py`'s split-guard scenarios (PASS 04/05, now 28/28 total)
+to reflect the new self-rebalancing behavior and added a genuine
+over-committed-buckets guard test. Added a direct regression to
+`test_special_bonus.py` reproducing the reported "Project Alpha" bug verbatim
+(82+6+in-charge1+SB1 → Commission auto-computes to 10, total exactly 100) —
+27/27. Also fixed a test-isolation bug of my own along the way: the
+regression's designation rules were accidentally created as GLOBAL
+(project_id=False), which leaked into and broke an earlier test project in
+the same run — rescoped to the new project specifically. Full regression
+clean: master 28/28, SB 27/27, royalty 26/26, followup 15/15, QA 13/13,
+balance 13/13 (122 scenarios total).

@@ -21,12 +21,19 @@
                     select{background:#1f2937;color:#e5e7eb;border:1px solid #374151;
                            border-radius:6px;padding:4px 8px}
                     a{color:#93c5fd}
+                    button{background:#1f2937;color:#e5e7eb;border:1px solid #374151;
+                           border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px}
+                    button:hover{background:#374151}
+                    #ping{font-size:12px;color:#9ca3af}
+                    #ping.good{color:#4ade80}
+                    #ping.bad{color:#f87171}
                 </style>
             </head>
             <body>
                 <header>
                     <h1><t t-esc="cam.name"/> <span style="color:#9ca3af;font-size:13px">
-                        (<t t-esc="cam.host"/> · <t t-esc="cam.role"/>)</span></h1>
+                        (<t t-esc="cam.host"/> · <t t-esc="cam.role"/>)</span>
+                        <span id="ping">— ms</span></h1>
                     <div class="controls">
                         <label>
                             <input type="checkbox" id="boxesToggle" checked="checked"/>
@@ -41,6 +48,7 @@
                                 <option value="low">Low</option>
                             </select>
                         </label>
+                        <button id="reconnectBtn" type="button" t-att-data-cam-id="cam.id">⟳ Reconnect</button>
                         <button id="fsBtn" type="button">⛶ Fullscreen</button>
                     </div>
                 </header>
@@ -78,6 +86,42 @@
                     // double-click the video to toggle fullscreen too
                     img.addEventListener('dblclick', function(){ fsBtn.click(); });
                     load();
+
+                    var reconnectBtn = document.getElementById('reconnectBtn');
+                    reconnectBtn.addEventListener('click', function(){
+                        reconnectBtn.disabled = true;
+                        var orig = reconnectBtn.textContent;
+                        reconnectBtn.textContent = '…';
+                        fetch('/face_attendance/camera/' + reconnectBtn.getAttribute('data-cam-id') + '/reconnect', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {}}),
+                        })
+                          .then(function(r){ return r.json(); })
+                          .finally(function(){
+                            setTimeout(function(){ reconnectBtn.disabled = false; reconnectBtn.textContent = orig; }, 2000);
+                          });
+                    });
+
+                    // Poll this camera's ping (part of the shared /face_attendance/metrics payload).
+                    var pingEl = document.getElementById('ping');
+                    var camId = reconnectBtn.getAttribute('data-cam-id');
+                    function refreshPing(){
+                        fetch('/face_attendance/metrics')
+                          .then(function(r){ return r.json(); })
+                          .then(function(d){
+                            var c = (d.cameras || {})[camId];
+                            if(!c || !c.online || c.avg_ping_ms == null){
+                                pingEl.textContent = '— ms'; pingEl.className = '';
+                            } else {
+                                pingEl.textContent = 'avg ' + Math.round(c.avg_ping_ms) + 'ms';
+                                pingEl.className = c.avg_ping_ms < 150 ? 'good' : 'bad';
+                            }
+                          })
+                          .catch(function(){});
+                    }
+                    refreshPing();
+                    setInterval(refreshPing, 5000);
                     ]]>
                 </script>
             </body>

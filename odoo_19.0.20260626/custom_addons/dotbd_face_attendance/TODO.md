@@ -179,6 +179,163 @@ Source of truth for what's done vs pending. Tick items as you go; keep in sync w
       delete by *older-than-N-days*, *date range*, or *all*, optionally per camera, with a live
       match count. Attendance/hr records untouched.
 
+## Phase 6c — Queue resilience + hardware auto-optimization (DONE 2026-07-21)
+- [x] **Poison-event queue fix**: `queue_store.py`/`odoo_client.py` — `flush_queue` used to
+      `break` on the FIRST non-200 response, so one stale/duplicate event (e.g. a queued
+      check-in Odoo now rejects with 422) wedged the ENTIRE queue behind it forever, including
+      new clips/snapshots. Fixed: `post()` now returns the HTTP status; status 0 (transport
+      failure = Odoo down) still stops the pass and retries later, but a real HTTP error means
+      Odoo IS reachable and only THAT event is bad — it's skipped so the rest keeps draining,
+      and after 5 rejections it's quarantined (`mark_dead`, `sent=2`) so it stops being retried
+      forever. **Verified live**: a 169-attempt poison attendance event was quarantined and the
+      225-deep backlog drained in a few passes (7 `face.recording` rows landed in Odoo).
+- [x] **Auto-optimization** (`server/app/autotune.py`): detects CPU cores, RAM, and an NVIDIA
+      GPU (`nvidia-smi`), and whether Odoo+Postgres are co-located on the same machine (either
+      inferred from `odoo.base_url` being localhost, or explicit `optimize.colocated`) — then
+      tunes `recognition` (det_size, target_fps, detect_every, recog_max_width, providers) to
+      a laptop/pc/server/gpu tier. Co-located halves the CPU budget it plans around. `perf_preset`
+      (eco/balanced/accurate) nudges the tier softer/harder. Runs once at startup via
+      `run.py` before recognition starts; `optimize.auto: false` (or a pinned `profile:`) keeps
+      full manual control. Summary + tier reported on heartbeat → `face.server.optimize_summary`
+      /`optimize_tier` fields, shown on the Server form.
+- [x] **First-run interactive prompt** (`ensure_first_run_prompt` in autotune.py): if
+      `config.yaml` has no `optimize:` section yet AND stdin is a TTY, `python run.py` asks
+      "does this machine also run Odoo?" and a tier pick (1-4), then writes the answer into
+      `config.yaml` so it's asked once. Silently skipped under systemd/non-interactive (pure
+      auto-detect is used instead).
+- [x] **Setup guide hardware tables**: Laptop/PC/Server/GPU minimum+recommended CPU/RAM/storage
+      sizing, a co-located-with-Odoo callout, and an explanation of the auto-optimize prompt —
+      added to `views/setup_guide_templates.xml`. Verified rendering via `ir.qweb._render`.
+- [x] **Split-server note**: separate app-server vs Odoo+PostgreSQL server is called out as
+      generally the better setup (no CPU contention); clarifies auto-optimization here only
+      tunes the recognition app, not Odoo/PostgreSQL (that's a separate Odoo-ops task).
+
+## Phase 6d — Link-mode media, ANPR, camera hang fix, ping, self-improving gallery (DONE 2026-07-21)
+- [x] **Media link-mode** (`server/app/media_store.py`, `MediaConfig`): OFF-by-default upload —
+      event photos/clips stay as files on the camera server; Odoo gets a signed HMAC download
+      URL (`/media/clip/<file>?t=`, `/media/snapshot/<file>?t=`, secret = the shared API key)
+      instead of storing the bytes. Toggle: Settings → Media Storage → "Upload event photos &
+      video into Odoo" (default OFF). Pipeline/recorder/Odoo mixins (`face.media.mixin`) all
+      branch on this; **verified live**: a clip landed with zero `ir.attachment` rows and a
+      working signed link in chatter (200, correct MP4, bad-token 403).
+- [x] **Number-plate storage** (`server/app/recognition/plate.py`): OpenCV Haar cascade +
+      Tesseract OCR, run only inside already-detected vehicle boxes (debounced per camera). New
+      `face.plate.event` model (Operations → Plate Events) stores the plate text + face/full
+      snapshot via the same link/upload media path.
+- [x] **Camera hang bug FIXED** (`camera.py`): the ffmpeg read loop used a plain blocking
+      `stdout.read()` with no timeout — a dead/half-open RTSP connection hung the thread
+      forever with zero recovery. Now bounded via `select()` (1s poll) + a stall timeout
+      (15s of no bytes → forced reconnect), plus ffmpeg's own `-timeout` option (NOT
+      `-rw_timeout` — verified against the installed ffmpeg 8.0.1, which doesn't register that
+      option and fails the connect immediately). **Caught live**: cam66 had been hung 9+
+      minutes with the old code; restarting with the fix recovered it immediately.
+- [x] **Manual Reconnect**: `face.camera.action_reconnect()` (form button) +
+      `/face_attendance/camera/<id>/reconnect` (JSON route, used by Camera Wall + Live View JS
+      buttons) → server `POST /api/camera/reconnect/<cam_key>` → `CameraWorker.force_reconnect()`
+      (kills ffmpeg, skips backoff for an immediate retry). Verified end-to-end via curl.
+- [x] **Box-flicker fix**: the annotated overlay used to redraw boxes on every idle keep-alive
+      pass (every `idle_detect_every_s`), so a stationary object's box kept reappearing.
+      Detection still runs on idle (needed for attendance timeout correctness) but the overlay
+      is only refreshed on frames with real motion — boxes now fade out ~3s after motion stops
+      (reusing `CameraWorker.annotated_jpeg()`'s existing staleness fallback).
+- [x] **Realtime/low-latency streaming**: `-fflags nobuffer -flags low_delay` +
+      `-max_delay 0 -flush_packets 1` on the ffmpeg relay — verified against the installed
+      ffmpeg with a real camera before wiring in.
+- [x] **Ping stats**: `server/app/pingcheck.py` (TCP-connect timing, no root needed) — per-camera
+      ping to its RTSP port (`CameraWorker` background ping thread, 10s interval) +
+      server→Odoo ping (timed on every heartbeat POST, reported one cycle stale). Shown on
+      `face.server.odoo_ping_ms`, `face.camera.ping_ms`/`avg_ping_ms` (average of the two), and
+      live in the Camera Wall corner + per-tile badges + the single-camera Live View, via the
+      `/face_attendance/metrics` endpoint (now also returns per-camera ping).
+- [x] **Self-improving gallery** (the fix for "sometimes it doesn't detect"): identities used to
+      have exactly ONE reference embedding. New `face.identity.photo` model = additional
+      training photos per identity; `/api/gallery` now returns `images_b64` (list) per
+      identity; server `Gallery` embeds ALL of them and matches against whichever is closest
+      (a proper multi-template gallery — `match()` needed no change, just duplicate
+      identity_id rows). **Resolving an Unknown Visitor now automatically adds that sighting's
+      photo as a new training photo** (`action_resolve` → `_learn_from_sighting`, fetching the
+      bytes via the signed media URL when in link-mode since Odoo never stored them). New
+      "Create New Identity" button on Unknown Visitor pre-fills the identity form with the
+      field-captured photo (better than a posed shot) for brand-new people. **Verified live**:
+      resolved a link-mode unknown with zero local snapshot bytes → fetched from the server →
+      created a photo row → showed up in `/api/gallery`'s `images_b64`.
+- [x] Module upgrades clean on `test_face` throughout; both cameras + recognition + recording +
+      the whole new stack verified live end-to-end after each restart.
+
+## Phase 6e — Background auto-learn, live perf settings, UX polish (DONE 2026-07-21)
+- [x] **Background auto-learn**: separate from (and in addition to) learning via manually
+      resolving an Unknown Visitor. A face matching an ALREADY-ENROLLED identity with HIGH
+      confidence (`auto_learn_min_score=0.62`, deliberately stricter than `known_threshold` to
+      avoid reinforcing a borderline/wrong match) is fed back as a new training photo,
+      rate-limited per identity (`auto_learn_cooldown_s=3600`) and capped
+      (`auto_learn_max_photos=20`, oldest auto-learned photo pruned beyond that —
+      `face.identity._prune_auto_learned_photos`). New `/api/event/auto_learn` endpoint,
+      `face.identity.photo.source='auto_learned'` + `match_score`. Toggle: Settings →
+      Auto-Learning (default ON). **Verified live** via a synthetic controller POST: fetched
+      the image from the server, created the photo, idempotent on retry (`created: 0`).
+- [x] **Performance preset / Use GPU actually wired up** (previously dead Settings fields —
+      confirmed via grep that nothing server-side ever read them). `RecognitionPipeline` now
+      holds a LIVE reference to the shared `RecognitionConfig` (`self.rc`) instead of scalars
+      frozen at camera-attach time; `detect_every`/`motion_gated`/`idle_detect_every_s`/
+      `unknown_cooldown_s` become properties reading it fresh every frame, and
+      `RecognitionRunner.interval` reads `target_fps` live too. `supervisor.sync_settings`
+      applies preset → target_fps/detect_every (genuinely live) and use_gpu → providers list
+      (needs a Restart click — it's baked into the loaded ONNX session, documented in Settings
+      help text and `autotune.py`). **Verified live**: after toggling in Odoo, server log
+      showed `target_fps=5.0 detect_every=2 gpu=True` matching the "accurate" preset exactly.
+- [x] **Inline preview instead of force-download**: `/media/clip` and `/media/snapshot` now
+      serve `Content-Disposition: inline` (was the Starlette/FastAPI default `attachment`,
+      which force-downloaded every chatter-link click). Verified header on a real file.
+- [x] **Photo/video preview fields** (link-mode images used to show an empty placeholder in
+      Odoo since the bytes were never uploaded): `face.snapshot.mixin` gained a computed
+      `media_preview` (Html, `<img>` at the signed URL) and `media_thumb_url` (Char, for
+      compact kanban thumbnails); `face.recording` gained `video_preview` (`<video controls>`
+      at the signed URL). Wired into all 5 forms + all 5 kanban views (fallback: real bytes →
+      `/web/image` as before; else signed URL; else a placeholder icon).
+- [x] **Recordings kanban view** (was list-only) with an inline video thumbnail (native
+      `<video preload="metadata">` in upload mode, the computed preview in link mode).
+- [x] **"Delete Images" wizard** (`face.media.purge`, Operations menu) — the photo-log
+      counterpart to the existing "Delete Recordings": pick Recognition/Attendance/
+      Unknown/Plate Events, then age/range/all + optional camera, same as the recording purge.
+      Deleting Attendance Events still goes through that model's own `unlink()` override, so
+      linked `hr.attendance` payroll rows are never touched.
+- [x] **"Person Detected" recording reason**: plain "Motion" is a pixel-diff trigger (fires on
+      lighting changes, wind, etc.); a new `person` reason fires from the recognition pipeline
+      specifically when the object detector confirms a person box during real motion — a
+      stronger, more specific signal, alongside (not replacing) the lightweight motion-only
+      trigger that still works with recognition off.
+
+## Phase 6f — Presence-duration tracking + bulk auto-learn scan (DONE 2026-07-21)
+- [x] **Presence duration** ("how long was X here" — DELIBERATELY presence duration only, NOT
+      activity classification like sitting/walking/phone-watching, which would need a
+      dedicated pose/activity model that isn't installed; scoped down after asking the user).
+      New `face.presence.session` model, built purely from the recognition-event stream
+      already flowing into Odoo — works for every identity kind (employee/contact/resident/
+      guest), not just employees with hr.attendance. `face.identity._touch_presence_session`
+      (hooked into `face.recognition.event.create()`) extends the open session if the next
+      sighting is the same camera within a 5-min gap, else closes it and opens a new one on
+      the new camera; a 10-min cron (`_cron_close_stale_presence_sessions`) closes sessions
+      nobody ever explicitly ended (person just left). New "Time Spent" menu (pivot: identity ×
+      day, sum of duration). **Verified live** via odoo shell: same-camera sighting 3 min later
+      correctly extended one session to 3m00s; a sighting on a different camera correctly
+      closed it and opened a new one.
+- [x] **Bulk "Scan & Learn Now"** (Settings → Auto-Learning): the manual/on-demand counterpart
+      to the passive per-sighting auto-learn — re-scans EXISTING `face.recognition.event`
+      history (which already has every sighting's score logged, so no re-matching needed) and
+      pulls high-confidence ones into the gallery. `face.identity.run_auto_learn_scan()`,
+      idempotent via a derived `event_uid` (`learn-<source event_uid>`). A matching `ir.cron`
+      (`cron_face_auto_learn_scan`, OFF by default) lets it run on a schedule instead — edit
+      under Settings → Technical → Scheduled Actions to pick a specific time, per the user's
+      request. **Real bug caught + fixed while verifying**: the naive per-event
+      `Photo.create()` loop fired one full server-side gallery-embedding rebuild (a real,
+      multi-second HTTP round trip) PER photo — 15 events meant 15 sequential rebuilds and the
+      whole scan hung past a 90s test timeout. Fixed by batching into ONE `Photo.create(
+      vals_list)` call (a model's `create()` override on a batch fires its post-create hook
+      once per CALL, not once per row) → one gallery rebuild total. **Verified live end-to-end**
+      on the real dev DB: scanned 15 qualifying sightings, created 15 photos, confirmed
+      idempotent on re-run (0 created), gallery grew from 7→29 embedded reference photos across
+      12 identities on the server's next sync.
+
 ## Backlog / future
 - [ ] DVR/NVR multi-channel ingest.
 - [ ] GPU backend swap.

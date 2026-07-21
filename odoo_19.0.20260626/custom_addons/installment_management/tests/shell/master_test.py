@@ -67,14 +67,28 @@ project.write({
 })
 ok('100% equation accepted: 85+5+8+2=100')
 
-# guard: broken equation blocked
+# Commission % is a COMPUTED field (v19.0.2.1.4): changing Company alone no
+# longer breaks the 100% total by itself — Commission auto-rebalances to the
+# remainder (100-90-5-2-0=3), so the split still totals exactly 100. It now
+# fails a DIFFERENT guard instead: the auto-computed 3% no longer matches the
+# designation rules' 8% total, which is still blocking.
 try:
     with env.cr.savepoint():
         project.write({'split_company_percent': 90.0})
-    raise AssertionError('equation guard failed')
+    raise AssertionError('designation-balance guard failed')
 except ValidationError:
     env.invalidate_all()
-    ok('equation guard blocks 90+5+8+2=105')
+    ok('Commission %% self-rebalances (90+5+3+2=100) but then mismatches designation rules (3%% != 8%%) -> blocked')
+
+# guard: buckets over-committed (before Commission) still breaks the 100% total
+try:
+    with env.cr.savepoint():
+        project.write({'split_company_percent': 95.0, 'split_agency_percent': 5.0,
+                       'incharge_percent': 2.0})
+    raise AssertionError('over-committed guard failed')
+except ValidationError:
+    env.invalidate_all()
+    ok('equation guard blocks over-committed buckets (95+5+2=102, Commission clamped to 0, total 102 != 100)')
 
 # guard: designation-balance both directions
 try:

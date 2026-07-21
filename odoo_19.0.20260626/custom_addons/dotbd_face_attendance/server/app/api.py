@@ -5,8 +5,9 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 
+from . import media_store
 from .config import AppConfig, CameraConfig
 from .probe import probe_rtsp
 from .supervisor import Supervisor
@@ -101,6 +102,44 @@ def create_app(config: AppConfig) -> FastAPI:
             return JSONResponse({"ok": True, "action": action,
                                  "note": "process exiting; systemd will restart it"})
         return JSONResponse({"ok": False, "error": f"unknown action {action}"}, status_code=400)
+
+    @app.post("/api/camera/reconnect/{cam_id}")
+    def camera_reconnect(cam_id: str, x_face_api_key: str | None = Header(default=None)):
+        """Manual reconnect (Odoo 'Reconnect' button / camera wall icon): kill the current
+        ffmpeg process for this camera and force an immediate retry."""
+        _check_key(x_face_api_key)
+        ok = supervisor.reconnect_camera(cam_id)
+        if not ok:
+            return JSONResponse({"ok": False, "error": "unknown camera"}, status_code=404)
+        return JSONResponse({"ok": True})
+
+    # ---- media: link-mode file serving (clips + snapshots) ---------
+    # Odoo never uploads/stores these bytes when media.upload_enabled is False (the default) —
+    # it just builds this URL (signing with the same shared API key) and the browser downloads
+    # directly from here. See app/media_store.py.
+    @app.get("/media/clip/{filename}")
+    def media_clip(filename: str, t: str = ""):
+        if not media_store.verify(config.odoo.api_key, filename, t):
+            raise HTTPException(status_code=403, detail="invalid or expired link")
+        path = f"{supervisor.recorder.clips_dir.rstrip('/')}/{filename}"
+        import os
+        if not os.path.isfile(path):
+            raise HTTPException(status_code=404, detail="not found")
+        # inline (not attachment): opens/plays in the browser tab instead of force-downloading.
+        # The browser's own video player still has a download button in its controls.
+        return FileResponse(path, media_type="video/mp4", filename=filename,
+                            content_disposition_type="inline")
+
+    @app.get("/media/snapshot/{filename}")
+    def media_snapshot(filename: str, t: str = ""):
+        if not media_store.verify(config.odoo.api_key, filename, t):
+            raise HTTPException(status_code=403, detail="invalid or expired link")
+        path = f"{config.media.snapshot_dir.rstrip('/')}/{filename}"
+        import os
+        if not os.path.isfile(path):
+            raise HTTPException(status_code=404, detail="not found")
+        return FileResponse(path, media_type="image/jpeg", filename=filename,
+                            content_disposition_type="inline")
 
     @app.get("/api/snapshot/{cam_id}")
     def snapshot(cam_id: str, x_face_api_key: str | None = Header(default=None)):

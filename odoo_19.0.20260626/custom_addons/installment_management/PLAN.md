@@ -11,19 +11,30 @@ Every investment amount splits into exactly 100%:
 
 ```
 Investment Amount (100%)
-├── Company Amount  %   (e.g. 82) — company keeps (absorbs rounding remainder)
-├── Agency Amount   %   (e.g. 7)  — agent/agency cut
-├── Commission      %   (e.g. 10) — MUST equal Σ designation INVEST rates (enforced)
+├── Company Amount  %   (e.g. 81) — company keeps (absorbs rounding remainder)
+├── Agency Amount   %   (e.g. 6)  — agent/agency cut
 ├── In-charge       %   (e.g. 1)  — pool split among per-record in-charge lines
 │                                    (shares must total exactly 100%); only the
 │                                    'percent' method is in this equation — the
 │                                    'above_base' method lives on the premium
 │                                    above base price, outside the 100%
-└── Special Bonus   %   (0)       — INACTIVE placeholder (owner: "keep inactive")
+├── Special Bonus   %   (e.g. 1)  — DEFAULT on product/project (v19.0.2.1.3);
+│                                    pre-fills each sale, editable per sale;
+│                                    pool split among selected skipped
+│                                    same-designation uplines, remainder to company
+└── Commission      %   (auto = 100 - above) — MUST equal Σ designation INVEST
+                                     rates (enforced); AUTO-FILLED as the remainder,
+                                     read-only in the form
 ```
 
-Percentages live on **product**, **project overrides** if set. Validation is blocking
-in BOTH directions (editing split % or editing designation rates).
+Percentages live on **product**, **project overrides** if set. Commission % is
+computed, not entered. Validation is blocking in BOTH directions (editing
+Company/Agency/In-charge/SB, or editing designation rates so they no longer
+match the auto-filled Commission %).
+
+At the SALE, the admin can override the pre-filled SB % per investment/plan;
+Company absorbs exactly the difference from the configured default, so the
+5-way total for that specific sale is still always exactly 100.
 
 Separately from the 100% split:
 - **Renewal Commission** (INVEST_TRAIL): yearly from year 2 to maturity on the FULL
@@ -86,17 +97,21 @@ Separately from the 100% split:
     time on the investment form; dashboard renames (Commission Rules,
     Installment Plan + new Investment Plan button).
 
-14. **Special Bonus (SB) — DONE on BOTH sides (v19.0.2.1.1, 2026-07-20).**
+14. **Special Bonus (SB) — DONE on BOTH sides (v19.0.2.1.3, 2026-07-20).**
     Normal commission pays only the nearest employee per designation (frozen at
     snapshot, paid as sold); skipped duplicate-designation uplines are the only
-    ones eligible for SB. SB % is entered at SALE on the record (investment or
-    plan), NOT on product/project. Investment: Year-1 + Year-2-onward rates,
-    carved from the company amount so the split totals exactly 100, approves with
-    its year's royalty payment. Installment plan: per-payment distribution
-    (mirrors plan in-charge), approves with each collected payment. Undistributed
-    SB stays with the company on both sides. Owner invariant: company + agency +
-    commission + in-charge + SB = 100 exactly (next-year differences go to
-    company).
+    ones eligible for SB. SB % is CONFIGURED on Project/Product (below the
+    In-charge field, project overrides product) as a DEFAULT that pre-fills onto
+    each sale and stays editable per sale (v19.0.2.1.3 — reversed the earlier
+    "not on product/project" design after owner feedback). Commission %
+    auto-fills as the remainder of Company/Agency/In-charge/SB. Investment:
+    Year-1 + Year-2-onward rates; Company absorbs the difference between the
+    sale's SB % and the configured default, keeping the split at exactly 100 for
+    every sale; approves with its year's royalty payment. Installment plan:
+    per-payment distribution (mirrors plan in-charge), approves with each
+    collected payment. Undistributed SB stays with the company on both sides.
+    Owner invariant: company + agency + commission + in-charge + SB = 100 exactly
+    (next-year differences go to company).
 
 ### Next (owner will trigger; do NOT build unopposed)
 15. **Agency entity** — who the 7% agency amount is paid to. Likely `res.partner` (external),
@@ -139,15 +154,20 @@ Separately from the 100% split:
   (paid as sold); the live-rule fallback for pre-snapshot legacy contracts is NOT
   deduped (their behaviour stays frozen). Do not reintroduce paying every
   duplicate — that was the pool overrun.
-- Special Bonus % is entered on the SALE (investment/plan), never on
-  product/project. On investments it is carved from the company amount so the
-  amount split totals EXACTLY 100 (company + agency + commission + in-charge + SB
-  = 100 — owner's hard invariant; next-year/undistributed differences go to the
-  company). Recipients must be eligible skipped uplines and can never also be a
-  normal-commission recipient; shares may total up to (not exactly) 100 of the
-  SB pool, remainder to the company. Investment SB approves with its year's
-  royalty payment (reuses the royalty-driven gate); installment-plan SB is
-  distributed per collected payment (mirrors plan in-charge) and approved with it.
+- Special Bonus % is CONFIGURED on product/project (v19.0.2.1.3 — reversed the
+  earlier "sale-only" design), part of the 100% equation there, and PRE-FILLS
+  onto each new sale where it stays editable. Company + agency + commission +
+  in-charge + SB = 100 EXACTLY on every sale (owner's hard invariant): at config
+  time the four buckets sum to 100 with Commission auto-filled as the remainder;
+  at sale time, if the admin overrides SB away from the configured default,
+  Company absorbs exactly that difference (`company += config_sb - sale_sb`) so
+  the total for that specific sale is still exactly 100 (next-year/undistributed
+  differences still go to the company). Recipients must be eligible skipped
+  uplines and can never also be a normal-commission recipient; shares may total
+  up to (not exactly) 100 of the SB pool, remainder to the company. Investment
+  SB approves with its year's royalty payment (reuses the royalty-driven gate);
+  installment-plan SB is distributed per collected payment (mirrors plan
+  in-charge) and approved with it.
 
 - Sale commission fires at **CONFIRM** (investor pays full money up front), not funding/activation.
 - Snapshot-first engines; live rules only for pre-snapshot records.

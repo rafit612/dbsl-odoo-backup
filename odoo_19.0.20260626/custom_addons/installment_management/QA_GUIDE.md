@@ -36,12 +36,17 @@ Last verified: 2026-07-19 on v19.0.2.0.26 (27/27 master + 13/13 royalty-approval
 
 ### 1.2 Project / Product Amount Split (the 100% equation)
 1. Real Estate Projects → open a project → Amount Split group.
-2. Set Company % + Agency % + Commission % + In-charge % — they MUST total 100.
-   - ☐ A total ≠ 100 is blocked with a clear message.
+2. Set Company % + Agency % — then, in the In-charge Commission group, set
+   In-charge % and Special Bonus % (Year 1 + Renewal). Commission % is
+   **read-only and auto-fills** as the remainder:
+   `Commission = 100 - Company - Agency - In-charge - Special Bonus`.
+   - ☐ Changing any of Company/Agency/In-charge/SB recomputes Commission %
+     live and the total is always 100 (no manual math needed).
    - ☐ Commission % must equal the sum of all designation INVEST rates for the
-     project; a mismatch is blocked (try changing either side).
+     project; a mismatch is blocked (adjust the split % or the designation
+     rates — the designation rates can be scoped per project/product via the
+     Scope column on each rate line).
 3. Same fields exist on the investment product; **project overrides product**.
-4. Special Bonus % is visible but readonly 0 (inactive by owner instruction).
 
 ### 1.3 In-charge configuration
 1. On the project (or product): In-charge Commission group.
@@ -209,40 +214,54 @@ Lives on the INVESTMENT, not the project (project only holds an optional policy 
    - ☐ Company/Agency/Commission/In-charge column footers still sum
      correctly (those are real incremental amounts).
 
-### 2.4j Special Bonus (SB) — investment side (v19.0.2.1.1)
+### 2.4j Special Bonus (SB) — investment side (v19.0.2.1.3)
 Setup: a referrer whose upline chain has TWO employees of the SAME designation
-(e.g. two Marketers), each designation with an active rule. Product/project split
-is Company+Agency+Commission+In-charge = 100 (SB is NOT on product/project).
-1. Open a new investment under that project. On the **Special Bonus tab**:
-   - ☐ Enter Special Bonus % (Year 1) and (Year 2 Onward) HERE on the investment.
+(e.g. two Marketers), each designation with an active rule. On the project (or
+product): In-charge Commission group → set Special Bonus % (Year 1) and
+Renewal Special Bonus % (Year 2 Onward), directly below the In-charge fields.
+Commission % auto-fills to make Company+Agency+In-charge+SB+Commission = 100.
+1. Open a new investment under that project, pick the product:
+   - ☐ On the **Special Bonus tab**, SB % (Year 1) and (Year 2 Onward)
+     **pre-fill automatically** from the project/product default the moment the
+     product is selected.
    - ☐ Live Pool Preview shows the pool amount (SB % of the investment amount).
    - ☐ Before confirm, the eligible list shows the FARTHER same-designation
      upline (the one who will be skipped), not the nearer one.
-   - ☐ On the Amount Splits page after funding, the initial split still totals
-     100: Company is reduced by the SB %, SB shows its bucket (carved from Company).
-2. Add an SB recipient:
+2. Leave SB % at the pre-filled default, then fund the investment:
+   - ☐ On the Amount Splits page, Company matches the CONFIGURED value exactly
+     (SB was already budgeted into Company at config time, so no shift when
+     the sale uses the default).
+3. Now try a DIFFERENT investment where you raise SB % on the investment above
+   the configured default (e.g. config was 1%, set 3% on this sale):
+   - ☐ Company on the Amount Splits page is reduced by exactly the difference
+     (e.g. config Company 81 → sale Company 79 for a +2% SB override).
+   - ☐ Company + Agency + Commission + In-charge + SB still totals exactly 100.
+4. Add an SB recipient:
    - ☐ Picking the nearer employee (who gets normal commission) is REJECTED.
    - ☐ Picking the eligible skipped upline is accepted; total share can be < 100;
      a total over 100 is rejected.
-3. Confirm:
+5. Confirm:
    - ☐ Only the NEAREST of the duplicate designation appears in normal (Sale)
      commissions — the farther one does not.
    - ☐ The skipped upline is frozen in "Eligible Skipped Uplines" with its blocker.
    - ☐ An SB commission (share % of the pool) is created, Pending, 12.5% deducted.
-4. Fund the investment:
+6. Fund the investment:
    - ☐ The undistributed part of the SB pool appears as a "Special Bonus Company
      Adjustment" row on the Amount Splits page (per year), added to Company.
-5. Post the year-1 royalty payment:
+7. Post the year-1 royalty payment:
    - ☐ The year-1 SB commission approves automatically and links to the royalty line.
    - ☐ Year-2 SB stays Pending until the year-2 royalty is posted.
    - ☐ SB cannot be approved manually before its royalty is posted.
 
-### 2.4k Special Bonus (SB) — installment plan (v19.0.2.1.1)
+### 2.4k Special Bonus (SB) — installment plan (v19.0.2.1.3)
 Setup: an installment plan whose salesperson's upline has two same-designation
-employees (each with an active rule). On the plan's **Special Bonus tab** enter
-the Special Bonus %.
-1. Before confirm: the eligible list shows the skipped (farther) same-designation
-   upline only; picking a normal-commission recipient is rejected.
+employees (each with an active rule), under a project with a configured
+Special Bonus %.
+1. New plan, add a product from that project:
+   - ☐ On the plan's **Special Bonus tab**, Special Bonus % pre-fills
+     automatically from the project/product default.
+   - ☐ The eligible list shows the skipped (farther) same-designation upline
+     only; picking a normal-commission recipient is rejected.
 2. Add the skipped upline as an SB recipient with a share, confirm the plan:
    - ☐ Only the nearest same-designation upline is paid normal commission; the
      farther one is skipped and frozen in "Eligible Skipped Uplines".

@@ -14,6 +14,7 @@
                 <field name="active_quality"/>
                 <field name="enabled" widget="boolean_toggle"/>
                 <field name="online" widget="boolean_toggle"/>
+                <field name="avg_ping_ms"/>
                 <field name="last_seen"/>
             </list>
         </field>
@@ -29,6 +30,9 @@
                             string="Test Connection" class="btn-primary"/>
                     <button name="action_capture_snapshot" type="object"
                             string="Capture Snapshot" icon="fa-camera"/>
+                    <button name="action_reconnect" type="object"
+                            string="Reconnect" icon="fa-refresh"
+                            help="Force the server to drop and immediately re-establish this camera's connection."/>
                     <field name="test_result" readonly="1" nolabel="1"
                            invisible="not test_result"/>
                 </header>
@@ -63,6 +67,8 @@
                             <field name="active"/>
                             <field name="online"/>
                             <field name="last_seen"/>
+                            <field name="ping_ms"/>
+                            <field name="avg_ping_ms"/>
                             <field name="live_url" widget="url"/>
                         </group>
                     </group>

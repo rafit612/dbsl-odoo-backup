@@ -122,12 +122,51 @@ class RecognitionConfig:
         default_factory=lambda: ["person", "bicycle", "car", "motorcycle", "bus", "truck",
                                  "cat", "dog"]
     )
+    plate_recognition: bool = False  # ANPR: OpenCV Haar cascade + Tesseract OCR (see plate.py)
+    plate_conf: float = 0.4          # min OCR confidence proxy (post-filter, see plate.py)
+    plate_cooldown_s: float = 20.0   # min seconds between plate reads of the same camera
     # --- performance ---
     motion_gated: bool = True       # only run detection on motion (+ idle keep-alive)
     idle_detect_every_s: float = 5.0
     providers: list = field(default_factory=lambda: ["CPUExecutionProvider"])
     # For GPU: set providers to ["CUDAExecutionProvider","CPUExecutionProvider"] and install
     # onnxruntime-gpu. det_size can be dropped (e.g. 320) to cut CPU cost further.
+    # NOTE: det_size/providers only take effect on the NEXT process start (they're baked into
+    # the loaded ONNX session) — Settings applies them live to this config object, but the
+    # active backend needs a Restart (or Restart/Shutdown button) to actually pick them up.
+
+    # --- hardware acceleration + threading (see app/autotune.py) ---
+    # gpu_vendor picks WHICH onnxruntime execution provider to request:
+    #   auto | none | nvidia (CUDA) | intel (OpenVINO — CPU+iGPU+Arc) | amd (ROCm — Linux,
+    #   limited to specific supported discrete GPUs; Ryzen iGPUs are generally NOT supported
+    #   by ROCm). Each vendor needs its OWN onnxruntime PyPI build installed
+    #   (onnxruntime-gpu / onnxruntime-openvino / onnxruntime-rocm) — they are separate,
+    #   mutually-exclusive packages (all provide the same `onnxruntime` import), so a machine
+    #   only ever has ONE actually usable. If the requested vendor's provider isn't actually
+    #   available, this falls back to CPU and logs what to install.
+    gpu_vendor: str = "auto"
+    # cpu_threads: auto | multi | single. Only meaningful for the CPU provider (also applies
+    # to a GPU provider's CPU fallback ops). 'multi' can speed up a single camera's inference,
+    # but with several cameras already running in parallel it can instead SLOW things down by
+    # oversubscribing the same cores; 'single' is the right choice once you have enough
+    # cameras that camera-level parallelism already saturates the machine.
+    cpu_threads: str = "auto"
+    # resolved by autotune.apply_cpu_threads() from cpu_threads; what actually gets applied to
+    # onnxruntime sessions at startup (see app/onnx_threads.py) since insightface's model
+    # loader does not forward `sess_options`, so this can't be set through its public API.
+    intra_threads: int = 0   # 0 = onnxruntime default (usually = physical cores)
+    inter_threads: int = 1
+
+    # --- background auto-learning ---
+    # When a face matches an enrolled identity with HIGH confidence (well above
+    # known_threshold, to avoid reinforcing a borderline/wrong match), that sighting is
+    # automatically added as a new reference photo for that identity — the gallery keeps
+    # improving from real sightings without anyone having to manually resolve an Unknown.
+    # This runs ALONGSIDE (not instead of) the manual learn-on-resolve flow.
+    auto_learn: bool = True
+    auto_learn_min_score: float = 0.62   # stricter than known_threshold on purpose
+    auto_learn_cooldown_s: float = 3600.0  # min gap between auto-learned photos per identity
+    auto_learn_max_photos: int = 20        # oldest auto-learned photo pruned beyond this
 
 
 @dataclass
@@ -154,12 +193,42 @@ class RecordingConfig:
 
 
 @dataclass
+class MediaConfig:
+    """Where event photos/clips end up.
+    upload_enabled=False (default) = "link mode": files stay on THIS server, Odoo gets a
+      signed download URL — saves Odoo/Odoo.sh filestore space and upload bandwidth. Best for
+      Odoo.sh or a low-power on-prem Odoo. Requires this server to be reachable by the
+      browsers viewing Odoo (same requirement the live camera view already has).
+    upload_enabled=True = old behaviour: the file's bytes are embedded in the event payload
+      and Odoo stores them as a normal attachment. Use this if the server ISN'T reachable by
+      end-user browsers (e.g. it only talks to Odoo over a private link)."""
+    upload_enabled: bool = False
+    snapshot_dir: str = "./data/snapshots"
+
+
+@dataclass
+class OptimizeConfig:
+    """Auto-optimization: detect this machine's hardware and tune `recognition` to fit it.
+    See `app/autotune.py`. Runs once at startup, before recognition/recording start."""
+    auto: bool = True
+    profile: str = "auto"       # auto | laptop | pc | server | gpu  (manual override)
+    preset: str = "balanced"    # eco | balanced | accurate
+    use_gpu: bool = True        # try GPU if present + onnxruntime-gpu is installed
+    colocated: str = "auto"     # auto | yes | no — is Odoo on this same machine?
+    # populated by autotune() at runtime, reported on heartbeat for the Odoo setup guide:
+    summary: str = ""
+    tier: str = ""
+
+
+@dataclass
 class AppConfig:
     server: ServerConfig
     odoo: OdooConfig
     cameras: list[CameraConfig]
     recognition: RecognitionConfig = field(default_factory=RecognitionConfig)
     recording: RecordingConfig = field(default_factory=RecordingConfig)
+    optimize: OptimizeConfig = field(default_factory=OptimizeConfig)
+    media: MediaConfig = field(default_factory=MediaConfig)
     storage: dict = field(default_factory=dict)
 
     @property
@@ -190,5 +259,8 @@ def load_config(config_path: str | os.PathLike, env_path: str | os.PathLike | No
     recognition = RecognitionConfig(**(data.get("recognition") or {}))
     recording = RecordingConfig(**(data.get("recording") or {}))
     recording.clamp()
+    optimize = OptimizeConfig(**(data.get("optimize") or {}))
+    media = MediaConfig(**(data.get("media") or {}))
     return AppConfig(server=server, odoo=odoo, cameras=cameras, recognition=recognition,
-                     recording=recording, storage=data.get("storage") or {})
+                     recording=recording, optimize=optimize, media=media,
+                     storage=data.get("storage") or {})

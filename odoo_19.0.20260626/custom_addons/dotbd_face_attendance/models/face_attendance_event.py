@@ -23,6 +23,9 @@ class FaceAttendanceEvent(models.Model):
     note = fields.Char()
     snapshot = fields.Image(string="Snapshot (face)", max_width=640, max_height=640)
     snapshot_full = fields.Image(string="Snapshot (full view)", max_width=1280, max_height=1280)
+    snapshot_filename = fields.Char(
+        readonly=True, help="Link-mode: filename on the camera server (no upload).")
+    snapshot_full_filename = fields.Char(readonly=True)
 
     _event_uid_uniq = models.Constraint(
         "unique(event_uid)", "Attendance event UID must be unique."
@@ -41,7 +44,7 @@ class FaceAttendanceEvent(models.Model):
 
     @api.model
     def register(self, identity, action, ts, camera=None, event_uid=None, snapshot=None,
-                snapshot_full=None):
+                snapshot_full=None, snapshot_filename=None, snapshot_full_filename=None):
         """Create the audit event and reflect it into hr.attendance (employees only)."""
         vals = {
             "identity_id": identity.id,
@@ -51,6 +54,8 @@ class FaceAttendanceEvent(models.Model):
             "event_uid": event_uid,
             "snapshot": snapshot,
             "snapshot_full": snapshot_full,
+            "snapshot_filename": snapshot_filename,
+            "snapshot_full_filename": snapshot_full_filename,
         }
         event = self.create(vals)
         if identity.employee_id:

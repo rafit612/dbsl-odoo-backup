@@ -39,6 +39,25 @@ recognition:
   unknown_cooldown_s: 30  # min seconds between unknown-visitor snapshots per camera
   gallery_sync_interval_s: 300
 
+recording:
+  enabled: true          # record a short clip around each event (overridable from Odoo Settings)
+  seconds: 10             # clip length after the trigger
+  pre_seconds: 3          # pre-roll included from before the trigger
+  max_seconds: 120        # hard cap (1-2 minutes)
+  motion_trigger: true    # also record on motion, not only recognised events
+
+# Auto-optimization: detect this machine's CPU/RAM/GPU and tune `recognition` to fit it —
+# server-grade box vs a desktop PC vs a laptop, and whether Odoo+Postgres share this machine
+# (halves the CPU budget it plans around). Leave this section OUT of a freshly-copied
+# config.yaml and the first `python run.py` will ask you two quick questions and save the
+# answer here. See `app/autotune.py`.
+# optimize:
+#   auto: true
+#   profile: auto          # auto | laptop | pc | server | gpu
+#   preset: balanced        # eco | balanced | accurate
+#   use_gpu: true
+#   colocated: auto         # auto | yes | no
+
 # Cameras are managed DYNAMICALLY from the Odoo module (Face Attendance → Cameras).
 # The server pulls the list from Odoo every `camera_sync_interval_s` and connects/disconnects
 # automatically — add a camera in Odoo, set its host + password, hit "Test Connection", and

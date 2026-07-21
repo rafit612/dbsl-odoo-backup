@@ -30,6 +30,7 @@ class RecognitionManager:
         self.gallery = Gallery(self.backend, known_threshold=self.rc.known_threshold)
         self.psm = PresenceStateMachine(cooldown_s=120.0)
         self.person_detector = self._build_object_detector()
+        self.plate_reader = self._build_plate_reader()
         # shared recorder owned by the Supervisor (motion clips come from RecordingManager;
         # here the pipeline only triggers attendance/unknown clips). Fallback for safety.
         self.recorder = recorder or ClipRecorder(
@@ -72,6 +73,24 @@ class RecognitionManager:
                 log.warning("person detection disabled: %s", exc)
         return None
 
+    def _build_plate_reader(self):
+        """Number-plate reads only make sense once vehicle boxes exist (needs the object
+        detector on), so ANPR is gated on both toggles."""
+        if not self.rc.plate_recognition:
+            return None
+        if self.person_detector is None:
+            log.warning("plate_recognition on but no vehicle detector (enable object_detection "
+                        "with a 'car'/'truck'/etc. class) — plate reading disabled")
+            return None
+        try:
+            from .plate import PlateReader
+            reader = PlateReader(conf=self.rc.plate_conf)
+            log.info("plate recognition: OpenCV Haar cascade + Tesseract OCR")
+            return reader
+        except RuntimeError as exc:
+            log.warning("plate recognition disabled: %s", exc)
+            return None
+
     def start(self) -> None:
         self.gallery.sync_from_odoo(self.odoo)
         self._maint_thread = threading.Thread(target=self._maintenance_loop, name="recog-maint",
@@ -98,13 +117,17 @@ class RecognitionManager:
             pipe = RecognitionPipeline(
                 worker.cam, self.backend, self.gallery, self.psm, self.queue,
                 person_detector=self.person_detector,
+                plate_reader=self.plate_reader,
                 recorder=self.recorder,
+                media_cfg=self.config.media,
+                recognition_cfg=self.rc,
                 detect_every=self.rc.detect_every,
                 unknown_cooldown_s=self.rc.unknown_cooldown_s,
                 exit_timeout_s=self.rc.exit_timeout_s,
                 motion_gated=self.rc.motion_gated,
                 idle_detect_every_s=self.rc.idle_detect_every_s,
                 recog_max_width=self.rc.recog_max_width,
+                plate_cooldown_s=self.rc.plate_cooldown_s,
             )
             runner = RecognitionRunner(worker, pipe, target_fps=self.rc.target_fps)
             runner.start()

@@ -7,13 +7,19 @@ replays are idempotent (duplicates are skipped, not double-posted).
 """
 import base64
 import binascii
+import hashlib
+import hmac
 import json
 import logging
+import re
+
+import requests
 
 from odoo import fields, http
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
+_SAFE_FILENAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 
 def _json(data, status=200):
@@ -35,6 +41,34 @@ def _b64_image(value):
         return value  # Odoo Binary/Image fields accept base64 str
     except (binascii.Error, ValueError):
         return False
+
+
+def _safe_filename(value):
+    """Link mode: the server sends a filename (not bytes). Only accept a bare filename — this
+    is later interpolated into an href, so reject anything that isn't a plain name."""
+    if not value or not isinstance(value, str) or len(value) > 200:
+        return False
+    return value if _SAFE_FILENAME_RE.match(value) and ".." not in value else False
+
+
+def _fetch_media_b64(server, kind, filename):
+    """Link mode: the server never sent bytes, just a filename — fetch it (small face crop)
+    via the same signed URL scheme Odoo hands out to browsers, using `server`'s own api_key
+    since we're already authenticated as it. Used where the image needs to be embedded
+    immediately (auto-learn), not just linked from chatter."""
+    filename = _safe_filename(filename)
+    if not filename or not server.base_url or not server.api_key:
+        return False
+    token = hmac.new(server.api_key.encode(), filename.encode(), hashlib.sha256).hexdigest()[:24]
+    url = f"{server.base_url.rstrip('/')}/media/{kind}/{filename}?t={token}"
+    try:
+        resp = requests.get(url, timeout=15)
+    except requests.RequestException as exc:
+        _logger.warning("fetch media (%s) failed: %s", url, exc)
+        return False
+    if resp.status_code != 200 or not resp.content:
+        return False
+    return base64.b64encode(resp.content).decode()
 
 
 class FaceApi(http.Controller):
@@ -78,6 +112,7 @@ class FaceApi(http.Controller):
                     "online": online,
                     "last_seen": now if online else rec.last_seen,
                     "active_quality": cam.get("quality") or rec.active_quality,
+                    "ping_ms": cam.get("ping_ms") or 0.0,
                 })
         return _json({"ok": True, "server": server.name})
 
@@ -103,6 +138,8 @@ class FaceApi(http.Controller):
                 "track_id": item.get("track_id"),
                 "snapshot": _b64_image(item.get("snapshot")),
                 "snapshot_full": _b64_image(item.get("snapshot_full")),
+                "snapshot_filename": _safe_filename(item.get("snapshot_filename")),
+                "snapshot_full_filename": _safe_filename(item.get("snapshot_full_filename")),
                 "event_uid": uid,
             })
             created += 1
@@ -136,9 +173,46 @@ class FaceApi(http.Controller):
                 event_uid=uid,
                 snapshot=_b64_image(item.get("snapshot")),
                 snapshot_full=_b64_image(item.get("snapshot_full")),
+                snapshot_filename=_safe_filename(item.get("snapshot_filename")),
+                snapshot_full_filename=_safe_filename(item.get("snapshot_full_filename")),
             )
             results.append({"event_uid": uid, "status": "ok"})
         return _json({"ok": True, "results": results})
+
+    # ---- background auto-learn (high-confidence match -> new training photo) ------
+    @http.route("/face_attendance/api/event/auto_learn", type="http", auth="public",
+                methods=["POST"], csrf=False)
+    def event_auto_learn(self, **kw):
+        server = self._authed_server()
+        if not server:
+            return _json({"error": "unauthorized"}, 401)
+        Photo = request.env["face.identity.photo"].sudo()
+        Identity = request.env["face.identity"].sudo()
+        created = 0
+        touched_identities = Identity.browse()
+        for item in self._body().get("events", []):
+            uid = item.get("event_uid")
+            if uid and Photo.search_count([("event_uid", "=", uid)]):
+                continue  # idempotent
+            identity = Identity.browse(item.get("identity_id"))
+            if not identity.exists():
+                continue
+            image_b64 = _b64_image(item.get("snapshot")) or _fetch_media_b64(
+                server, "snapshot", item.get("snapshot_filename"))
+            if not image_b64:
+                continue
+            Photo.create({
+                "identity_id": identity.id,
+                "image": image_b64,
+                "source": "auto_learned",
+                "match_score": item.get("score", 0.0),
+                "event_uid": uid,
+            })
+            identity.embedding_version += 1
+            touched_identities |= identity
+            created += 1
+        touched_identities._prune_auto_learned_photos()
+        return _json({"ok": True, "created": created})
 
     # ---- unknown visitors -----------------------------------------
     @http.route("/face_attendance/api/event/unknown", type="http", auth="public",
@@ -159,8 +233,36 @@ class FaceApi(http.Controller):
                 "camera_id": self._camera(server, item.get("camera")).id or False,
                 "snapshot": _b64_image(item.get("snapshot")),
                 "snapshot_full": _b64_image(item.get("snapshot_full")),
+                "snapshot_filename": _safe_filename(item.get("snapshot_filename")),
+                "snapshot_full_filename": _safe_filename(item.get("snapshot_full_filename")),
                 "track_summary": item.get("track_summary"),
                 "track_id": item.get("track_id"),
+                "event_uid": uid,
+            })
+            created += 1
+        return _json({"ok": True, "created": created})
+
+    # ---- number plates ----------------------------------------------
+    @http.route("/face_attendance/api/event/plate", type="http", auth="public",
+                methods=["POST"], csrf=False)
+    def event_plate(self, **kw):
+        server = self._authed_server()
+        if not server:
+            return _json({"error": "unauthorized"}, 401)
+        Plate = request.env["face.plate.event"].sudo()
+        created = 0
+        for item in self._body().get("events", []):
+            uid = item.get("event_uid")
+            if uid and Plate.search_count([("event_uid", "=", uid)]):
+                continue  # idempotent
+            Plate.create({
+                "plate_number": (item.get("plate_number") or "").strip().upper()[:20],
+                "camera_id": self._camera(server, item.get("camera")).id or False,
+                "ts": item.get("ts"),
+                "snapshot": _b64_image(item.get("snapshot")),
+                "snapshot_full": _b64_image(item.get("snapshot_full")),
+                "snapshot_filename": _safe_filename(item.get("snapshot_filename")),
+                "snapshot_full_filename": _safe_filename(item.get("snapshot_full_filename")),
                 "event_uid": uid,
             })
             created += 1
@@ -185,7 +287,7 @@ class FaceApi(http.Controller):
                 "reason": item.get("reason", "motion"),
                 "duration_s": item.get("duration_s", 0.0),
                 "video": _b64_image(item.get("video_b64")),
-                "video_filename": item.get("filename") or "clip.mp4",
+                "video_filename": _safe_filename(item.get("filename")) or "clip.mp4",
                 "event_uid": uid,
             })
             created += 1
@@ -211,6 +313,24 @@ class FaceApi(http.Controller):
                 "motion_trigger": _b("face_attendance.motion_recording"),
                 "seconds": int(p.get_param("face_attendance.recording_seconds", "10") or 10),
             },
+            "media": {
+                # upload_enabled=False (default) = link mode: files stay on the camera server,
+                # Odoo just gets a signed download URL. Best for Odoo.sh / low-power on-prem.
+                "upload_enabled": _b("face_attendance.media_upload_enabled", "0"),
+            },
+            "performance": {
+                # preset/use_gpu applied live where possible (target_fps, detect_every); det_
+                # size/GPU provider changes are read but need a Restart to take effect (they're
+                # baked into the loaded ONNX session) — see server/app/autotune.py's docstring.
+                "preset": p.get_param("face_attendance.perf_preset", "balanced"),
+                "use_gpu": _b("face_attendance.use_gpu", "0"),
+            },
+            "auto_learn": {
+                # background learning from HIGH-confidence matches (see pipeline._maybe_
+                # auto_learn) — separate from, and in addition to, learning via manually
+                # resolving an Unknown Visitor, which is always on.
+                "enabled": _b("face_attendance.auto_learn_enabled"),
+            },
         }})
 
     # ---- cameras (server pulls its camera list dynamically) -------
@@ -235,14 +355,17 @@ class FaceApi(http.Controller):
         Identity = request.env["face.identity"].sudo()
         out = []
         for ident in Identity.search([("active", "=", True)]):
-            image = ident._resolve_image_source()
-            if not image:
+            images = ident._all_reference_images()
+            if not images:
                 continue
             out.append({
                 "identity_id": ident.id,
                 "name": ident.name,
                 "kind": ident.kind,
                 "embedding_version": ident.embedding_version,
-                "image_b64": image.decode() if isinstance(image, bytes) else image,
+                # multiple reference photos per identity (primary + learned from resolved
+                # Unknown Visitors) — the server embeds all of them and matches against the
+                # closest one, instead of being pinned to a single posed photo.
+                "images_b64": [img.decode() if isinstance(img, bytes) else img for img in images],
             })
         return _json({"ok": True, "identities": out})

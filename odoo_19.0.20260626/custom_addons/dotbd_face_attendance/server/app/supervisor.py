@@ -49,7 +49,8 @@ class Supervisor:
             os.path.dirname(config.storage.get("sqlite_path", "./data/queue.sqlite")) or ".",
             "clips",
         )
-        self.recorder = ClipRecorder(config.recording, self.queue, clips_dir=clips_dir)
+        self.recorder = ClipRecorder(config.recording, self.queue, clips_dir=clips_dir,
+                                     media_cfg=config.media)
         self.recording_mgr = RecordingManager(config, self.recorder)
 
     def start(self) -> None:
@@ -157,8 +158,67 @@ class Supervisor:
             for w in self.workers.values():
                 w.record_history_s = rec.history_s
         self.recording_mgr.set_enabled(rec.enabled)
-        log.info("settings applied: recording enabled=%s motion=%s seconds=%s",
-                 rec.enabled, rec.motion_trigger, rec.seconds)
+
+        media = getattr(self.config, "media", None)
+        if media is not None:
+            m = data.get("media") or {}
+            if "upload_enabled" in m:
+                media.upload_enabled = bool(m["upload_enabled"])
+
+        rc = getattr(self.config, "recognition", None)
+        restart_reasons = []
+        if rc is not None:
+            from .autotune import apply_cpu_threads, apply_gpu_vendor, apply_live_preset
+            perf = data.get("performance") or {}
+            if "preset" in perf:
+                apply_live_preset(rc, perf["preset"])
+            if "gpu_vendor" in perf and perf["gpu_vendor"] != rc.gpu_vendor:
+                changed = apply_gpu_vendor(rc, perf["gpu_vendor"])
+                if changed:
+                    restart_reasons.append(f"gpu_vendor→{perf['gpu_vendor']}")
+            if "cpu_threads" in perf and perf["cpu_threads"] != rc.cpu_threads:
+                old_threads = rc.intra_threads
+                colocated = getattr(self.config.optimize, "colocated", "no") == "yes" if \
+                    getattr(self.config, "optimize", None) else False
+                new_threads = apply_cpu_threads(rc, perf["cpu_threads"], colocated=colocated)
+                if new_threads != old_threads:
+                    restart_reasons.append(f"cpu_threads→{perf['cpu_threads']}({new_threads})")
+            al = data.get("auto_learn") or {}
+            if "enabled" in al:
+                rc.auto_learn = bool(al["enabled"])
+
+        msg = (f"settings applied: recording enabled={rec.enabled} motion={rec.motion_trigger} "
+               f"seconds={rec.seconds} media_upload={media.upload_enabled if media else 'n/a'}")
+        if rc is not None:
+            msg += (f" target_fps={rc.target_fps} detect_every={rc.detect_every} "
+                    f"gpu_vendor={rc.gpu_vendor} threads={rc.intra_threads} "
+                    f"auto_learn={rc.auto_learn}")
+        log.info(msg)
+
+        if restart_reasons:
+            self._persist_hardware_settings(rc)
+            self.request_self_restart(", ".join(restart_reasons))
+
+    def _persist_hardware_settings(self, rc) -> None:
+        """Write the newly-resolved gpu_vendor/cpu_threads to config.yaml BEFORE restarting —
+        otherwise the fresh process reloads the file's old defaults, sync_settings() detects
+        the "change" all over again next cycle, and restarts in a loop forever."""
+        config_path = getattr(self.config, "_config_path", None)
+        if not config_path:
+            log.warning("no config file path known — hardware settings won't survive restart "
+                       "(Odoo will just re-apply and restart again next sync)")
+            return
+        try:
+            import yaml
+            with open(config_path) as fh:
+                data = yaml.safe_load(fh) or {}
+            data.setdefault("recognition", {})
+            data["recognition"]["gpu_vendor"] = rc.gpu_vendor
+            data["recognition"]["cpu_threads"] = rc.cpu_threads
+            with open(config_path, "w") as fh:
+                yaml.safe_dump(data, fh, sort_keys=False)
+        except OSError as exc:
+            log.warning("could not persist hardware settings to %s: %s", config_path, exc)
 
     def _add_worker(self, cam: CameraConfig) -> None:
         worker = CameraWorker(cam, fps=self.config.server.live_fps)
@@ -197,6 +257,7 @@ class Supervisor:
     def _heartbeat_loop(self) -> None:
         interval = max(5, self.config.odoo.heartbeat_interval)
         last_purge = 0.0
+        odoo_ping_ms = None  # reported one cycle behind — see note below
         while not self._stop.is_set():
             payload = {
                 "server_name": self.config.server.name,
@@ -205,9 +266,16 @@ class Supervisor:
                 "cameras": [w.status() for w in self.workers.values()],
                 "queue": self.queue.stats(),
                 "metrics": self.metrics.collect(),
+                "optimize": self._optimize_info(),
+                # this server's own latency talking to Odoo. Necessarily one cycle stale — the
+                # ping of THIS request can't be known before it's sent — but that's fine for a
+                # dashboard number that only needs to be roughly current.
+                "odoo_ping_ms": odoo_ping_ms,
                 "ts": time.time(),
             }
+            t0 = time.time()
             ok = self.odoo.heartbeat(payload)
+            odoo_ping_ms = round((time.time() - t0) * 1000, 1) if ok else None
             if ok:
                 self.odoo.flush_queue(self.queue)
             else:
@@ -229,7 +297,38 @@ class Supervisor:
             "cameras": [w.status() for w in self.workers.values()],
             "queue": self.queue.stats(),
             "metrics": self.metrics.collect(),
+            "optimize": self._optimize_info(),
         }
+
+    def _optimize_info(self) -> dict:
+        opt = getattr(self.config, "optimize", None)
+        if opt is None:
+            return {}
+        return {"summary": opt.summary, "tier": opt.tier, "auto": opt.auto,
+                "profile": opt.profile, "preset": opt.preset}
 
     def worker(self, cam_id: str):
         return self.workers.get(cam_id)
+
+    def request_self_restart(self, reason: str) -> None:
+        """GPU vendor / CPU thread changes are baked into the ONNX session at load time, so
+        they can only take effect on a fresh process — this exits the SAME way the Odoo
+        Restart button does (a delayed SIGTERM). Under systemd (Restart=always) it comes back
+        automatically; without it (e.g. a plain `python run.py` dev session), the process just
+        exits and needs to be started again manually — same as any other restart here."""
+        import os
+        import signal
+        import threading
+        log.warning("hardware settings changed (%s) — restarting process to apply "
+                   "(needs systemd Restart=always to come back on its own)", reason)
+        threading.Timer(1.0, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
+
+    def reconnect_camera(self, cam_id: str) -> bool:
+        """Manual reconnect (Odoo 'Reconnect' button): kill the current ffmpeg process for
+        this camera and force an immediate retry, skipping the exponential backoff wait."""
+        worker = self.workers.get(cam_id)
+        if not worker:
+            return False
+        worker.force_reconnect()
+        log.info("camera %s: manual reconnect requested", cam_id)
+        return True

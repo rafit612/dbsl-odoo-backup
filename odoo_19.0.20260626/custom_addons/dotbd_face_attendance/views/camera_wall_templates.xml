@@ -23,6 +23,12 @@
                     .cam .fs{position:absolute;bottom:8px;right:8px;z-index:3;background:#000a;
                              color:#e5e7eb;border:0;border-radius:6px;padding:4px 8px;font-size:12px;
                              cursor:pointer}
+                    .cam .reconnect{position:absolute;bottom:8px;right:96px;z-index:3;background:#000a;
+                             color:#e5e7eb;border:0;border-radius:6px;padding:4px 8px;font-size:12px;
+                             cursor:pointer}
+                    .cam .ping{font-size:11px;color:#9ca3af}
+                    .cam .ping.good{color:#4ade80}
+                    .cam .ping.bad{color:#f87171}
                     /* when a .cam is fullscreen, fill the screen and letterbox the feed */
                     .cam:fullscreen{background:#000;cursor:default}
                     .cam:fullscreen img{width:100%;height:100%;aspect-ratio:auto;object-fit:contain}
@@ -60,12 +66,17 @@
                 <t t-if="cameras">
                     <div class="grid">
                         <t t-foreach="cameras" t-as="cam">
-                            <div class="cam" title="Click to full-screen">
+                            <div class="cam" title="Click to full-screen" t-att-data-cam-id="cam.id">
                                 <div class="bar">
                                     <span t-esc="cam.name"/>
-                                    <span class="tag" t-esc="cam.location or cam.role"/>
+                                    <span>
+                                        <span class="ping" t-att-id="'ping-%s' % cam.id">— ms</span>
+                                        <span class="tag" t-esc="cam.location or cam.role"/>
+                                    </span>
                                 </div>
                                 <img t-att-data-src="cam.live_url" t-att-alt="cam.name"/>
+                                <button class="reconnect" type="button"
+                                        t-att-data-cam-id="cam.id">⟳ Reconnect</button>
                                 <button class="fs" type="button">⛶ Fullscreen</button>
                             </div>
                         </t>
@@ -81,6 +92,7 @@
                     <div class="row"><span>RAM</span><span class="v" id="m-ram">—</span></div>
                     <div class="row"><span>GPU</span><span class="v" id="m-gpu">—</span></div>
                     <div class="row"><span>Storage</span><span class="v" id="m-disk">—</span></div>
+                    <div class="row"><span>Server↔Odoo ping</span><span class="v" id="m-ping">—</span></div>
                 </div>
                 <script>
                     <![CDATA[
@@ -122,8 +134,32 @@
                         cam.addEventListener('click', function(){ goFull(cam); });
                     });
 
-                    // Poll live server resource usage for the corner overlay.
+                    // Manual reconnect: POST to Odoo (which relays to the camera server),
+                    // without also triggering the tile's fullscreen click handler.
+                    function reconnectCamera(camId, btn){
+                        btn.disabled = true;
+                        var orig = btn.textContent;
+                        btn.textContent = '…';
+                        fetch('/face_attendance/camera/' + camId + '/reconnect', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {}}),
+                        })
+                          .then(function(r){ return r.json(); })
+                          .finally(function(){
+                            setTimeout(function(){ btn.disabled = false; btn.textContent = orig; }, 2000);
+                          });
+                    }
+                    document.querySelectorAll('.cam .reconnect').forEach(function(btn){
+                        btn.addEventListener('click', function(e){
+                            e.stopPropagation();
+                            reconnectCamera(btn.getAttribute('data-cam-id'), btn);
+                        });
+                    });
+
+                    // Poll live server resource usage for the corner overlay + per-camera ping.
                     function fmtPct(x){ return (x==null?'—':Math.round(x)+'%'); }
+                    function fmtMs(x){ return (x==null?'— ms':Math.round(x)+' ms'); }
                     function refreshMetrics(){
                         fetch('/face_attendance/metrics', {headers:{'X-Requested-With':'fetch'}})
                           .then(function(r){ return r.json(); })
@@ -131,10 +167,12 @@
                             var cpu=document.getElementById('m-cpu'),
                                 ram=document.getElementById('m-ram'),
                                 gpu=document.getElementById('m-gpu'),
-                                disk=document.getElementById('m-disk');
+                                disk=document.getElementById('m-disk'),
+                                ping=document.getElementById('m-ping');
                             if(!d || !d.online){
                                 cpu.textContent='offline'; cpu.className='v off';
                                 ram.textContent='—'; gpu.textContent='—'; disk.textContent='—';
+                                ping.textContent='—';
                                 return;
                             }
                             cpu.className='v';
@@ -143,6 +181,19 @@
                             gpu.textContent=(d.gpu_info && d.gpu_info.indexOf('No GPU')>=0)
                                             ? 'none' : fmtPct(d.gpu);
                             disk.textContent=fmtPct(d.disk)+' ('+d.disk_used_gb+'/'+d.disk_total_gb+'GB)';
+                            ping.textContent=fmtMs(d.odoo_ping_ms);
+                            var cams = d.cameras || {};
+                            Object.keys(cams).forEach(function(camId){
+                                var el = document.getElementById('ping-' + camId);
+                                if(!el) return;
+                                var c = cams[camId];
+                                if(!c.online || c.avg_ping_ms == null){
+                                    el.textContent = '— ms'; el.className = 'ping';
+                                } else {
+                                    el.textContent = 'avg ' + Math.round(c.avg_ping_ms) + 'ms';
+                                    el.className = 'ping ' + (c.avg_ping_ms < 150 ? 'good' : 'bad');
+                                }
+                            });
                           })
                           .catch(function(){});
                     }

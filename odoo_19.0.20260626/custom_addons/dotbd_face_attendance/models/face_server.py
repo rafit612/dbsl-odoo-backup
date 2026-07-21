@@ -33,6 +33,10 @@ class FaceServer(models.Model):
     uptime_s = fields.Float(string="Uptime (s)", readonly=True)
     queue_pending = fields.Integer(string="Queued Events", readonly=True)
     paused = fields.Boolean(readonly=True, help="True when the server is paused (not processing cameras).")
+    odoo_ping_ms = fields.Float(
+        string="Ping to Odoo (ms)", readonly=True,
+        help="How long this server's own last heartbeat POST to Odoo took (one heartbeat cycle stale).",
+    )
 
     # ---- live server load (updated on each heartbeat) ----
     cpu_percent = fields.Float(string="CPU %", readonly=True)
@@ -47,6 +51,13 @@ class FaceServer(models.Model):
     gpu_info = fields.Char(string="GPU", readonly=True)
     gpu_percent = fields.Float(string="GPU %", readonly=True)
     metrics_updated = fields.Datetime(string="Metrics updated", readonly=True)
+
+    # ---- auto-optimization (reported by the server, see server/app/autotune.py) ----
+    optimize_summary = fields.Char(
+        string="Optimization", readonly=True,
+        help="What the server auto-detected and tuned for (or 'auto-optimize OFF').",
+    )
+    optimize_tier = fields.Char(string="Hardware Tier", readonly=True)
 
     camera_ids = fields.One2many("face.camera", "server_id", string="Cameras")
     camera_count = fields.Integer(compute="_compute_camera_count")
@@ -164,8 +175,13 @@ class FaceServer(models.Model):
             "uptime_s": payload.get("uptime_s", 0.0),
             "queue_pending": (payload.get("queue") or {}).get("pending", 0),
             "paused": bool(payload.get("paused")),
+            "odoo_ping_ms": payload.get("odoo_ping_ms") or 0.0,
         }
         vals.update(self._metrics_vals(payload.get("metrics")))
+        opt = payload.get("optimize") or {}
+        if opt:
+            vals["optimize_summary"] = opt.get("summary") or ""
+            vals["optimize_tier"] = opt.get("tier") or ""
         self.sudo().write(vals)
 
     @staticmethod

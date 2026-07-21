@@ -4,7 +4,7 @@ What `installment_management` is and how its pieces fit. For dev conventions rea
 AGENTS.md; for the roadmap PLAN.md; for the work log TASKS.md; for manual testing
 QA_GUIDE.md.
 
-**Version 19.0.2.1.2 · Odoo 19 CE · ~30,000 lines · 60+ models**
+**Version 19.0.2.1.4 · Odoo 19 CE · ~30,000 lines · 60+ models**
 Accounting sits on standard `account` (works with the free `om_account_accountant` suite).
 
 ## What it does (business view)
@@ -24,10 +24,9 @@ Sale/payment happens
  │                             designation per payment-type, FROZEN at sale
  ├─ In-charge commissions    → small pool (e.g. 1%) split among the in-charge
  │                             employees added on the record (shares total 100%)
- ├─ Amount Split (investment)→ Company / Agency / Commission / In-charge
- │                             buckets total 100% (Commission auto-fills as the
- │                             remainder); Special Bonus is entered on the sale
- │                             and carves from Company
+ ├─ Amount Split (investment)→ Company / Agency / In-charge / Special Bonus
+ │                             (configured, SB pre-fills each sale) / Commission
+ │                             (auto-fills as the remainder) — total 100%
  └─ Company deduction        → 12.5% (configurable) retained from EVERY
                                commission before payout (service charge)
 Withdrawal → vendor bill: Dr Commission Expense (gross)
@@ -36,10 +35,15 @@ Withdrawal → vendor bill: Dr Commission Expense (gross)
 ```
 
 **The money rules (enforced, blocking):**
-- Company% + Agency% + Commission% + In-charge% = 100 (product level, project
-  overrides). Commission% AUTO-FILLS as the remainder (100 − Company − Agency −
-  In-charge). Special Bonus is entered on the sale (not here) and carves from
-  Company, so the full at-sale total (incl. SB) is still exactly 100.
+- Company% + Agency% + In-charge% + Special Bonus% + Commission% = 100 (product
+  level, project overrides). Commission% is a **real computed field** (100 −
+  Company − Agency − In-charge − SB), recomputed on every save regardless of
+  how the record was edited — not just an onchange suggestion (v19.0.2.1.4
+  fixed a bug where the onchange-only version could look correct on screen but
+  silently fail to save). Special Bonus's configured value is a DEFAULT that
+  pre-fills onto each sale, where it stays editable; if a sale overrides it,
+  Company absorbs exactly the difference so that sale's total is still exactly
+  100.
 - Commission% must equal the sum of designation Investment-Sale rates.
 - In-charge shares per record must total exactly 100 when recipients are
   selected. With no recipient, the full configured amount is frozen as an
@@ -193,11 +197,13 @@ the "Commission Rules" card (formerly Designation Rules).
 - `referrer_employee_id` (Referred By) is required in the UI and blocks confirm
   if empty — it drives the entire commission cascade.
 
-## Special Bonus (SB) — investments AND installment plans (v19.0.2.1.1)
+## Special Bonus (SB) — investments AND installment plans (v19.0.2.1.3)
 
-SB rewards upline employees who were skipped from normal commission. It is
-**entered at sale on the record itself** (investment or plan) — NOT configured
-on product/project like in-charge.
+SB rewards upline employees who were skipped from normal commission. Its
+percentage is **configured on Project/Product** (directly below the In-charge
+field, project overrides product) as a **default**, part of the 100% split
+equation there — and it **pre-fills onto each sale** (investment or plan),
+where the admin can still adjust it per sale, same UX as In-charge.
 
 - **Nearest-per-designation normal commission**: when the seller's chain holds
   two employees of the same designation, only the nearest is paid that
@@ -205,22 +211,27 @@ on product/project like in-charge.
   Frozen at the commission snapshot (paid as sold) — this also fixed the
   duplicate-designation pool overrun.
 - **Investment SB**: `sb_percent` (Year 1) + `sb_renewal_percent` (Year 2
-  onward) on the investment, editable in draft. The pool is **carved from the
-  company amount**, so `company + agency + commission + in-charge + SB = 100`
-  exactly. Admin picks recipients from the eligible skipped uplines and assigns
-  shares (up to 100%); the undistributed remainder is retained by the company
-  (`sb_adjustment` amount split per year, no journal — no cash moves). SB
-  commissions are generated at confirm (Pending) and approve with their year's
-  royalty payment, exactly like in-charge; 12.5% deduction applies.
-- **Installment-plan SB**: `sb_percent` on the plan; per-payment distribution
-  (mirrors plan in-charge) — every collected payment carves `sb_percent` of the
-  payment and shares it among the selected skipped uplines; the undistributed
-  part stays with the company residual. Generated and approved with each
-  collected payment.
+  onward) on the investment, editable in draft, pre-filled from
+  `project.split_special_bonus_percent` / `renewal_special_bonus_percent`
+  (product overridden by project). If the sale keeps the configured default,
+  Company is unchanged; if the admin overrides SB per sale, **Company absorbs
+  exactly that difference**, so `company + agency + commission + in-charge + SB
+  = 100` exactly for every sale. Admin picks recipients from the eligible
+  skipped uplines and assigns shares (up to 100%); the undistributed remainder
+  is retained by the company (`sb_adjustment` amount split per year, no
+  journal — no cash moves). SB commissions are generated at confirm (Pending)
+  and approve with their year's royalty payment, exactly like in-charge; 12.5%
+  deduction applies.
+- **Installment-plan SB**: `sb_percent` on the plan, pre-filled the same way;
+  per-payment distribution (mirrors plan in-charge) — every collected payment
+  carves `sb_percent` of the payment and shares it among the selected skipped
+  uplines; the undistributed part stays with the company residual. Generated
+  and approved with each collected payment.
 - **Eligibility is enforced** on both sides: recipients must be eligible
   skipped uplines and can never be a normal-commission recipient.
 - UI: a **Special Bonus tab** on both the investment and the plan form (SB rate
-  input, eligible skipped-upline list, recipients).
+  input, eligible skipped-upline list, recipients); Special Bonus % fields on
+  the product & project forms, under In-charge.
 - Models: `investment.sb.candidate` / `investment.sb.line`,
   `installment.plan.sb.candidate` / `installment.plan.sb.line`. Stream
   `special_bonus`, commission type `sb_bonus`.

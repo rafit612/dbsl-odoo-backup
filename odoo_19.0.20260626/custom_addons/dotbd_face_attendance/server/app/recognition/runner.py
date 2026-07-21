@@ -16,9 +16,19 @@ class RecognitionRunner:
     def __init__(self, worker, pipeline, target_fps: float = 4.0):
         self.worker = worker
         self.pipeline = pipeline
-        self.interval = 1.0 / max(0.5, target_fps)
+        self._fallback_interval = 1.0 / max(0.5, target_fps)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+
+    @property
+    def interval(self) -> float:
+        """Live: if the pipeline has a `rc` (shared RecognitionConfig), read target_fps from
+        it fresh every loop — a Settings change (Eco/Balanced/Accurate) applies without
+        needing to restart the process."""
+        rc = getattr(self.pipeline, "rc", None)
+        if rc is not None:
+            return 1.0 / max(0.5, rc.target_fps)
+        return self._fallback_interval
 
     def start(self):
         self._thread = threading.Thread(target=self._run, name=f"recog-{self.worker.cam.id}",

@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <kanban create="false" class="o_kanban_mobile">
                 <field name="snapshot"/>
+                <field name="media_thumb_url"/>
                 <field name="identity_id"/>
                 <field name="score"/>
                 <field name="ts"/>
@@ -14,8 +15,14 @@
                 <templates>
                     <t t-name="card">
                         <div class="o_kanban_image">
-                            <img t-att-src="'/web/image/face.recognition.event/' + record.id.raw_value + '/snapshot'"
+                            <img t-if="record.snapshot.value"
+                                 t-att-src="'/web/image/face.recognition.event/' + record.id.raw_value + '/snapshot'"
                                  alt="Snapshot" style="width:100%;height:140px;object-fit:cover;border-radius:4px"/>
+                            <img t-elif="record.media_thumb_url.value" t-att-src="record.media_thumb_url.value"
+                                 alt="Snapshot" style="width:100%;height:140px;object-fit:cover;border-radius:4px"/>
+                            <div t-else="" style="width:100%;height:140px;display:flex;align-items:center;justify-content:center;background:#f3f4f6;border-radius:4px">
+                                <i class="fa fa-user fa-2x text-muted"/>
+                            </div>
                         </div>
                         <div class="oe_kanban_details">
                             <strong><field name="identity_id"/></strong>
@@ -51,7 +58,8 @@
         <field name="arch" type="xml">
             <form string="Recognition Event" create="false">
                 <sheet>
-                    <field name="snapshot" widget="image" class="oe_avatar"/>
+                    <field name="snapshot" widget="image" class="oe_avatar" invisible="not snapshot"/>
+                    <field name="media_preview" widget="html" nolabel="1" invisible="not media_preview"/>
                     <group>
                         <group>
                             <field name="ts"/>
@@ -84,14 +92,21 @@
         <field name="arch" type="xml">
             <kanban create="false" class="o_kanban_mobile">
                 <field name="snapshot"/>
+                <field name="media_thumb_url"/>
                 <field name="identity_id"/>
                 <field name="action"/>
                 <field name="ts"/>
                 <templates>
                     <t t-name="card">
                         <div class="o_kanban_image">
-                            <img t-att-src="'/web/image/face.attendance.event/' + record.id.raw_value + '/snapshot'"
+                            <img t-if="record.snapshot.value"
+                                 t-att-src="'/web/image/face.attendance.event/' + record.id.raw_value + '/snapshot'"
                                  alt="Snapshot" style="width:100%;height:140px;object-fit:cover;border-radius:4px"/>
+                            <img t-elif="record.media_thumb_url.value" t-att-src="record.media_thumb_url.value"
+                                 alt="Snapshot" style="width:100%;height:140px;object-fit:cover;border-radius:4px"/>
+                            <div t-else="" style="width:100%;height:140px;display:flex;align-items:center;justify-content:center;background:#f3f4f6;border-radius:4px">
+                                <i class="fa fa-user fa-2x text-muted"/>
+                            </div>
                         </div>
                         <div class="oe_kanban_details">
                             <strong><field name="identity_id"/></strong>
@@ -131,7 +146,8 @@
         <field name="arch" type="xml">
             <form string="Attendance Event" create="false">
                 <sheet>
-                    <field name="snapshot" widget="image" class="oe_avatar"/>
+                    <field name="snapshot" widget="image" class="oe_avatar" invisible="not snapshot"/>
+                    <field name="media_preview" widget="html" nolabel="1" invisible="not media_preview"/>
                     <group>
                         <group>
                             <field name="ts"/>

@@ -87,6 +87,16 @@ class FaceCamera(models.Model):
 
     online = fields.Boolean(readonly=True)
     last_seen = fields.Datetime(readonly=True)
+    ping_ms = fields.Float(
+        string="Ping (ms)", readonly=True,
+        help="TCP-connect latency from the SERVER to this camera's RTSP port (a portable "
+             "stand-in for ICMP ping, which needs root).",
+    )
+    avg_ping_ms = fields.Float(
+        string="Avg Ping (ms)", compute="_compute_avg_ping_ms",
+        help="Average of (server → camera) and (server → Odoo) latency — a rough end-to-end "
+             "figure for how 'live' this camera's feed currently is.",
+    )
     test_result = fields.Char(readonly=True, copy=False, help="Last Test Connection result.")
     last_snapshot = fields.Image(string="Last Snapshot", readonly=True, copy=False,
                                  max_width=1280, max_height=1280)
@@ -95,6 +105,12 @@ class FaceCamera(models.Model):
     live_url = fields.Char(compute="_compute_live_url")
 
     _cam_key_uniq = models.Constraint("unique(cam_key)", "Camera Key must be unique.")
+
+    @api.depends("ping_ms", "server_id.odoo_ping_ms")
+    def _compute_avg_ping_ms(self):
+        for rec in self:
+            parts = [p for p in (rec.ping_ms, rec.server_id.odoo_ping_ms) if p]
+            rec.avg_ping_ms = round(sum(parts) / len(parts), 1) if parts else 0.0
 
     @api.depends("server_id.base_url", "cam_key")
     def _compute_live_url(self):
@@ -167,6 +183,26 @@ class FaceCamera(models.Model):
             return self._notify(self.test_result, "success")
         self.test_result = f"❌ {data.get('error', 'connection failed')}"
         return self._notify(self.test_result, "danger")
+
+    def action_reconnect(self):
+        """Force the server to drop and immediately re-establish this camera's connection —
+        for when it's stuck online=false / stale after a network blip (see camera.py's
+        stall watchdog for the automatic version of this; this is the manual trigger)."""
+        self.ensure_one()
+        server = self.server_id
+        if not server.base_url:
+            raise UserError("Set the server's Base URL first.")
+        try:
+            resp = requests.post(
+                f"{server.base_url.rstrip('/')}/api/camera/reconnect/{self.cam_key}",
+                headers={"X-Face-Api-Key": server.api_key}, timeout=15,
+            )
+            data = resp.json()
+        except (requests.RequestException, ValueError) as exc:
+            return self._notify(f"❌ Reconnect failed: {exc}", "danger")
+        if not data.get("ok"):
+            return self._notify(f"❌ {data.get('error', 'reconnect failed')}", "danger")
+        return self._notify("✅ Reconnecting…", "success")
 
     def action_capture_snapshot(self):
         """Grab the current frame from the server and store it on the record."""

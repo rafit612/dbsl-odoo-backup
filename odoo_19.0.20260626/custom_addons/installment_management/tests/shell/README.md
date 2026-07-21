@@ -7,9 +7,13 @@ scratch DB — each script ends with `env.cr.rollback()` so nothing persists:
     ../venv/bin/python -m odoo shell -c ../odoo.conf -d test_fresh_full --db_host /tmp \
         --log-level warn < custom_addons/installment_management/tests/shell/master_test.py
 
-`master_test.py` — 24-scenario end-to-end pass over both lifecycles (investment +
+`master_test.py` — 28-scenario end-to-end pass over both lifecycles (investment +
 installment), all money guards, crons, withdrawal accounting, and reports.
-Last green: 2026-07-10 on v19.0.2.0.16.
+Split-percent guards updated for v19.0.2.1.4 (Commission % is a real computed
+field): changing Company alone now self-rebalances Commission and still totals
+100, but then fails the SEPARATE designation-mismatch guard; a genuine "must
+total 100%" failure now requires the other four buckets (Company/Agency/
+In-charge/SB) alone to exceed 100. Last green: 2026-07-20 on v19.0.2.1.4.
 
 `test_qa_fixes_maryland2.py` — 13-scenario verification of the Maryland2 QA
 bug-report fixes (v19.0.2.0.17). Last green: 2026-07-16.
@@ -49,8 +53,9 @@ years exactly [2, 3] on a 3-year tenure, no orphan commissions); the
 investor's own royalty payout is labeled `investor_royalty`, not
 `direct`/"Direct Sales" (v19.0.2.0.32). Last green: 2026-07-20.
 
-`test_special_bonus.py` — 21-scenario verification of Special Bonus, entered
-per-sale, on BOTH sides (v19.0.2.1.1). Investment (16): SB % entered on the
+`test_special_bonus.py` — 27-scenario verification of Special Bonus, configured
+on project/product as a pre-filling default and adjustable per sale, on BOTH
+sides (v19.0.2.1.4). Investment (16 + 4 config): SB % entered on the
 investment; nearest-per-designation dedup skips the duplicate Marketer from
 normal commission and freezes it as an SB candidate; SB lines reject a
 normal-commission recipient and shares over 100; a valid skipped upline gets 60%
@@ -58,7 +63,17 @@ of the SB pool (600 of 1000), 12.5% deduction applies (net 525); SB is carved
 from company (initial split company 90%->89%, SB 1%, total 100); the
 undistributed 40% (400/year) is recorded as company `sb_adjustment` splits;
 renewal-year SB frozen and distributed; SB approves only when its year's royalty
-payment posts. Installment plan (5): SB % on the plan; dedup freezes the skipped
-Marketer; SB line rejects a normal recipient; the plan BOOK cascade skips the
-duplicate upline; a 50000 payment distributes SB pool 500, 60% = 300 to the
-skipped upline (undistributed 200 to company). Last green: 2026-07-20.
+payment posts; project Commission % auto-COMPUTES (real stored compute field,
+not onchange) from a plain write() with SB in the formula
+(100-Company-Agency-In-charge-SB=12); new investment SB % pre-fills from the
+project default on product selection; sale SB == config default leaves Company
+unchanged; sale SB overridden above the config default shifts Company by
+exactly the difference and the split still totals 100. Installment plan (5 + 1
+config): SB % on the plan; dedup freezes the skipped Marketer; SB line rejects a
+normal recipient; the plan BOOK cascade skips the duplicate upline; a 50000
+payment distributes SB pool 500, 60% = 300 to the skipped upline (undistributed
+200 to company); new plan SB % pre-fills from the project default. Regression
+(1): the exact reported "Project Alpha" bug — Commission showed 10.00 on
+screen but saved as 90% total because it was onchange-only — now saves
+correctly with Commission auto-computed to 10 and total exactly 100. Last
+green: 2026-07-20.
