@@ -45,7 +45,7 @@ project = env['project.project'].create({
     'royalty_type': 'percent', 'royalty_percent': 12.0,
 })
 Rule = env['designation.commission.rule']
-Rule.create({'designation_level_id': job_se.id, 'project_id': project.id,
+rule_se = Rule.create({'designation_level_id': job_se.id, 'project_id': project.id,
     'commission_line_ids': [
         # First Year 6% / Next Year 2% on the same INVEST line (issue #63 model)
         (0, 0, {'payment_type_id': invest_pt.id, 'rate_type': 'percent', 'rate': 6.0, 'next_rate': 2.0}),
@@ -57,6 +57,7 @@ Rule.create({'designation_level_id': job_mgr.id, 'project_id': project.id,
         (0, 0, {'payment_type_id': invest_pt.id, 'rate_type': 'percent', 'rate': 2.0}),
         (0, 0, {'payment_type_id': book_pt.id, 'rate_type': 'percent', 'rate': 1.0}),
     ]})
+se_invest_line = rule_se.commission_line_ids.filtered(lambda l: l.payment_type_id.id == invest_pt.id)
 ok('designation rules created (SE 6% + MGR 2% = 8% INVEST)')
 
 project.write({
@@ -67,20 +68,25 @@ project.write({
 })
 ok('100% equation accepted: 85+5+8+2=100')
 
-# Commission % is a COMPUTED field (v19.0.2.1.4): changing Company alone no
-# longer breaks the 100% total by itself — Commission auto-rebalances to the
-# remainder (100-90-5-2-0=3), so the split still totals exactly 100. It now
-# fails a DIFFERENT guard instead: the auto-computed 3% no longer matches the
-# designation rules' 8% total, which is still blocking.
-try:
-    with env.cr.savepoint():
-        project.write({'split_company_percent': 90.0})
-    raise AssertionError('designation-balance guard failed')
-except ValidationError:
-    env.invalidate_all()
-    ok('Commission %% self-rebalances (90+5+3+2=100) but then mismatches designation rules (3%% != 8%%) -> blocked')
+# v19.0.2.1.5: the designation-rule-vs-Commission% match is NO LONGER checked
+# from the project/product side at all (Commission % is a computed field that
+# always self-rebalances the 100% total, and blocking project saves on a
+# DIFFERENT screen's state forced a specific edit order the owner didn't want).
+# Editing Company alone therefore now succeeds outright — Commission silently
+# rebalances to 3 (100-90-5-2-0), and the mismatch against the still-8%
+# designation rules only shows as an INFORMATIONAL status, never blocking.
+project.write({'split_company_percent': 90.0})
+assert project.split_commission_percent == 3.0, project.split_commission_percent
+assert project.designation_commission_total == 8.0, project.designation_commission_total
+assert '8.0' in project.designation_commission_status and 'ABOVE' in project.designation_commission_status
+ok('project save NEVER blocks on designation mismatch anymore (90+5+3+2=100 accepted); '
+   'shown only as an informational status (rules 8%% vs Commission 3%%)')
+project.write({'split_company_percent': 85.0})  # restore 85+5+8+2=100 for the rest of the test
+assert project.split_commission_percent == 8.0
 
 # guard: buckets over-committed (before Commission) still breaks the 100% total
+# — this is the ONE case that still blocks a project/product save: the other
+# four buckets alone already exceed 100 (Commission floors at 0).
 try:
     with env.cr.savepoint():
         project.write({'split_company_percent': 95.0, 'split_agency_percent': 5.0,
@@ -90,14 +96,17 @@ except ValidationError:
     env.invalidate_all()
     ok('equation guard blocks over-committed buckets (95+5+2=102, Commission clamped to 0, total 102 != 100)')
 
-# guard: designation-balance both directions
+# guard: the designation-rule-vs-Commission% match is now enforced ONLY on the
+# RULE side — editing a designation commission line that would desync an
+# affected project's total is still blocked (SE INVEST rate 6->7 would make
+# SE+MGR total 9, but this project's Commission % is 8).
 try:
     with env.cr.savepoint():
-        project.write({'split_commission_percent': 7.0, 'split_company_percent': 86.0})
-    raise AssertionError('balance guard failed')
+        se_invest_line.write({'rate': 7.0})
+    raise AssertionError('rule-side balance guard failed')
 except ValidationError:
     env.invalidate_all()
-    ok('balance guard blocks Commission% 7 != designation total 8')
+    ok('editing a DESIGNATION RULE line that would desync a project (SE 6->7, total 9 != Commission 8) is still blocked')
 
 tmpl = env['product.template'].create({
     'name': 'MT Share', 'is_investment_product': True,

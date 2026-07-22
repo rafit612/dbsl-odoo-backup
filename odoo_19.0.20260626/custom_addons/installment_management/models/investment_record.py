@@ -968,6 +968,12 @@ class InvestmentRecord(models.Model):
             # pool, or none) is retained by the company — record it now that the
             # initial split exists.
             record._backfill_sb_company_remainders()
+            # An In-charge pool reserved at confirm (no recipient selected) now
+            # that funding is posted: auto-allocate the full balance to the
+            # configured default destination (Company or Agency) instead of
+            # leaving it open awaiting manual allocation.
+            record.unallocated_incharge_pool_ids.filtered(
+                lambda pool: pool.state == 'open').sudo()._auto_route_default()
             if split:
                 record.message_post(body=_(
                     'Funding receipt posted: %(move)s. Amount split recorded (%(split)s): '
@@ -2284,9 +2290,10 @@ class InvestmentRecord(models.Model):
 
     def _record_sb_company_remainder(self, year_number, pool, distributed, due_date):
         """Create/refresh the 'sb_adjustment' split for one year: pool minus
-        distributed = the company's retained Special Bonus. No journal entry —
-        no cash moves; the company simply pays out less SB that year (same
-        rationale as the renewal-year company savings)."""
+        distributed = the retained Special Bonus. No journal entry — no cash
+        moves; the company/agency simply pays out less SB that year (same
+        rationale as the renewal-year company savings). Routes to Company or
+        Agency per the 'Unsettled Amount Destination' setting (default Company)."""
         self.ensure_one()
         currency = self.currency_id
         remainder = currency.round((pool or 0.0) - (distributed or 0.0))
@@ -2300,13 +2307,17 @@ class InvestmentRecord(models.Model):
             if existing:
                 existing.unlink()
             return
+        destination = self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.unsettled_amount_destination', 'company')
+        to_agency = destination == 'agency'
         note = _(
             'Special Bonus year %(year)s of %(rec)s: pool %(pool).2f, distributed '
-            '%(paid).2f, retained by the company %(rem).2f. No journal entry — no '
-            'cash moves; the company simply pays out less Special Bonus this year.'
+            '%(paid).2f, retained by the %(dest)s %(rem).2f. No journal entry — no '
+            'cash moves; the %(dest)s simply pays out less Special Bonus this year.'
         ) % {
             'year': year_number, 'rec': self.display_name,
             'pool': pool, 'paid': distributed, 'rem': remainder,
+            'dest': _('agency') if to_agency else _('company'),
         }
         vals = {
             'investment_record_id': self.id,
@@ -2318,7 +2329,8 @@ class InvestmentRecord(models.Model):
             'split_type': 'sb_adjustment',
             'year_number': year_number,
             'total_amount': self.amount,
-            'company_amount': remainder,
+            'company_amount': 0.0 if to_agency else remainder,
+            'agency_amount': remainder if to_agency else 0.0,
             'note': note,
         }
         if existing:

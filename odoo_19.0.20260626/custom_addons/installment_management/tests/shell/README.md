@@ -9,11 +9,25 @@ scratch DB — each script ends with `env.cr.rollback()` so nothing persists:
 
 `master_test.py` — 28-scenario end-to-end pass over both lifecycles (investment +
 installment), all money guards, crons, withdrawal accounting, and reports.
-Split-percent guards updated for v19.0.2.1.4 (Commission % is a real computed
-field): changing Company alone now self-rebalances Commission and still totals
-100, but then fails the SEPARATE designation-mismatch guard; a genuine "must
+Split-percent guards updated for v19.0.2.1.5 (one-way designation validation):
+changing Company alone on a project now ALWAYS succeeds (Commission
+self-rebalances, total stays 100) — it's shown only as an informational
+mismatch against the designation rules, never a save-blocker; a genuine "must
 total 100%" failure now requires the other four buckets (Company/Agency/
-In-charge/SB) alone to exceed 100. Last green: 2026-07-20 on v19.0.2.1.4.
+In-charge/SB) alone to exceed 100; the designation-vs-Commission match itself
+moved entirely to the rule side — editing a designation rule LINE that would
+desync an affected project is still blocked. Last green: 2026-07-20 on v19.0.2.1.5.
+
+`test_unsettled_amount_destination.py` — 9-scenario verification of the
+Unsettled Amount Destination setting (v19.0.2.1.5): default is Company;
+Special Bonus's undistributed leftover follows the setting (Company vs
+Agency); an In-charge pool with no recipient selected auto-allocates and
+auto-posts the FULL balance at funding to the configured destination instead
+of sitting "Open" for manual allocation — blocked with a clear error if Agency
+is chosen but no Default Agency Partner is configured, works once configured;
+switching back to Company needs no partner; the informational (non-blocking)
+designation-mismatch status on a project with a real mismatch (rules 5% vs
+auto-computed Commission 15%) saves without error. Last green: 2026-07-20.
 
 `test_qa_fixes_maryland2.py` — 13-scenario verification of the Maryland2 QA
 bug-report fixes (v19.0.2.0.17). Last green: 2026-07-16.

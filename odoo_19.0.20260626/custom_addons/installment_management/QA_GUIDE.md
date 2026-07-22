@@ -42,11 +42,39 @@ Last verified: 2026-07-19 on v19.0.2.0.26 (27/27 master + 13/13 royalty-approval
    `Commission = 100 - Company - Agency - In-charge - Special Bonus`.
    - ☐ Changing any of Company/Agency/In-charge/SB recomputes Commission %
      live and the total is always 100 (no manual math needed).
-   - ☐ Commission % must equal the sum of all designation INVEST rates for the
-     project; a mismatch is blocked (adjust the split % or the designation
-     rates — the designation rates can be scoped per project/product via the
-     Scope column on each rate line).
-3. Same fields exist on the investment product; **project overrides product**.
+3. Intended flow (v19.0.2.1.5): set THIS project/product's split first, THEN
+   go align the designation rules to match.
+   - ☐ Saving the project/product with Commission % NOT matching the
+     designation rules' total (e.g. rules total 8%, Commission auto-computed
+     to 11%) is **NOT blocked** — it saves fine.
+   - ☐ Instead, an info banner shows: "Designation Commission Rules total X%,
+     which is Y% below/above Commission % (Z%)..." — informational only.
+   - ☐ Now go to Commissions → Commission Rules, open a rule for this
+     project, and edit an INVEST line's rate so the total would still not
+     match Commission % → **this IS blocked** with a clear error. The match
+     is enforced from the rules side, not the project/product side.
+4. Same fields exist on the investment product; **project overrides product**.
+
+### 1.2b Unsettled Amount Destination (Settings > Installment Management)
+1. Settings → Installment Management → "Unsettled Amount Destination".
+   - ☐ Default is **Company**; Agency requires picking a "Default Agency
+     Partner" (the field only shows/is required when Agency is selected).
+2. With destination = Company (default):
+   - ☐ An investment with Special Bonus recipients selected for less than
+     100% of the pool → the leftover shows as a Company amount split.
+   - ☐ An investment with NO In-charge employee selected → after funding, the
+     Unallocated In-charge Pool auto-allocates to Company immediately (state
+     "Fully Allocated", not "Open").
+3. Switch destination to Agency WITHOUT setting a Default Agency Partner:
+   - ☐ SB leftover now records against the Agency amount instead.
+   - ☐ Funding an investment with no In-charge recipient is **blocked** with a
+     clear error naming the missing Default Agency Partner setting.
+4. Configure a Default Agency Partner, retry funding:
+   - ☐ The pool auto-allocates + posts to Agency immediately; check the
+     resulting journal entry credits the Agency Payable account for that partner.
+5. Manual allocation (Investments → an In-charge Pool → Allocations) is
+   unaffected — still available for any case an admin wants to override or
+   allocate differently after the fact.
 
 ### 1.3 In-charge configuration
 1. On the project (or product): In-charge Commission group.

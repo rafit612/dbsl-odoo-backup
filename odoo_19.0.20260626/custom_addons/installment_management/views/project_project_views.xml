@@ -135,6 +135,12 @@
                                 </div>
                             </group>
                         </group>
+                        <div class="alert alert-info" role="alert" invisible="not is_real_estate">
+                            <i class="fa fa-info-circle" title="Info circle"/>
+                            <field name="designation_commission_status" nolabel="1" readonly="1"/>
+                            <span> This is informational only — it does not block saving this project.
+                                Adjust the Designation Commission Rules (Commissions menu) to align them.</span>
+                        </div>
                         <group invisible="not is_real_estate">
                             <group string="In-charge Commission (overrides product)">
                                 <field name="incharge_type"/>

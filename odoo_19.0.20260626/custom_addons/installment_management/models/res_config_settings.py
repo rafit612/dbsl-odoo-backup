@@ -271,6 +271,28 @@ class ResConfigSettings(models.TransientModel):
         help='Liability used when an unallocated in-charge pool is later assigned to the agency.'
     )
 
+    # ── Unsettled amount routing (v19.0.2.1.5) ──
+    # Where leftover pool money goes automatically, by default: Special Bonus
+    # shares nobody was assigned (recipients' shares total < 100%), and the
+    # In-charge pool when no employee is selected at all. Admin picks the
+    # default destination once here; Company needs no extra setup, Agency
+    # needs a Default Agency Partner configured below.
+    unsettled_amount_destination = fields.Selection([
+        ('company', 'Company'),
+        ('agency', 'Agency'),
+    ], string='Unsettled Amount Destination', default='company', required=True,
+        config_parameter='installment_management.unsettled_amount_destination',
+        help='Default destination for undistributed pool money: unassigned '
+             'Special Bonus shares and the In-charge pool when no employee is '
+             'selected. Company needs no extra setup. Agency requires the '
+             'Default Agency Partner below.')
+
+    default_agency_partner_id = fields.Many2one(
+        'res.partner', string='Default Agency Partner',
+        config_parameter='installment_management.default_agency_partner_id',
+        help='Used only when Unsettled Amount Destination is Agency, to post '
+             'the automatic In-charge pool allocation to a specific partner ledger.')
+
     # Commission deduction (company retention) — system-wide default.
     # Project overrides product overrides this. Frozen per commission.record
     # at the moment it is earned; later changes here never touch past commissions.

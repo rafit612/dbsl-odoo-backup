@@ -22,15 +22,19 @@ Investment Amount (100%)
 │                                    pre-fills each sale, editable per sale;
 │                                    pool split among selected skipped
 │                                    same-designation uplines, remainder to company
-└── Commission      %   (auto = 100 - above) — MUST equal Σ designation INVEST
-                                     rates (enforced); AUTO-FILLED as the remainder,
+└── Commission      %   (auto = 100 - above) — SHOULD equal Σ designation INVEST
+                                     rates; AUTO-FILLED as the remainder,
                                      read-only in the form
 ```
 
 Percentages live on **product**, **project overrides** if set. Commission % is
-computed, not entered. Validation is blocking in BOTH directions (editing
-Company/Agency/In-charge/SB, or editing designation rates so they no longer
-match the auto-filled Commission %).
+computed, not entered. Validation is blocking only on THIS side's own 100%
+total (v19.0.2.1.5, one-way): saving the project/product never blocks on
+designation rates being out of sync — that's shown as an informational status
+instead. The match is enforced from the OTHER side only: editing a designation
+rule's rate that would desync an affected project/product is still blocked.
+Intended flow: set the project/product split first (Commission auto-computes),
+then align the designation rules to match it.
 
 At the SALE, the admin can override the pre-filled SB % per investment/plan;
 Company absorbs exactly the difference from the configured default, so the
@@ -113,10 +117,30 @@ Separately from the 100% split:
     Owner invariant: company + agency + commission + in-charge + SB = 100 exactly
     (next-year differences go to company).
 
+15. **One-way designation validation + Unsettled Amount Destination (v19.0.2.1.5,
+    2026-07-20).** Owner clarified the intended flow: configure the
+    project/product's split first (Commission auto-computes), THEN align
+    designation rules to match — the previous two-way validation (project
+    blocked on rule mismatch, rule blocked on project mismatch) forced a
+    specific edit order. Saving a project/product now only enforces its own
+    100% total; the designation-rule match is enforced ONLY when editing a
+    rule line (unchanged there), shown informationally (non-blocking) on the
+    project/product form otherwise. Separately, client-requested: admin picks
+    where unassigned pool money goes by default — Company (default) or
+    Agency, one global setting — applied to Special Bonus's undistributed
+    remainder and to the In-charge pool when no employee is selected (now
+    auto-allocated + auto-posted at funding instead of sitting open for manual
+    allocation later; the manual workflow itself is untouched for other cases).
+
 ### Next (owner will trigger; do NOT build unopposed)
-15. **Agency entity** — who the 7% agency amount is paid to. Likely `res.partner` (external),
-   distinct from `referrer_employee_id`. Then: agency payable accounting entry at funding.
-16. **Commission pool overrun warning** — warn when actual commissions issued for an
+16. **Full Agency entity** — a first-class way to manage WHO the Agency is per
+   investment/plan (not just a single global default), with its own commission
+   rules etc., distinct from `referrer_employee_id`. NOTE: a MINIMAL piece of
+   this already exists (`default_agency_partner_id` setting, v19.0.2.1.5) —
+   just enough to let the Unsettled Amount Destination feature post a valid
+   accounting entry when routing to Agency. That is NOT this full feature;
+   don't treat its existence as this item being done.
+17. **Commission pool overrun warning** — warn when actual commissions issued for an
    investment exceed its recorded Commission Amount (split.commission_amount).
    Concrete case (2026-07-20 CSV forensics, INV/2026/00059): a referrer chain
    with duplicate designations (2× Joint Director, 2× Board Director) paid

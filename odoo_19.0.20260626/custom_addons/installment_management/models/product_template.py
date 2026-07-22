@@ -188,6 +188,17 @@ class ProductTemplate(models.Model):
              'import, script). The designation commission rates must add up to '
              'this %. Project value overrides this if set.',
     )
+    designation_commission_total = fields.Float(
+        string='Designation Rules Total %', digits=(5, 2),
+        compute='_compute_designation_commission_status',
+        help='Live, informational (non-blocking) sum of every designation\'s '
+             'Investment Sale rate for this product\'s real-estate project.',
+    )
+    designation_commission_status = fields.Char(
+        string='Designation Rules vs Commission %',
+        compute='_compute_designation_commission_status',
+        help='Informational only — does not block saving this product.',
+    )
     amount_split_ids = fields.One2many(
         'investment.amount.split', 'product_tmpl_id', string='Amount Splits',
     )
@@ -563,6 +574,14 @@ class ProductTemplate(models.Model):
     @api.constrains('split_company_percent', 'split_agency_percent', 'split_commission_percent',
                     'incharge_type', 'incharge_percent', 'split_special_bonus_percent')
     def _check_amount_split_percents(self):
+        """Blocking on THIS side: the five buckets must total 100. NOT blocking
+        here: whether the designation rules match Commission % — that would
+        make saving the product/project's OWN split depend on a completely
+        different screen's state, forcing a specific edit order. The
+        designation-rule-vs-Commission% match is enforced on the OTHER side
+        instead (`designation_commission_line._check_invest_rate_keeps_balance`
+        blocks saving a RULE that doesn't match); here it is only shown as an
+        informational (non-blocking) status via `designation_commission_status`."""
         for tmpl in self:
             tmpl._validate_split_percents(
                 tmpl.split_company_percent,
@@ -572,7 +591,6 @@ class ProductTemplate(models.Model):
                 incharge=tmpl.incharge_percent if tmpl.incharge_type == 'percent' else 0.0,
                 special_bonus=tmpl.split_special_bonus_percent,
             )
-            tmpl._check_commission_percent_matches_designations()
 
     @api.constrains('incharge_type', 'incharge_percent', 'renewal_incharge_percent', 'incharge_base_price')
     def _check_incharge_config(self):
@@ -618,6 +636,40 @@ class ProductTemplate(models.Model):
                 'project': self.real_estate_project_id.display_name,
                 'designation': designation_total,
             })
+
+    @api.depends('split_commission_percent', 'real_estate_project_id')
+    def _compute_designation_commission_status(self):
+        """Non-blocking informational status shown on the product form: how
+        the designation rules currently compare to the auto-computed
+        Commission %. This is DISPLAY ONLY — saving the product never blocks
+        on this (see `_check_amount_split_percents`); the designation side is
+        what actually enforces the match when a rule is saved."""
+        Rule = self.env['designation.commission.rule']
+        for tmpl in self:
+            if not tmpl.real_estate_project_id:
+                tmpl.designation_commission_total = 0.0
+                tmpl.designation_commission_status = False
+                continue
+            total = Rule._invest_percent_total_for_project(tmpl.real_estate_project_id)
+            tmpl.designation_commission_total = total
+            diff = round((tmpl.split_commission_percent or 0.0) - total, 2)
+            if abs(diff) <= 0.01:
+                tmpl.designation_commission_status = _(
+                    'Designation Commission Rules total %(total)s%%, matching '
+                    'Commission %% exactly.') % {'total': total}
+            elif diff > 0:
+                tmpl.designation_commission_status = _(
+                    'Designation Commission Rules total %(total)s%%, which is '
+                    '%(diff)s%% BELOW Commission %% (%(commission)s%%). Add %(diff)s%% '
+                    'more across the rules for this project, or lower Commission %%.'
+                ) % {'total': total, 'diff': diff, 'commission': tmpl.split_commission_percent}
+            else:
+                tmpl.designation_commission_status = _(
+                    'Designation Commission Rules total %(total)s%%, which is '
+                    '%(diff)s%% ABOVE Commission %% (%(commission)s%%). Lower the rules '
+                    'by %(diff)s%%, or raise Company/Agency/In-charge/SB to reduce '
+                    'Commission %% further.'
+                ) % {'total': total, 'diff': -diff, 'commission': tmpl.split_commission_percent}
 
     @api.depends('split_company_percent', 'split_agency_percent',
                  'incharge_percent', 'incharge_type', 'split_special_bonus_percent')

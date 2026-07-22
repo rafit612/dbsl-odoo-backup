@@ -4,7 +4,7 @@ What `installment_management` is and how its pieces fit. For dev conventions rea
 AGENTS.md; for the roadmap PLAN.md; for the work log TASKS.md; for manual testing
 QA_GUIDE.md.
 
-**Version 19.0.2.1.4 · Odoo 19 CE · ~30,000 lines · 60+ models**
+**Version 19.0.2.1.5 · Odoo 19 CE · ~30,000 lines · 60+ models**
 Accounting sits on standard `account` (works with the free `om_account_accountant` suite).
 
 ## What it does (business view)
@@ -44,10 +44,19 @@ Withdrawal → vendor bill: Dr Commission Expense (gross)
   pre-fills onto each sale, where it stays editable; if a sale overrides it,
   Company absorbs exactly the difference so that sale's total is still exactly
   100.
-- Commission% must equal the sum of designation Investment-Sale rates.
+- Commission% must equal the sum of designation Investment-Sale rates — but
+  (v19.0.2.1.5) this is enforced ONLY when editing a designation rule LINE,
+  never when saving the project/product itself. Setting up a project/product
+  never blocks on the rules screen being out of sync; the project/product form
+  shows a live, informational (non-blocking) status of the rules total vs.
+  Commission % instead. Intended flow: set the project/product split first
+  (Commission auto-computes), then align the designation rules to match.
 - In-charge shares per record must total exactly 100 when recipients are
   selected. With no recipient, the full configured amount is frozen as an
-  Unallocated In-charge Pool for later controlled allocation.
+  Unallocated In-charge Pool — and (v19.0.2.1.5) auto-allocated + auto-posted
+  at funding to the configured **Unsettled Amount Destination** (Company by
+  default, or Agency) rather than sitting open for manual allocation. Special
+  Bonus's own undistributed remainder follows the same setting.
 - "**Paid as sold**": everything (cascade, first-year rates, the single Year-2-onward renewal structure, and in-charge rates) freezes at confirmation — promotions/edits never change past contracts.
 - Year 2 onward repeats one lower frozen designation/in-charge structure; the saving vs Year 1 is recorded to the company bucket with a structured breakdown and note (no journal entry — no money moves).
 

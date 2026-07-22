@@ -125,6 +125,45 @@ class InvestmentInchargePool(models.Model):
             'context': {'default_pool_id': self.id},
         }
 
+    def _auto_route_default(self):
+        """Auto-create and post a FULL allocation to the configured default
+        destination (Company or Agency — Settings > Installment Management >
+        Unsettled Amount Destination, default Company) for pools that still
+        have their whole balance unallocated.
+
+        Called right after funding posts (funding must be posted before any
+        allocation can post — same rule as manual allocation). Company needs
+        no partner (posts to the Commission Retention Income account, same as
+        a manual Company allocation). Agency needs the Default Agency Partner
+        setting configured — this is intentionally minimal plumbing, NOT the
+        parked full "Agency entity" feature (PLAN.md #15): just enough to let
+        this automatic routing post a valid, partner-tagged accounting entry.
+        """
+        Allocation = self.env['investment.incharge.pool.allocation'].sudo()
+        ICP = self.env['ir.config_parameter'].sudo()
+        for pool in self:
+            if pool.currency_id.is_zero(pool.remaining_amount):
+                continue
+            destination = ICP.get_param(
+                'installment_management.unsettled_amount_destination', 'company')
+            vals = {
+                'pool_id': pool.id,
+                'allocation_method': 'amount',
+                'amount': pool.remaining_amount,
+                'recipient_type': destination if destination in ('company', 'agency') else 'company',
+            }
+            if vals['recipient_type'] == 'agency':
+                partner_id = ICP.get_param('installment_management.default_agency_partner_id')
+                if not partner_id:
+                    raise UserError(_(
+                        'Investment %s has an unassigned In-charge pool that should route to '
+                        'Agency (Settings > Installment Management > Unsettled Amount '
+                        'Destination), but no Default Agency Partner is configured there yet.'
+                    ) % pool.record_id.display_name)
+                vals['agency_partner_id'] = int(partner_id)
+            allocation = Allocation.create(vals)
+            allocation._post_allocation()
+
 
 class InvestmentInchargePoolAllocation(models.Model):
     _name = 'investment.incharge.pool.allocation'
@@ -291,8 +330,18 @@ class InvestmentInchargePoolAllocation(models.Model):
         return move
 
     def action_post(self):
+        """Manual posting by an admin — permission-gated."""
         if not self.env.user.has_group('installment_management.group_installment_manager'):
             raise UserError(_('Only an Investment Manager can allocate an unassigned in-charge pool.'))
+        return self._post_allocation()
+
+    def _post_allocation(self):
+        """Core posting logic (accounting move + optional commission record),
+        with NO permission check. Called by the manager-gated `action_post`
+        AND by the automated default-destination routing at funding time
+        (`investment.incharge.pool._auto_route_default`) — the latter is a
+        system side-effect, not a manual admin decision, so it must not be
+        blocked by the manager-only guard."""
         Commission = self.env['commission.record'].sudo()
         for line in self:
             if line.state == 'posted':

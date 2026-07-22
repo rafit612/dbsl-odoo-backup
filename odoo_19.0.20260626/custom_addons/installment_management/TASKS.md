@@ -768,3 +768,55 @@ regression's designation rules were accidentally created as GLOBAL
 the same run — rescoped to the new project specifically. Full regression
 clean: master 28/28, SB 27/27, royalty 26/26, followup 15/15, QA 13/13,
 balance 13/13 (122 scenarios total).
+
+## 2026-07-20 — v19.0.2.1.5 One-way designation validation + Unsettled Amount Destination
+
+Owner clarified the intended workflow: "project commission set first, then
+commission rules check to validate with 100 equal rules" — the two-way
+validation (project blocks on rule mismatch AND rule blocks on project
+mismatch) was confusing and forced a specific edit order. Also requested: when
+pool money is unassigned (blank In-charge, undistributed SB), admin picks
+where it goes (Company default, or Agency) — one global setting.
+
+**Part 1 — one-way validation:**
+- Removed `_check_commission_percent_matches_designations()` call from BOTH
+  `product.template._check_amount_split_percents` and
+  `project.project._check_amount_split_percents`. Saving the project/product
+  now only enforces its own 5-bucket 100% total — never blocks on designation
+  rules being out of sync elsewhere.
+- The match enforcement stays exactly where it already lived on the OTHER
+  side: `designation_commission_line._check_invest_rate_keeps_balance` (fires
+  when a rule LINE's rate/scope changes) — unchanged, still blocking.
+- Added `designation_commission_total` + `designation_commission_status`
+  (both compute, non-stored) on product/project — a live, informational
+  message showing whether the rules total is below/above/matching Commission
+  %, displayed as a plain `alert-info` div, never a save-blocker.
+
+**Part 2 — Unsettled Amount Destination:**
+- New Settings fields: `unsettled_amount_destination`
+  (company/agency, default company) + `default_agency_partner_id` (Agency
+  only). Settings > Installment Management, new "Unsettled Amount
+  Destination" block right after the existing Agency Payable account setting.
+- SB: `_record_sb_company_remainder` reads the setting and puts the
+  undistributed remainder into `agency_amount` instead of `company_amount`
+  when Agency is chosen.
+- In-charge no-recipient pool: refactored `investment.incharge.pool.allocation
+  .action_post` into a permission-gated wrapper around a new
+  `_post_allocation()` (no permission check — shared core: reclassification
+  move + optional commission record). New
+  `investment.incharge.pool._auto_route_default()` auto-creates and
+  auto-posts (via `_post_allocation`, bypassing the manager-only guard since
+  it's a system side-effect) a full allocation to Company or Agency right
+  after funding posts (`action_register_funding`). Agency requires the
+  Default Agency Partner setting — raises `UserError` naming exactly what's
+  missing if not configured, same pattern as every other account-config
+  guard in this module. Explicitly scoped: did NOT touch or remove the
+  existing manual-allocation/reversal workflow — it's still there for any
+  case that still needs it, this only changes what happens by DEFAULT when
+  nobody manually allocates.
+- New `test_unsettled_amount_destination.py` (9/9). `master_test.py`'s
+  split-guard scenarios (PASS 04/06) rewritten for the new one-way design —
+  now tests editing a RULE line instead of the project, plus verifies the new
+  informational status fields — 28/28 (unchanged count, different scenarios).
+  Full regression: SB 27/27, royalty 26/26, followup 15/15, QA 13/13, balance
+  13/13 (131 scenarios total, all green).

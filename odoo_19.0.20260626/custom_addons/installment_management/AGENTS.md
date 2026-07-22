@@ -85,6 +85,20 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
   don't make it a plain field again, it must recompute on every write/create
   regardless of caller. SpecialBonus% on product/project is a DEFAULT that pre-fills
   each sale and stays editable there (v19.0.2.1.3) — see the SB invariant below.
+- **The designation-rule-vs-Commission% match is ONE-WAY (v19.0.2.1.5) — do not
+  re-add it to the project/product side.** `product.template._check_amount_split_percents`
+  / `project.project._check_amount_split_percents` deliberately do NOT call
+  `_check_commission_percent_matches_designations()` anymore — saving a
+  project/product only enforces its OWN 100% total, never blocks on a
+  DIFFERENT model's (designation rule) state. The match is enforced ONLY from
+  `designation_commission_line._check_invest_rate_keeps_balance` (editing a
+  rule's rate/scope re-validates every affected project/product) — that side
+  is unchanged, still blocking. `_check_commission_percent_matches_designations`
+  itself is still defined on both product.template and project.project (called
+  FROM the rule side via `_check_affected_projects_still_balanced`) — don't
+  delete it, just don't call it from the project/product's own constrain.
+  Project/product forms instead show `designation_commission_status`
+  (non-stored compute, informational `alert-info` div) — never raises.
 - In-charge shares on a record (investment/plan/project-default) must total exactly 100 —
   enforced on EVERY create/write via `incharge.line.mixin._check_group_total` (each concrete
   model sets `_parent_field_name` to point at its owner FK), not only at confirm. This is
@@ -202,33 +216,72 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
     absorbs exactly that delta — the 5-way total stays EXACTLY 100 either way.
     Do not go back to a flat `company -= sale_sb` (v19.0.2.1.1/.2 behavior) —
     that double-subtracts when SB is already budgeted in Company at config time.
-    Shares may total UP TO 100 (unlike In-charge's exact 100); the remainder is
-    company money recorded by `_backfill_sb_company_remainders` at funding as
-    `sb_adjustment` splits (no journal — no cash moves). Investment SB approves
+    Shares may total UP TO 100 (unlike In-charge's exact 100); the remainder
+    is recorded by `_backfill_sb_company_remainders` at funding as
+    `sb_adjustment` splits (no journal — no cash moves), routed to Company OR
+    Agency per the `unsettled_amount_destination` setting (v19.0.2.1.5,
+    default Company — see the Unsettled Amount Destination gotcha below).
+    Investment SB approves
     through the EXISTING royalty-driven gate unchanged (year-1 SB has no renewal
     link → year-1 gate; renewal SB carries `renewal_line_id` → renewal gate).
   - **Plan SB is per-payment** (mirrors `_cascade_incharge_for_payment`):
     `_cascade_sb_for_payment` runs after in-charge in the collection flow, carves
     `sb_percent` of each payment, shares it among skipped uplines; undistributed
-    part stays with the company residual. Plan SB has no royalty/renewal links,
-    so it is NOT gated — it approves with each collected payment like every plan
-    commission. Keep the royalty gates stream-agnostic. Stream `special_bonus`,
-    commission type `sb_bonus` on both sides.
-  - **`split_commission_percent` is a REAL `compute=`/`store=True` field
-    (v19.0.2.1.4 — `_compute_split_commission_percent`, `@api.depends` on
-    Company/Agency/In-charge/SB), NOT a plain field + onchange.** It was a
-    plain field for one release and that was a real bug: onchange-computed
-    values on a readonly field can render correctly in the form yet silently
-    fail to persist on save (reported by the owner as "shows 10.00 on screen,
-    save says only 90%"). Do not go back to onchange-only — the ORM must
-    recompute this on EVERY write/create regardless of caller (form, script,
-    migration, import, XML-RPC). A plain `write()` from a test/migration now
-    recomputes it correctly with no special handling needed. One consequence:
-    changing Company/Agency/In-charge/SB now ALWAYS keeps the split at 100
-    (Commission silently rebalances) — the only way to still get a "must total
-    100%" error is the OTHER four buckets alone exceeding 100. See
-    `master_test.py`'s split-guard scenarios (PASS 04/05) for the updated
-    still-blocking cases.
+    part stays with the company residual — plans have NO amount-split ledger to
+    route it through, so the Unsettled Amount Destination setting does NOT
+    apply to plan SB (investment-side only; there's simply no accounting home
+    for "unspent plan SB" the way there is for investments). Plan SB has no
+    royalty/renewal links, so it is NOT gated — it approves with each collected
+    payment like every plan commission. Keep the royalty gates stream-agnostic.
+    Stream `special_bonus`, commission type `sb_bonus` on both sides.
+
+- **Unsettled Amount Destination (v19.0.2.1.5) — Settings > Installment
+  Management, `unsettled_amount_destination` (company/agency, default
+  company) + `default_agency_partner_id`.** Governs where TWO specific
+  leftover-money cases go by default:
+  1. Investment SB's undistributed remainder (`_record_sb_company_remainder`
+     — see above).
+  2. The In-charge pool when NO employee is selected at confirm
+     (`investment.incharge.pool._auto_route_default`, called from
+     `action_register_funding` right after `_backfill_sb_company_remainders`).
+     This auto-creates an `investment.incharge.pool.allocation` for the FULL
+     `remaining_amount` and posts it immediately via `_post_allocation()` —
+     the pool ends up `state='allocated'` instead of sitting `'open'` waiting
+     for a manager to allocate it later.
+  - `action_post` (manual, permission-gated) was split into a thin guard +
+    `_post_allocation()` (the actual accounting/commission logic, NO
+    permission check). `_auto_route_default` calls `_post_allocation()`
+    directly — do NOT make it call `action_post()`, which would re-check
+    `env.user.has_group(...)` against whatever user triggered funding (often
+    not a manager) and wrongly block the automated routing.
+  - Agency requires `default_agency_partner_id` to be configured — if
+    destination is 'agency' and it's empty, `_auto_route_default` raises
+    `UserError` naming exactly what's missing (same no-silent-fallback pattern
+    as every other account/journal config in this module). Company needs no
+    partner (posts to Commission Retention Income, same account a manual
+    Company allocation already uses).
+  - This does NOT touch or replace the manual allocation/reversal workflow
+    (`action_post`, `action_reverse` on `investment.incharge.pool.allocation`)
+    — that stays exactly as it was, still available for any case that needs a
+    human decision after the fact. This only changes what happens by DEFAULT
+    when nobody manually allocates before/at funding.
+
+- **`split_commission_percent` is a REAL `compute=`/`store=True` field
+  (v19.0.2.1.4 — `_compute_split_commission_percent`, `@api.depends` on
+  Company/Agency/In-charge/SB), NOT a plain field + onchange.** It was a
+  plain field for one release and that was a real bug: onchange-computed
+  values on a readonly field can render correctly in the form yet silently
+  fail to persist on save (reported by the owner as "shows 10.00 on screen,
+  save says only 90%"). Do not go back to onchange-only — the ORM must
+  recompute this on EVERY write/create regardless of caller (form, script,
+  migration, import, XML-RPC). A plain `write()` from a test/migration now
+  recomputes it correctly with no special handling needed. One consequence:
+  changing Company/Agency/In-charge/SB now ALWAYS keeps the split at 100
+  (Commission silently rebalances) — the only way to still get a "must total
+  100%" error is the OTHER four buckets alone exceeding 100. See
+  `master_test.py`'s split-guard scenarios (PASS 04/05/06) for the updated
+  still-blocking cases (PASS 06 is the rule-side block, per the one-way
+  validation gotcha above).
 - `_ensure_and_approve_employee_commissions` must decide whether to call
   `distribute_royalty` from records WITHOUT `renewal_line_id` only — renewal
   commissions share the royalty link, and counting them would silently skip the

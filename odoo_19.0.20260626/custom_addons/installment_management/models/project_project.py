@@ -122,6 +122,17 @@ class Project(models.Model):
              'designation commission rates for this project must add up to this %. '
              'Overrides the product value if set.',
     )
+    designation_commission_total = fields.Float(
+        string='Designation Rules Total %', digits=(5, 2),
+        compute='_compute_designation_commission_status',
+        help='Live, informational (non-blocking) sum of every designation\'s '
+             'Investment Sale rate for this project.',
+    )
+    designation_commission_status = fields.Char(
+        string='Designation Rules vs Commission %',
+        compute='_compute_designation_commission_status',
+        help='Informational only — does not block saving this project.',
+    )
     amount_split_ids = fields.One2many(
         'investment.amount.split', 'project_id', string='Amount Splits',
     )
@@ -285,6 +296,12 @@ class Project(models.Model):
     @api.constrains('split_company_percent', 'split_agency_percent', 'split_commission_percent',
                     'incharge_type', 'incharge_percent', 'split_special_bonus_percent')
     def _check_amount_split_percents(self):
+        """Blocking on THIS side: the five buckets must total 100. NOT blocking
+        here whether the designation rules match Commission % — see
+        product_template's identical constraint for the reasoning. The
+        designation side (`_check_invest_rate_keeps_balance`) is what actually
+        enforces that match, when a RULE is saved. Here it's only shown as an
+        informational status via `designation_commission_status`."""
         ProductTemplate = self.env['product.template']
         for project in self:
             ProductTemplate._validate_split_percents(
@@ -295,7 +312,6 @@ class Project(models.Model):
                 incharge=project.incharge_percent if project.incharge_type == 'percent' else 0.0,
                 special_bonus=project.split_special_bonus_percent,
             )
-            project._check_commission_percent_matches_designations()
 
     @api.depends('split_company_percent', 'split_agency_percent',
                  'incharge_percent', 'incharge_type', 'split_special_bonus_percent')
@@ -407,6 +423,33 @@ class Project(models.Model):
                 'commission': self.split_commission_percent,
                 'designation': designation_total,
             })
+
+    @api.depends('split_commission_percent')
+    def _compute_designation_commission_status(self):
+        """Non-blocking informational status (see product_template's identical
+        compute for why this is display-only)."""
+        Rule = self.env['designation.commission.rule']
+        for project in self:
+            total = Rule._invest_percent_total_for_project(project)
+            project.designation_commission_total = total
+            diff = round((project.split_commission_percent or 0.0) - total, 2)
+            if abs(diff) <= 0.01:
+                project.designation_commission_status = _(
+                    'Designation Commission Rules total %(total)s%%, matching '
+                    'Commission %% exactly.') % {'total': total}
+            elif diff > 0:
+                project.designation_commission_status = _(
+                    'Designation Commission Rules total %(total)s%%, which is '
+                    '%(diff)s%% BELOW Commission %% (%(commission)s%%). Add %(diff)s%% '
+                    'more across the rules for this project, or lower Commission %%.'
+                ) % {'total': total, 'diff': diff, 'commission': project.split_commission_percent}
+            else:
+                project.designation_commission_status = _(
+                    'Designation Commission Rules total %(total)s%%, which is '
+                    '%(diff)s%% ABOVE Commission %% (%(commission)s%%). Lower the rules '
+                    'by %(diff)s%%, or raise Company/Agency/In-charge/SB to reduce '
+                    'Commission %% further.'
+                ) % {'total': total, 'diff': -diff, 'commission': project.split_commission_percent}
 
     @api.constrains('commission_deduction_percent')
     def _check_commission_deduction_percent(self):

@@ -363,6 +363,13 @@
                             </div>
                         </group>
                     </group>
+                    <div class="alert alert-info" role="alert"
+                         invisible="not is_investment_product or not real_estate_project_id">
+                        <i class="fa fa-info-circle" title="Info circle"/>
+                        <field name="designation_commission_status" nolabel="1" readonly="1"/>
+                        <span> This is informational only — it does not block saving this product.
+                            Adjust the Designation Commission Rules (Commissions menu) to align them.</span>
+                    </div>
                     <group invisible="not is_investment_product">
                         <group string="In-charge Commission">
                             <field name="incharge_type"/>

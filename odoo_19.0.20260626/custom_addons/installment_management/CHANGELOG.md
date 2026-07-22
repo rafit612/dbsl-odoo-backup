@@ -1,3 +1,65 @@
+## 19.0.2.1.5 (2026-07-20) — Non-blocking designation status + Unsettled Amount Destination
+
+### Changed — designation-rule-vs-Commission% mismatch no longer blocks Project/Product save
+Owner: setting up a project/product shouldn't be blocked by a different screen's
+state (the designation commission rules) — set the project's split first, then
+align rules to match. The two-way validation that made BOTH sides block each
+other was confusing and forced a specific edit order.
+
+- `product.template._check_amount_split_percents` / `project.project._check_amount_split_percents`
+  no longer call `_check_commission_percent_matches_designations()`. Saving a
+  project/product now only enforces its OWN 5-bucket total = 100 (Company +
+  Agency + Commission + In-charge + SB); it never blocks because designation
+  rules elsewhere haven't caught up yet.
+- The match is still enforced — moved entirely to the OTHER side: editing a
+  **designation commission rule line** that would desync an affected
+  project/product's Commission % is still blocked
+  (`designation_commission_line._check_invest_rate_keeps_balance`, unchanged).
+  So the intended flow now works exactly as described: configure the
+  project/product split first (Commission auto-computes), THEN set up
+  designation rules to match — and once they match, editing a rule that would
+  break that match is still caught immediately.
+- New **informational, non-blocking** display on both forms:
+  `designation_commission_status` shows the live designation-rules total vs.
+  Commission %, and whether it's below, above, or matching — with a
+  recommended adjustment — as a plain info alert, never a save-blocker.
+
+### New — Unsettled Amount Destination (Settings > Installment Management)
+Client-requested: when pool money is left unassigned (blank In-charge
+recipient, undistributed Special Bonus shares), the admin chooses where it
+goes — Company (default) or Agency — instead of it always defaulting to
+Company silently.
+
+- New setting `unsettled_amount_destination` (Company/Agency, default
+  Company) + `default_agency_partner_id` (required only when Agency is
+  chosen, used to post a valid partner-tagged accounting entry).
+- **Special Bonus**: the undistributed part of the pool (recipients selected
+  for less than 100%, or none) now routes to Company or Agency per the
+  setting (`_record_sb_company_remainder`, the `sb_adjustment` split's
+  `company_amount` or `agency_amount`).
+- **In-charge (no recipient selected)**: the reserved pool is no longer left
+  sitting "Open" awaiting manual allocation — at funding, it now
+  auto-allocates and auto-posts the FULL balance to the configured default
+  destination immediately (`investment.incharge.pool._auto_route_default`,
+  reusing the existing Unallocated Pool's accounting infrastructure — Company
+  needs no partner, Agency requires the Default Agency Partner setting, and
+  raises a clear error if that's missing). The Pool + Allocation records still
+  exist for audit history; they just don't sit idle waiting for a human
+  anymore. Manual allocation (`action_post`, permission-gated) is unchanged
+  for any case still needing it.
+- New `test_unsettled_amount_destination.py` (9/9): default is Company;
+  switching to Agency routes SB leftover correctly; In-charge auto-routing to
+  Agency without a configured partner is blocked with a clear message;
+  configuring the partner makes it auto-allocate + auto-post; switching back
+  to Company auto-allocates with no partner needed; the new informational
+  (non-blocking) designation-mismatch status.
+- `master_test.py`'s split-guard scenarios rewritten for the new one-way
+  design (28/28): editing Company alone on a project never blocks anymore
+  (Commission self-rebalances, shown only as an informational mismatch);
+  editing a **designation rule line** that would desync the project is still
+  blocked. Full regression clean: SB 27/27, royalty 26/26, followup 15/15, QA
+  13/13, balance 13/13 (131 scenarios total).
+
 ## 19.0.2.1.4 (2026-07-20) — Commission % is now a REAL computed field (critical fix)
 
 ### Fixed — Commission % looked right on screen but didn't save (real user bug)
