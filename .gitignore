@@ -48,6 +48,15 @@ Thumbs.db
 # --- Node (browser-extension side projects) ----------------------------------
 node_modules/
 
+# --- Face-attendance server: re-downloadable ML model weights + runtime state
+# (buffalo_l.zip/*.onnx are large pretrained model files, not source; queue.sqlite*
+# is the server's live offline-sync database, changes constantly while running —
+# neither belongs in git. NOTE: *.zip is normally KEPT per this repo's policy above;
+# this is a narrower, path-scoped exception just for the ML model archive.)
+odoo_*/custom_addons/dotbd_face_attendance/server/models/**/*.onnx
+odoo_*/custom_addons/dotbd_face_attendance/server/models/**/*.zip
+odoo_*/custom_addons/dotbd_face_attendance/server/data/queue.sqlite*
+
 # --- Always keep documentation (safety net — *.md is never ignored) ----------
 !*.md
 !**/*.md
