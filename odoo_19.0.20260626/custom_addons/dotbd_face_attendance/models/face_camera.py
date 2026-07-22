@@ -204,6 +204,45 @@ class FaceCamera(models.Model):
             return self._notify(f"❌ {data.get('error', 'reconnect failed')}", "danger")
         return self._notify("✅ Reconnecting…", "success")
 
+    def action_set_video_quality(self, quality):
+        """Change this camera's Video Quality from the Camera Wall / Live View quality button
+        (not to be confused with the per-viewer downscale ?q= param, which never touches this
+        field — this is the actual recording/detection quality). Writing the field alone isn't
+        enough: the server only re-reads it on its next `/api/sync` pull (its CameraConfig
+        signature includes `quality`, so a change here makes the next sync tear down and
+        rebuild that one worker with the new stream params) — so this also pokes /api/sync to
+        make the switch happen immediately instead of waiting for the periodic sync loop."""
+        self.ensure_one()
+        labels = dict(self._fields["video_quality"].selection)
+        if quality not in labels:
+            raise UserError(f"Invalid video quality: {quality}")
+        self.video_quality = quality
+        server = self.server_id
+        if server.base_url:
+            try:
+                requests.post(f"{server.base_url.rstrip('/')}/api/sync",
+                              headers={"X-Face-Api-Key": server.api_key}, timeout=10)
+            except requests.RequestException:
+                pass  # field is saved either way; next periodic sync will still pick it up
+        return self._notify(f"✅ Video quality set to {labels[quality]}", "success")
+
+    def _record_call(self, action):
+        """Proxy start/stop to the server's manual-record endpoints (Live View / Camera Wall
+        "Record" button). Returns the server's JSON dict as-is for the JS toast — this never
+        creates any Odoo record; the clip is saved server-side only (see CLAUDE.md constraint)."""
+        self.ensure_one()
+        server = self.server_id
+        if not server.base_url:
+            return {"ok": False, "error": "Server Base URL not set"}
+        try:
+            resp = requests.post(
+                f"{server.base_url.rstrip('/')}/api/camera/record/{action}/{self.cam_key}",
+                headers={"X-Face-Api-Key": server.api_key}, timeout=15,
+            )
+            return resp.json()
+        except (requests.RequestException, ValueError) as exc:
+            return {"ok": False, "error": str(exc)}
+
     def action_capture_snapshot(self):
         """Grab the current frame from the server and store it on the record."""
         self.ensure_one()

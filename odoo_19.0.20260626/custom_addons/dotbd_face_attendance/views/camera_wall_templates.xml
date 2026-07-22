@@ -26,6 +26,18 @@
                     .cam .reconnect{position:absolute;bottom:8px;right:96px;z-index:3;background:#000a;
                              color:#e5e7eb;border:0;border-radius:6px;padding:4px 8px;font-size:12px;
                              cursor:pointer}
+                    .cam .listen{position:absolute;bottom:8px;right:184px;z-index:3;background:#000a;
+                             color:#e5e7eb;border:0;border-radius:6px;padding:4px 8px;font-size:12px;
+                             cursor:pointer}
+                    .cam .listen.active{background:#1d4ed8}
+                    .cam .record{position:absolute;bottom:8px;left:8px;z-index:3;background:#000a;
+                             color:#e5e7eb;border:0;border-radius:6px;padding:4px 8px;font-size:12px;
+                             cursor:pointer}
+                    .cam .record.active{background:#b91c1c;animation:recPulse 1.2s infinite}
+                    @keyframes recPulse{0%,100%{opacity:1}50%{opacity:.55}}
+                    .cam .qualityPick{background:#111827cc;color:#e5e7eb;border:1px solid #374151;
+                             border-radius:5px;font-size:10.5px;padding:1px 3px;cursor:pointer;
+                             max-width:64px}
                     .cam .ping{font-size:11px;color:#9ca3af}
                     .cam .ping.good{color:#4ade80}
                     .cam .ping.bad{color:#f87171}
@@ -47,15 +59,59 @@
                     #res .row{display:flex;justify-content:space-between;gap:14px;margin:2px 0}
                     #res .v{font-variant-numeric:tabular-nums;color:#e5e7eb}
                     #res .off{color:#f87171}
+                    /* top event strip: latest detections across ALL cameras, newest first */
+                    #eventStripWrap{position:relative;background:#0f172a;border-bottom:1px solid #1e293b}
+                    #eventStrip{display:flex;gap:10px;overflow-x:auto;padding:12px 40px;
+                                scroll-behavior:smooth;scrollbar-width:thin;
+                                scrollbar-color:#374151 #0f172a}
+                    #eventStrip::-webkit-scrollbar{height:8px}
+                    #eventStrip::-webkit-scrollbar-thumb{background:#374151;border-radius:4px}
+                    #eventStrip::-webkit-scrollbar-track{background:#0f172a}
+                    .stripArrow{position:absolute;top:0;bottom:0;width:32px;border:0;
+                               background:linear-gradient(90deg,#0f172a,#0f172a00);color:#e5e7eb;
+                               font-size:18px;cursor:pointer;z-index:5}
+                    .stripArrow.right{right:0;left:auto;background:linear-gradient(270deg,#0f172a,#0f172a00)}
+                    .stripArrow.left{left:0}
+                    #eventStrip .ev{flex:0 0 auto;width:150px;background:#111827;
+                                    border-radius:10px;overflow:hidden;border:1px solid #2d3748;
+                                    transition:border-color .6s, box-shadow .6s}
+                    #eventStrip .ev.justIn{border-color:#fbbf24;box-shadow:0 0 0 2px #fbbf2455}
+                    #eventStrip .ev img{display:block;width:100%;height:110px;object-fit:cover;
+                                        background:#1f2937;filter:brightness(1.35) contrast(1.15)}
+                    #eventStrip .ev .noimg{width:100%;height:110px;display:flex;
+                                           align-items:center;justify-content:center;
+                                           color:#4b5563;font-size:28px;background:#1f2937}
+                    #eventStrip .ev .meta{padding:6px 8px}
+                    #eventStrip .ev .label{font-size:12px;font-weight:600;white-space:nowrap;
+                                           overflow:hidden;text-overflow:ellipsis}
+                    #eventStrip .ev .sub{font-size:10px;color:#9ca3af;white-space:nowrap;
+                                         overflow:hidden;text-overflow:ellipsis}
+                    #eventStrip .ev.known .label{color:#4ade80}
+                    #eventStrip .ev.unknown .label{color:#f87171}
+                    #eventStrip .ev.attendance .label{color:#60a5fa}
+                    #eventStrip .ev.plate .label{color:#fbbf24}
+                    #eventStrip .empty2{color:#6b7280;font-size:13px;padding:4px 8px}
                 </style>
             </head>
             <body>
                 <header>
                     <h1>Face Attendance — Camera Wall</h1>
-                    <label class="toggle">
-                        <input type="checkbox" id="boxesToggle" checked="checked"/>
-                        Show detection boxes
-                    </label>
+                    <div style="display:flex;align-items:center;gap:18px">
+                        <label class="toggle">
+                            Quality
+                            <select id="qualitySel" style="background:#1f2937;color:#e5e7eb;
+                                    border:1px solid #374151;border-radius:6px;padding:4px 8px">
+                                <option value="auto" selected="selected">Auto (full)</option>
+                                <option value="high">High</option>
+                                <option value="medium">Medium</option>
+                                <option value="low">Low</option>
+                            </select>
+                        </label>
+                        <label class="toggle">
+                            <input type="checkbox" id="boxesToggle" checked="checked"/>
+                            Show detection boxes
+                        </label>
+                    </div>
                 </header>
                 <p class="legend">
                     <b style="color:#22c55e">■</b> known person
@@ -63,6 +119,15 @@
                     <b style="color:#eab308">■</b> person detected
                     — boxes only appear once recognition is enabled on the server.
                 </p>
+                <!-- dedicated top strip: latest detection from EVERY camera, newest first,
+                     refreshed live — the "what just happened, anywhere" view -->
+                <div id="eventStripWrap">
+                    <button class="stripArrow left" type="button" id="stripLeft">‹</button>
+                    <div id="eventStrip">
+                        <span class="empty2" id="eventStripEmpty">No detections yet.</span>
+                    </div>
+                    <button class="stripArrow right" type="button" id="stripRight">›</button>
+                </div>
                 <t t-if="cameras">
                     <div class="grid">
                         <t t-foreach="cameras" t-as="cam">
@@ -70,11 +135,22 @@
                                 <div class="bar">
                                     <span t-esc="cam.name"/>
                                     <span>
+                                        <select class="qualityPick" t-att-data-cam-id="cam.id"
+                                                t-att-data-current="cam.video_quality"
+                                                title="Video quality (recording/detection stream)">
+                                            <option value="auto">Auto</option>
+                                            <option value="high">High</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="low">Low</option>
+                                        </select>
                                         <span class="ping" t-att-id="'ping-%s' % cam.id">— ms</span>
                                         <span class="tag" t-esc="cam.location or cam.role"/>
                                     </span>
                                 </div>
                                 <img t-att-data-src="cam.live_url" t-att-alt="cam.name"/>
+                                <button class="record" type="button"
+                                        t-att-data-cam-id="cam.id">⏺ Record</button>
+                                <button class="listen" type="button">🔊 Listen</button>
                                 <button class="reconnect" type="button"
                                         t-att-data-cam-id="cam.id">⟳ Reconnect</button>
                                 <button class="fs" type="button">⛶ Fullscreen</button>
@@ -93,6 +169,8 @@
                     <div class="row"><span>GPU</span><span class="v" id="m-gpu">—</span></div>
                     <div class="row"><span>Storage</span><span class="v" id="m-disk">—</span></div>
                     <div class="row"><span>Server↔Odoo ping</span><span class="v" id="m-ping">—</span></div>
+                    <div id="m-hw" style="margin-top:6px;padding-top:6px;border-top:1px solid #1e293b;
+                         font-size:10.5px;color:#94a3b8;max-width:230px;line-height:1.4"></div>
                 </div>
                 <script>
                     <![CDATA[
@@ -103,14 +181,19 @@
                         var el = document.getElementById('boxesToggle');
                         return el ? el.checked : true;
                     }
+                    function qualityVal(){
+                        var el = document.getElementById('qualitySel');
+                        return el ? el.value : 'auto';
+                    }
                     function boot(){
                         var withBoxes = boxesOn();
+                        var q = qualityVal();
                         document.querySelectorAll('img[data-src]').forEach(function(img){
                             var src = img.getAttribute('data-src');
                             if(!src) return;
                             function load(){
                                 var qp = (src.indexOf('?')>=0?'&':'?') + 'boxes=' + (withBoxes?1:0)
-                                       + '&_t=' + Date.now();
+                                       + '&q=' + q + '&_t=' + Date.now();
                                 img.src = src + qp;
                             }
                             img.onerror = function(){ setTimeout(load, 3000); };
@@ -121,6 +204,8 @@
                     setInterval(boot, 15000);
                     var t = document.getElementById('boxesToggle');
                     if (t) t.addEventListener('change', boot);
+                    var qs = document.getElementById('qualitySel');
+                    if (qs) qs.addEventListener('change', boot);
 
                     // Click a camera (or its button) to full-screen just that feed.
                     function goFull(cam){
@@ -157,6 +242,85 @@
                         });
                     });
 
+                    // Per-camera Video Quality (the actual recording/detection stream — NOT
+                    // the same as the global viewer-only downscale selector above). Changing
+                    // this writes face.camera.video_quality and pokes the server to re-sync
+                    // that one camera immediately instead of waiting for the periodic sync.
+                    document.querySelectorAll('.cam .qualityPick').forEach(function(sel){
+                        sel.value = sel.getAttribute('data-current') || 'auto';
+                        sel.addEventListener('click', function(e){ e.stopPropagation(); });
+                        sel.addEventListener('change', function(e){
+                            e.stopPropagation();
+                            var camId = sel.getAttribute('data-cam-id');
+                            sel.disabled = true;
+                            fetch('/face_attendance/camera/' + camId + '/set_quality', {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({jsonrpc: '2.0', method: 'call',
+                                                      params: {quality: sel.value}}),
+                            })
+                              .then(function(r){ return r.json(); })
+                              .then(function(res){
+                                var data = res.result || res;
+                                if (!data.ok){ alert(data.error || 'Failed to set quality'); }
+                              })
+                              .finally(function(){ sel.disabled = false; });
+                        });
+                    });
+
+                    // Listen: toggle one-way audio for this tile only (stop any other tile
+                    // first — listening to five cameras at once is just noise).
+                    var activeAudio = null, activeAudioBtn = null;
+                    document.querySelectorAll('.cam .listen').forEach(function(btn){
+                        btn.addEventListener('click', function(e){
+                            e.stopPropagation();
+                            if (activeAudio){
+                                activeAudio.pause();
+                                activeAudio = null;
+                                if (activeAudioBtn) activeAudioBtn.classList.remove('active');
+                                if (activeAudioBtn === btn){ activeAudioBtn = null; return; }
+                            }
+                            var tile = btn.closest('.cam');
+                            var img = tile.querySelector('img[data-src]');
+                            var src = img && img.getAttribute('data-src');
+                            if (!src) return;
+                            var audioSrc = src.split('?')[0].replace('/live/', '/audio/') + '?_t=' + Date.now();
+                            activeAudio = new Audio(audioSrc);
+                            activeAudio.play().catch(function(){});
+                            activeAudioBtn = btn;
+                            btn.classList.add('active');
+                        });
+                    });
+
+                    // Record: start/stop, saved on the server device only (never sent to Odoo).
+                    document.querySelectorAll('.cam .record').forEach(function(btn){
+                        var recording = false;
+                        btn.addEventListener('click', function(e){
+                            e.stopPropagation();
+                            var camId = btn.getAttribute('data-cam-id');
+                            var action = recording ? 'record_stop' : 'record_start';
+                            btn.disabled = true;
+                            fetch('/face_attendance/camera/' + camId + '/' + action, {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {}}),
+                            })
+                              .then(function(r){ return r.json(); })
+                              .then(function(res){
+                                var data = res.result || res;
+                                if (!data.ok){ alert(data.error || 'Record action failed'); return; }
+                                recording = !recording;
+                                btn.classList.toggle('active', recording);
+                                btn.textContent = recording ? '⏹ Stop' : '⏺ Record';
+                                if (!recording && data.filename){
+                                    btn.title = 'Saved on device: ' + data.filename
+                                        + ' (' + data.duration_s + 's, ' + data.size_mb + 'MB)';
+                                }
+                              })
+                              .finally(function(){ btn.disabled = false; });
+                        });
+                    });
+
                     // Poll live server resource usage for the corner overlay + per-camera ping.
                     function fmtPct(x){ return (x==null?'—':Math.round(x)+'%'); }
                     function fmtMs(x){ return (x==null?'— ms':Math.round(x)+' ms'); }
@@ -168,20 +332,25 @@
                                 ram=document.getElementById('m-ram'),
                                 gpu=document.getElementById('m-gpu'),
                                 disk=document.getElementById('m-disk'),
-                                ping=document.getElementById('m-ping');
+                                ping=document.getElementById('m-ping'),
+                                hw=document.getElementById('m-hw');
                             if(!d || !d.online){
                                 cpu.textContent='offline'; cpu.className='v off';
                                 ram.textContent='—'; gpu.textContent='—'; disk.textContent='—';
-                                ping.textContent='—';
+                                ping.textContent='—'; if(hw) hw.textContent='';
                                 return;
                             }
                             cpu.className='v';
                             cpu.textContent=fmtPct(d.cpu);
                             ram.textContent=fmtPct(d.ram)+' ('+d.ram_used_mb+'/'+d.ram_total_mb+'MB)';
+                            // "GPU" here is only ever nvidia-smi utilization — reads "none" on any
+                            // Intel/AMD box even when that GPU + the CPU thread count WAS detected
+                            // (see the hardware line below, sourced from optimize_summary instead).
                             gpu.textContent=(d.gpu_info && d.gpu_info.indexOf('No GPU')>=0)
                                             ? 'none' : fmtPct(d.gpu);
                             disk.textContent=fmtPct(d.disk)+' ('+d.disk_used_gb+'/'+d.disk_total_gb+'GB)';
                             ping.textContent=fmtMs(d.odoo_ping_ms);
+                            if(hw) hw.textContent = d.hardware || '';
                             var cams = d.cameras || {};
                             Object.keys(cams).forEach(function(camId){
                                 var el = document.getElementById('ping-' + camId);
@@ -199,6 +368,67 @@
                     }
                     refreshMetrics();
                     setInterval(refreshMetrics, 5000);
+
+                    // Top event strip: latest detections across ALL cameras.
+                    function timeAgo(iso){
+                        if(!iso) return '';
+                        var d = new Date(iso.length === 19 ? iso + 'Z' : iso);
+                        var secs = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
+                        if (secs < 60) return secs + 's ago';
+                        if (secs < 3600) return Math.round(secs / 60) + 'm ago';
+                        return Math.round(secs / 3600) + 'h ago';
+                    }
+                    function escapeHtml(s){
+                        return (s || '').replace(/[&<>"']/g, function(c){
+                            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+                        });
+                    }
+                    var stripLeft = document.getElementById('stripLeft');
+                    var stripRight = document.getElementById('stripRight');
+                    if (stripLeft) stripLeft.addEventListener('click', function(){
+                        document.getElementById('eventStrip').scrollBy({left: -340, behavior: 'smooth'});
+                    });
+                    if (stripRight) stripRight.addEventListener('click', function(){
+                        document.getElementById('eventStrip').scrollBy({left: 340, behavior: 'smooth'});
+                    });
+
+                    var lastTopEventKey = null;  // ts+camera of the newest card last poll, to spot genuinely NEW arrivals
+                    function refreshEventStrip(){
+                        fetch('/face_attendance/recent_events?limit=15')
+                          .then(function(r){ return r.json(); })
+                          .then(function(d){
+                            var strip = document.getElementById('eventStrip');
+                            var events = (d && d.events) || [];
+                            if (!events.length){
+                                strip.innerHTML = '<span class="empty2" id="eventStripEmpty">No detections yet.</span>';
+                                return;
+                            }
+                            var wasScrolledAway = strip.scrollLeft > 4;
+                            var topKey = events[0].ts + '|' + events[0].camera;
+                            var isNewArrival = lastTopEventKey !== null && topKey !== lastTopEventKey;
+                            lastTopEventKey = topKey;
+                            strip.innerHTML = events.map(function(e, i){
+                                var img = e.thumb
+                                    ? '<img src="' + escapeHtml(e.thumb) + '" alt="" ' +
+                                      'onerror="this.outerHTML=\'<div class=noimg>' +
+                                      (e.kind === 'plate' ? '🚗' : '👤') + '</div>\'"/>'
+                                    : '<div class="noimg">' + (e.kind === 'plate' ? '🚗' : '👤') + '</div>';
+                                var justIn = (i === 0 && isNewArrival) ? ' justIn' : '';
+                                return '<div class="ev ' + escapeHtml(e.kind) + justIn + '">' + img +
+                                    '<div class="meta">' +
+                                    '<div class="label">' + escapeHtml(e.label) + '</div>' +
+                                    '<div class="sub">' + escapeHtml(e.camera) + ' · ' + timeAgo(e.ts) + '</div>' +
+                                    '</div></div>';
+                            }).join('');
+                            // don't yank the user's scroll position back to the start if they'd
+                            // scrolled through history, UNLESS a new event just arrived (then
+                            // snap back to the front so it's actually seen).
+                            if (isNewArrival || !wasScrolledAway) strip.scrollLeft = 0;
+                          })
+                          .catch(function(){});
+                    }
+                    refreshEventStrip();
+                    setInterval(refreshEventStrip, 5000);
                     ]]>
                 </script>
             </body>

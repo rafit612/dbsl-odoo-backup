@@ -27,6 +27,10 @@
                     #ping{font-size:12px;color:#9ca3af}
                     #ping.good{color:#4ade80}
                     #ping.bad{color:#f87171}
+                    #listenBtn.active{background:#1d4ed8;border-color:#3b82f6}
+                    #recordBtn.active{background:#b91c1c;border-color:#ef4444;
+                                      animation:recPulse 1.2s infinite}
+                    @keyframes recPulse{0%,100%{opacity:1}50%{opacity:.55}}
                 </style>
             </head>
             <body>
@@ -48,6 +52,8 @@
                                 <option value="low">Low</option>
                             </select>
                         </label>
+                        <button id="listenBtn" type="button">🔊 Listen</button>
+                        <button id="recordBtn" type="button" t-att-data-cam-id="cam.id">⏺ Record</button>
                         <button id="reconnectBtn" type="button" t-att-data-cam-id="cam.id">⟳ Reconnect</button>
                         <button id="fsBtn" type="button">⛶ Fullscreen</button>
                     </div>
@@ -122,6 +128,52 @@
                     }
                     refreshPing();
                     setInterval(refreshPing, 5000);
+
+                    // ---- Listen (one-way audio) --------------------------------------
+                    var listenBtn = document.getElementById('listenBtn');
+                    var audioEl = null;
+                    listenBtn.addEventListener('click', function(){
+                        if(audioEl){
+                            audioEl.pause();
+                            audioEl.src = '';
+                            audioEl = null;
+                            listenBtn.classList.remove('active');
+                            return;
+                        }
+                        var src = img.getAttribute('data-src');
+                        if(!src){ return; }
+                        var audioSrc = src.split('?')[0].replace('/live/', '/audio/') + '?_t=' + Date.now();
+                        audioEl = new Audio(audioSrc);
+                        audioEl.play().catch(function(){});
+                        listenBtn.classList.add('active');
+                    });
+
+                    // ---- Record (manual, saved server-side only) ----------------------
+                    var recordBtn = document.getElementById('recordBtn');
+                    var recording = false;
+                    recordBtn.addEventListener('click', function(){
+                        var camId = recordBtn.getAttribute('data-cam-id');
+                        var action = recording ? 'record_stop' : 'record_start';
+                        recordBtn.disabled = true;
+                        fetch('/face_attendance/camera/' + camId + '/' + action, {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {}}),
+                        })
+                          .then(function(r){ return r.json(); })
+                          .then(function(res){
+                            var data = res.result || res;
+                            if(!data.ok){ alert(data.error || 'Record action failed'); return; }
+                            recording = !recording;
+                            recordBtn.classList.toggle('active', recording);
+                            recordBtn.textContent = recording ? '⏹ Stop' : '⏺ Record';
+                            if(!recording && data.filename){
+                                recordBtn.title = 'Saved on device: ' + data.filename
+                                    + ' (' + data.duration_s + 's, ' + data.size_mb + 'MB)';
+                            }
+                          })
+                          .finally(function(){ recordBtn.disabled = false; });
+                    });
                     ]]>
                 </script>
             </body>

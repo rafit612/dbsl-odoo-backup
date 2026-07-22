@@ -40,23 +40,70 @@ actually watch, keep the rest on Medium/Auto.
 - Base + buffalo_l model ≈ **600–700 MB** RSS regardless of camera count (model loaded once).
 - Each camera adds a modest buffer. If RAM-constrained, fewer High cameras is the main lever.
 
-## GPU (NVIDIA) — big speedup for many cameras / higher fps
-1. Install CUDA + cuDNN, then swap onnxruntime:
-   ```bash
-   pip uninstall onnxruntime
-   pip install onnxruntime-gpu
-   ```
-2. In `config.yaml`:
-   ```yaml
-   recognition:
-     providers: ["CUDAExecutionProvider", "CPUExecutionProvider"]
-   ```
-   (The backend auto-uses `ctx_id=0` when a CUDA provider is present.)
-3. Verify on startup: the log prints `InsightFace ready (buffalo_l, GPU, det_size=640)`.
-4. With a GPU you can raise `target_fps`, `det_size`, and run many more cameras.
+## GPU (NVIDIA / Intel / AMD) — set from Odoo Settings → Performance & Hardware
 
-**Laptop/PC with a GPU:** same steps. If it's an NVIDIA laptop GPU, it works; integrated/AMD
-GPUs aren't supported by onnxruntime-gpu (stay on CPU, use motion-gating + Medium quality).
+This is a **live Odoo setting** (`gpu_vendor`), not something you hand-edit in `config.yaml`
+day-to-day — Odoo pushes it down to the server on the next sync, and changing it restarts the
+server process to load the new onnxruntime provider (systemd `Restart=always` recommended so
+it comes back up on its own; on a dev box without systemd, relaunch `python run.py` manually).
+
+**Modes:**
+- **Hybrid (recommended, default)** — at startup the server times a REAL inference pass on
+  CPU and on whatever GPU it detects, using the actual face-embedding model this app runs
+  (not a synthetic benchmark), and keeps whichever measured faster. Small 112×112
+  face-embedding models don't reliably win on a GPU once you count data-transfer overhead —
+  this measures it instead of assuming a GPU is always the better choice. The result (with the
+  actual ms/face numbers) is logged and shown in the server's Optimization summary field.
+- **Auto-detect** — prefers a present + installed GPU with no speed check (the old behavior).
+- **CPU only** — always disables GPU use.
+- **NVIDIA / Intel / AMD** — pin one vendor explicitly, skipping detection.
+
+These are mutually exclusive — one execution mode runs at a time. The CPU provider itself can
+never be fully "disabled": onnxruntime always keeps it as the automatic fallback if the chosen
+GPU provider fails to load. That's a safety net, not a separate toggle.
+
+### Each vendor needs its OWN onnxruntime package (mutually exclusive, same `onnxruntime`
+### Python import — installing more than one leaves whichever installed LAST in control)
+
+**NVIDIA** — needs CUDA + cuDNN installed system-wide first:
+```bash
+pip uninstall onnxruntime
+pip install onnxruntime-gpu
+```
+Integrated/AMD GPUs are not supported by `onnxruntime-gpu` — an NVIDIA discrete/laptop GPU only.
+
+**Intel (integrated graphics or Arc), via OpenVINO** — needs the system compute driver too,
+not just the Python package, or it silently falls back to CPU:
+```bash
+sudo apt-get install -y intel-opencl-icd   # the actual GPU driver — REQUIRED, not optional
+pip install onnxruntime-openvino
+```
+Verified on real hardware (Intel UHD Graphics 620 iGPU, laptop): before installing
+`intel-opencl-icd`, OpenVINO printed `Device GPU is not available` and silently ran on its own
+CPU plugin instead — looked like it worked (no Python exception) but never touched the GPU.
+After installing the driver, the same iGPU measured ~2.2x faster than CPU for the real
+recognition model (~110ms vs ~250ms per face). Confirms this benchmark step is necessary, not
+cosmetic — presence of an iGPU alone doesn't mean it's usable.
+
+**AMD**, via ROCm (Linux only):
+```bash
+pip install onnxruntime-rocm
+```
+ROCm's supported-GPU list is narrow — mostly datacenter/workstation Radeon cards. Ryzen
+integrated graphics is generally **not** on it; an APU-only machine will likely still end up
+on CPU even with this installed (the app logs this plainly rather than pretending it worked).
+
+### First-run driver prompt
+On first interactive start (no `optimize:` section in `config.yaml` yet, real TTY), the app
+detects any GPU present and, if its matching onnxruntime package isn't installed, asks whether
+to install it now (`pip install` only — safe/reversible, no sudo). It does **not** attempt to
+auto-run the system driver command (e.g. the `apt-get` line above) since that needs sudo and a
+password — it prints the exact command for you to run yourself. Default answer is **skip**, so
+a non-interactive/systemd start never blocks or changes anything without you asking it to.
+
+Verify on startup: the log prints `InsightFace ready (buffalo_l, GPU, det_size=640)` when a GPU
+provider actually loaded, or the CPU line otherwise. With a working GPU you can raise
+`target_fps`, `det_size`, and run many more cameras.
 
 ## Accuracy (aim for 98–99%)
 buffalo_l is ArcFace-R50 (~99.8% on LFW), but *real-world* accuracy is set by how you enroll

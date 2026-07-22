@@ -38,6 +38,13 @@ recognition:
   exit_timeout_s: 600     # presence-timeout auto check-out after this many seconds unseen
   unknown_cooldown_s: 30  # min seconds between unknown-visitor snapshots per camera
   gallery_sync_interval_s: 300
+  # Hardware acceleration + threading — also settable live from Odoo Settings, which
+  # restarts this process automatically to apply either one (baked in at model-load time).
+  gpu_vendor: auto        # auto | none | nvidia | intel | amd — each needs its OWN
+                           # onnxruntime package: onnxruntime-gpu / -openvino / -rocm.
+                           # See the in-app Setup Guide for details (ROCm's supported-GPU
+                           # list generally does NOT include Ryzen integrated graphics).
+  cpu_threads: auto       # auto | multi | single
 
 recording:
   enabled: true          # record a short clip around each event (overridable from Odoo Settings)

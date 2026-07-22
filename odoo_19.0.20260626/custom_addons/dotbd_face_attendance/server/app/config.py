@@ -137,14 +137,20 @@ class RecognitionConfig:
 
     # --- hardware acceleration + threading (see app/autotune.py) ---
     # gpu_vendor picks WHICH onnxruntime execution provider to request:
-    #   auto | none | nvidia (CUDA) | intel (OpenVINO — CPU+iGPU+Arc) | amd (ROCm — Linux,
-    #   limited to specific supported discrete GPUs; Ryzen iGPUs are generally NOT supported
-    #   by ROCm). Each vendor needs its OWN onnxruntime PyPI build installed
-    #   (onnxruntime-gpu / onnxruntime-openvino / onnxruntime-rocm) — they are separate,
-    #   mutually-exclusive packages (all provide the same `onnxruntime` import), so a machine
-    #   only ever has ONE actually usable. If the requested vendor's provider isn't actually
-    #   available, this falls back to CPU and logs what to install.
-    gpu_vendor: str = "auto"
+    #   hybrid | auto | none | nvidia (CUDA) | intel (OpenVINO — CPU+iGPU+Arc) | amd (ROCm —
+    #   Linux, limited to specific supported discrete GPUs; Ryzen iGPUs are generally NOT
+    #   supported by ROCm). 'hybrid' benchmarks a real inference pass on CPU vs the detected
+    #   GPU at startup and keeps whichever is actually faster (small face models don't always
+    #   win on a GPU); 'auto' just prefers a present+installed GPU with no speed check. These
+    #   are mutually exclusive selections — exactly one execution mode runs at a time; the CPU
+    #   provider itself can never be fully "disabled" since onnxruntime always keeps it as the
+    #   automatic fallback if a GPU provider fails to load (a safety net, not a togglable mode).
+    #   Each vendor needs its OWN onnxruntime PyPI build installed (onnxruntime-gpu /
+    #   onnxruntime-openvino / onnxruntime-rocm) — they are separate, mutually-exclusive
+    #   packages (all provide the same `onnxruntime` import), so a machine only ever has ONE
+    #   actually usable. If the requested vendor's provider isn't actually available, this
+    #   falls back to CPU and logs what to install.
+    gpu_vendor: str = "hybrid"
     # cpu_threads: auto | multi | single. Only meaningful for the CPU provider (also applies
     # to a GPU provider's CPU fallback ops). 'multi' can speed up a single camera's inference,
     # but with several cameras already running in parallel it can instead SLOW things down by

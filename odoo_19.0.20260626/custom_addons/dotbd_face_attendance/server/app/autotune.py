@@ -151,7 +151,9 @@ def _provider_available(vendor: str) -> bool:
 def resolve_gpu_vendor(hw: dict, requested: str) -> str:
     """'auto' picks whichever vendor is BOTH physically present AND has a working onnxruntime
     provider installed; otherwise CPU. An explicit vendor is honored only if its provider is
-    actually installed (else falls back to CPU with a clear log line)."""
+    actually installed (else falls back to CPU with a clear log line). 'hybrid' is resolved
+    separately by benchmark_vendor(), which needs a loaded model to time — this function only
+    picks the CANDIDATE vendor hybrid would benchmark against CPU (same logic as 'auto')."""
     if requested == "none":
         return "none"
     if requested in _VENDOR_PROVIDER:
@@ -161,7 +163,7 @@ def resolve_gpu_vendor(hw: dict, requested: str) -> str:
                    "onnxruntime-%s) — using CPU", requested, _VENDOR_PROVIDER[requested],
                    {"nvidia": "gpu", "intel": "openvino", "amd": "rocm"}[requested])
         return "none"
-    # auto: prefer whichever is present AND installed, NVIDIA first (most common/best tested)
+    # auto/hybrid: prefer whichever is present AND installed, NVIDIA first (most common/best tested)
     if hw.get("has_gpu") and _provider_available("nvidia"):
         return "nvidia"
     if hw.get("intel_gpu") and _provider_available("intel"):
@@ -169,6 +171,131 @@ def resolve_gpu_vendor(hw: dict, requested: str) -> str:
     if hw.get("amd_gpu") and _provider_available("amd"):
         return "amd"
     return "none"
+
+
+def benchmark_vendor(vendor: str, model_root: str, model_name: str,
+                      runs: int = 12, warmup: int = 3) -> dict:
+    """Times real inference on CPU vs `vendor`'s GPU provider using the actual recognition
+    (embedding) model this app runs per detected face — not a synthetic/generic benchmark —
+    and returns which one is genuinely faster on THIS machine. Small face-embedding models
+    (112x112 input) don't reliably win on a GPU once you count data transfer overhead, so this
+    measures it instead of assuming a GPU is always the better choice.
+
+    Returns {"cpu_ms": float, "gpu_ms": float|None, "winner": "cpu"|vendor, "note": str}.
+    gpu_ms is None (winner forced to "cpu") if the vendor's provider can't even load."""
+    import glob
+    import time as _time
+
+    import numpy as np
+    import onnxruntime as ort
+
+    candidates = glob.glob(f"{model_root}/models/{model_name}/w600k_r50.onnx") or \
+                 glob.glob(f"{model_root}/models/{model_name}/*.onnx")
+    if not candidates:
+        return {"cpu_ms": 0.0, "gpu_ms": None, "winner": "cpu",
+                "note": "no model file found to benchmark — defaulting to CPU"}
+    model_path = candidates[0]
+    x = np.random.rand(1, 3, 112, 112).astype(np.float32)
+
+    def _session_with_stderr_check(providers):
+        """OpenVINOExecutionProvider can silently keep running (get_providers() still lists
+        it, no Python exception) even when the requested DEVICE (e.g. GPU) isn't actually
+        reachable — it just falls back to its own internal CPU-device execution, invisible to
+        the public API. Verified live: requesting device_type=GPU without the intel-opencl-icd
+        driver installed prints '[OpenVINO] Device GPU is not available' straight to the
+        process's stderr FILE DESCRIPTOR (not Python's sys.stderr, so a normal try/except or
+        redirect doesn't see it) and returns an apparently-healthy session anyway. Capture fd 2
+        directly around session creation so we can detect that and refuse to benchmark a fake
+        GPU run as if it were real."""
+        stderr_fd = 2
+        saved_fd = os.dup(stderr_fd)
+        r_fd, w_fd = os.pipe()
+        os.dup2(w_fd, stderr_fd)
+        os.close(w_fd)
+        try:
+            sess = ort.InferenceSession(model_path, providers=providers)
+        except Exception as exc:
+            sess = None
+            log.warning("benchmark: provider %s failed to load (%s)", providers, exc)
+        finally:
+            os.dup2(saved_fd, stderr_fd)
+            os.close(saved_fd)
+        os.set_blocking(r_fd, False)
+        try:
+            captured = os.read(r_fd, 65536).decode(errors="replace")
+        except BlockingIOError:
+            captured = ""
+        os.close(r_fd)
+        if sess is not None and "is not available" in captured:
+            log.warning("benchmark: %s reported a device as unavailable: %s",
+                        providers, captured.strip().splitlines()[-1] if captured else "")
+            return None
+        return sess
+
+    def _time_provider(providers, expect_provider: str | None) -> float | None:
+        sess = _session_with_stderr_check(providers)
+        if sess is None:
+            return None
+        # belt-and-braces: also confirm the provider we asked for is the one actually active,
+        # in case a future onnxruntime build silently substitutes without logging at all.
+        active = sess.get_providers()
+        if expect_provider and (not active or active[0] != expect_provider):
+            log.warning("benchmark: requested %s but onnxruntime silently fell back to %s",
+                        expect_provider, active)
+            return None
+        inp = sess.get_inputs()[0].name
+        try:
+            for _ in range(warmup):
+                sess.run(None, {inp: x})
+            t0 = _time.perf_counter()
+            for _ in range(runs):
+                sess.run(None, {inp: x})
+            return (_time.perf_counter() - t0) * 1000 / runs
+        except Exception as exc:
+            log.warning("benchmark: provider %s failed during inference (%s)", providers, exc)
+            return None
+
+    cpu_ms = _time_provider(["CPUExecutionProvider"], "CPUExecutionProvider")
+    if cpu_ms is None:
+        return {"cpu_ms": 0.0, "gpu_ms": None, "winner": "cpu",
+                "note": "CPU benchmark itself failed — falling back to CPU anyway"}
+
+    provider = _VENDOR_PROVIDER.get(vendor)
+    if not provider or not _provider_available(vendor):
+        return {"cpu_ms": round(cpu_ms, 2), "gpu_ms": None, "winner": "cpu",
+                "note": f"no usable GPU provider for '{vendor}' to benchmark against"}
+
+    # OpenVINOExecutionProvider defaults to ITS OWN CPU plugin (a different, legitimately
+    # faster CPU backend) unless explicitly told to target the GPU device — without this it
+    # would "win" the benchmark for being a faster CPU backend, not for using the GPU at all.
+    gpu_providers = ([(provider, {"device_type": "GPU"}), "CPUExecutionProvider"]
+                      if vendor == "intel" else [provider, "CPUExecutionProvider"])
+    gpu_ms = _time_provider(gpu_providers, provider)
+    if gpu_ms is None:
+        return {"cpu_ms": round(cpu_ms, 2), "gpu_ms": None, "winner": "cpu",
+                "note": f"{provider} present but failed to actually run — using CPU"}
+
+    winner = vendor if gpu_ms < cpu_ms else "cpu"
+    return {
+        "cpu_ms": round(cpu_ms, 2), "gpu_ms": round(gpu_ms, 2), "winner": winner,
+        "note": f"{vendor} {'faster' if winner == vendor else 'slower'} than CPU on this machine "
+                f"({round(gpu_ms, 1)}ms vs {round(cpu_ms, 1)}ms per face)",
+    }
+
+
+def resolve_effective_vendor(hw: dict, requested: str, model_root: str, model_name: str) -> tuple[str, str]:
+    """Resolves the vendor that will ACTUALLY be requested from onnxruntime, handling the
+    'hybrid' mode: benchmarks the auto-detected candidate GPU against CPU on the real
+    recognition model and keeps whichever measured faster. Returns (vendor, note) — vendor is
+    'none' or a _VENDOR_PROVIDER key; note explains the decision (benchmark numbers for
+    hybrid, or empty for the other modes which don't measure anything)."""
+    if requested != "hybrid":
+        return resolve_gpu_vendor(hw, requested), ""
+    candidate = resolve_gpu_vendor(hw, "auto")
+    if candidate == "none":
+        return "none", "hybrid: no usable GPU provider detected — using CPU"
+    result = benchmark_vendor(candidate, model_root, model_name)
+    return result["winner"], f"hybrid: {result['note']}"
 
 
 def _gpu_available_to_ort(config) -> bool:
@@ -244,12 +371,66 @@ def ensure_first_run_prompt(config_path: str | os.PathLike) -> None:
     tier_choice = input("Choose 1-4 [4]: ").strip() or "4"
     profile = {"1": "laptop", "2": "pc", "3": "server", "4": "auto"}.get(tier_choice, "auto")
 
+    _offer_gpu_driver_install(hw)
+
     data["optimize"] = {
         "auto": True, "profile": profile, "preset": "balanced",
         "use_gpu": True, "colocated": "yes" if colocated else "no",
     }
     path.write_text(yaml.safe_dump(data, sort_keys=False))
-    print(f"Saved to {path} — change anytime under 'optimize:' or Odoo Settings.\n")
+    print(f"Saved to {path} — change anytime under 'optimize:' or Odoo Settings "
+          f"(GPU vendor default is 'Hybrid' — it benchmarks CPU vs GPU itself, so it's safe "
+          f"to leave alone even if you skipped driver install below).\n")
+
+
+#: vendor -> (pip package, apt/system driver command or None if pip alone is enough)
+_DRIVER_INSTALL = {
+    "nvidia": ("onnxruntime-gpu", None),  # needs CUDA/cuDNN — too environment-specific to
+                                           # script safely; point to NVIDIA's own installer docs
+    "intel": ("onnxruntime-openvino", "sudo apt-get install -y intel-opencl-icd"),
+    "amd": ("onnxruntime-rocm", None),    # ROCm install is a multi-step OS-specific process
+}
+
+
+def _offer_gpu_driver_install(hw: dict) -> None:
+    """First-run only: if a GPU is physically present but its onnxruntime package isn't
+    installed yet, ask whether to install it now. Only ever runs `pip install` (safe,
+    reversible, no elevated privileges) — the SYSTEM driver (e.g. intel-opencl-icd) needs sudo
+    and a password this script doesn't have, so that command is printed for the user to run
+    themselves, never auto-executed. Defaults to skip, exactly as asked: install now, or skip
+    for safety and decide later from Settings/OPTIMIZATION.md."""
+    present = []
+    if hw.get("has_gpu") and not _provider_available("nvidia"):
+        present.append(("nvidia", hw.get("gpu_name") or "NVIDIA GPU"))
+    if hw.get("intel_gpu") and not _provider_available("intel"):
+        present.append(("intel", hw.get("intel_gpu_name") or "Intel GPU"))
+    if hw.get("amd_gpu") and not _provider_available("amd"):
+        present.append(("amd", hw.get("amd_gpu_name") or "AMD GPU"))
+    if not present:
+        return  # nothing detected, or already installed — nothing to ask
+
+    for vendor, name in present:
+        pkg, driver_cmd = _DRIVER_INSTALL[vendor]
+        print(f"\nDetected {vendor.upper()} GPU: {name}")
+        print(f"  Not yet usable — needs the '{pkg}' Python package"
+              + (f" AND the system driver ({driver_cmd})" if driver_cmd else " (plus that "
+                 "vendor's own driver/toolkit — see OPTIMIZATION.md)") + ".")
+        install = _ask_yes_no(f"Install '{pkg}' now (pip install, no sudo needed)?", default=False)
+        if install:
+            log.info("installing %s ...", pkg)
+            rc = subprocess.run([sys.executable, "-m", "pip", "install", pkg]).returncode
+            if rc == 0:
+                print(f"  Installed {pkg}.")
+            else:
+                print(f"  pip install {pkg} failed (exit {rc}) — see output above.")
+        else:
+            print("  Skipped for now — install anytime with: "
+                  f"pip install {pkg}")
+        if driver_cmd:
+            print(f"  System driver still required (needs sudo, run this yourself):\n"
+                  f"    {driver_cmd}")
+        print("  GPU vendor is 'Hybrid' by default in Settings — it only uses the GPU once it "
+              "measures it's actually faster, so leaving it on Hybrid is safe either way.")
 
 
 def _ask_yes_no(question: str, default: bool) -> bool:
@@ -268,7 +449,8 @@ def autotune(config) -> str:
     opt = getattr(config, "optimize", None)
     rc = config.recognition
     hw = detect_hardware()
-    gpu_vendor = resolve_gpu_vendor(hw, getattr(rc, "gpu_vendor", "auto"))
+    requested = getattr(rc, "gpu_vendor", "hybrid")
+    gpu_vendor, bench_note = resolve_effective_vendor(hw, requested, rc.model_root, rc.model_name)
     threads = apply_cpu_threads(rc, getattr(rc, "cpu_threads", "auto"),
                                 colocated=_is_colocated(config))
 
@@ -277,6 +459,8 @@ def autotune(config) -> str:
                         if gpu_vendor in _VENDOR_PROVIDER else ["CPUExecutionProvider"])
         summary = (f"auto-optimize OFF — {hw['cpu_count']} cores, {hw['ram_gb']}GB RAM, "
                    f"GPU={_gpu_summary(hw, gpu_vendor)}, threads={threads}")
+        if bench_note:
+            summary += f" · {bench_note}"
         if opt is not None:
             opt.summary = summary
         log.info(summary)
@@ -293,6 +477,8 @@ def autotune(config) -> str:
                f"{hw['cpu_count']} cores / {hw['ram_gb']}GB / GPU={_gpu_summary(hw, gpu_vendor)} → "
                f"det_size={rc.det_size}, target_fps={rc.target_fps}, detect_every={rc.detect_every}, "
                f"providers={gpu_vendor if gpu_vendor != 'none' else 'CPU'}, threads={threads}")
+    if bench_note:
+        summary += f" · {bench_note}"
     opt.summary = summary
     opt.tier = tier
     opt.colocated = "yes" if colocated else "no"
@@ -331,11 +517,16 @@ def apply_live_preset(rc, preset: str) -> None:
 
 
 def apply_gpu_vendor(rc, requested_vendor: str) -> bool:
-    """Resolve + apply a GPU vendor choice ('auto'/'none'/'nvidia'/'intel'/'amd') to rc.
+    """Resolve + apply a GPU vendor choice ('hybrid'/'auto'/'none'/'nvidia'/'intel'/'amd') to
+    rc. 'hybrid' re-runs the CPU-vs-GPU benchmark right away (not just at the next restart) so
+    the Optimization summary reflects the new choice immediately, even though the loaded ONNX
+    session itself still needs a restart to actually switch providers.
     Returns True if the resolved provider list actually changed from what's currently set —
     i.e. a restart is now needed for it to take effect (baked into the ONNX session)."""
     hw = detect_hardware()
-    vendor = resolve_gpu_vendor(hw, requested_vendor)
+    vendor, note = resolve_effective_vendor(hw, requested_vendor, rc.model_root, rc.model_name)
+    if note:
+        log.info(note)
     wanted = ([_VENDOR_PROVIDER[vendor], "CPUExecutionProvider"]
              if vendor in _VENDOR_PROVIDER else ["CPUExecutionProvider"])
     rc.gpu_vendor = requested_vendor

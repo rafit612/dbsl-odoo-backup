@@ -132,6 +132,54 @@ Choose 1-4 [4]:</pre>
                         <b>Server</b> record in Odoo under <b>Auto-Optimization</b> once it's
                         sent its first heartbeat.</p>
 
+                    <h3>GPU vendor &amp; CPU threading (Settings → Performance &amp; Hardware)</h3>
+                    <p>NVIDIA, Intel, and AMD each need a <b>different, separate onnxruntime
+                        package</b> — they all provide the same <code>onnxruntime</code> import
+                        name, so a machine can realistically only have ONE of these installed
+                        at a time:</p>
+                    <table>
+                        <tr><th>Vendor</th><th>Install</th><th>Covers</th><th>Notes</th></tr>
+                        <tr>
+                            <td><b>NVIDIA</b></td>
+                            <td><code>pip install onnxruntime-gpu</code></td>
+                            <td>Any CUDA-capable GPU</td>
+                            <td>Also needs a matching CUDA/cuDNN install. Best-tested path.</td>
+                        </tr>
+                        <tr>
+                            <td><b>Intel</b></td>
+                            <td><code>pip install onnxruntime-openvino</code></td>
+                            <td>CPU, integrated graphics (e.g. UHD/Iris Xe), and Arc discrete</td>
+                            <td>The realistic way to use a laptop's built-in Intel graphics.</td>
+                        </tr>
+                        <tr>
+                            <td><b>AMD</b></td>
+                            <td><code>pip install onnxruntime-rocm</code> (Linux only)</td>
+                            <td>A narrow list of discrete Radeon Pro / Instinct / some RDNA cards</td>
+                            <td><b>Ryzen integrated graphics is generally NOT on ROCm's
+                                supported list</b> — an APU-only machine will likely still end
+                                up running on CPU even with this installed. Don't expect iGPU
+                                acceleration here the way Intel's OpenVINO provides it.</td>
+                        </tr>
+                    </table>
+                    <p>Pick the vendor in Odoo Settings (or leave it on <b>Auto-detect</b>, which
+                        picks whichever is both physically present AND has its package
+                        installed). If the chosen vendor's package isn't installed, the server
+                        logs exactly what to <code>pip install</code> and keeps running on CPU
+                        instead of failing.</p>
+                    <p><b>CPU threading</b>: <i>Multi-thread</i> uses (most of) the machine's
+                        cores for each inference — good with few cameras. <i>Single-thread</i>
+                        is better once you have several cameras already running in parallel,
+                        so their inferences don't compete for the same cores. <i>Auto</i> is a
+                        middle ground (halved again when co-located with Odoo).</p>
+                    <div class="note">
+                        Changing <b>either</b> setting <b>restarts the server process</b>
+                        automatically — both are baked into the ONNX model session at load
+                        time, so there's no way to apply them without a fresh start. Under
+                        systemd (<code>Restart=always</code>, see below) it comes back up on
+                        its own; without it, you'll need to start <code>python run.py</code>
+                        again manually afterward, same as the Restart button.
+                    </div>
+
                     <h2>Step by step</h2>
                     <ol>
                         <li><span class="step">Get the code.</span>

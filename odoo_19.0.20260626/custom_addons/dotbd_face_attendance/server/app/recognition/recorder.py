@@ -13,9 +13,10 @@ from __future__ import annotations
 import base64
 import logging
 import os
-import subprocess
 import threading
 import time
+
+from ..frame_encode import encode_frames_to_mp4
 
 log = logging.getLogger("recognition.recorder")
 
@@ -63,36 +64,11 @@ class ClipRecorder:
             fps = max(1, min(30, round(len(frames) / span)))
             fname = f"{cam_key}_{time.strftime('%Y%m%d-%H%M%S', time.localtime(trigger_ts))}_{reason}.mp4"
             path = os.path.join(self.clips_dir, fname)
-            if not self._encode(frames, fps, path):
+            if not encode_frames_to_mp4(frames, fps, path):
                 return
             self._enqueue(cam_key, reason, trigger_ts, round(span, 1), path, fname)
         except Exception:
             log.exception("cam %s: clip recording failed", cam_key)
-
-    def _encode(self, frames, fps: int, path: str) -> bool:
-        proc = subprocess.Popen(
-            [
-                "ffmpeg", "-nostdin", "-loglevel", "error", "-y",
-                "-f", "image2pipe", "-r", str(fps), "-vcodec", "mjpeg", "-i", "-",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast",
-                "-movflags", "+faststart", path,
-            ],
-            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-        try:
-            assert proc.stdin is not None
-            for _ts, jpeg in frames:
-                proc.stdin.write(jpeg)
-            proc.stdin.close()
-            proc.wait(timeout=60)
-        except Exception:
-            log.exception("ffmpeg encode failed for %s", path)
-            try:
-                proc.kill()
-            except Exception:
-                pass
-            return False
-        return proc.returncode == 0 and os.path.exists(path) and os.path.getsize(path) > 0
 
     def _enqueue(self, cam_key, reason, ts, duration_s, path, fname) -> None:
         size_mb = os.path.getsize(path) / (1024 * 1024)

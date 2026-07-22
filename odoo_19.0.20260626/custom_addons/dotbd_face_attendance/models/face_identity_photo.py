@@ -20,6 +20,7 @@ class FaceIdentityPhoto(models.Model):
             ("manual", "Manually added"),
             ("resolved_unknown", "Learned from a resolved Unknown Visitor"),
             ("auto_learned", "Auto-learned (high-confidence match)"),
+            ("ai_verified", "AI-verified (Gemini, borderline match)"),
         ],
         default="manual", required=True,
     )

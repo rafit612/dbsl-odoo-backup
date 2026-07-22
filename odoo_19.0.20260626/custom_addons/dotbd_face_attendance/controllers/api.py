@@ -101,6 +101,12 @@ class FaceApi(http.Controller):
         if not server:
             return _json({"error": "unauthorized"}, 401)
         payload = self._body()
+        # This fires every heartbeat_interval (default 30s) and writes pure monitoring
+        # fields (online/ping/metrics) on mail.thread-inherited models — tracking_disable
+        # skips MailThread's tracking-value diff + activity/message overhead on write(),
+        # which was inflating odoo_ping_ms with work nobody reads (no chatter entry is
+        # wanted for "camera went online" every 30s anyway).
+        server = server.with_context(tracking_disable=True)
         server._mark_online_from_heartbeat(payload)
         # reflect per-camera online status
         now = fields.Datetime.now()
@@ -108,7 +114,7 @@ class FaceApi(http.Controller):
             rec = self._camera(server, cam.get("id"))
             if rec:
                 online = bool(cam.get("online"))
-                rec.sudo().write({
+                rec.with_context(tracking_disable=True).sudo().write({
                     "online": online,
                     "last_seen": now if online else rec.last_seen,
                     "active_quality": cam.get("quality") or rec.active_quality,
@@ -319,11 +325,12 @@ class FaceApi(http.Controller):
                 "upload_enabled": _b("face_attendance.media_upload_enabled", "0"),
             },
             "performance": {
-                # preset/use_gpu applied live where possible (target_fps, detect_every); det_
-                # size/GPU provider changes are read but need a Restart to take effect (they're
-                # baked into the loaded ONNX session) — see server/app/autotune.py's docstring.
+                # preset applies live (target_fps, detect_every). gpu_vendor/cpu_threads are
+                # baked into the loaded ONNX session, so changing either makes the server
+                # restart itself to apply it — see server/app/autotune.py + supervisor.py.
                 "preset": p.get_param("face_attendance.perf_preset", "balanced"),
-                "use_gpu": _b("face_attendance.use_gpu", "0"),
+                "gpu_vendor": p.get_param("face_attendance.gpu_vendor", "auto"),
+                "cpu_threads": p.get_param("face_attendance.cpu_threads", "auto"),
             },
             "auto_learn": {
                 # background learning from HIGH-confidence matches (see pipeline._maybe_

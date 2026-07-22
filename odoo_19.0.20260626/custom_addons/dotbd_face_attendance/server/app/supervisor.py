@@ -53,6 +53,13 @@ class Supervisor:
                                      media_cfg=config.media)
         self.recording_mgr = RecordingManager(config, self.recorder)
 
+        from .manual_recorder import ManualRecorder
+        manual_clips_dir = os.path.join(
+            os.path.dirname(config.storage.get("sqlite_path", "./data/queue.sqlite")) or ".",
+            "manual_clips",
+        )
+        self.manual_recorder = ManualRecorder(clips_dir=manual_clips_dir)
+
     def start(self) -> None:
         if getattr(self.config, "recognition", None) and self.config.recognition.enabled:
             self._start_recognition()
@@ -176,6 +183,12 @@ class Supervisor:
                 changed = apply_gpu_vendor(rc, perf["gpu_vendor"])
                 if changed:
                     restart_reasons.append(f"gpu_vendor→{perf['gpu_vendor']}")
+                else:
+                    # the MODE label changed (e.g. auto -> hybrid) even though the resolved
+                    # provider happened to end up the same, so no restart is needed — but the
+                    # new mode must still land on disk, or a plain process restart later would
+                    # reload the stale label and skip re-running hybrid's benchmark.
+                    self._persist_hardware_settings(rc)
             if "cpu_threads" in perf and perf["cpu_threads"] != rc.cpu_threads:
                 old_threads = rc.intra_threads
                 colocated = getattr(self.config.optimize, "colocated", "no") == "yes" if \
@@ -332,3 +345,16 @@ class Supervisor:
         worker.force_reconnect()
         log.info("camera %s: manual reconnect requested", cam_id)
         return True
+
+    # ---- manual record (Live View / Camera Wall "Record" button) ---
+    def start_manual_record(self, cam_id: str) -> dict:
+        worker = self.workers.get(cam_id)
+        if not worker:
+            return {"ok": False, "error": "unknown camera"}
+        return self.manual_recorder.start(worker)
+
+    def stop_manual_record(self, cam_id: str) -> dict:
+        worker = self.workers.get(cam_id)
+        if not worker:
+            return {"ok": False, "error": "unknown camera"}
+        return self.manual_recorder.stop(worker)

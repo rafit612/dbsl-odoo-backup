@@ -1,13 +1,18 @@
 # -*- coding: utf-8 -*-
 from odoo import fields, models
+from odoo.exceptions import UserError
 
 
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
     def action_run_auto_learn_scan(self):
-        """Manual bulk pass: re-scans EXISTING recognition history for high-confidence
-        sightings and pulls them into the gallery — see face.identity.run_auto_learn_scan.
+        """Full Master Scan: re-scans ALL history (no time limit) across every source of
+        identity-linked photos in the module — face.recognition.event (score-based matches)
+        AND resolved face.unknown.visitor sightings — and pulls every qualifying one into the
+        gallery as a training photo, uncapped (no per-identity photo limit). See
+        face.identity.run_auto_learn_scan for the full mechanics and the trade-off note on why
+        uncapped is fine at normal scale but worth revisiting if a gallery grows huge.
         To run this automatically on a schedule instead, activate/edit the 'Face Attendance:
         auto-learn scan' entry under Settings → Technical → Scheduled Actions (off by default;
         this button always works regardless of that)."""
@@ -18,8 +23,75 @@ class ResConfigSettings(models.TransientModel):
             "tag": "display_notification",
             "params": {
                 "type": "success",
-                "message": (f"Scanned {result['scanned']} sighting(s), added "
-                           f"{result['created']} new training photo(s)."),
+                "message": (f"Full Master Scan: scanned {result['scanned']} sighting(s) "
+                           f"across all history, added {result['created']} new training "
+                           f"photo(s) (uncapped)."),
+            },
+        }
+
+    def action_fetch_gemini_models(self):
+        """Pulls the real list of models this API key can use from Gemini's models.list
+        endpoint, keeps only the ones that support generateContent (image+text input — every
+        current Gemini model does this; embedding-only models are filtered out), and picks a
+        recommendation: the newest 'flash' model if one is available (fastest/cheapest per
+        call, plenty accurate for a same-person yes/no check), else the newest 'pro' model.
+        Verified against the live Gemini API REST docs (ai.google.dev/api/models) before
+        building this — GET .../v1beta/models?key=..., response shape
+        {"models": [{"name": "models/gemini-2.0-flash", "supportedGenerationMethods": [...]}]}."""
+        self.ensure_one()
+        api_key = self.gemini_api_key or self.env["ir.config_parameter"].sudo().get_param(
+            "face_attendance.gemini_api_key")
+        if not api_key:
+            raise UserError("Set a Gemini API Key first (from aistudio.google.com/apikey).")
+        from .face_identity import gemini_list_models
+        try:
+            models_, recommended = gemini_list_models(api_key)
+        except Exception as exc:
+            raise UserError(f"Could not fetch Gemini models: {exc}") from None
+        if not models_:
+            raise UserError("No usable (generateContent-capable) models returned for this key.")
+        listing = "\n".join(
+            f"{'⭐ ' if m == recommended else '   '}{m}" for m in models_
+        )
+        self.gemini_models_available = listing
+        if recommended:
+            self.gemini_model = recommended
+        self.env["ir.config_parameter"].sudo().set_param(
+            "face_attendance.gemini_models_available", listing)
+        if recommended:
+            self.env["ir.config_parameter"].sudo().set_param(
+                "face_attendance.gemini_model", recommended)
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "type": "success",
+                "message": (f"Found {len(models_)} usable model(s). Recommended: "
+                           f"{recommended or '(none found)'}. Full list saved below."),
+                "sticky": True,
+            },
+        }
+
+    def action_start_ai_assisted_learning(self):
+        """Runs the Gemini-verified learning pass — see
+        face.identity.run_ai_assisted_learn_scan for the full mechanics (it targets the
+        BORDERLINE score range that plain auto-learn intentionally skips, since that's
+        exactly where a second opinion is useful)."""
+        self.ensure_one()
+        if not (self.gemini_api_key or self.env["ir.config_parameter"].sudo().get_param(
+                "face_attendance.gemini_api_key")):
+            raise UserError("Set a Gemini API Key first (from aistudio.google.com/apikey).")
+        result = self.env["face.identity"].run_ai_assisted_learn_scan()
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "type": "success" if not result.get("errors") else "warning",
+                "message": (f"AI-assisted learning: checked {result['scanned']} borderline "
+                           f"sighting(s) with Gemini — {result['confirmed']} confirmed same "
+                           f"person (added as training photos), {result['rejected']} "
+                           f"rejected, {result['errors']} error(s)."),
+                "sticky": True,
             },
         }
 
@@ -50,13 +122,45 @@ class ResConfigSettings(models.TransientModel):
         string="Fight / violence detection",
         config_parameter="face_attendance.fight_detection", default=False,
     )
-    use_gpu = fields.Boolean(
-        string="Use GPU (if available)",
-        config_parameter="face_attendance.use_gpu", default=False,
-        help="Only has an effect if the server machine actually has an NVIDIA GPU with "
-             "onnxruntime-gpu installed. This changes which ONNX execution provider loads, "
-             "which is baked in at startup — click Restart on the Server record (or restart "
-             "the process) after changing this for it to take effect.",
+    gpu_vendor = fields.Selection(
+        [
+            ("hybrid", "Hybrid (benchmark, use whichever is actually faster) — recommended"),
+            ("auto", "Auto-detect (use GPU if present, no speed check)"),
+            ("none", "CPU only"),
+            ("nvidia", "NVIDIA (CUDA)"),
+            ("intel", "Intel (integrated or Arc — OpenVINO)"),
+            ("amd", "AMD (Ryzen iGPU or discrete — ROCm)"),
+        ],
+        string="GPU vendor",
+        config_parameter="face_attendance.gpu_vendor", default="hybrid",
+        help="One execution mode runs recognition at a time — these are mutually exclusive, "
+             "not combinable. 'Hybrid' is the recommended default: at startup the server "
+             "times a real inference pass on CPU and on the detected GPU and keeps whichever "
+             "is actually faster on THIS machine (small face models don't always win on a "
+             "GPU — see the benchmark result in the Optimization summary below). 'Auto-detect' "
+             "instead just prefers a GPU if one is present and its provider is installed, with "
+             "no speed check. 'CPU only' always disables GPU use. The CPU execution provider "
+             "itself can never be fully disabled — onnxruntime always keeps it as the "
+             "built-in fallback if the chosen GPU provider fails to load, which is a safety "
+             "net, not a separate toggle. Each GPU vendor needs its OWN onnxruntime package "
+             "installed on the SERVER machine (separate, mutually-exclusive builds): NVIDIA → "
+             "onnxruntime-gpu, Intel → onnxruntime-openvino, AMD → onnxruntime-rocm. If the "
+             "matching package isn't installed, the server falls back to CPU and logs which "
+             "one to install — see the Setup Guide. Note: ROCm's supported-GPU list is narrow "
+             "and generally does NOT include Ryzen integrated graphics — an AMD APU-only "
+             "machine will likely still end up on CPU even with onnxruntime-rocm installed. "
+             "Changing this RESTARTS the server process to load the new provider (needs "
+             "systemd Restart=always to come back up on its own).",
+    )
+    cpu_threads = fields.Selection(
+        [("auto", "Auto"), ("multi", "Multi-thread"), ("single", "Single-thread")],
+        string="CPU threading",
+        config_parameter="face_attendance.cpu_threads", default="auto",
+        help="Multi-thread can speed up inference on a machine with few cameras. Single-"
+             "thread is the better choice once you have enough cameras running in parallel "
+             "that per-inference multi-threading would just have them compete for the same "
+             "cores instead of helping. Changing this RESTARTS the server process (thread "
+             "count is fixed when the model loads).",
     )
     perf_preset = fields.Selection(
         [("eco", "Eco — lowest CPU"), ("balanced", "Balanced"), ("accurate", "Accurate")],
@@ -100,6 +204,34 @@ class ResConfigSettings(models.TransientModel):
              "is what keeps matching working as a person's face changes slightly (angle, "
              "lighting, glasses, etc.) without anyone needing to manually resolve an Unknown. "
              "Runs alongside, not instead of, learning via Unknown Visitor → Resolve.",
+    )
+
+    # ---- AI-assisted learning (Gemini vision, second opinion on borderline matches) ----
+    gemini_api_key = fields.Char(
+        string="Gemini API Key",
+        config_parameter="face_attendance.gemini_api_key",
+        help="From Google AI Studio (aistudio.google.com/apikey). Used ONLY for the AI-"
+             "assisted learning feature below — sends a face photo pair to Gemini's vision "
+             "model to double-check a borderline match before it's added as a training "
+             "photo. Never sent anywhere else, never logged in plaintext.",
+    )
+    gemini_model = fields.Char(
+        string="Gemini Model",
+        config_parameter="face_attendance.gemini_model", default="models/gemini-2.0-flash",
+        help="Which Gemini model answers the same-person check. Click 'Fetch Available "
+             "Models' to pull the current list from your account and auto-pick a "
+             "recommended one (a fast multimodal 'flash' model — cheapest/quickest choice "
+             "that still handles image input well; a 'pro' model is more thorough but "
+             "slower/costlier per check).",
+    )
+    gemini_models_available = fields.Char(
+        string="Available Gemini Models", readonly=True,
+        config_parameter="face_attendance.gemini_models_available",
+        help="Populated by 'Fetch Available Models' — every model your API key can use that "
+             "supports image input, so you can see the full field before picking a "
+             "different one than the recommendation. (res.config.settings only allows "
+             "boolean/integer/float/char/selection/many2one/datetime for config_parameter "
+             "fields — Text isn't supported, hence Char despite the multi-line content.)",
     )
 
     # ---- media storage: link (default) vs upload ----

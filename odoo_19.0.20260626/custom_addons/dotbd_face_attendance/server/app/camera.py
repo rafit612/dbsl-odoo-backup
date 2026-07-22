@@ -8,10 +8,15 @@ Video quality is controlled per camera (cam.quality: high/medium/low/custom/auto
   - medium -> substream (subtype 1), balanced JPEG quality (this was the old fixed default)
   - low    -> substream, lower JPEG quality + fps — for constrained links
   - custom -> uses the camera's own subtype/jpeg_quality fields exactly
-  - auto   -> starts at 'medium'; on repeated CONNECT FAILURES it steps down toward 'low'
-              (a real signal that the link/camera can't sustain the current quality), and
-              steps back up after a sustained clean run. This is a coarse, honest adaptation
-              — not per-frame bitrate shaping (that needs WebRTC, see PLAN Phase 6).
+  - auto   -> starts at 'high' (the camera's real HD main stream); on repeated CONNECT
+              FAILURES it steps down through 'medium' to 'low' (a real signal that the
+              link/camera can't sustain the current quality), and steps back up after a
+              sustained clean run. This is a coarse, honest adaptation — not per-frame
+              bitrate shaping (that needs WebRTC, see PLAN Phase 6). NOTE: with many
+              cameras on one CPU-only box, 'high' for every camera is real extra CPU/
+              bandwidth load — the downgrade logic protects against a camera that can't
+              keep up, but a genuinely capable link will now correctly get full HD instead
+              of being silently capped at the substream forever (the old behavior).
 """
 from __future__ import annotations
 
@@ -35,9 +40,10 @@ _QUALITY_LEVELS = {
     "medium": (1, 6, 12),
     "low": (1, 20, 6),
 }
-_AUTO_LADDER = ["medium", "low"]  # auto only ever settles between these two by default
+_AUTO_LADDER = ["high", "medium", "low"]  # auto tries real HD first, degrades on failures
 _DOWNGRADE_AFTER_FAILURES = 2
 _UPGRADE_AFTER_CLEAN_S = 300  # 5 minutes of stability before trying a higher level again
+_MANUAL_RECORD_MAX_FRAMES = 3600  # safety cap (~a few minutes at typical fps) if Stop is never clicked
 
 
 class CameraWorker:
@@ -68,6 +74,13 @@ class CameraWorker:
 
         self._ping_ms: float | None = None
         self._ping_thread: threading.Thread | None = None
+
+        # Manual "Record" button (Live View / Camera Wall) — open-ended, stopped explicitly by
+        # the user, unlike the fixed-duration event clips in recorder.py. Bounded to a safety
+        # cap (_MANUAL_RECORD_MAX_FRAMES) so someone forgetting to click Stop can't grow this
+        # unbounded in memory.
+        self._manual_recording = False
+        self._manual_buffer: list[tuple[float, bytes]] = []
 
     # ---- lifecycle -------------------------------------------------
     def start(self) -> None:
@@ -247,11 +260,36 @@ class CameraWorker:
                 cutoff = now - self.record_history_s
                 while self._history and self._history[0][0] < cutoff:
                     self._history.popleft()
+            if self._manual_recording and len(self._manual_buffer) < _MANUAL_RECORD_MAX_FRAMES:
+                self._manual_buffer.append((now, frame))
 
     def history_slice(self, t0: float, t1: float) -> list[tuple[float, bytes]]:
         """Copy of buffered (ts, jpeg) frames with t0 <= ts <= t1 — used to build event clips."""
         with self._lock:
             return [(ts, f) for ts, f in self._history if t0 <= ts <= t1]
+
+    # ---- manual record (Live View / Camera Wall "Record" button) ---
+    def start_manual_recording(self) -> bool:
+        """Returns False if a manual recording is already in progress."""
+        with self._lock:
+            if self._manual_recording:
+                return False
+            self._manual_recording = True
+            self._manual_buffer = []
+            return True
+
+    def stop_manual_recording(self) -> list[tuple[float, bytes]]:
+        """Stops recording and returns the buffered (ts, jpeg) frames — empty if none were
+        active. Caller is responsible for encoding/saving them."""
+        with self._lock:
+            self._manual_recording = False
+            frames = self._manual_buffer
+            self._manual_buffer = []
+            return frames
+
+    @property
+    def manual_recording(self) -> bool:
+        return self._manual_recording
 
     # ---- accessors -------------------------------------------------
     def latest_jpeg(self) -> bytes | None:

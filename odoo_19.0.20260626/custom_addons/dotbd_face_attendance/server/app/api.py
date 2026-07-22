@@ -113,6 +113,56 @@ def create_app(config: AppConfig) -> FastAPI:
             return JSONResponse({"ok": False, "error": "unknown camera"}, status_code=404)
         return JSONResponse({"ok": True})
 
+    # ---- manual record (Live View / Camera Wall "Record" button) ---
+    # Open-ended: started and stopped explicitly by the user, saved to a server-LOCAL folder
+    # only — never uploaded, never sent to Odoo's queue, no face.recording row is ever
+    # created for these. Odoo just relays the start/stop click and shows a toast.
+    @app.post("/api/camera/record/start/{cam_id}")
+    def manual_record_start(cam_id: str, x_face_api_key: str | None = Header(default=None)):
+        _check_key(x_face_api_key)
+        return JSONResponse(supervisor.start_manual_record(cam_id))
+
+    @app.post("/api/camera/record/stop/{cam_id}")
+    def manual_record_stop(cam_id: str, x_face_api_key: str | None = Header(default=None)):
+        _check_key(x_face_api_key)
+        return JSONResponse(supervisor.stop_manual_record(cam_id))
+
+    # ---- audio listen (camera mic -> browser) -----------------------
+    # A dedicated ffmpeg process per listener, extracting just the audio track from the SAME
+    # RTSP source (verified via ffprobe: the main stream carries AAC) and transcoding to MP3
+    # for universal browser <audio> support. Killed automatically when the listener
+    # disconnects (Starlette closes the generator, which the `finally` block catches).
+    @app.get("/audio/{cam_id}")
+    def audio(cam_id: str):
+        worker = supervisor.worker(cam_id)
+        if worker is None:
+            raise HTTPException(status_code=404, detail="unknown camera")
+        import subprocess
+        url = worker.cam.rtsp_url_for(0)  # main stream — substreams often carry no audio
+        proc = subprocess.Popen(
+            [
+                "ffmpeg", "-nostdin", "-loglevel", "error",
+                "-rtsp_transport", "tcp", "-timeout", "15000000", "-i", url,
+                "-vn", "-acodec", "libmp3lame", "-b:a", "64k", "-f", "mp3", "-",
+            ],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
+        )
+
+        def gen():
+            try:
+                while True:
+                    chunk = proc.stdout.read(4096)
+                    if not chunk:
+                        break
+                    yield chunk
+            finally:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+
+        return StreamingResponse(gen(), media_type="audio/mpeg")
+
     # ---- media: link-mode file serving (clips + snapshots) ---------
     # Odoo never uploads/stores these bytes when media.upload_enabled is False (the default) —
     # it just builds this URL (signing with the same shared API key) and the browser downloads

@@ -65,20 +65,46 @@
                                  help="ON by default. A high-confidence match on an already-enrolled person is added as a new reference photo automatically — helps when someone starts missing matches after turning their head, lighting changes, glasses, etc. Runs alongside manual learning via Unknown Visitor → Resolve, not instead of it.">
                             <field name="auto_learn_enabled"/>
                         </setting>
-                        <setting string="Scan existing history now"
-                                 help="Re-checks every past Recognition Event (which already logged a match score) and pulls any high-confidence one into the gallery — a bulk catch-up pass, for history from before auto-learn existed or after enrolling someone new. To run this automatically at a specific time instead, activate 'Face Attendance: auto-learn scan' under Settings → Technical → Scheduled Actions.">
+                        <setting string="Full Master Scan"
+                                 help="Re-checks EVERY past sighting across the whole module — every Recognition Event (score-based match) AND every resolved Unknown Visitor (human-confirmed identity) — and pulls every qualifying one into the gallery, with no time limit and no per-identity photo cap. A bulk catch-up pass for history from before auto-learn existed or after enrolling someone new. Uncapped by design: more real-world photos per person means better matching across angles/lighting — the trade-off is a larger gallery is a little slower to match against at very large scale (fine at normal scale). To run this automatically on a schedule instead, activate 'Face Attendance: auto-learn scan' under Settings → Technical → Scheduled Actions.">
                             <button type="object" name="action_run_auto_learn_scan"
-                                    string="Scan &amp; Learn Now" class="btn-primary"/>
+                                    string="Scan &amp; Learn Now (Full Master Scan)" class="btn-primary"/>
                         </setting>
                     </block>
-                    <block title="Performance &amp; Hardware">
+                    <block title="AI-Assisted Learning (Gemini)"
+                           help="A second opinion from Google Gemini's vision model on BORDERLINE matches — sightings scored too low for plain auto-learn to trust on its own, but not so low they're hopeless. Gemini looks at the new sighting next to the person's reference photo and judges same-person or not; only confirmed ones become training photos. This never touches or trains the local recognition model itself — it only decides which real-world photos are trustworthy enough to add to a person's gallery.">
+                        <setting string="Gemini API Key"
+                                 help="From aistudio.google.com/apikey. Stored the same way the camera/server credentials already are — never committed to the repo, only in this instance's database.">
+                            <field name="gemini_api_key" password="True"/>
+                        </setting>
+                        <setting string="Gemini Model"
+                                 help="Click 'Fetch Available Models' to pull the real list for your key and auto-pick a recommended one.">
+                            <field name="gemini_model"/>
+                            <button type="object" name="action_fetch_gemini_models"
+                                    string="Fetch Available Models" class="btn-secondary"/>
+                            <field name="gemini_models_available" nolabel="1"
+                                   widget="text" readonly="1"
+                                   style="font-family:monospace;font-size:12px"/>
+                        </setting>
+                        <setting string="Start Learning with AI"
+                                 help="Checks up to 50 borderline sightings per run (score 0.35–0.62) against Gemini and adds the ones it confirms as training photos. Real, metered API calls — run again to keep working through a larger backlog. Expected to reject a meaningful fraction; that's the corrective gate doing its job, not a malfunction.">
+                            <button type="object" name="action_start_ai_assisted_learning"
+                                    string="Start Learning with AI" class="btn-primary"/>
+                        </setting>
+                    </block>
+                    <block title="Performance &amp; Hardware"
+                           help="GPU vendor and CPU threading are baked into the server process at startup — changing either RESTARTS it automatically to apply. Without systemd (Restart=always) on the server, you'll need to start it again manually afterward, same as the Restart button.">
                         <setting string="Performance preset"
                                  help="Eco minimizes CPU (motion-gated, low fps); Accurate maximizes hit rate. Applies live — no restart needed.">
                             <field name="perf_preset"/>
                         </setting>
-                        <setting string="Use GPU"
-                                 help="Only has an effect if the server machine has an NVIDIA GPU + onnxruntime-gpu installed. Click Restart on the Server record after changing this — the execution provider is loaded at process start.">
-                            <field name="use_gpu"/>
+                        <setting string="GPU vendor"
+                                 help="NVIDIA (CUDA), Intel (integrated/Arc, via OpenVINO), or AMD (Ryzen iGPU/discrete, via ROCm — narrow supported-GPU list, iGPUs usually not covered). Each needs its own onnxruntime package installed on the server; see the Setup Guide. Falls back to CPU with a log message if the matching package isn't installed. Restarts the server to apply.">
+                            <field name="gpu_vendor"/>
+                        </setting>
+                        <setting string="CPU threading"
+                                 help="Multi-thread speeds up a single camera's inference; Single-thread avoids cameras competing for the same cores once you have several running in parallel. Restarts the server to apply.">
+                            <field name="cpu_threads"/>
                         </setting>
                     </block>
                     <block title="Help">
