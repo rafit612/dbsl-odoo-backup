@@ -330,10 +330,12 @@
                             <field name="royalty_duration_years"/>
                         </group>
                         <group string="Royalty Amount">
-                            <field name="royalty_type"/>
-                            <field name="royalty_percent"
+                            <!-- Visible only to Investment Administrator (owner requirement):
+                                 this is the rate that determines investor payout. -->
+                            <field name="royalty_type" groups="installment_management.group_investment_admin"/>
+                            <field name="royalty_percent" groups="installment_management.group_investment_admin"
                                    invisible="royalty_type != 'percent'"/>
-                            <field name="fixed_royalty_amount"
+                            <field name="fixed_royalty_amount" groups="installment_management.group_investment_admin"
                                    invisible="royalty_type != 'fixed'"/>
                             <field name="allow_investor_transfer"/>
                             <field name="referral_commission_percent"/>

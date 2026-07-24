@@ -15,6 +15,7 @@ class InstallmentHelpController(http.Controller):
     def installment_help(self, **kw):
         user = request.env.user
         if not (user.has_group('base.group_system')
-                or user.has_group('installment_management.group_installment_manager')):
+                or user.has_group('installment_management.group_installment_manager')
+                or user.has_group('installment_management.group_investment_manager')):
             return request.not_found()
         return request.render('installment_management.installment_help_setup_page')

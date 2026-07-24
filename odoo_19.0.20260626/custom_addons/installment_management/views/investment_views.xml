@@ -106,7 +106,7 @@
                             invisible="state != 'confirmed' or funding_status == 'posted'"/>
                     <button name="action_mature" string="Mark Matured" type="object" invisible="state != 'active'"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
-                            groups="installment_management.group_installment_manager"
+                            groups="installment_management.group_investment_manager"
                             invisible="state != 'confirmed' or funding_status == 'posted'"
                             confirm="Unpaid commissions, the frozen commission structure and the royalty/renewal schedules of this investment will be removed so it can be reconfigured and confirmed again. Continue?"/>
                     <button name="action_terminate" string="Terminate" type="object" invisible="state in ('draft','matured','terminated')"/>
@@ -186,14 +186,21 @@
                             <field name="royalty_tenure_value" readonly="product_id != False"/>
                             <field name="royalty_tenure_unit" readonly="product_id != False"/>
                             <field name="first_royalty_due_date"/>
-                            <field name="royalty_type" readonly="product_id != False"/>
-                            <field name="royalty_percentage" readonly="product_id != False" invisible="royalty_type != 'percent'"/>
-                            <field name="fixed_royalty_amount" readonly="product_id != False" invisible="royalty_type != 'fixed'"/>
+                            <!-- Visible AND editable only by Investment Administrator — a normal
+                                 user/manager cannot see the rate that determines investor payout,
+                                 only Admin can (owner requirement). Tenure/Interval above stay
+                                 visible to everyone; only the rate itself is hidden. -->
+                            <field name="royalty_type" readonly="product_id != False"
+                                   groups="installment_management.group_investment_admin"/>
+                            <field name="royalty_percentage" readonly="product_id != False" invisible="royalty_type != 'percent'"
+                                   groups="installment_management.group_investment_admin"/>
+                            <field name="fixed_royalty_amount" readonly="product_id != False" invisible="royalty_type != 'fixed'"
+                                   groups="installment_management.group_investment_admin"/>
                             <field name="allow_investor_transfer" readonly="product_id != False"/>
                         </group>
                     </group>
                     <group>
-                        <group string="Internal Allocation" groups="installment_management.group_installment_manager">
+                        <group string="Internal Allocation" groups="installment_management.group_investment_manager">
                             <field name="original_project_id"/>
                             <field name="original_product_id"/>
                             <field name="internal_project_id"/>
@@ -230,7 +237,7 @@
             </list>
                             </field>
                         </page>
-                        <page string="Transfers" groups="installment_management.group_installment_manager">
+                        <page string="Transfers" groups="installment_management.group_investment_manager">
                             <field name="transfer_ids">
                                 <list>
                                     <field name="name"/>
@@ -319,7 +326,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Renewal Commissions" groups="installment_management.group_installment_manager">
+                        <page string="Renewal Commissions" groups="installment_management.group_investment_manager">
                             <div class="text-muted mb-2">
                                 Yearly renewal commission on the full investment amount, from year 2 until maturity,
                                 using the same Year-2-onward designation and in-charge structure frozen at confirmation.
@@ -344,7 +351,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="First-Period Override" groups="installment_management.group_installment_manager">
+                        <page string="First-Period Override" groups="installment_management.group_investment_manager">
                             <div class="text-muted mb-2">
                                 Standard Implementation End (set by the product/project preset) vs. the
                                 actual completion date. Delayed Days is informational only — an administrator
@@ -367,7 +374,7 @@
                                 </group>
                             </group>
                         </page>
-                        <page string="Commission Structure" groups="installment_management.group_installment_manager">
+                        <page string="Commission Structure" groups="installment_management.group_investment_manager">
                             <div class="text-muted mb-2">
                                 Frozen at confirmation ("paid as sold"): later promotions or rate changes
                                 never modify commissions of this investment.
@@ -587,9 +594,9 @@
                             confirm="You are posting this royalty payment MANUALLY (the daily cron would post it automatically on the due date). It creates the accounting entry, and once EVERY royalty period of the year is paid, that year's employee and in-charge commissions approve automatically. Do you want to confirm?"/>
                     <button name="action_skip" string="Hold" type="object" invisible="state not in ('pending','due')"/>
                     <button name="action_release_hold" string="Release Hold" type="object" invisible="state != 'skipped'"
-                            groups="installment_management.group_installment_manager"/>
+                            groups="installment_management.group_investment_manager"/>
                     <button name="action_reverse_royalty_payment" string="Reverse Royalty Payment" type="object"
-                            invisible="state != 'paid'" groups="installment_management.group_installment_manager"
+                            invisible="state != 'paid'" groups="installment_management.group_investment_manager"
                             confirm="Enter a Reversal Reason below first. This creates an offsetting accounting entry and cancels unpaid linked commissions. Continue?"/>
                     <field name="state" widget="statusbar"/>
                 </header>

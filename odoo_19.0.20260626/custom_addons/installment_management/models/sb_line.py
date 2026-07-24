@@ -75,7 +75,7 @@ class InvestmentSbLine(models.Model):
         'hr.employee', string='SB Employee', required=True, index=True,
     )
     share_percent = fields.Float(
-        string='Share %', digits=(5, 2), required=True,
+        string='Share %', digits='Commission Rate', required=True,
         help='Share of the Special Bonus pool this employee receives. All SB '
              'lines together may total up to 100%%; any undistributed remainder '
              'stays with the company.',
@@ -185,7 +185,7 @@ class InstallmentPlanSbLine(models.Model):
         'hr.employee', string='SB Employee', required=True, index=True,
     )
     share_percent = fields.Float(
-        string='Share %', digits=(5, 2), required=True,
+        string='Share %', digits='Commission Rate', required=True,
         help='Share of each payment\'s Special Bonus pool this employee receives. '
              'All SB lines together may total up to 100%%; any undistributed '
              'remainder stays with the company.',

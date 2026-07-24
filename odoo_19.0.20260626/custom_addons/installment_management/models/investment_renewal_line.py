@@ -55,7 +55,7 @@ class InvestmentRenewalLine(models.Model):
     )
     incharge_rate = fields.Float(
         string='In-charge %',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='In-charge pool percent for this renewal year, FROZEN at confirmation. '
              'New investments repeat the same Year-2-onward rate on every renewal line.',
     )
@@ -67,7 +67,7 @@ class InvestmentRenewalLine(models.Model):
     )
     sb_rate = fields.Float(
         string='Special Bonus %',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Special Bonus pool percent for this renewal year, FROZEN at '
              'confirmation (the Year-2-onward SB rate).',
     )

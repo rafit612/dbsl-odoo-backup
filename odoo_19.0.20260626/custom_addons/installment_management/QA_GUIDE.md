@@ -7,9 +7,40 @@ records (everything prefixed "DEMO") on the main DB.
 **Login**: admin / admin. **Menus used**: Installments, Commissions, Investments,
 Real Estate Projects, Settings → Installment Management.
 
-Last verified: 2026-07-19 on v19.0.2.0.26 (27/27 master + 13/13 royalty-approval + 13/13 QA-fix + 15/15 follow-up + 13/13 balance-adjustment checks + automated suite green).
+Last verified: 2026-07-22 on v19.0.2.1.6 (28/28 master + 27/27 special-bonus + 26/26 royalty-approval + 15/15 follow-up + 13/13 QA-fix + 13/13 balance-adjustment + 9/9 unsettled-amount-destination + 10/10 permission-split — 141 scenarios, all green).
 
 ---
+
+## 0. Access levels (v19.0.2.1.6)
+
+1. Settings → Users → open a test employee's user form → Access Rights (or
+   the app icons on the top of the user form).
+   - ☐ **Installment** and **Investment** show as TWO separate selectors
+     (User / Manager / Administrator each), not one combined group.
+   - ☐ Setting Installment = Manager and Investment = User is possible (an
+     employee can be a full installment manager but only an investment
+     viewer/creator) — the two do not force each other.
+2. As a user with **Investment User** only (not Manager, not Admin):
+   - ☐ Can create a new investment and pick a product/project.
+   - ☐ Cannot post royalty payments, terminate, register funding, or
+     allocate the unassigned in-charge pool (all blocked, manager-only).
+   - ☐ On the investment form, the **Royalty Type / Annual Royalty Percent /
+     Fixed Royalty Amount** fields are NOT VISIBLE at all (not just greyed
+     out) — but Royalty Tenure and Royalty Interval ARE visible and editable.
+3. As a user with **Investment Manager** (not Admin):
+   - ☐ Can post royalty payments, terminate, register funding, allocate the
+     in-charge pool — everything a manager could do before this version.
+   - ☐ Royalty Type/Percent/Fixed Amount are still NOT VISIBLE on the
+     investment form, nor on the product/project preset forms.
+   - ☐ Attempting to set them via the product or project form (if somehow
+     visible via API/import) is blocked with a clear error.
+4. As a user with **Investment Administrator**:
+   - ☐ Royalty Type/Percent/Fixed Amount ARE visible and editable on the
+     investment form, the product form, and the project form.
+5. A user who only has **Installment Manager** (not Investment anything):
+   - ☐ Cannot open Investments-side manager actions (royalty payment,
+     terminate, funding) — those require Investment Manager specifically.
+   - ☐ CAN still do everything on the Installment side as before.
 
 ## 1. Configuration
 

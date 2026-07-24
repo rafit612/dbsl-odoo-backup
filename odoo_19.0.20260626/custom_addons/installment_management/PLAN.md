@@ -132,15 +132,30 @@ Separately from the 100% split:
     auto-allocated + auto-posted at funding instead of sitting open for manual
     allocation later; the manual workflow itself is untouched for other cases).
 
+16. **Installment/Investment permission split + Royalty rate gating
+    (v19.0.2.1.6, 2026-07-22).** Owner wanted independent access levels per
+    axis (an employee can be Installment Manager but only Investment User) —
+    previously one shared group gated manager actions on both sides. Two
+    independent User→Manager→Administrator hierarchies now exist
+    (`group_installment_*` / `group_investment_*`); Investment Manager keeps
+    every action the old shared manager group had, Investment Administrator
+    adds exactly one new thing: see/set Royalty Type, Royalty Percent, and
+    Fixed Royalty Amount (hidden entirely, not just readonly, from anyone
+    below Admin — gated on the investment AND on the product/project preset,
+    closing the bypass of editing the preset instead). Royalty Tenure/Interval
+    remain open to Investment User/Manager (owner's explicit instruction).
+    Existing users were auto-migrated to hold both axes at their current
+    tier; nobody was auto-granted the new Administrator tier.
+
 ### Next (owner will trigger; do NOT build unopposed)
-16. **Full Agency entity** — a first-class way to manage WHO the Agency is per
+17. **Full Agency entity** — a first-class way to manage WHO the Agency is per
    investment/plan (not just a single global default), with its own commission
    rules etc., distinct from `referrer_employee_id`. NOTE: a MINIMAL piece of
    this already exists (`default_agency_partner_id` setting, v19.0.2.1.5) —
    just enough to let the Unsettled Amount Destination feature post a valid
    accounting entry when routing to Agency. That is NOT this full feature;
    don't treat its existence as this item being done.
-17. **Commission pool overrun warning** — warn when actual commissions issued for an
+18. **Commission pool overrun warning** — warn when actual commissions issued for an
    investment exceed its recorded Commission Amount (split.commission_amount).
    Concrete case (2026-07-20 CSV forensics, INV/2026/00059): a referrer chain
    with duplicate designations (2× Joint Director, 2× Board Director) paid
@@ -160,6 +175,15 @@ Separately from the 100% split:
 
 ## Key architecture decisions (do not silently reverse)
 
+- **Installment and Investment are INDEPENDENT permission axes (v19.0.2.1.6)**
+  — `group_installment_user/manager/admin` and `group_investment_user/manager/
+  admin`, neither implies the other. Do not merge them back into one shared
+  group. Investment Manager has every action the old shared manager group
+  had; Investment Administrator adds ONLY the Royalty Type/Percent/Fixed
+  Amount visibility+edit right. A handful of genuinely shared actions
+  (commission approval/withdrawal/balance-adjustment, the Help page,
+  dashboard PDF) accept EITHER axis's Manager/User — don't narrow those back
+  to one axis, that would lock out legitimate single-axis staff.
 - Commission APPROVAL events (v19.0.2.0.29): investment commissions — year-1 AND
   every renewal year — approve ONLY when their backing royalty payments are all
   posted (year-1 ↔ year-1 periods; renewal year N ↔ royalty year N periods, strictly

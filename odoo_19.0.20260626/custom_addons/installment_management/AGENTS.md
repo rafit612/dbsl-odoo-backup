@@ -46,6 +46,31 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
 10. **Menu load order matters**: a `<menuitem parent="...">` must load after the file defining the parent. Menus for new features go in `views/investment_amount_split_views.xml` or another file loaded after `views/investment_menu.xml` (see `__manifest__.py` data order).
 11. **First PDF print on a fresh DB** shows the "Configure your document layout" dialog wrapping the report action — that's core Odoo, not a bug.
 12. **Upgrade-time setup**: Odoo has no manifest upgrade hook. `hooks.py:_run_setup(env)` (journals, accounts, config params) is re-run via versioned scripts under `migrations/<version>/post-migrate.py`. When a change needs setup to re-run on existing DBs, bump `version` in `__manifest__.py` AND add a migration script.
+13. **`res.groups` has NO `category_id` field on this Odoo build** (v19.0.2.1.6
+    finding) — it links to a `res.groups.privilege` instead, which itself
+    carries `category_id`. Setting `category_id` directly on a `res.groups`
+    record raises `ValueError: Invalid field 'category_id' in 'res.groups'`
+    at upgrade — and per gotcha #1, that failure is SILENT on stdout (exit
+    255, zero output; the real traceback is only in `odoo-server.log`). To
+    give a group a proper per-app selector on the Users form: create a
+    `res.groups.privilege` record (with `category_id` on IT) and set
+    `privilege_id` on the group, not `category_id`. See
+    `security/installment_security.xml`'s `res_groups_privilege_installment`/
+    `res_groups_privilege_investment` for the pattern.
+14. **`res.groups`'s users field is `user_ids`, not `users`** on this build
+    (same discovery pass) — `some_group.users` raises `AttributeError:
+    'res.groups' object has no attribute 'users'`. Matches the established
+    `group_ids`/`user_ids` rename pattern already in `odoo19-api-gotchas`
+    memory; this is one more instance of it, on `res.groups` specifically.
+15. **Never name a `res.config.settings` field `default_*`** — that prefix is
+    reserved by Odoo core (`_get_classified_fields` in
+    `addons/base/models/res_config.py`) for an unrelated "set a per-model
+    default value" feature requiring a `default_model` attribute. A field
+    named that way crashes `default_get`/`onchange` for the WHOLE settings
+    model (`Exception: Field ... without attribute 'default_model'`), not
+    just that one field — broke every Settings > Installment Management page
+    load in production (v19.0.2.1.6, fixed in .7). Applies regardless of
+    `config_parameter=` — that attribute does not exempt the name.
 
 - **Never pass `default_state` (or other `default_*`) in act_window/doAction contexts
   that open a form whose buttons cascade-create other models.** The context flows into
@@ -237,8 +262,16 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
 
 - **Unsettled Amount Destination (v19.0.2.1.5) — Settings > Installment
   Management, `unsettled_amount_destination` (company/agency, default
-  company) + `default_agency_partner_id`.** Governs where TWO specific
-  leftover-money cases go by default:
+  company) + `unsettled_agency_partner_id`.** Governs where TWO specific
+  leftover-money cases go by default. **Do NOT name a `res.config.settings`
+  field `default_*`** — that prefix is reserved by Odoo core for an unrelated
+  "set a per-model default value" feature requiring a `default_model`
+  attribute; a field named `default_agency_partner_id` crashed EVERY
+  Settings > Installment Management page load in production (v19.0.2.1.6→.7,
+  `Exception: Field ... without attribute 'default_model'`) even though it
+  had nothing to do with that feature. Fixed by renaming to
+  `unsettled_agency_partner_id`. See `odoo19-api-gotchas` memory / the
+  gotchas list above for the general rule.
   1. Investment SB's undistributed remainder (`_record_sb_company_remainder`
      — see above).
   2. The In-charge pool when NO employee is selected at confirm
@@ -254,7 +287,7 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
     directly — do NOT make it call `action_post()`, which would re-check
     `env.user.has_group(...)` against whatever user triggered funding (often
     not a manager) and wrongly block the automated routing.
-  - Agency requires `default_agency_partner_id` to be configured — if
+  - Agency requires `unsettled_agency_partner_id` to be configured — if
     destination is 'agency' and it's empty, `_auto_route_default` raises
     `UserError` naming exactly what's missing (same no-silent-fallback pattern
     as every other account/journal config in this module). Company needs no

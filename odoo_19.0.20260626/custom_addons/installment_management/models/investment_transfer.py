@@ -176,7 +176,7 @@ class InvestmentTransfer(models.Model):
         self.filtered(lambda transfer: transfer.state == 'draft').write({'state': 'submitted'})
 
     def action_approve(self):
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
             raise UserError(_('Only Investment Managers can approve transfers.'))
         now = fields.Datetime.now()
         for transfer in self:
@@ -189,7 +189,7 @@ class InvestmentTransfer(models.Model):
             })
 
     def action_reject(self):
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
             raise UserError(_('Only Investment Managers can reject transfers.'))
         self.filtered(lambda transfer: transfer.state in ('draft', 'submitted', 'approved')).write({'state': 'rejected'})
 

@@ -47,7 +47,7 @@ class InchargeYearRate(models.Model):
         help='Investment year (year 1 is the sale itself; renewals start at year 2).',
     )
     rate = fields.Float(
-        string='In-charge %', digits=(5, 2), required=True,
+        string='In-charge %', digits='Commission Rate', required=True,
         help='In-charge pool percent for this renewal year (of the same base as year 1).',
     )
 
@@ -87,7 +87,7 @@ class InchargeLineMixin(models.AbstractModel):
         'hr.employee', string='In-charge Employee', required=True, index=True,
     )
     share_percent = fields.Float(
-        string='Share %', digits=(5, 2), required=True,
+        string='Share %', digits='Commission Rate', required=True,
         help='Share of the in-charge pool this employee receives. '
              'All lines on the record must total exactly 100%.',
     )

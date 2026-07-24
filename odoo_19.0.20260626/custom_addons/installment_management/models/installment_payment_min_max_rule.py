@@ -25,8 +25,8 @@ class InstallmentPaymentMinMaxRule(models.Model):
         ('percent_of_selling_price', '% of Selling Price'),
         ('per_unit_area', 'Per Unit Area'),
     ], string='Amount Basis', required=True, default='percent_of_total')
-    min_percent = fields.Float('Min %', digits=(5, 2))
-    max_percent = fields.Float('Max %', digits=(5, 2))
+    min_percent = fields.Float('Min %', digits='Commission Rate')
+    max_percent = fields.Float('Max %', digits='Commission Rate')
     min_amount = fields.Monetary('Min Amount', currency_field='currency_id')
     max_amount = fields.Monetary('Max Amount', currency_field='currency_id')
     per_unit_amount = fields.Monetary('Amount per Unit Area', currency_field='currency_id')

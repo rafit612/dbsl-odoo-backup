@@ -45,7 +45,7 @@ class InvestorPortal(CustomerPortal):
                 and investment.partner_id.commercial_partner_id == partner.commercial_partner_id
             )
             if not is_owner and not request.env.user.has_group(
-                    'installment_management.group_installment_manager'):
+                    'installment_management.group_investment_manager'):
                 raise AccessError("Forbidden")
         except (AccessError, MissingError):
             return request.redirect('/my')

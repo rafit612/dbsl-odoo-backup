@@ -9,6 +9,7 @@
             <xpath expr="//field[@name='employee_type']"
                    position="after">
                 <field name="device_id_num"/>
+                <field name="dotbd_shift_template_id"/>
             </xpath>
 
             <!-- Add Biometric Information Section -->

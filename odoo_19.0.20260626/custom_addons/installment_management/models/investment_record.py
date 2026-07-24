@@ -165,7 +165,7 @@ class InvestmentRecord(models.Model):
     )
     first_period_extra_percent = fields.Float(
         string='First-Period Extra %',
-        digits=(5, 2),
+        digits='Commission Rate',
         tracking=True,
         help='Administrator-approved compensation for a delayed implementation: an EXTRA '
              'percentage of the investment amount added to the FIRST royalty period only. '
@@ -213,7 +213,7 @@ class InvestmentRecord(models.Model):
     ], string='Royalty Type', default='percent', tracking=True)
     royalty_percentage = fields.Float(
         string='Annual Royalty Percent',
-        digits=(5, 2),
+        digits='Commission Rate',
         tracking=True,
     )
     fixed_royalty_amount = fields.Monetary(
@@ -302,11 +302,11 @@ class InvestmentRecord(models.Model):
     # the form shows the real figures BEFORE confirmation. After confirmation
     # the frozen snapshot/renewal-line values are the source of truth.
     incharge_rate_preview = fields.Float(
-        string='In-charge % (Year 1)', digits=(5, 2),
+        string='In-charge % (Year 1)', digits='Commission Rate',
         compute='_compute_incharge_preview',
     )
     incharge_renewal_rate_preview = fields.Float(
-        string='In-charge % (Year 2+)', digits=(5, 2),
+        string='In-charge % (Year 2+)', digits='Commission Rate',
         compute='_compute_incharge_preview',
     )
     incharge_pool_preview = fields.Monetary(
@@ -322,14 +322,14 @@ class InvestmentRecord(models.Model):
     # ── Special Bonus (SB) — entered per sale on the investment itself
     #    (NOT configured on product/project like in-charge). ──────────────
     sb_percent = fields.Float(
-        string='Special Bonus % (Year 1)', digits=(5, 2),
+        string='Special Bonus % (Year 1)', digits='Commission Rate',
         help='Special Bonus pool percent for Year 1, entered at sale. The pool '
              'is carved from the company amount and distributed among selected '
              'skipped same-designation uplines; any undistributed part stays '
              'with the company.',
     )
     sb_renewal_percent = fields.Float(
-        string='Special Bonus % (Year 2 Onward)', digits=(5, 2),
+        string='Special Bonus % (Year 2 Onward)', digits='Commission Rate',
         help='Special Bonus pool percent repeated every renewal year from Year 2 '
              'until maturity, entered at sale and frozen at confirmation.',
     )
@@ -342,10 +342,10 @@ class InvestmentRecord(models.Model):
         'investment.sb.line', 'record_id', string='Special Bonus Recipients',
     )
     sb_rate_preview = fields.Float(
-        string='SB % (Year 1)', digits=(5, 2), compute='_compute_sb_preview',
+        string='SB % (Year 1)', digits='Commission Rate', compute='_compute_sb_preview',
     )
     sb_renewal_rate_preview = fields.Float(
-        string='SB % (Year 2+)', digits=(5, 2), compute='_compute_sb_preview',
+        string='SB % (Year 2+)', digits='Commission Rate', compute='_compute_sb_preview',
     )
     sb_pool_preview = fields.Monetary(
         string='SB Pool (Year 1)', compute='_compute_sb_preview',
@@ -722,6 +722,49 @@ class InvestmentRecord(models.Model):
                         raise ValidationError(_('Duration must be at least %s years for tier %s.') % (
                             record.tier_id.min_duration_years, record.tier_id.name))
 
+    _ROYALTY_RATE_FIELDS = {'royalty_type', 'royalty_percentage', 'fixed_royalty_amount'}
+
+    def _check_royalty_rate_authorized(self, vals, allowed_defaults=None, creating=False):
+        """Only an Investment Administrator may set/change Royalty Type,
+        Annual Royalty Percent, or Fixed Royalty Amount — the rate that
+        determines what the investor actually earns. Defense in depth beyond
+        the view's `groups=`/readonly restriction (closes the API/RPC gap).
+
+        The internal preset-copy sync (`skip_investment_sync` context) is
+        exempt — that is the system applying the admin-configured product/
+        project default, not a user override. On CREATE, a value that merely
+        MATCHES the resolved product/project preset is not an override either
+        (a regular salesperson creating a normal investment must still work) —
+        only a genuine deviation from that preset is blocked.
+
+        `royalty_type` alone (CREATE only) is also exempt when it's exactly
+        the field's own Python `default='percent'` AND no non-zero rate/amount
+        accompanies it — the ORM silently injects that default into every
+        create() vals dict regardless of whether the caller ever mentioned
+        royalty, and a bare 'percent' with no rate reveals nothing. This
+        exemption does NOT apply on WRITE: an explicit write() vals dict is
+        never auto-populated by the ORM, so a non-admin flipping
+        royalty_type alone (e.g. to silently activate an existing
+        fixed_royalty_amount without touching a number) must still be
+        blocked — that changes payout just as much as a number would.
+        """
+        if self.env.context.get('skip_investment_sync'):
+            return
+        present = self._ROYALTY_RATE_FIELDS.intersection(vals)
+        if creating and present == {'royalty_type'} and vals.get('royalty_type') == 'percent':
+            return
+        if not present:
+            return
+        if allowed_defaults:
+            present = {key for key in present if vals.get(key) != allowed_defaults.get(key)}
+            if not present:
+                return
+        if not self.env.user.has_group('installment_management.group_investment_admin'):
+            raise UserError(_(
+                'Only an Investment Administrator can set the Royalty Type, '
+                'Annual Royalty Percent, or Fixed Royalty Amount.'
+            ))
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -732,10 +775,13 @@ class InvestmentRecord(models.Model):
                 if not self._get_project_from_investment_product(product):
                     raise ValidationError(self._get_product_project_required_message(product))
                 defaults = self._prepare_rule_vals_from_product(product)
+                self._check_royalty_rate_authorized(vals, allowed_defaults=defaults, creating=True)
                 for field_name, value in defaults.items():
                     vals.setdefault(field_name, value)
                 vals.setdefault('original_product_id', product.id)
                 vals.setdefault('internal_product_id', product.id)
+            else:
+                self._check_royalty_rate_authorized(vals, creating=True)
             if vals.get('project_id'):
                 vals.setdefault('original_project_id', vals['project_id'])
                 vals.setdefault('internal_project_id', vals['project_id'])
@@ -751,6 +797,7 @@ class InvestmentRecord(models.Model):
         return records
 
     def write(self, vals):
+        self._check_royalty_rate_authorized(vals)
         if 'first_period_extra_percent' in vals:
             self._check_first_period_extra_authorized(vals)
         res = super().write(vals)
@@ -878,8 +925,8 @@ class InvestmentRecord(models.Model):
         All confirm-time artifacts (frozen structure, unpaid commissions,
         royalty + renewal schedules) are removed so re-confirmation
         regenerates them cleanly from the edited configuration."""
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
-            raise UserError(_('Only an Installment/Investment Manager can reset an investment to draft.'))
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
+            raise UserError(_('Only an Investment Manager can reset an investment to draft.'))
         Commission = self.env['commission.record'].sudo()
         for record in self:
             if record.state != 'confirmed':
@@ -1218,9 +1265,9 @@ class InvestmentRecord(models.Model):
     def _check_first_period_extra_authorized(self, vals):
         """Only managers may set/change the First-Period Extra % (defense in
         depth beyond the view's group restriction — closes the API/RPC gap)."""
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
             raise UserError(_(
-                'Only an Installment/Investment Manager can approve a First-Period Extra %.'
+                'Only an Investment Manager can approve a First-Period Extra %.'
             ))
 
     @api.constrains('sb_percent', 'sb_renewal_percent')

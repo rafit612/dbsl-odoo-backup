@@ -820,3 +820,87 @@ where it goes (Company default, or Agency) — one global setting.
   informational status fields — 28/28 (unchanged count, different scenarios).
   Full regression: SB 27/27, royalty 26/26, followup 15/15, QA 13/13, balance
   13/13 (131 scenarios total, all green).
+
+## 2026-07-22 — v19.0.2.1.6 Installment/Investment permission split + Royalty rate gating
+
+Owner's request (paraphrased from Bengali-English): "normal user can not see
+royalty amount an investor gets, only admin can set it; he can change tenure
+and interval though, since those are also admin-predefined but adjustable...
+there are user level access: normal user installment, normal user investment,
+manager installment, manager investment, ... admin installment, admin
+investment, admin installment and investment" — i.e. build a full 2-axis
+(Installment / Investment) x 3-tier (User/Manager/Admin) permission matrix,
+and gate the Royalty Type/Percent/Fixed Amount fields to the new Admin tier.
+
+Clarified via 2 questions before touching security-critical code on a live
+system: (1) Investment Manager keeps everything the old shared manager group
+could do; Administrator adds ONLY the royalty-rate visibility/edit right.
+(2) Auto-migrate existing users so nobody loses access on upgrade (Manager→
+Manager+Manager, User→User+User on both axes); Admin tier is never
+auto-granted.
+
+Work:
+- `security/installment_security.xml`: new `group_installment_admin` (implies
+  Manager); new "Investment" `ir.module.category` + `group_investment_user/
+  _manager/_admin`. `investment_transfer_user_rule`/`_manager_rule` repointed
+  from Installment to Investment groups.
+- **Real gotcha**: this Odoo build's `res.groups` has no `category_id` field —
+  it's on a new `res.groups.privilege` model instead (`privilege_id` on the
+  group, `category_id` on the privilege). Using `category_id` directly on
+  `res.groups` broke the upgrade with `ValueError: Invalid field 'category_id'
+  in 'res.groups'`, silently (exit 255, zero stdout/stderr — Odoo logs to the
+  configured logfile here, not the console; wasted significant time before
+  finding `odoo-server.log`). Fixed by creating
+  `res_groups_privilege_installment`/`res_groups_privilege_investment` records
+  and using `privilege_id` on each group.
+- `security/ir.model.access.csv`: 31 rows for the 15 investment-only models
+  (investment.record, .royalty.line, .amount.split, .renewal.line,
+  .incharge.line/.pool/.pool.allocation, .sb.candidate/.line,
+  .royalty.withdrawal, project.incharge.line, investment.tier,
+  investment.transfer, royalty.config, investment.split.report.wizard,
+  investment.commission.structure) switched from Installment to Investment
+  groups. 37 NEW parallel rows added for shared models (commission.record,
+  .withdrawal, .dashboard, .target, .config, .rate.product/.category,
+  .balance.adjustment, designation.commission.rule/.line/.year.rate,
+  hr.employee, hr.employee.hierarchy.level, promotion.rule/.log,
+  product.selling.price.history, incharge.year.rate, incharge.report.wizard,
+  commission.withdrawal.wizard) so Investment-only users keep access too.
+- Python: 11 investment-specific `has_group('group_installment_manager')`
+  call sites (investment_amount_split.py, investment_record.py x2,
+  investment_royalty_line.py x2, investment_transfer.py x2,
+  investment_incharge_pool.py x2, investment_royalty_withdrawal.py,
+  investor_portal.py controller) switched to `group_investment_manager`. 7
+  shared call sites (commission_dashboard.py x3 bulk actions,
+  commission_record.py archive guard, commission_balance_adjustment.py
+  confirm, controllers/help.py, controllers/main.py dashboard PDF) now accept
+  EITHER Installment or Investment Manager/User.
+- Views: investment-specific `groups=` in investment_views.xml (8 spots),
+  investment_royalty_withdrawal_views.xml (2), investment_menu.xml (1,
+  Unallocated In-charge Pools), project_project_views.xml (First-Period Delay
+  Compensation policy group) switched to `group_investment_manager`.
+- Royalty rate gating: `_check_royalty_rate_authorized` on
+  `investment.record` (create/write), `product.template` (new create/write
+  overrides), `project.project` (new create/write overrides) — blocks a
+  non-Investment-Admin from setting a non-zero Royalty Percent/Fixed Amount.
+  Gating BOTH product/project AND the investment closes the bypass where a
+  non-admin edits the underlying preset instead of the investment directly.
+  CREATE-only exemption for a bare `royalty_type` default (ORM auto-injects
+  Python `default='percent'` into every create() vals dict) — WRITE has no
+  such exemption, closing a real gap (flipping type alone could silently
+  activate a pre-existing fixed amount without touching a number). Views:
+  `groups="group_investment_admin"` on the 3 fields in all three forms (two
+  field-tag idiom not needed here — fields fully hidden, not just readonly,
+  per "he can not see" being literal); legacy `royalty.config` embedded list
+  on the project form also gated for consistency.
+- `migrations/19.0.2.1.6/post-migrate.py`: grants Investment Manager to every
+  existing Installment Manager, Investment User to every existing plain
+  Installment User. Real gotcha: this build's `res.groups.users` field is
+  actually named `user_ids` (not `users`) — migration failed with
+  `AttributeError: 'res.groups' object has no attribute 'users'` on first run.
+- New `test_permission_split.py` (10/10) + updated group grants in
+  `master_test.py`, `test_special_bonus.py`, `test_royalty_approval.py`,
+  `test_followup_fixes.py`, `test_qa_fixes_maryland2.py`,
+  `test_balance_adjustment.py`, `test_unsettled_amount_destination.py` (all
+  now also grant `group_investment_admin`, needed since every project/
+  investment fixture in these suites sets a real royalty rate). Full
+  regression: 141 scenarios across 8 suites, all green.

@@ -65,9 +65,9 @@ class InstallmentPaymentType(models.Model):
         ('per_unit_area', 'Per Unit Area (e.g. per Katha)'),
     ], string='Amount Basis', default='percent_of_total',
         help='How the min/max for this payment type is measured.')
-    min_percent = fields.Float('Min %', digits=(5, 2),
+    min_percent = fields.Float('Min %', digits='Commission Rate',
         help='Minimum percentage allowed (when basis is percent-based).')
-    max_percent = fields.Float('Max %', digits=(5, 2),
+    max_percent = fields.Float('Max %', digits='Commission Rate',
         help='Maximum percentage allowed (when basis is percent-based).')
     min_amount = fields.Monetary('Min Amount', currency_field='currency_id',
         help='Minimum fixed amount allowed.')
@@ -94,13 +94,13 @@ class InstallmentPaymentType(models.Model):
         'Total Share %',
         compute='_compute_share_totals',
         store=True,
-        digits=(5, 2),
+        digits='Commission Rate',
     )
     remainder_percent = fields.Float(
         'Remainder %',
         compute='_compute_share_totals',
         store=True,
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Percentage not allocated to any share — goes to commission pool / reserve.',
     )
 

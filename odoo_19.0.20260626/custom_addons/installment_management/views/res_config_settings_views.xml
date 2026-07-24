@@ -462,9 +462,9 @@
                                 </div>
                             </div>
                             <div class="row mt16" invisible="unsettled_amount_destination != 'agency'">
-                                <label string="Default Agency Partner" for="default_agency_partner_id" class="col-lg-3 o_light_label"/>
+                                <label string="Default Agency Partner" for="unsettled_agency_partner_id" class="col-lg-3 o_light_label"/>
                                 <div class="col-lg-9">
-                                    <field name="default_agency_partner_id" placeholder="Select the agency's partner record..."/>
+                                    <field name="unsettled_agency_partner_id" placeholder="Select the agency's partner record..."/>
                                     <div class="text-muted">Used for the automatic In-charge pool allocation when no employee is assigned.</div>
                                 </div>
                             </div>

@@ -32,7 +32,7 @@ class DesignationCommissionYearRate(models.Model):
     )
     rate = fields.Float(
         string='Rate (%)',
-        digits=(5, 2),
+        digits='Commission Rate',
         required=True,
         help='Percent of the FULL investment amount paid as renewal commission in this year.',
     )

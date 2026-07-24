@@ -130,7 +130,7 @@ class CommissionRecord(models.Model):
     # A later config change never touches already-earned commissions.
     deduction_percent = fields.Float(
         string='Company Deduction %',
-        digits=(5, 2),
+        digits='Commission Rate',
         readonly=True,
         help='Percentage the company retains from this commission, frozen when it was earned.',
     )
@@ -396,8 +396,9 @@ class CommissionRecord(models.Model):
         if target_state in ('approved', 'paid'):
             self._check_related_royalty_payment_confirmed()
         if vals.get('active') is False:
-            if not self.env.user.has_group('installment_management.group_installment_manager'):
-                raise ValidationError(_('Only an Investment Manager can archive commission records.'))
+            if not (self.env.user.has_group('installment_management.group_installment_manager')
+                    or self.env.user.has_group('installment_management.group_investment_manager')):
+                raise ValidationError(_('Only an Installment or Investment Manager can archive commission records.'))
             blocked = self.filtered(lambda rec: rec.state not in ('paid', 'cancelled'))
             if blocked:
                 raise ValidationError(_(

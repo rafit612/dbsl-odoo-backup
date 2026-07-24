@@ -79,7 +79,7 @@ class DesignationCommissionLine(models.Model):
 
     rate = fields.Float(
         string='First Year Rate (%)',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Commission percentage for the triggering payment. For Investment Sale, '
              'this rate applies only to Year 1.',
     )
@@ -90,7 +90,7 @@ class DesignationCommissionLine(models.Model):
     )
     next_rate = fields.Float(
         string='Next Year Rate (%)',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Investment Sale only: commission percentage repeated from Year 2 through '
              'the final year of the investment or royalty tenure. This value is frozen '
              'when the investment is confirmed.',

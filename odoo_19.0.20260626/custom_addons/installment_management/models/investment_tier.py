@@ -19,7 +19,7 @@ class InvestmentTier(models.Model):
     min_duration_years = fields.Integer(string='Minimum Duration (Years)', default=3)
     default_royalty_percent = fields.Float(
         string='Default Yearly Royalty %',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Default per-year royalty percentage paid out to investors at this tier.',
     )
 

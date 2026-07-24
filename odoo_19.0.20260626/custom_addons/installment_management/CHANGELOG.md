@@ -1,3 +1,106 @@
+## 19.0.2.1.7 (2026-07-22) — CRITICAL FIX: Settings page RPC_ERROR
+
+### Fixed — every Settings > Installment Management page load crashed
+Reported by Pritom in production: opening Settings raised
+`RPC_ERROR: Exception: Field res.config.settings.default_agency_partner_id
+without attribute 'default_model'`, breaking the ENTIRE settings screen (not
+just the new Unsettled Amount Destination section).
+
+Root cause: `res.config.settings` treats any field whose name starts with
+`default_` as a special, unrelated built-in feature — "set a per-model
+default value" (see `res/addons/base/models/res_config.py
+_get_classified_fields`) — which requires a `default_model` attribute that
+has nothing to do with `config_parameter=`. `default_agency_partner_id`
+(added in v19.0.2.1.5 for the Unsettled Amount Destination feature)
+collided with that reserved prefix and crashed the classification pass for
+the WHOLE settings model, not just that one field.
+
+Fix: renamed the field (and its `config_parameter` key) to
+`unsettled_agency_partner_id` on `res.config.settings`, the view, and the
+one place in code that reads it (`investment.incharge.pool
+._auto_route_default`). Migration carries forward any value already saved
+under the old config_parameter key. Verified directly: reproduced the exact
+`default_get`/`onchange` call chain from the production traceback against a
+scratch DB and confirmed it now succeeds — not just "upgrade ran clean."
+Full regression: 141 scenarios across 8 suites, all green (checked for any
+OTHER field on this model starting with `default_` — none found).
+
+## 19.0.2.1.6 (2026-07-22) — Installment/Investment permission split + Royalty rate gating
+
+### New — Independent Installment and Investment access levels
+Owner: an employee's Installment access level and Investment access level
+should be settable independently (e.g. Installment Manager but only
+Investment User) — previously ONE group (`group_installment_manager`, and its
+parent `group_installment_user`) gated every manager/user action on BOTH
+sides. Two independent axes now exist, each with a User → Manager →
+Administrator hierarchy, shown as separate per-app selectors on the Users form
+(Settings > Users):
+
+- **Installment**: `group_installment_user` / `_manager` / `_admin` (new
+  Admin tier — implies Manager, no additional restricted capability yet;
+  present for structural symmetry).
+- **Investment**: `group_investment_user` / `_manager` / `_admin` (all new).
+  Manager keeps every action that used to require the old shared manager
+  group (post royalty early, terminate/reset investments, in-charge pool
+  allocation, funding, transfer approve/reject, royalty withdrawal pay,
+  First-Period Extra % approval) — nothing an existing manager could do
+  yesterday stops working. Administrator adds exactly one new thing: see and
+  set the Royalty Type / Royalty Percent / Fixed Royalty Amount.
+- Every investment-specific `has_group()` check (11 call sites), every
+  investment-only ACL row (`ir.model.access.csv`), the `investment.transfer`
+  record rules, and every investment-specific view `groups=` attribute now
+  check the new Investment groups instead of the old Installment ones. Seven
+  genuinely shared call sites (commission.record/withdrawal/balance
+  adjustment, commission.dashboard bulk actions, the combined Help page, the
+  dashboard PDF download) now accept EITHER Installment Manager/User OR
+  Investment Manager/User.
+- **Migration** (owner's explicit choice): every user currently in
+  Installment Manager also gets Investment Manager; every plain Installment
+  User also gets Investment User. Nobody's access changes on upgrade — narrow
+  specific people down afterward via Settings > Users. Nobody is auto-granted
+  Investment Administrator (the new royalty-rate tier); assign it explicitly
+  to whoever should see/set those rates.
+- Gotcha hit during implementation: this Odoo build's `res.groups` does not
+  have a `category_id` field directly — groups link to a `res.groups.privilege`
+  (which itself carries `category_id`). Using `category_id` straight on a
+  `res.groups` record raises `ValueError: Invalid field 'category_id' in
+  'res.groups'` at upgrade with a misleadingly silent exit code 255 and zero
+  stdout/stderr (all output goes to the configured logfile, not the console).
+
+### New — Royalty Type / Royalty Percent / Fixed Royalty Amount: Investment Administrator only
+Owner: "normal user can not see royalty amount that a investor gets... only
+admin can [set it]... he can change royalty tenure and interval" (which stay
+open to Investment User/Manager, unrestricted).
+
+- The three rate fields are now hidden from the investment form, and from the
+  product/project preset forms, for anyone below Investment Administrator
+  (`groups="installment_management.group_investment_admin"` — a normal
+  user/manager literally cannot see the field, not just readonly).
+- Server-side defense in depth (`_check_royalty_rate_authorized` on
+  `investment.record`, `product.template`, and `project.project` — gating the
+  product/project preset too closes the bypass where a non-admin edits the
+  underlying product/project instead of the investment directly): blocks a
+  non-admin `write()`/`create()` from setting a non-zero Royalty Percent or
+  Fixed Royalty Amount. On CREATE only, a bare `royalty_type` with no rate is
+  exempt (the field's own Python `default='percent'` is silently injected
+  into every create() call by the ORM regardless of the caller's intent — a
+  real gotcha, not a security decision); on WRITE this exemption does NOT
+  apply, so a non-admin flipping `royalty_type` alone (which would silently
+  activate a pre-existing `fixed_royalty_amount` without ever touching a
+  number) is still blocked.
+- Royalty Tenure/Interval and the legacy `royalty.config` embedded list on
+  the project form are unaffected by this change (Tenure/Interval stay open
+  per the owner's explicit instruction; the legacy list was additionally
+  gated to Admin for consistency since it shows the same kind of rate data).
+- New `test_permission_split.py` (10/10): axes are independent; a
+  Manager-only user cannot set a real rate but an ordinary product create
+  with no rate at all is never blocked; Admin can set it; a Manager cannot
+  flip `royalty_type` alone via write(); same protections on project and on
+  the investment record directly; tenure/interval remain open to Manager.
+  Full regression clean: master 28/28, SB 27/27, royalty 26/26, followup
+  15/15, QA 13/13, balance 13/13, unsettled-destination 9/9 (141 scenarios
+  total).
+
 ## 19.0.2.1.5 (2026-07-20) — Non-blocking designation status + Unsettled Amount Destination
 
 ### Changed — designation-rule-vs-Commission% mismatch no longer blocks Project/Product save

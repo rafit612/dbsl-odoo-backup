@@ -36,7 +36,7 @@
               parent="menu_investments_root"
               action="action_investment_incharge_pool"
               sequence="45"
-              groups="installment_management.group_installment_manager"/>
+              groups="installment_management.group_investment_manager"/>
 
     <menuitem id="menu_mlm_root"
               name="MLM Configuration"
@@ -65,13 +65,13 @@
               parent="menu_installment_root"
               action="action_installment_help_setup"
               sequence="99"
-              groups="installment_management.group_installment_manager,base.group_system"/>
+              groups="installment_management.group_investment_manager,base.group_system"/>
 
     <menuitem id="menu_installment_demo_wizard"
               name="Demo Data"
               parent="menu_installment_root"
               action="action_installment_demo_wizard"
               sequence="100"
-              groups="installment_management.group_installment_manager,base.group_system"/>
+              groups="installment_management.group_investment_manager,base.group_system"/>
 
 </odoo>

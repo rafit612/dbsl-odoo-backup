@@ -1309,8 +1309,9 @@ class CommissionDashboard(models.Model):
         Skips duplicates unless force=True
         Returns statistics about generation
         """
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
-            raise UserError(_('Only installment managers can generate commissions in bulk.'))
+        if not (self.env.user.has_group('installment_management.group_installment_manager')
+                or self.env.user.has_group('installment_management.group_investment_manager')):
+            raise UserError(_('Only an Installment or Investment Manager can generate commissions in bulk.'))
 
         AccountMove = self.env['account.move']
 
@@ -1368,8 +1369,9 @@ class CommissionDashboard(models.Model):
         Approve all pending commission records
         Returns statistics about approvals
         """
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
-            raise UserError(_('Only installment managers can approve commissions in bulk.'))
+        if not (self.env.user.has_group('installment_management.group_installment_manager')
+                or self.env.user.has_group('installment_management.group_investment_manager')):
+            raise UserError(_('Only an Installment or Investment Manager can approve commissions in bulk.'))
 
         CommissionRecord = self.env['commission.record']
 
@@ -1406,8 +1408,9 @@ class CommissionDashboard(models.Model):
         Approve all submitted commission withdrawal requests
         Returns statistics about approvals
         """
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
-            raise UserError(_('Only installment managers can approve withdrawals in bulk.'))
+        if not (self.env.user.has_group('installment_management.group_installment_manager')
+                or self.env.user.has_group('installment_management.group_investment_manager')):
+            raise UserError(_('Only an Installment or Investment Manager can approve withdrawals in bulk.'))
 
         CommissionWithdrawal = self.env['commission.withdrawal']
 

@@ -176,8 +176,9 @@ class CommissionBalanceAdjustment(models.Model):
     # ==================== WORKFLOW ====================
 
     def action_confirm(self):
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
-            raise UserError(_('Only an Installment/Investment Manager can confirm a balance adjustment.'))
+        if not (self.env.user.has_group('installment_management.group_installment_manager')
+                or self.env.user.has_group('installment_management.group_investment_manager')):
+            raise UserError(_('Only an Installment or Investment Manager can confirm a balance adjustment.'))
         for record in self:
             if record.state != 'draft':
                 raise UserError(_('Only draft adjustments can be confirmed (%s is %s).') % (record.name, record.state))

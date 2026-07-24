@@ -287,9 +287,16 @@ class ResConfigSettings(models.TransientModel):
              'selected. Company needs no extra setup. Agency requires the '
              'Default Agency Partner below.')
 
-    default_agency_partner_id = fields.Many2one(
+    # NOTE: do NOT name this field `default_*` — res.config.settings treats
+    # any field starting with that prefix as a special "set a per-model
+    # default value" field requiring a `default_model` attribute (see
+    # odoo/addons/base/models/res_config.py `_get_classified_fields`), and
+    # raises `Exception: Field ... without attribute 'default_model'` on
+    # every settings screen load, regardless of `config_parameter=`. Real
+    # bug hit in production (RPC_ERROR on Settings page) — keep this name.
+    unsettled_agency_partner_id = fields.Many2one(
         'res.partner', string='Default Agency Partner',
-        config_parameter='installment_management.default_agency_partner_id',
+        config_parameter='installment_management.unsettled_agency_partner_id',
         help='Used only when Unsettled Amount Destination is Agency, to post '
              'the automatic In-charge pool allocation to a specific partner ledger.')
 
@@ -298,7 +305,7 @@ class ResConfigSettings(models.TransientModel):
     # at the moment it is earned; later changes here never touch past commissions.
     commission_deduction_percent = fields.Float(
         string='Company Commission Deduction %',
-        digits=(5, 2),
+        digits='Commission Rate',
         config_parameter='installment_management.commission_deduction_percent',
         default=12.5,
         help='Percentage the company retains from every commission before payout '

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- noupdate="1": once created, an admin's edit via Settings > Technical >
+         Database Structure > Decimal Accuracy must survive module upgrades —
+         matches how Odoo core ships its own decimal.precision rows (Product
+         Price, Discount, etc.). -->
+    <data noupdate="1">
+        <record forcecreate="True" id="decimal_commission_rate" model="decimal.precision">
+            <field name="name">Commission Rate</field>
+            <field name="digits">2</field>
+        </record>
+    </data>
+</odoo>

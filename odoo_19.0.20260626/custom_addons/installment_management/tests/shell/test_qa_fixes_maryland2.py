@@ -15,6 +15,7 @@ ICP.set_param('installment_management.commission_deduction_percent', '12.5')
 # First-Period Extra % now lives on investment.record (manager-only, see
 # 19.0.2.0.19) — needed for the ENH_007 scenario further down.
 env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
 
 invest_pt = env['installment.payment.type'].search([('code', '=', 'INVEST')], limit=1)
 
@@ -163,6 +164,7 @@ assert inv2.commission_structure_ids and inv2.royalty_line_ids
 n_comm = env['commission.record'].search_count([('investment_record_id', '=', inv2.id)])
 assert n_comm
 env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
 inv2.action_reset_to_draft()
 assert inv2.state == 'draft'
 assert not inv2.commission_structure_ids and not inv2.royalty_line_ids and not inv2.renewal_line_ids

@@ -14,6 +14,7 @@ liability = env['account.account'].search([('account_type', '=', 'liability_curr
 ICP.set_param('installment_management.investment_liability_account_id', liability.id)
 ICP.set_param('installment_management.commission_deduction_percent', '12.5')
 env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
 
 invest_pt = env['installment.payment.type'].search([('code', '=', 'INVEST')], limit=1)
 
@@ -108,7 +109,7 @@ assert guard
 ok('In-charge pool auto-routing to Agency is BLOCKED without a Default Agency Partner configured')
 
 # ── 4. Configure the default agency partner: funding now auto-allocates ──
-ICP.set_param('installment_management.default_agency_partner_id', agency_partner.id)
+ICP.set_param('installment_management.unsettled_agency_partner_id', agency_partner.id)
 inv3.action_register_funding()
 pool3 = inv3.unallocated_incharge_pool_ids
 assert pool3.state == 'allocated', pool3.state

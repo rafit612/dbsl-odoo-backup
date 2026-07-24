@@ -32,7 +32,7 @@ class InstallmentPlanCommissionStructure(models.Model):
         ('percent', 'Percentage (%)'),
         ('flat', 'Flat Amount'),
     ], string='Rate Type', default='percent')
-    rate = fields.Float(string='Rate (%)', digits=(5, 2))
+    rate = fields.Float(string='Rate (%)', digits='Commission Rate')
     flat_amount = fields.Monetary(string='Flat Amount', currency_field='currency_id')
 
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company)

@@ -9,18 +9,92 @@
             <field name="sequence">20</field>
         </record>
 
+        <!-- ──────────────────────────────────────────────────────
+             Installment axis (independent of Investment — v19.0.2.1.6)
+             This Odoo build's res.groups links to a Privilege
+             (res.groups.privilege), not directly to an ir.module.category —
+             the privilege is what carries category_id. Do not add
+             category_id straight onto a res.groups record; it does not
+             exist on that model here (it raised ValueError: Invalid field
+             'category_id' in 'res.groups' during upgrade).
+             ────────────────────────────────────────────────────── -->
+        <record id="res_groups_privilege_installment" model="res.groups.privilege">
+            <field name="name">Installment Management</field>
+            <field name="category_id" ref="module_category_installment_management"/>
+            <field name="sequence">20</field>
+        </record>
+
         <!-- User Group -->
         <record id="group_installment_user" model="res.groups">
-            <field name="name">Installment / User</field>
+            <field name="name">User</field>
+            <field name="privilege_id" ref="res_groups_privilege_installment"/>
             <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
             <field name="comment">User can view and create installment plans</field>
         </record>
 
         <!-- Manager Group -->
         <record id="group_installment_manager" model="res.groups">
-            <field name="name">Installment / Manager</field>
+            <field name="name">Manager</field>
+            <field name="privilege_id" ref="res_groups_privilege_installment"/>
             <field name="implied_ids" eval="[(4, ref('group_installment_user'))]"/>
             <field name="comment">Manager can manage all installment operations including confirmation and cancellation</field>
+        </record>
+
+        <!-- Admin Group (v19.0.2.1.6) — implies Manager, no additional
+             installment-side restricted capability exists yet; present for
+             structural symmetry with the Investment axis and future use. -->
+        <record id="group_installment_admin" model="res.groups">
+            <field name="name">Administrator</field>
+            <field name="privilege_id" ref="res_groups_privilege_installment"/>
+            <field name="implied_ids" eval="[(4, ref('group_installment_manager'))]"/>
+            <field name="comment">Full installment-side administration. Includes everything Manager can do.</field>
+        </record>
+
+        <!-- ──────────────────────────────────────────────────────
+             Investment axis (independent of Installment — v19.0.2.1.6)
+             Split out because the same employee may hold a different
+             access level on each side (e.g. Installment Manager but only
+             Investment User).
+             ────────────────────────────────────────────────────── -->
+        <record id="module_category_investment" model="ir.module.category">
+            <field name="name">Investment</field>
+            <field name="description">Manage investor stakes, royalty schedules, and investment commissions</field>
+            <field name="sequence">21</field>
+        </record>
+
+        <record id="res_groups_privilege_investment" model="res.groups.privilege">
+            <field name="name">Investment</field>
+            <field name="category_id" ref="module_category_investment"/>
+            <field name="sequence">21</field>
+        </record>
+
+        <record id="group_investment_user" model="res.groups">
+            <field name="name">User</field>
+            <field name="privilege_id" ref="res_groups_privilege_investment"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">User can view and create investments; edit royalty tenure/interval on
+                a draft investment. Cannot see or set the Royalty Percent / Fixed Royalty Amount
+                (Investment Administrator only) and cannot perform manager-level actions
+                (post royalty early, terminate, in-charge pool allocation, funding).</field>
+        </record>
+
+        <record id="group_investment_manager" model="res.groups">
+            <field name="name">Manager</field>
+            <field name="privilege_id" ref="res_groups_privilege_investment"/>
+            <field name="implied_ids" eval="[(4, ref('group_investment_user'))]"/>
+            <field name="comment">Manager can manage all investment operations: post royalty payments
+                (including early), terminate/reset investments, allocate the unassigned in-charge pool,
+                register funding, approve transfers. Everything Investment User can do, plus this.
+                Still cannot see/set Royalty Percent or Fixed Royalty Amount — Administrator only.</field>
+        </record>
+
+        <record id="group_investment_admin" model="res.groups">
+            <field name="name">Administrator</field>
+            <field name="privilege_id" ref="res_groups_privilege_investment"/>
+            <field name="implied_ids" eval="[(4, ref('group_investment_manager'))]"/>
+            <field name="comment">Everything Investment Manager can do, plus: view and set the Royalty
+                Percent / Fixed Royalty Amount / Royalty Type on investments, products, and projects —
+                the rate that determines what the investor actually earns.</field>
         </record>
 
         <!-- ──────────────────────────────────────────────────────
@@ -109,7 +183,7 @@
             <field name="name">Investment Transfer: User - Visible or Own</field>
             <field name="model_id" ref="model_investment_transfer"/>
             <field name="domain_force">['&amp;', ('company_id', 'in', company_ids), '|', ('visible_to_investor', '=', True), ('create_uid', '=', user.id)]</field>
-            <field name="groups" eval="[(4, ref('group_installment_user'))]"/>
+            <field name="groups" eval="[(4, ref('group_investment_user'))]"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="True"/>
             <field name="perm_create" eval="True"/>
@@ -120,7 +194,7 @@
             <field name="name">Investment Transfer: Manager - All</field>
             <field name="model_id" ref="model_investment_transfer"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-            <field name="groups" eval="[(4, ref('group_installment_manager'))]"/>
+            <field name="groups" eval="[(4, ref('group_investment_manager'))]"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="True"/>
             <field name="perm_create" eval="True"/>

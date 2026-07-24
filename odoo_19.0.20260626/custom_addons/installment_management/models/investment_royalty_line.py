@@ -50,7 +50,7 @@ class InvestmentRoyaltyLine(models.Model):
         index=True,
     )
 
-    royalty_rate = fields.Float(string='Royalty Rate (%)', digits=(5, 2))
+    royalty_rate = fields.Float(string='Royalty Rate (%)', digits='Commission Rate')
     expected_amount = fields.Monetary(
         string='Royalty Amount',
         currency_field='currency_id',
@@ -316,7 +316,7 @@ class InvestmentRoyaltyLine(models.Model):
         return True
 
     def action_reverse_royalty_payment(self):
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
             raise UserError(_('Only an Investment Manager can reverse a royalty payment.'))
         for line in self:
             if line.state != 'paid' or not line.payment_move_id or line.payment_move_id.state != 'posted':
@@ -415,7 +415,7 @@ class InvestmentRoyaltyLine(models.Model):
             # The cron never posts early; a MANAGER may deliberately post a
             # royalty before its due date (the button already asks for
             # confirmation). Everyone else stays blocked.
-            if automatic or not self.env.user.has_group('installment_management.group_installment_manager'):
+            if automatic or not self.env.user.has_group('installment_management.group_investment_manager'):
                 raise UserError(_(
                     'Royalty schedule %(line)s is not due until %(date)s. Only an Investment '
                     'Manager can post it early.'

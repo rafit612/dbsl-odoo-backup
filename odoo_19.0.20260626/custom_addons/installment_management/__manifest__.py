@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Installment EMI Management',
-    'version': '19.0.2.1.5',
+    'version': '19.0.2.1.7',
     'category': 'Sales',
     'summary': 'Installment Plans | EMI | Payment Schedules | Commission | Defaulter Tracking | Analytics Dashboard',
     'description': """
@@ -71,6 +71,7 @@
         'security/ir.model.access.csv',
 
         # Data
+        'data/decimal_precision_data.xml',
         'data/installment_sequence.xml',
         'data/installment_receipt_sequence.xml',
         'data/commission_sequence.xml',

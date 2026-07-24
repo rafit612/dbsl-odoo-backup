@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class Project(models.Model):
@@ -86,7 +86,7 @@ class Project(models.Model):
     ], string='Royalty Type', default='percent')
     royalty_percent = fields.Float(
         string='Annual Royalty Percent',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Project-level annual royalty percent. Product value is used if this is zero.',
     )
     fixed_royalty_amount = fields.Monetary(
@@ -104,17 +104,17 @@ class Project(models.Model):
     # Project values override product values when any of the three is set.
     split_company_percent = fields.Float(
         string='Company Amount %',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Share of the invested amount the company keeps. Overrides the product value if set.',
     )
     split_agency_percent = fields.Float(
         string='Agency Amount %',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Share of the invested amount paid to the agency/agent. Overrides the product value if set.',
     )
     split_commission_percent = fields.Float(
         string='Commission Amount %',
-        digits=(5, 2),
+        digits='Commission Rate',
         compute='_compute_split_commission_percent', store=True, readonly=False,
         help='Designation commission pool — auto-computed as the remainder '
              '(100 - Company - Agency - In-charge - Special Bonus), recomputed '
@@ -123,7 +123,7 @@ class Project(models.Model):
              'Overrides the product value if set.',
     )
     designation_commission_total = fields.Float(
-        string='Designation Rules Total %', digits=(5, 2),
+        string='Designation Rules Total %', digits='Commission Rate',
         compute='_compute_designation_commission_status',
         help='Live, informational (non-blocking) sum of every designation\'s '
              'Investment Sale rate for this project.',
@@ -149,13 +149,13 @@ class Project(models.Model):
              'not above it) and lives outside the 100%% equation.')
     incharge_percent = fields.Float(
         string='In-charge %',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='In-charge pool percent (typically 1). Overrides the product value when set; '
              'leave 0 to inherit from the product.',
     )
     renewal_incharge_percent = fields.Float(
         string='Renewal In-charge % (Year 2 Onward)',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='In-charge pool percent repeated every renewal year from Year 2 until '
              'maturity. It is frozen when the investment is confirmed, so later '
              'configuration changes do not affect existing contracts. Set 0 for no '
@@ -204,7 +204,7 @@ class Project(models.Model):
     #    contract and are never affected by later project edits. ──
     first_period_extra_max_percent = fields.Float(
         string='First-Period Extra % Cap',
-        digits=(5, 2),
+        digits='Commission Rate',
         tracking=True,
         help='Optional policy cap: the maximum First-Period Extra %% an admin may '
              'approve on an individual investment under this project. Leave 0 for no cap. '
@@ -216,14 +216,14 @@ class Project(models.Model):
     #    part of the 100% split equation. Overrides the product value. ──────
     split_special_bonus_percent = fields.Float(
         string='Special Bonus %',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Default Year-1 Special Bonus pool %. Part of the 100%% split '
              '(Company + Agency + Commission + In-charge + SB = 100). Pre-fills '
              'onto each sale, where it can be adjusted. Overrides the product value.',
     )
     renewal_special_bonus_percent = fields.Float(
         string='Renewal Special Bonus % (Year 2 Onward)',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Default Special Bonus pool % from Year 2 onward. Pre-fills onto '
              'each investment and is frozen at confirmation. Overrides the product value.',
     )
@@ -242,7 +242,7 @@ class Project(models.Model):
     # ── Commission deduction override (project beats product beats system) ──
     commission_deduction_percent = fields.Float(
         string='Company Commission Deduction %',
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Percentage the company retains from commissions earned on this project. '
              'Overrides the product and system-wide settings when set (>0). Leave 0 to inherit.',
     )
@@ -456,6 +456,44 @@ class Project(models.Model):
         for project in self:
             if not (0 <= project.commission_deduction_percent <= 100):
                 raise ValidationError(_('Company Commission Deduction %% on project %s must be between 0 and 100.') % project.display_name)
+
+    _ROYALTY_RATE_FIELDS = {'royalty_type', 'royalty_percent', 'fixed_royalty_amount'}
+
+    def _check_royalty_rate_authorized(self, vals, creating=False):
+        """Only an Investment Administrator may set/change Royalty Type,
+        Royalty Percent, or Fixed Royalty Amount on a project — this preset
+        overrides the product and flows down onto every new investment via
+        `investment.record._prepare_rule_vals_from_product`, so it must be
+        gated here too (closes the bypass where a non-admin edits the
+        project instead of the investment directly).
+
+        `royalty_type` alone (CREATE only) is exempt when it's exactly the
+        field's own Python `default='percent'` with no non-zero rate/amount
+        (see product_template's identical guard for why). This exemption
+        does NOT apply on WRITE — flipping royalty_type alone must still be
+        blocked, since it can silently activate an existing
+        fixed_royalty_amount without the caller ever touching a number.
+        """
+        present = self._ROYALTY_RATE_FIELDS.intersection(vals)
+        if creating and present == {'royalty_type'} and vals.get('royalty_type') == 'percent':
+            return
+        if not present:
+            return
+        if not self.env.user.has_group('installment_management.group_investment_admin'):
+            raise UserError(_(
+                'Only an Investment Administrator can set the Royalty Type, '
+                'Royalty Percent, or Fixed Royalty Amount on a project.'
+            ))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            self._check_royalty_rate_authorized(vals, creating=True)
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._check_royalty_rate_authorized(vals)
+        return super().write(vals)
 
     def _compute_amount_split_count(self):
         for project in self:

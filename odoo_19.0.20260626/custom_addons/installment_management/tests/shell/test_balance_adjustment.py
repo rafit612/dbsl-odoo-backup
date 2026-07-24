@@ -12,6 +12,7 @@ ICP.set_param('installment_management.commission_deduction_percent', '12.5')
 ICP.set_param('installment_management.min_withdrawal_amount', '1.0')
 ICP.set_param('installment_management.allow_negative_commission_balance', 'False')
 env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
 if not ICP.get_param('installment_management.commission_expense_account_id'):
     exp = env['account.account'].search([('account_type', '=', 'expense')], limit=1)
     ICP.set_param('installment_management.commission_expense_account_id', exp.id)

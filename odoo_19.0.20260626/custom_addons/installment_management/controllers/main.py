@@ -67,7 +67,8 @@ class CommissionDashboardController(http.Controller):
         """Download commission dashboard as PDF report"""
         # auth='user' also matches portal logins; the sudo() calls below would
         # otherwise expose the full commission dashboard to any portal account.
-        if not request.env.user.has_group('installment_management.group_installment_user'):
+        if not (request.env.user.has_group('installment_management.group_installment_user')
+                or request.env.user.has_group('installment_management.group_investment_user')):
             raise Forbidden()
         dashboard = request.env['commission.dashboard'].sudo()
 

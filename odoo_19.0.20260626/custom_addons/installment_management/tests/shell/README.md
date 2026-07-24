@@ -16,7 +16,25 @@ mismatch against the designation rules, never a save-blocker; a genuine "must
 total 100%" failure now requires the other four buckets (Company/Agency/
 In-charge/SB) alone to exceed 100; the designation-vs-Commission match itself
 moved entirely to the rule side — editing a designation rule LINE that would
-desync an affected project is still blocked. Last green: 2026-07-20 on v19.0.2.1.5.
+desync an affected project is still blocked. Grants both `group_installment_
+manager` AND `group_investment_admin` up front (v19.0.2.1.6 — every project/
+investment fixture here sets a real royalty rate, which is now Investment
+Admin-only). Last green: 2026-07-22 on v19.0.2.1.6.
+
+`test_permission_split.py` — 10-scenario verification of the Installment/
+Investment permission split and Royalty rate gating (v19.0.2.1.6): the two
+axes are independent (Installment Manager does not imply Investment Manager,
+and vice versa) with an intact User→Manager→Admin hierarchy on each; a user
+granted only Installment Manager does not get Investment Manager; Investment
+Manager (not Admin) is blocked from setting a real Royalty Percent on a
+product, project, or investment directly, but an ordinary product create with
+NO royalty rate at all is never blocked (the ORM's harmless `default='percent'`
+injection is not mistaken for a real value); Investment Admin can set it;
+Manager cannot flip `royalty_type` alone via write() (closing the gap of
+silently activating a pre-existing Fixed Royalty Amount without touching a
+number — CREATE has a default-injection exemption, WRITE does not); Royalty
+Tenure/Interval remain editable by Manager, unlike the rate itself. Last
+green: 2026-07-22.
 
 `test_unsettled_amount_destination.py` — 9-scenario verification of the
 Unsettled Amount Destination setting (v19.0.2.1.5): default is Company;

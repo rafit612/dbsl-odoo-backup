@@ -11,6 +11,8 @@ def ok(label):
 ICP = env['ir.config_parameter'].sudo()
 liability = env['account.account'].search([('account_type', '=', 'liability_current')], limit=1)
 ICP.set_param('installment_management.investment_liability_account_id', liability.id)
+env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
 
 invest_pt = env['installment.payment.type'].search([('code', '=', 'INVEST')], limit=1)
 job = env['hr.job'].create({'name': 'FU Sales Exec'})
@@ -127,6 +129,7 @@ ok('royalty_percentage always resolves from product/project at confirm regardles
 
 # ---- reset to draft still works on investment ----
 env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
 inv.action_reset_to_draft()
 assert inv.state == 'draft'
 ok('Investment Reset to Draft still works after redesign')

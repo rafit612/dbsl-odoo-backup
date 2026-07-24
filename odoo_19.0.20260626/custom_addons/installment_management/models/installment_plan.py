@@ -340,7 +340,7 @@ class InstallmentPlan(models.Model):
     )
     incharge_rate = fields.Float(
         string='In-charge % (frozen)',
-        digits=(5, 2),
+        digits='Commission Rate',
         readonly=True,
         copy=False,
         help='In-charge pool percent FROZEN at confirmation (paid as sold). For the '
@@ -354,7 +354,7 @@ class InstallmentPlan(models.Model):
     #    project). Each payment carves an SB pool from the company residual and
     #    shares it among skipped same-designation uplines. ─────────────────
     sb_percent = fields.Float(
-        string='Special Bonus %', digits=(5, 2), copy=False,
+        string='Special Bonus %', digits='Commission Rate', copy=False,
         help='Special Bonus pool percent of each payment, entered at sale. '
              'Distributed among selected skipped same-designation uplines; any '
              'undistributed part stays with the company.',

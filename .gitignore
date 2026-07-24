@@ -3,9 +3,10 @@
 #
 # KEPT (tracked):   custom_addons/ (all module work), odoo.conf files,
 #                   shell scripts (*.sh), docs (*.md, *.docx, *.pdf),
-#                   data files (*.csv, *.xlsx), archives (*.zip)
+#                   data files (*.csv, *.xlsx)
 # IGNORED:          Odoo source trees (re-downloadable), virtualenvs,
-#                   PostgreSQL cluster, filestore/sessions, logs, caches
+#                   PostgreSQL cluster, filestore/sessions, logs, caches,
+#                   archives (*.zip)
 # ============================================================================
 
 # --- Odoo source trees (community + enterprise, every version) --------------
@@ -21,6 +22,9 @@ odoo_*/venv/
 *.mp4
 *.jpg
 *.jpeg
+
+# --- archives (module backups get zipped repeatedly; keep git light) --------
+*.zip
 
 # --- PostgreSQL data cluster (live DB — use pg_dump for real DB backups) ----
 pgdata/

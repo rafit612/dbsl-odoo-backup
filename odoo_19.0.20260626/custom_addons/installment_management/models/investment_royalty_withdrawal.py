@@ -73,7 +73,7 @@ class InvestmentRoyaltyWithdrawal(models.Model):
                 raise ValidationError(_('Withdrawal amount must be greater than zero.'))
 
     def action_pay(self):
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
             raise UserError(_('Only an Investment Manager can pay a royalty withdrawal.'))
         for record in self:
             self.env.cr.execute(

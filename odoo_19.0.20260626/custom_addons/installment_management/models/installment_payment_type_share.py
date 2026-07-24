@@ -41,7 +41,7 @@ class InstallmentPaymentTypeShare(models.Model):
     percentage = fields.Float(
         string='Percentage %',
         required=True,
-        digits=(5, 2),
+        digits='Commission Rate',
         help='Percentage of the payment amount that goes to this beneficiary.',
     )
     notes = fields.Char(string='Notes')

@@ -7,7 +7,9 @@
         <field name="arch" type="xml">
             <tree string="Shift Templates">
                 <field name="name"/>
+                <field name="use_timetable"/>
                 <field name="is_flexible"/>
+                <field name="employee_count" string="Employees"/>
                 <field name="flex_hours" widget="float_time" optional="show"/>
                 <field name="hour_from" widget="float_time"/>
                 <field name="hour_to" widget="float_time"/>
@@ -25,24 +27,35 @@
         <field name="arch" type="xml">
             <form string="Shift Template">
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_employees" type="object"
+                                class="oe_stat_button" icon="fa-users"
+                                invisible="employee_count == 0">
+                            <field name="employee_count" widget="statinfo" string="Employees"/>
+                        </button>
+                    </div>
                     <group>
                         <group>
                             <field name="name"/>
+                            <field name="use_timetable"/>
                             <field name="is_flexible"/>
                             <field name="flex_hours" widget="float_time" invisible="not is_flexible"/>
-                            <field name="hour_from" widget="float_time" invisible="is_flexible"/>
-                            <field name="hour_to" widget="float_time" invisible="is_flexible"/>
-                            <field name="duration_hours" invisible="is_flexible"/>
-                            <field name="crosses_midnight" invisible="is_flexible"/>
+                            <field name="hour_from" widget="float_time" invisible="is_flexible or use_timetable"/>
+                            <field name="hour_to" widget="float_time" invisible="is_flexible or use_timetable"/>
+                            <field name="duration_hours" invisible="is_flexible or use_timetable"/>
+                            <field name="crosses_midnight" invisible="is_flexible or use_timetable"/>
                         </group>
                         <group>
                             <field name="color" widget="color_picker"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="active"/>
                             <field name="weekday_label"/>
+                            <field name="resource_calendar_id" readonly="1"/>
+                            <field name="auto_sync"/>
+                            <field name="horizon_days"/>
                         </group>
                     </group>
-                    <group string="Days of Week">
+                    <group string="Days of Week" invisible="use_timetable">
                         <div>
                             <field name="work_mon"/> Mon &#160;
                             <field name="work_tue"/> Tue &#160;
@@ -53,16 +66,48 @@
                             <field name="work_sun"/> Sun
                         </div>
                     </group>
-                    <div class="text-muted mt-2">
+                    <notebook>
+                        <page string="Timetable" name="timetable" invisible="not use_timetable">
+                            <field name="line_ids">
+                                <tree editable="bottom">
+                                    <field name="dayofweek"/>
+                                    <field name="day_period"/>
+                                    <field name="hour_from" widget="float_time"/>
+                                    <field name="hour_to" widget="float_time"/>
+                                    <field name="is_break" column_invisible="1"/>
+                                </tree>
+                            </field>
+                            <div class="text-muted mt-2">
+                                Build the weekly timetable — one line per block. Example:
+                                Mon <b>Morning</b> 09:00–13:00, Mon <b>Break</b> 13:00–13:40,
+                                Mon <b>Afternoon</b> 13:40–15:00. Break lines are unpaid gaps
+                                and are not written to the Working Schedule. For a night shift,
+                                split it into two lines across two days (22:00–24:00 then 00:00–05:00).
+                            </div>
+                        </page>
+                        <page string="Assigned Employees" name="employees">
+                            <field name="employee_ids">
+                                <tree>
+                                    <field name="name"/>
+                                    <field name="department_id"/>
+                                    <field name="job_title" optional="show"/>
+                                </tree>
+                            </field>
+                            <div class="text-muted mt-2">
+                                Add employees to put them on this shift: the module builds one
+                                shared <b>Working Schedule</b> named after the shift, assigns it
+                                to each employee (Employees app), and generates their roster.
+                                Change the timetable and everyone updates automatically. Remove
+                                an employee and they revert to the company default schedule.
+                            </div>
+                        </page>
+                    </notebook>
+                    <div class="text-muted mt-2" invisible="use_timetable">
                         Enter hours in 24h decimal form: 9.5 = 09:30, 22.0 = 22:00.
                         If End ≤ Start the shift crosses midnight (night shift).
-                        Tick the <b>Days of Week</b> this shift runs so <b>Generate Roster →
-                        By Shift Template Days</b> knows when to apply it and the
-                        Working Schedule shows every working day.
-                        Tick <b>Flexible</b> for hourly/on-demand staff: keep the days and
-                        set a <b>Total Hours/Day</b> target, but no fixed start/end time —
-                        auto-close then uses their last real punch, and the Working Schedule
-                        becomes a flexible calendar (Odoo 18/19).
+                        Tick the <b>Days of Week</b> this shift runs. Tick <b>Detailed Timetable</b>
+                        for morning/break/afternoon blocks per day. Tick <b>Flexible</b> for
+                        hourly/on-demand staff (a Total Hours/Day target, no fixed start/end).
                     </div>
                 </sheet>
             </form>

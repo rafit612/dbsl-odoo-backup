@@ -26,8 +26,8 @@ class InvestmentInchargePool(models.Model):
     project_id = fields.Many2one(related='record_id.project_id', store=True)
     product_id = fields.Many2one(related='record_id.product_id', store=True)
     pool_base = fields.Monetary(string='Frozen Pool Base', required=True, readonly=True)
-    first_year_rate = fields.Float(string='First Year In-charge %', digits=(5, 2), readonly=True)
-    next_year_rate = fields.Float(string='Next Year In-charge %', digits=(5, 2), readonly=True)
+    first_year_rate = fields.Float(string='First Year In-charge %', digits='Commission Rate', readonly=True)
+    next_year_rate = fields.Float(string='Next Year In-charge %', digits='Commission Rate', readonly=True)
     original_amount = fields.Monetary(
         string='Original Unallocated Pool', required=True, readonly=True,
         help='Frozen first-year in-charge pool reserved when the investment was confirmed.',
@@ -153,7 +153,7 @@ class InvestmentInchargePool(models.Model):
                 'recipient_type': destination if destination in ('company', 'agency') else 'company',
             }
             if vals['recipient_type'] == 'agency':
-                partner_id = ICP.get_param('installment_management.default_agency_partner_id')
+                partner_id = ICP.get_param('installment_management.unsettled_agency_partner_id')
                 if not partner_id:
                     raise UserError(_(
                         'Investment %s has an unassigned In-charge pool that should route to '
@@ -187,7 +187,7 @@ class InvestmentInchargePoolAllocation(models.Model):
         ('percent', 'Percentage of Original Pool'),
         ('amount', 'Fixed Amount'),
     ], required=True, default='percent')
-    share_percent = fields.Float(string='Pool Share %', digits=(5, 2))
+    share_percent = fields.Float(string='Pool Share %', digits='Commission Rate')
     amount = fields.Monetary(required=True, currency_field='currency_id', tracking=True)
     allocation_date = fields.Date(default=fields.Date.context_today, required=True)
     state = fields.Selection([
@@ -331,7 +331,7 @@ class InvestmentInchargePoolAllocation(models.Model):
 
     def action_post(self):
         """Manual posting by an admin — permission-gated."""
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
             raise UserError(_('Only an Investment Manager can allocate an unassigned in-charge pool.'))
         return self._post_allocation()
 
@@ -401,7 +401,7 @@ class InvestmentInchargePoolAllocation(models.Model):
         return True
 
     def action_reverse(self):
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
             raise UserError(_('Only an Investment Manager can reverse an in-charge pool allocation.'))
         for line in self:
             if line.state != 'posted':

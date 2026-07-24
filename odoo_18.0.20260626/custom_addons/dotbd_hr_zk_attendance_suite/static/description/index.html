@@ -2610,11 +2610,16 @@
                                     <p>Assign employees to shifts by date — day-wise, weekly patterns, or
                                        <strong>rotating cycles</strong> (e.g. week A morning / week B night).</p>
                                     <ul>
-                                        <li><strong>Shift templates with weekdays</strong> — each shift
-                                            declares the <strong>days of week</strong> it applies to (incl. night
-                                            shifts crossing midnight); tick <strong>Flexible</strong> for
-                                            hourly/on-demand staff to keep the days and a <strong>Total Hours/Day</strong>
-                                            target but no fixed start/end time.</li>
+                                        <li><strong>Shift = weekly timetable</strong> — each shift template holds a
+                                            full <strong>timetable</strong> (morning / <strong>break</strong> / afternoon
+                                            per day) or a simple start/end + weekdays; tick <strong>Flexible</strong> for
+                                            hourly/on-demand staff (a Total Hours/Day target, no fixed start/end).</li>
+                                        <li><strong>Assign employees on the shift</strong> — add employees to a shift and
+                                            the module builds <strong>one shared Working Schedule named after the shift</strong>,
+                                            assigns it to every employee, and auto-generates their roster. Change the
+                                            timetable and <strong>everyone updates automatically</strong>; remove an employee
+                                            and they revert to the company default schedule. A <strong>smart button</strong>
+                                            shows the shift's employees.</li>
                                         <li><strong>Generate Roster</strong> wizard: <em>By Shift Template Days</em>
                                             (uses each shift's own weekdays), weekly pattern, or rotating cycle.</li>
                                         <li>List &amp; <strong>calendar</strong> views; history is kept; per-employee

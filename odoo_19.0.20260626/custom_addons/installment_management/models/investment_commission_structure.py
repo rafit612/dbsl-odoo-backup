@@ -34,7 +34,7 @@ class InvestmentCommissionStructure(models.Model):
         ('percent', 'Percentage (%)'),
         ('flat', 'Flat Amount'),
     ], string='Rate Type', default='percent')
-    rate = fields.Float(string='Rate (%)', digits=(5, 2))
+    rate = fields.Float(string='Rate (%)', digits='Commission Rate')
     flat_amount = fields.Monetary(string='Flat Amount', currency_field='currency_id')
     year_number = fields.Integer(
         string='Starts From Year',

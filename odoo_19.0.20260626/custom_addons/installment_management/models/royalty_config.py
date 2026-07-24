@@ -35,11 +35,11 @@ class RoyaltyConfig(models.Model):
 
     # Distribution split (image 1: 16-20% to investors + ~9-13% to staff hierarchy)
     investor_share_percent = fields.Float(
-        string='Investor Share %', digits=(5, 2), default=16.0,
+        string='Investor Share %', digits='Commission Rate', default=16.0,
         help='Percentage of yearly royalty pool that goes to the investor directly.',
     )
     staff_share_percent = fields.Float(
-        string='Staff Hierarchy Share %', digits=(5, 2), default=13.0,
+        string='Staff Hierarchy Share %', digits='Commission Rate', default=13.0,
         help='Percentage that gets distributed across the upline staff via designation rates.',
     )
     total_payout_percent = fields.Float(

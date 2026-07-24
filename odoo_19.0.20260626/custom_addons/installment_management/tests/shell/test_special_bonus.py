@@ -17,6 +17,7 @@ ICP.set_param('installment_management.investment_liability_account_id', liabilit
 ICP.set_param('installment_management.royalty_expense_account_id', expense.id)
 ICP.set_param('installment_management.commission_deduction_percent', '12.5')
 env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
 
 invest_pt = env['installment.payment.type'].search([('code', '=', 'INVEST')], limit=1)
 

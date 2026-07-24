@@ -93,11 +93,11 @@ class InvestmentAmountSplit(models.Model):
         help='Investment year for renewal-year adjustments (year 1 is the initial split).',
     )
 
-    company_percent = fields.Float(string='Company %', digits=(5, 2), readonly=True)
-    agency_percent = fields.Float(string='Agency %', digits=(5, 2), readonly=True)
-    commission_percent = fields.Float(string='Commission %', digits=(5, 2), readonly=True)
-    incharge_percent = fields.Float(string='In-charge %', digits=(5, 2), readonly=True)
-    special_bonus_percent = fields.Float(string='Special Bonus %', digits=(5, 2), readonly=True)
+    company_percent = fields.Float(string='Company %', digits='Commission Rate', readonly=True)
+    agency_percent = fields.Float(string='Agency %', digits='Commission Rate', readonly=True)
+    commission_percent = fields.Float(string='Commission %', digits='Commission Rate', readonly=True)
+    incharge_percent = fields.Float(string='In-charge %', digits='Commission Rate', readonly=True)
+    special_bonus_percent = fields.Float(string='Special Bonus %', digits='Commission Rate', readonly=True)
 
     company_amount = fields.Monetary(
         string='Company Amount',
@@ -173,7 +173,7 @@ class InvestmentAmountSplit(models.Model):
         return super().create(vals_list)
 
     def unlink(self):
-        if not self.env.user.has_group('installment_management.group_installment_manager'):
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
             raise UserError(_('Only an Investment Manager can delete amount split records.'))
         return super().unlink()
 

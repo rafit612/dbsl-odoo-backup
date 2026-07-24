@@ -38,6 +38,18 @@ class HrEmployee(models.Model):
         for rec in self:
             rec.dotbd_roster_count = Roster.search_count([('employee_id', '=', rec.id)])
 
+    dotbd_shift_template_id = fields.Many2one(
+        'dotbd.shift.template', string='Current Shift',
+        compute='_compute_dotbd_shift_template', store=False,
+        help='The shift template this employee is currently assigned to. '
+             'Managed from the shift template (Attendance -> Roster -> Shift Templates).')
+
+    def _compute_dotbd_shift_template(self):
+        Tpl = self.env['dotbd.shift.template']
+        for rec in self:
+            rec.dotbd_shift_template_id = Tpl.search(
+                [('employee_ids', 'in', rec.id)], limit=1)
+
     def action_view_dotbd_roster(self):
         self.ensure_one()
         return {

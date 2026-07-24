@@ -15,6 +15,8 @@ liability = env['account.account'].search([('account_type', '=', 'liability_curr
 ICP.set_param('installment_management.investment_liability_account_id', liability.id)
 ICP.set_param('installment_management.commission_deduction_percent', '12.5')
 ICP.set_param('installment_management.min_withdrawal_amount', '1.0')
+env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
 
 invest_pt = env['installment.payment.type'].search([('code', '=', 'INVEST')], limit=1)
 trail_pt = env['installment.payment.type'].search([('code', '=', 'INVEST_TRAIL')], limit=1)

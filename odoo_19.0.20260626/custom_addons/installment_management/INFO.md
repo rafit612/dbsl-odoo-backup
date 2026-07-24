@@ -4,7 +4,7 @@ What `installment_management` is and how its pieces fit. For dev conventions rea
 AGENTS.md; for the roadmap PLAN.md; for the work log TASKS.md; for manual testing
 QA_GUIDE.md.
 
-**Version 19.0.2.1.5 · Odoo 19 CE · ~30,000 lines · 60+ models**
+**Version 19.0.2.1.6 · Odoo 19 CE · ~30,000 lines · 60+ models**
 Accounting sits on standard `account` (works with the free `om_account_accountant` suite).
 
 ## What it does (business view)
@@ -59,6 +59,29 @@ Withdrawal → vendor bill: Dr Commission Expense (gross)
   Bonus's own undistributed remainder follows the same setting.
 - "**Paid as sold**": everything (cascade, first-year rates, the single Year-2-onward renewal structure, and in-charge rates) freezes at confirmation — promotions/edits never change past contracts.
 - Year 2 onward repeats one lower frozen designation/in-charge structure; the saving vs Year 1 is recorded to the company bucket with a structured breakdown and note (no journal entry — no money moves).
+
+## Access levels (v19.0.2.1.6)
+
+Two INDEPENDENT axes, each User → Manager → Administrator, assignable per
+employee on Settings → Users (shown as two separate app selectors, e.g. an
+employee can be Installment Manager but only Investment User):
+
+| Axis | User | Manager | Administrator |
+|---|---|---|---|
+| **Installment** | view/create own plans | confirm, cancel, all installment ops | everything Manager can (no extra restricted field yet) |
+| **Investment** | view/create investments, edit royalty tenure/interval | + post royalty (incl. early), terminate/reset, in-charge pool allocation, funding, transfer approve/reject | + see/set **Royalty Type, Royalty Percent, Fixed Royalty Amount** — the rate that determines investor payout |
+
+The Royalty rate fields are fully **hidden** (not just readonly) from anyone
+below Investment Administrator, on the investment form AND on the product/
+project preset forms (gating both closes the bypass of editing the preset
+instead of the investment). Royalty Tenure/Interval stay open to Investment
+User/Manager. A handful of genuinely shared actions (commission approval/
+withdrawal/balance-adjustment, the combined Help page, dashboard PDF) accept
+EITHER Installment or Investment Manager/User.
+
+Existing users were auto-migrated on upgrade to hold both axes at their prior
+tier (nobody lost access); the new Administrator tier was NOT auto-granted to
+anyone — assign it explicitly to whoever should see the royalty rate.
 
 ## Feature map → where in the UI
 
