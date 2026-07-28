@@ -80,17 +80,27 @@ class InvestmentAmountSplit(models.Model):
     split_type = fields.Selection([
         ('initial', 'Initial Split'),
         ('renewal_adjustment', 'Renewal-Year Company Adjustment'),
-        ('sb_adjustment', 'Special Bonus Company Adjustment'),
+        ('sb_adjustment', 'Special Bonus Unsettled Adjustment'),
     ], string='Type', default='initial', required=True, index=True,
         help='Initial Split: the funding-time Company/Agency/Commission/In-charge split. '
              'Renewal-Year Company Adjustment: in renewal years the commission and '
              'in-charge percentages are lower than year 1; the saved difference is '
              'recorded here as an addition to the company amount, with details in the note. '
-             'Special Bonus Company Adjustment: the undistributed part of the SB pool '
-             '(recipients selected for less than 100%% of it) added to the company amount.')
+             'Special Bonus Unsettled Adjustment: the undistributed part of the SB pool '
+             '(recipients selected for less than 100%% of it) routed to the frozen '
+             'Company or Agency destination on the investment.')
     year_number = fields.Integer(
         string='Year',
         help='Investment year for renewal-year adjustments (year 1 is the initial split).',
+    )
+    unsettled_destination = fields.Selection([
+        ('company', 'Company'),
+        ('agency', 'Agency'),
+    ], string='Unsettled Destination', readonly=True,
+        help='Frozen routing used for a Special Bonus unsettled adjustment.')
+    unsettled_agency_partner_id = fields.Many2one(
+        'res.partner', string='Unsettled Agency Partner', readonly=True,
+        help='Frozen agency partner used when the unsettled destination is Agency.',
     )
 
     company_percent = fields.Float(string='Company %', digits='Commission Rate', readonly=True)

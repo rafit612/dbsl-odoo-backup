@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
+from odoo.osv import expression
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -9,6 +10,32 @@ _logger = logging.getLogger(__name__)
 class HrEmployee(models.Model):
     """Extend Employee with Commission tracking"""
     _inherit = 'hr.employee'
+
+    @api.model
+    def name_search(self, name='', domain=None, operator='ilike', limit=100):
+        """Let 'Referred By' / 'Sales Representative' pickers also match on
+        mobile, work phone, work/private email, and — if
+        ``employee_information_a2z`` is installed — the legacy Agent ID
+        (``legacy_agent_code``). Falls back to the normal name search when no
+        text is typed, or when nothing extra matches (never narrows results)."""
+        if not name:
+            return super().name_search(name=name, domain=domain, operator=operator, limit=limit)
+
+        extra_fields = ['mobile_phone', 'work_phone', 'work_email']
+        if self.env.user.has_group('hr.group_hr_user'):
+            # These two are group-restricted on the field itself (HR-only);
+            # only add them to the search when the user could see them anyway,
+            # to avoid an AccessError for ordinary sales users.
+            extra_fields.append('private_email')
+            if 'legacy_agent_code' in self._fields:
+                extra_fields.append('legacy_agent_code')
+
+        or_domain = expression.OR([[(fname, operator, name)] for fname in extra_fields])
+        name_domain = expression.OR([[('display_name', operator, name)], or_domain])
+        full_domain = expression.AND([name_domain, list(domain or [])])
+
+        employees = self.search(full_domain, limit=limit)
+        return [(employee.id, employee.display_name) for employee in employees.sudo()]
 
     # MLM designation == Job Position. Drives commission cascade and promotion
     # ladder. Stored, related to job_id so the value follows automatically.

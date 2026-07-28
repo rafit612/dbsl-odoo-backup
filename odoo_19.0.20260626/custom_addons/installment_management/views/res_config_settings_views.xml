@@ -362,16 +362,18 @@
                                 </div>
                             </div>
                             <div class="alert alert-info mt16" role="status">
-                                <strong><i class="fa fa-info-circle"/> Auto-Setup:</strong> Commission Expense account is automatically created during module installation/upgrade.
-                                If the account doesn't exist, click the button below to create it manually.
+                                <strong><i class="fa fa-info-circle"/> Automatic Accounting Setup:</strong>
+                                Required journals, accounts and these settings are created automatically during
+                                module installation and upgrade. Existing administrator selections are never
+                                overwritten, and every value can be changed later.
                             </div>
                             <div class="mt16">
                                 <button name="action_setup_commission_account"
                                         type="object"
-                                        string="Create Commission Expense Account"
+                                        string="Create / Repair Accounting Defaults"
                                         class="btn-primary"
-                                        icon="fa-plus-circle"
-                                        help="Manually create the Commission Expense account (Code: 62010)"/>
+                                        icon="fa-wrench"
+                                        help="Create missing accounting journals/accounts and fill empty settings without replacing valid manual selections"/>
                                 <button name="%(account.action_account_config)d"
                                         type="action"
                                         string="View Chart of Accounts"
@@ -451,13 +453,14 @@
                         </setting>
 
                         <setting id="unsettled_amount_destination" string="Unsettled Amount Destination"
-                                 help="Where undistributed pool money goes by default: unassigned Special Bonus shares, and the In-charge pool when no employee is selected">
+                                 help="Global default copied to newly created projects. Each project can override it before investments are confirmed.">
                             <div class="row mt16">
                                 <label string="Destination" for="unsettled_amount_destination" class="col-lg-3 o_light_label"/>
                                 <div class="col-lg-9">
                                     <field name="unsettled_amount_destination" widget="radio" options="{'horizontal': true}"/>
                                     <div class="text-muted">
-                                        Company needs no extra setup. Agency requires the Default Agency Partner below.
+                                        Global default for new projects only. Existing projects keep their own selection.
+                                        Company needs no extra setup; Agency requires the partner below.
                                     </div>
                                 </div>
                             </div>
@@ -465,7 +468,7 @@
                                 <label string="Default Agency Partner" for="unsettled_agency_partner_id" class="col-lg-3 o_light_label"/>
                                 <div class="col-lg-9">
                                     <field name="unsettled_agency_partner_id" placeholder="Select the agency's partner record..."/>
-                                    <div class="text-muted">Used for the automatic In-charge pool allocation when no employee is assigned.</div>
+                                    <div class="text-muted">Copied to new projects that use Agency. A project administrator can replace it for a specific project.</div>
                                 </div>
                             </div>
                         </setting>

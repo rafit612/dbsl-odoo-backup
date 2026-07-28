@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_investment_record">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="oe_structure"/>
+
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12">
+                                <h2 class="text-center">
+                                    <span>Investment Plan</span>
+                                </h2>
+                            </div>
+                        </div>
+
+                        <!-- Plan Information -->
+                        <div class="row mt-4 mb-4">
+                            <div class="col-6">
+                                <strong>Reference:</strong> <span t-field="o.name"/><br/>
+                                <strong>Investment Date:</strong> <span t-field="o.start_date" t-options="{'widget': 'date'}"/><br/>
+                                <strong>Status:</strong>
+                                <span class="badge" t-att-class="{'badge-info': o.state == 'draft', 'badge-success': o.state in ('confirmed', 'active'), 'badge-secondary': o.state == 'matured', 'badge-danger': o.state == 'terminated'}">
+                                    <t t-out="dict(o._fields['state'].selection).get(o.state)"/>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <strong>Project:</strong> <span t-field="o.project_id"/><br/>
+                                <strong>Investment Product:</strong> <span t-field="o.product_id"/><br/>
+                                <t t-if="o.referrer_employee_id">
+                                    <strong>Referred By:</strong> <span t-field="o.referrer_employee_id"/><br/>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Investor Information -->
+                        <div class="row">
+                            <div class="col-12">
+                                <h4 class="mt-3 mb-2">Investor Information</h4>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td width="30%"><strong>Name:</strong></td>
+                                        <td><span t-field="o.partner_id"/></td>
+                                    </tr>
+                                    <tr t-if="o.partner_id.email">
+                                        <td><strong>Email:</strong></td>
+                                        <td><span t-field="o.partner_id.email"/></td>
+                                    </tr>
+                                    <tr t-if="o.partner_id.phone">
+                                        <td><strong>Phone:</strong></td>
+                                        <td><span t-field="o.partner_id.phone"/></td>
+                                    </tr>
+                                    <tr t-if="o.partner_id.contact_address">
+                                        <td><strong>Address:</strong></td>
+                                        <td><span t-field="o.partner_id.contact_address"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Investment Summary -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h4 class="mb-2">Investment Summary</h4>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td width="30%"><strong>Investment Amount:</strong></td>
+                                        <td><strong><span t-field="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Duration:</strong></td>
+                                        <td><span t-field="o.duration_years"/> Year(s)</td>
+                                    </tr>
+                                    <tr t-if="o.end_date">
+                                        <td><strong>Maturity Date:</strong></td>
+                                        <td><span t-field="o.end_date" t-options="{'widget': 'date'}"/></td>
+                                    </tr>
+                                    <tr t-if="o.royalty_start_date">
+                                        <td><strong>Royalty Start Date:</strong></td>
+                                        <td><span t-field="o.royalty_start_date" t-options="{'widget': 'date'}"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Royalty Rate:</strong></td>
+                                        <td>
+                                            <t t-if="o.royalty_type == 'percent'">
+                                                <span t-field="o.royalty_percentage"/>% per annum
+                                            </t>
+                                            <t t-else="">
+                                                <span t-field="o.fixed_royalty_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/> (fixed)
+                                            </t>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Royalty Interval:</strong></td>
+                                        <td>
+                                            Every <span t-field="o.royalty_interval_value"/>
+                                            <t t-out="dict(o._fields['royalty_interval_unit'].selection).get(o.royalty_interval_unit)"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Royalty Tenure:</strong></td>
+                                        <td>
+                                            <span t-field="o.royalty_tenure_value"/>
+                                            <t t-out="dict(o._fields['royalty_tenure_unit'].selection).get(o.royalty_tenure_unit)"/>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Royalty Schedule -->
+                        <div class="row mt-4" t-if="o.royalty_line_ids">
+                            <div class="col-12">
+                                <h4 class="mb-2">Royalty Schedule</h4>
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Year</th>
+                                            <th>Period</th>
+                                            <th>Due Date</th>
+                                            <th class="text-right">Rate</th>
+                                            <th class="text-right">Amount</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="o.royalty_line_ids.sorted(lambda l: (l.year_number, l.period_number))" t-as="line">
+                                            <td><span t-field="line.year_number"/></td>
+                                            <td><span t-field="line.period_number"/></td>
+                                            <td><span t-field="line.due_date" t-options="{'widget': 'date'}"/></td>
+                                            <td class="text-right"><span t-field="line.royalty_rate"/>%</td>
+                                            <td class="text-right"><span t-field="line.expected_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                            <td><t t-out="dict(line._fields['state'].selection).get(line.state)"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Terms and Conditions -->
+                        <div class="row mt-5" t-if="o.note">
+                            <div class="col-12">
+                                <h4 class="mb-2">Notes / Terms &amp; Conditions</h4>
+                                <div t-field="o.note"/>
+                            </div>
+                        </div>
+
+                        <!-- Signatures -->
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <h4 class="mb-4">Agreement &amp; Signatures</h4>
+                                <p style="font-size: 11px; line-height: 1.6;">
+                                    I, <strong><span t-field="o.partner_id"/></strong>, hereby confirm that I have read, understood, and agree to all the
+                                    terms and conditions of this investment plan, including the investment amount, royalty rate, interval, and tenure
+                                    stated above.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4 pt-4">
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <div style="border: 2px solid #000; height: 100px; margin-bottom: 15px; background-color: #f9f9f9; position: relative;">
+                                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ccc; font-size: 14px;">
+                                            [Investor Signature]
+                                        </div>
+                                    </div>
+                                    <div class="border-top pt-2" style="border-top: 2px solid #000 !important; width: 80%; margin: 0 auto;">
+                                        <strong><span t-field="o.partner_id"/></strong><br/>
+                                        <span style="font-size: 10px;">Investor Name</span><br/>
+                                        <span style="font-size: 10px;">Date: _________________</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <div style="border: 2px solid #000; height: 100px; margin-bottom: 15px; background-color: #f9f9f9; position: relative;">
+                                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ccc; font-size: 14px;">
+                                            [Authorized Signature]
+                                        </div>
+                                    </div>
+                                    <div class="border-top pt-2" style="border-top: 2px solid #000 !important; width: 80%; margin: 0 auto;">
+                                        <strong><span t-field="o.company_id.name"/></strong><br/>
+                                        <span style="font-size: 10px;">Authorized Representative</span><br/>
+                                        <span style="font-size: 10px;">Date: _________________</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="oe_structure"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

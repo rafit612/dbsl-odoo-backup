@@ -28,15 +28,7 @@ def _run_setup(env):
         for company in env['res.company'].search([]):
             company_env = env(context=dict(env.context, allowed_company_ids=[company.id]))
             try:
-                _setup_receivable_payable_accounts(company_env)
-                _setup_accounting_journals(company_env)
-                _setup_payment_methods(company_env)
-                _setup_product_accounts(company_env)
-                _setup_commission_expense_account(company_env)
-                _setup_commission_retention_income_account(company_env)
-                _setup_balance_adjustment_accounting(company_env)
-                _setup_investor_royalty_payable(company_env)
-                _setup_investment_accounting_defaults(company_env)
+                _setup_accounting_defaults_for_company(company_env)
             except Exception as e:
                 _logger.error(f"Per-company setup failed for {company.name}: {e}")
         _sync_existing_withdrawals(env)
@@ -58,6 +50,37 @@ def _run_setup(env):
         _logger.info("Setup completed successfully!")
     except Exception as e:
         _logger.error(f"Error during setup: {e}")
+
+
+def _setup_accounting_defaults_for_company(env):
+    """Create and configure all accounting defaults for ``env.company``.
+
+    The routine is intentionally idempotent:
+    - missing journals/accounts are created;
+    - empty or broken settings are repaired;
+    - valid administrator-selected settings are preserved on upgrade.
+
+    It is used by installation, versioned upgrades, and the manual
+    "Create / Repair Accounting Defaults" button in Settings.
+    """
+    _setup_receivable_payable_accounts(env)
+    _setup_accounting_journals(env)
+    _setup_product_accounts(env)
+    commission_account = _setup_commission_expense_account(env)
+    _setup_commission_withdrawal_journal(env, commission_account)
+    _setup_commission_retention_income_account(env)
+    _setup_balance_adjustment_accounting(env)
+    _setup_investor_royalty_payable(env)
+    _setup_investment_accounting_defaults(env)
+    # Run after the investment/royalty journals are created so they also get
+    # standard inbound/outbound manual payment-method lines.
+    _setup_payment_methods(env)
+
+    ICP = env['ir.config_parameter'].sudo()
+    if ICP.get_param('installment_management.unsettled_amount_destination') is None:
+        ICP.set_param('installment_management.unsettled_amount_destination', 'company')
+    if ICP.get_param('installment_management.commission_deduction_percent') is None:
+        ICP.set_param('installment_management.commission_deduction_percent', '12.5')
 
 
 def _setup_land_uom(env):
@@ -384,73 +407,66 @@ def _setup_accounting_journals(env):
 
 
 def _setup_payment_methods(env):
-    """Create payment methods and link them to journals"""
+    """Ensure standard manual inbound/outbound methods on liquidity journals."""
     _logger.info("Setting up payment methods and journal payment method lines...")
 
     PaymentMethod = env['account.payment.method']
+    MethodLine = env['account.payment.method.line']
     Journal = env['account.journal']
     company = env.company
 
-    # First, ensure standard Odoo payment methods exist (manual is the basic one)
-    manual_inbound = PaymentMethod.search([
-        ('code', '=', 'manual'),
-        ('payment_type', '=', 'inbound')
-    ], limit=1)
-
-    if not manual_inbound:
-        _logger.info("Creating standard 'manual' payment method...")
-        manual_inbound = PaymentMethod.create({
-            'name': 'Manual',
-            'code': 'manual',
-            'payment_type': 'inbound',
-        })
-
-    # Now link payment methods to journals
-    # Get all cash and bank journals
-    journals_to_setup = [
-        ('CASH', 'Manual'),
-        ('BANK', 'Manual'),
-        ('BKASH', 'Manual'),
-        ('NAGAD', 'Manual'),
-        ('ROCKT', 'Manual'),
-        ('UPAY', 'Manual'),
-    ]
-
-    payment_method_lines_created = 0
-
-    for journal_code, method_name in journals_to_setup:
-        journal = Journal.search([
-            ('code', '=', journal_code),
-            ('company_id', '=', company.id)
+    methods = {}
+    for payment_type in ('inbound', 'outbound'):
+        method = PaymentMethod.search([
+            ('code', '=', 'manual'),
+            ('payment_type', '=', payment_type),
         ], limit=1)
+        if not method:
+            try:
+                method = PaymentMethod.create({
+                    'name': 'Manual',
+                    'code': 'manual',
+                    'payment_type': payment_type,
+                })
+            except Exception as exc:
+                _logger.warning('Could not create manual %s payment method: %s',
+                                payment_type, exc)
+        methods[payment_type] = method
 
-        if journal:
-            # Check if this journal already has the manual inbound payment method line
-            existing_line = env['account.payment.method.line'].search([
+    journal_codes = (
+        'CASH', 'BANK', 'BKASH', 'NAGAD', 'ROCKT', 'UPAY',
+        'INVRC', 'ROYAL',
+    )
+    journals = Journal.search([
+        ('code', 'in', journal_codes),
+        ('type', 'in', ('bank', 'cash')),
+        ('company_id', '=', company.id),
+    ])
+
+    created = 0
+    for journal in journals:
+        for payment_type, method in methods.items():
+            if not method:
+                continue
+            existing = MethodLine.search([
                 ('journal_id', '=', journal.id),
-                ('payment_method_id', '=', manual_inbound.id)
+                ('payment_method_id', '=', method.id),
             ], limit=1)
+            if existing:
+                continue
+            try:
+                MethodLine.create({
+                    'name': f'Manual {payment_type.title()} - {journal.name}',
+                    'payment_method_id': method.id,
+                    'journal_id': journal.id,
+                })
+                created += 1
+            except Exception as exc:
+                _logger.warning(
+                    'Could not link manual %s payment method to %s: %s',
+                    payment_type, journal.display_name, exc)
 
-            if not existing_line:
-                try:
-                    env['account.payment.method.line'].create({
-                        'name': f'{method_name} - {journal.name}',
-                        'payment_method_id': manual_inbound.id,
-                        'journal_id': journal.id,
-                    })
-                    payment_method_lines_created += 1
-                    _logger.info(f"  ✓ Linked payment method to journal: {journal.name}")
-                except Exception as e:
-                    _logger.warning(f"  ✗ Could not link payment method to {journal.name}: {e}")
-            else:
-                _logger.info(f"  ✓ Payment method already linked to: {journal.name}")
-        else:
-            _logger.warning(f"  ✗ Journal {journal_code} not found")
-
-    if payment_method_lines_created > 0:
-        _logger.info(f"✓ Created {payment_method_lines_created} payment method lines")
-
-    _logger.info("Payment methods setup complete")
+    _logger.info("Payment methods setup complete; %d line(s) created.", created)
 
 
 def _setup_product_accounts(env):
@@ -514,149 +530,132 @@ def _setup_product_accounts(env):
 
 
 def _setup_commission_expense_account(env):
-    """
-    Create a dedicated Commission Expense account for commission withdrawals.
-    This ensures commission payments are properly tracked separately from other expenses.
+    """Create the per-company Commission Expense account and configure it.
 
-    TWO SETUP OPTIONS:
-
-    Option 1: SEPARATE ACCOUNTS PER COMPANY (Default - for multiple legal entities)
-    - Each company gets its own Commission Expense account
-    - Proper for companies with separate financial reporting
-    - Example: Company A (NY) and Company B (CA) have separate legal entities
-
-    Option 2: SHARED ACCOUNT FOR ALL COMPANIES (for branches of same entity)
-    - One Commission Expense account shared across all companies/branches
-    - Proper for multiple branches of the same legal entity
-    - To enable: Set CREATE_SHARED_COMMISSION_ACCOUNT = True below
-
-    The account search logic supports both:
-    - Finds shared accounts (company_ids empty) OR
-    - Finds company-specific accounts (company_ids contains current company)
+    A valid manually selected setting is never overwritten.  The local
+    company account is still ensured so every company is installation-ready.
     """
     _logger.info("Setting up Commission Expense account...")
-
-    # CONFIGURATION: Set to True to create ONE shared account for all companies
-    # Set to False (default) to create separate accounts per company
-    CREATE_SHARED_COMMISSION_ACCOUNT = False
-
+    ICP = env['ir.config_parameter'].sudo()
     Account = env['account.account']
     company = env.company
+    key = 'installment_management.commission_expense_account_id'
 
-    # Check if commission expense account already exists (shared or company-specific)
+    configured = Account.browse()
+    configured_id = ICP.get_param(key)
+    if configured_id:
+        try:
+            configured = Account.browse(int(configured_id)).exists()
+        except (TypeError, ValueError):
+            configured = Account.browse()
+
     commission_account = Account.search([
+        ('active', '=', True),
         ('account_type', '=', 'expense'),
-        ('code', 'ilike', 'commission'),
-        '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id])
+        ('name', '=', 'Commission Expense'),
+        '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id]),
     ], limit=1)
 
-    if commission_account:
-        if not commission_account.company_ids:
-            _logger.info(f"✓ Shared commission account exists (available to all companies): {commission_account.display_name}")
-        else:
-            _logger.info(f"✓ Commission account exists for company '{company.name}': {commission_account.display_name}")
-        return
-
-    # Find a suitable account code (62xxx range for administrative expenses)
-    # Try to find the next available code in the 62000 series
-    base_code = 62010
-    while True:
-        code_exists = Account.search([
+    if not commission_account:
+        base_code = 62010
+        while base_code <= 62990 and Account.search([
             ('code', '=', str(base_code)),
-            '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id])
-        ], limit=1)
-        if not code_exists:
-            break
-        base_code += 10
-        if base_code > 62999:  # Safety limit
-            base_code = 62010  # Fallback to original
-            break
-
-    # Create the commission expense account
-    if CREATE_SHARED_COMMISSION_ACCOUNT:
-        _logger.info(f"Creating SHARED Commission Expense account (available to all companies) with code {base_code}...")
-        # In Odoo 19, company_ids is required, so add ALL companies for shared account
-        all_companies = env['res.company'].search([])
-        company_ids_value = [(6, 0, all_companies.ids)]  # Link to all companies
-        note_text = 'Shared expense account for employee commission withdrawals across all companies/branches. ' \
-                   'Automatically created by Installment Management module.'
-    else:
-        _logger.info(f"Creating Commission Expense account for company '{company.name}' with code {base_code}...")
-        company_ids_value = [(6, 0, [company.id])]  # Assign to specific company only
-        note_text = f'Expense account for employee commission withdrawals (Company: {company.name}). ' \
-                   'Automatically created by Installment Management module.'
-
-    try:
-        commission_account = Account.create({
-            'name': 'Commission Expense',
-            'code': str(base_code),
-            'account_type': 'expense',
-            'reconcile': False,
-            'company_ids': company_ids_value,
-            'note': note_text
-        })
-
-        if CREATE_SHARED_COMMISSION_ACCOUNT:
-            _logger.info(f"✓ Created SHARED Commission Expense account (all companies): {commission_account.display_name} ({commission_account.code})")
-        else:
-            _logger.info(f"✓ Created Commission Expense account for '{company.name}': {commission_account.display_name} ({commission_account.code})")
-    except Exception as e:
-        _logger.error(f"✗ Failed to create Commission Expense account: {e}")
-        _logger.warning("Commission withdrawals will use the default expense account.")
-
-    # Skip multi-company account creation if we created a shared account
-    if CREATE_SHARED_COMMISSION_ACCOUNT:
-        _logger.info("✓ Shared account created - skipping individual company accounts")
-        _logger.info("✓ Commission Expense account setup complete")
-        return
-
-    # Create separate accounts for other companies if there are multiple companies
-    all_companies = env['res.company'].search([])
-    if len(all_companies) > 1:
-        _logger.info(f"Found {len(all_companies)} companies. Creating separate commission accounts for each...")
-        for comp in all_companies:
-            if comp.id == company.id:
-                continue  # Already created for main company
-
-            # Check if this company already has a commission account
-            comp_comm_account = Account.search([
-                ('account_type', '=', 'expense'),
-                ('code', 'ilike', 'commission'),
-                '|', ('company_ids', '=', False), ('company_ids', 'in', [comp.id])
+            '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id]),
+        ], limit=1):
+            base_code += 10
+        try:
+            commission_account = Account.create({
+                'name': 'Commission Expense',
+                'code': str(base_code if base_code <= 62990 else 62010),
+                'account_type': 'expense',
+                'reconcile': False,
+                'company_ids': [(6, 0, [company.id])],
+                'note': f'Expense account for employee commission withdrawals '
+                        f'(Company: {company.name}). Auto-created by Installment Management.',
+            })
+            _logger.info("Created Commission Expense account for %s: %s",
+                         company.name, commission_account.display_name)
+        except Exception as exc:
+            _logger.warning("Could not create Commission Expense account for %s: %s",
+                            company.name, exc)
+            commission_account = Account.search([
+                ('active', '=', True), ('account_type', '=', 'expense'),
+                '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id]),
             ], limit=1)
 
-            if comp_comm_account:
-                _logger.info(f"  ✓ Company '{comp.name}' already has commission account: {comp_comm_account.code}")
-                continue
+    if not configured and commission_account:
+        ICP.set_param(key, str(commission_account.id))
+        _logger.info("Commission Expense Account setting auto-filled with %s.",
+                     commission_account.display_name)
+    elif configured:
+        _logger.info("Commission Expense Account already configured; keeping %s.",
+                     configured.display_name)
 
-            # Find next available code for this company
-            comp_base_code = 62010
-            while True:
-                code_exists = Account.search([
-                    ('code', '=', str(comp_base_code)),
-                    '|', ('company_ids', '=', False), ('company_ids', 'in', [comp.id])
-                ], limit=1)
-                if not code_exists:
+    return commission_account
+
+
+def _setup_commission_withdrawal_journal(env, commission_account=None):
+    """Create/configure a dedicated purchase journal for commission payouts."""
+    ICP = env['ir.config_parameter'].sudo()
+    Journal = env['account.journal']
+    company = env.company
+    key = 'installment_management.commission_journal_id'
+
+    configured = Journal.browse()
+    configured_id = ICP.get_param(key)
+    if configured_id:
+        try:
+            configured = Journal.browse(int(configured_id)).exists()
+        except (TypeError, ValueError):
+            configured = Journal.browse()
+
+    journal = Journal.search([
+        ('type', '=', 'purchase'),
+        ('company_id', '=', company.id),
+        '|', ('code', '=', 'COMW'), ('name', '=', 'Commission Withdrawals'),
+    ], limit=1)
+
+    if not journal:
+        code = 'COMW'
+        if Journal.search([('code', '=', code), ('company_id', '=', company.id)], limit=1):
+            for index in range(1, 10):
+                candidate = f'CMW{index}'
+                if not Journal.search([
+                    ('code', '=', candidate), ('company_id', '=', company.id)
+                ], limit=1):
+                    code = candidate
                     break
-                comp_base_code += 10
-                if comp_base_code > 62999:
-                    comp_base_code = 62010
-                    break
+        vals = {
+            'name': 'Commission Withdrawals',
+            'code': code,
+            'type': 'purchase',
+            'company_id': company.id,
+        }
+        if commission_account:
+            vals['default_account_id'] = commission_account.id
+        try:
+            journal = Journal.create(vals)
+            _logger.info("Created Commission Withdrawals journal for %s: %s",
+                         company.name, journal.display_name)
+        except Exception as exc:
+            _logger.warning("Could not create Commission Withdrawals journal for %s: %s",
+                            company.name, exc)
+            journal = Journal.search([
+                ('type', '=', 'purchase'), ('company_id', '=', company.id)
+            ], limit=1)
 
-            try:
-                comp_comm_account = Account.with_company(comp).create({
-                    'name': 'Commission Expense',
-                    'code': str(comp_base_code),
-                    'account_type': 'expense',
-                    'reconcile': False,
-                    'company_ids': [(6, 0, [comp.id])],
-                    'note': f'Expense account for employee commission withdrawals and payments (Company: {comp.name}).'
-                })
-                _logger.info(f"  ✓ Created commission account for '{comp.name}': {comp_comm_account.code}")
-            except Exception as e:
-                _logger.warning(f"  ✗ Could not create commission account for '{comp.name}': {e}")
+    if journal and commission_account and not journal.default_account_id:
+        journal.default_account_id = commission_account.id
 
-    _logger.info("✓ Commission Expense account setup complete")
+    if not configured and journal:
+        ICP.set_param(key, str(journal.id))
+        _logger.info("Commission Purchase Journal setting auto-filled with %s.",
+                     journal.display_name)
+    elif configured:
+        _logger.info("Commission Purchase Journal already configured; keeping %s.",
+                     configured.display_name)
+
+    return journal
 
 
 def _setup_commission_retention_income_account(env):
@@ -924,7 +923,44 @@ def _setup_investment_accounting_defaults(env):
         ('type', 'in', ('bank', 'cash')),
         ('company_id', '=', company.id),
     ], limit=1)
-    receipt_journal = bank_journal or cash_journal or fallback_journal
+    fallback_journal = bank_journal or cash_journal or fallback_journal
+    liquidity_account = Account.search([
+        ('active', '=', True),
+        ('account_type', '=', 'asset_cash'),
+    ] + _company_account_domain(), limit=1)
+
+    def _get_or_create_liquidity_journal(name, code):
+        journal = Journal.search([
+            ('company_id', '=', company.id),
+            ('type', 'in', ('bank', 'cash')),
+            '|', ('code', '=', code), ('name', '=', name),
+        ], limit=1)
+        if journal:
+            return journal
+        vals = {
+            'name': name,
+            'code': code,
+            'type': 'cash',
+            'company_id': company.id,
+        }
+        if liquidity_account:
+            vals['default_account_id'] = liquidity_account.id
+        try:
+            journal = Journal.create(vals)
+            _logger.info('Created %s journal for %s: %s', name, company.name, journal.display_name)
+            return journal
+        except Exception as exc:
+            _logger.warning('Could not create %s journal for %s: %s', name, company.name, exc)
+            return fallback_journal
+
+    configured_receipt = _configured_record(
+        'installment_management.investment_receipt_journal_id', 'account.journal')
+    configured_royalty = _configured_record(
+        'installment_management.royalty_payment_journal_id', 'account.journal')
+    receipt_journal = configured_receipt or _get_or_create_liquidity_journal(
+        'Investment Receipts', 'INVRC')
+    royalty_journal = configured_royalty or _get_or_create_liquidity_journal(
+        'Royalty Payments', 'ROYAL')
 
     investment_account = Account.search([
         ('active', '=', True),
@@ -1010,7 +1046,7 @@ def _setup_investment_accounting_defaults(env):
     )
     _set_default_record(
         'installment_management.royalty_payment_journal_id',
-        receipt_journal,
+        royalty_journal,
         'Royalty Payment Journal',
     )
     _set_default_record(

@@ -24,6 +24,8 @@ frozen onto each renewal line at confirmation ("paid as sold").
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
+from .precision_utils import rate_compare
+
 
 class InchargeYearRate(models.Model):
     """Legacy per-year in-charge rates retained for upgrade compatibility.
@@ -125,7 +127,7 @@ class InchargeLineMixin(models.AbstractModel):
         if not lines:
             return
         total = sum(lines.mapped('share_percent'))
-        if abs(total - 100.0) > 0.01:
+        if rate_compare(self.env, total, 100.0) != 0:
             raise ValidationError(_(
                 'In-charge shares on %(owner)s must total exactly 100%% '
                 '(currently %(total)s%%) — the pool is fully distributed, no less, no more.'

@@ -72,10 +72,10 @@
             <field name="name">User</field>
             <field name="privilege_id" ref="res_groups_privilege_investment"/>
             <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
-            <field name="comment">User can view and create investments; edit royalty tenure/interval on
-                a draft investment. Cannot see or set the Royalty Percent / Fixed Royalty Amount
-                (Investment Administrator only) and cannot perform manager-level actions
-                (post royalty early, terminate, in-charge pool allocation, funding).</field>
+            <field name="comment">User can view and create investments, select an administrator-defined
+                Royalty Rate, and adjust the copied interval, tenure, percentage, or fixed amount while
+                the investment is in Draft. Cannot manage Royalty Rate master records or perform
+                manager-level actions (post royalty early, terminate, in-charge pool allocation, funding).</field>
         </record>
 
         <record id="group_investment_manager" model="res.groups">
@@ -84,17 +84,16 @@
             <field name="implied_ids" eval="[(4, ref('group_investment_user'))]"/>
             <field name="comment">Manager can manage all investment operations: post royalty payments
                 (including early), terminate/reset investments, allocate the unassigned in-charge pool,
-                register funding, approve transfers. Everything Investment User can do, plus this.
-                Still cannot see/set Royalty Percent or Fixed Royalty Amount — Administrator only.</field>
+                register funding, and approve transfers. Managers can use and adjust a Royalty Rate on
+                draft investments but cannot create or edit the Royalty Rate master list.</field>
         </record>
 
         <record id="group_investment_admin" model="res.groups">
             <field name="name">Administrator</field>
             <field name="privilege_id" ref="res_groups_privilege_investment"/>
             <field name="implied_ids" eval="[(4, ref('group_investment_manager'))]"/>
-            <field name="comment">Everything Investment Manager can do, plus: view and set the Royalty
-                Percent / Fixed Royalty Amount / Royalty Type on investments, products, and projects —
-                the rate that determines what the investor actually earns.</field>
+            <field name="comment">Everything Investment Manager can do, plus create, edit, archive, and
+                delete reusable Royalty Rate presets and configure product/project royalty defaults.</field>
         </record>
 
         <!-- ──────────────────────────────────────────────────────
@@ -195,6 +194,19 @@
             <field name="model_id" ref="model_investment_transfer"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
             <field name="groups" eval="[(4, ref('group_investment_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Royalty Rate presets are company-scoped. All investment users may read;
+             only Investment Administrators receive write/create/delete ACLs. -->
+        <record id="investment_royalty_rate_company_rule" model="ir.rule">
+            <field name="name">Investment Royalty Rate: Company</field>
+            <field name="model_id" ref="model_investment_royalty_rate"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('group_investment_user'))]"/>
             <field name="perm_read" eval="True"/>
             <field name="perm_write" eval="True"/>
             <field name="perm_create" eval="True"/>

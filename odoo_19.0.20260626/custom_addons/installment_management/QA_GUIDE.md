@@ -7,7 +7,7 @@ records (everything prefixed "DEMO") on the main DB.
 **Login**: admin / admin. **Menus used**: Installments, Commissions, Investments,
 Real Estate Projects, Settings → Installment Management.
 
-Last verified: 2026-07-22 on v19.0.2.1.6 (28/28 master + 27/27 special-bonus + 26/26 royalty-approval + 15/15 follow-up + 13/13 QA-fix + 13/13 balance-adjustment + 9/9 unsettled-amount-destination + 10/10 permission-split — 141 scenarios, all green).
+Last verified: 2026-07-25 on v19.0.2.1.13 (28/28 master + 27/27 special-bonus + 26/26 royalty-approval + 15/15 follow-up + 13/13 QA-fix + 13/13 balance-adjustment + 9/9 unsettled-amount-destination + 10/10 permission-split + 20/20 referral-search-and-pdf — 161 scenarios, all green).
 
 ---
 
@@ -86,26 +86,30 @@ Last verified: 2026-07-22 on v19.0.2.1.6 (28/28 master + 27/27 special-bonus + 2
      is enforced from the rules side, not the project/product side.
 4. Same fields exist on the investment product; **project overrides product**.
 
-### 1.2b Unsettled Amount Destination (Settings > Installment Management)
-1. Settings → Installment Management → "Unsettled Amount Destination".
-   - ☐ Default is **Company**; Agency requires picking a "Default Agency
-     Partner" (the field only shows/is required when Agency is selected).
-2. With destination = Company (default):
-   - ☐ An investment with Special Bonus recipients selected for less than
-     100% of the pool → the leftover shows as a Company amount split.
-   - ☐ An investment with NO In-charge employee selected → after funding, the
-     Unallocated In-charge Pool auto-allocates to Company immediately (state
-     "Fully Allocated", not "Open").
-3. Switch destination to Agency WITHOUT setting a Default Agency Partner:
-   - ☐ SB leftover now records against the Agency amount instead.
-   - ☐ Funding an investment with no In-charge recipient is **blocked** with a
-     clear error naming the missing Default Agency Partner setting.
-4. Configure a Default Agency Partner, retry funding:
-   - ☐ The pool auto-allocates + posts to Agency immediately; check the
-     resulting journal entry credits the Agency Payable account for that partner.
-5. Manual allocation (Investments → an In-charge Pool → Allocations) is
-   unaffected — still available for any case an admin wants to override or
-   allocate differently after the fact.
+### 1.2b Unsettled Amount Destination (Global Default → Project → Investment)
+1. Settings → Installment Management → **Unsettled Amount Destination**.
+   - ☐ This is only the default copied to newly created projects.
+   - ☐ Agency requires a Default Agency Partner before Settings can be saved.
+2. Create Project A while the global default is Company.
+   - ☐ Project A shows Company.
+3. Change the global default to Agency and choose a partner; create Project B.
+   - ☐ Project B shows Agency + that partner.
+   - ☐ Project A remains Company — existing projects are not rewritten.
+4. On a specific real-estate project, an Investment Administrator may change
+   the destination to Company or Agency.
+   - ☐ Agency cannot be saved without an Unsettled Agency Partner.
+5. Create and confirm an investment under an Agency project.
+   - ☐ The investment shows the same frozen destination/partner.
+   - ☐ Change the project back to Company after confirmation; funding still
+     routes that investment's SB remainder and unassigned In-charge pool to
+     the frozen Agency partner.
+6. Create a new investment after the project is changed to Company.
+   - ☐ The new investment routes to Company.
+7. Change Technical → Database Structure → Decimal Accuracy → Commission Rate
+   from 2 to 4 digits.
+   - ☐ Commission/SB/In-charge/Royalty rate fields show/use 4 decimals.
+   - ☐ 100% validations and computed Commission remainder use the same precision.
+   - ☐ Money remains rounded by the transaction currency, not by rate precision.
 
 ### 1.3 In-charge configuration
 1. On the project (or product): In-charge Commission group.

@@ -45,6 +45,7 @@ from . import promotion_rule
 from . import promotion_log
 # Phase D: Investment core
 from . import investment_tier
+from . import investment_royalty_rate
 from . import investment_record
 from . import royalty_config
 from . import investment_royalty_line

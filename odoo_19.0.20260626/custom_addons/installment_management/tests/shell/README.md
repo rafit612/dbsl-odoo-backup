@@ -21,6 +21,28 @@ manager` AND `group_investment_admin` up front (v19.0.2.1.6 — every project/
 investment fixture here sets a real royalty rate, which is now Investment
 Admin-only). Last green: 2026-07-22 on v19.0.2.1.6.
 
+`test_referral_search_and_pdf.py` — 20-scenario verification of v19.0.2.1.11
+through v19.0.2.1.13: `hr.employee.name_search` widened to also match mobile
+phone, work phone, work/private email, and (only when `employee_information_a2z`
+is installed) the legacy Agent ID, while still matching by name and never
+raising `AccessError` for a non-HR user; the Investment Plan and Installment
+Plan PDF reports both render without error; `res.partner.name_search` widened
+to find a customer via their referring agent's mobile/Agent ID (sudo'd
+derivation, verified it does NOT raise for a user without Investment/
+Installment access); `referral_upline_ids`/`referral_upline_display` on both
+`investment.record` and `installment.plan` computed correctly across a
+2-level manager chain; direct **domain-search** assertions (`search([('field',
+'ilike', value)])`, the actual list-view search-bar code path — NOT the
+Many2one picker) proving `referrer_contact_search`/`investor_contact_search`/
+`customer_contact_search` genuinely match by mobile/email/Agent ID, unlike the
+plain `employee_id`/`partner_id`/`referrer_employee_id` fields which only
+match by name via that path (see AGENTS.md gotcha #19); `get_views` smoke on
+both search views. Run it twice if you want to check the Agent ID branch —
+once with only `installment_management` installed (branch is skipped, soft
+dependency confirmed) and once with `employee_information_form` +
+`employee_information_a2z` also installed
+(`-i employee_information_form,employee_information_a2z`).
+
 `test_permission_split.py` — 10-scenario verification of the Installment/
 Investment permission split and Royalty rate gating (v19.0.2.1.6): the two
 axes are independent (Installment Manager does not imply Investment Manager,
@@ -36,16 +58,14 @@ number — CREATE has a default-injection exemption, WRITE does not); Royalty
 Tenure/Interval remain editable by Manager, unlike the rate itself. Last
 green: 2026-07-22.
 
-`test_unsettled_amount_destination.py` — 9-scenario verification of the
-Unsettled Amount Destination setting (v19.0.2.1.5): default is Company;
-Special Bonus's undistributed leftover follows the setting (Company vs
-Agency); an In-charge pool with no recipient selected auto-allocates and
-auto-posts the FULL balance at funding to the configured destination instead
-of sitting "Open" for manual allocation — blocked with a clear error if Agency
-is chosen but no Default Agency Partner is configured, works once configured;
-switching back to Company needs no partner; the informational (non-blocking)
-designation-mismatch status on a project with a real mismatch (rules 5% vs
-auto-computed Commission 15%) saves without error. Last green: 2026-07-20.
+`test_unsettled_amount_destination.py` — verifies global default →
+project override → frozen investment routing, plus precision-safe rate math.
+The global Company/Agency selection is copied only to newly created projects;
+each project remains independent and Agency requires its own partner. Special
+Bonus leftovers and unassigned In-charge pools follow the route frozen on the
+investment at confirmation, even when the project is changed later. It also
+checks that a 4-decimal `Commission Rate` accuracy produces the correct split
+remainder. Added for 19.0.2.1.10.
 
 `test_qa_fixes_maryland2.py` — 13-scenario verification of the Maryland2 QA
 bug-report fixes (v19.0.2.0.17). Last green: 2026-07-16.

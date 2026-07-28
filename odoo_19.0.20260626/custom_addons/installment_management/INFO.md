@@ -4,7 +4,7 @@ What `installment_management` is and how its pieces fit. For dev conventions rea
 AGENTS.md; for the roadmap PLAN.md; for the work log TASKS.md; for manual testing
 QA_GUIDE.md.
 
-**Version 19.0.2.1.6 · Odoo 19 CE · ~30,000 lines · 60+ models**
+**Version 19.0.2.1.10 · Odoo 19 CE · ~30,000 lines · 60+ models**
 Accounting sits on standard `account` (works with the free `om_account_accountant` suite).
 
 ## What it does (business view)
@@ -53,11 +53,16 @@ Withdrawal → vendor bill: Dr Commission Expense (gross)
   (Commission auto-computes), then align the designation rules to match.
 - In-charge shares per record must total exactly 100 when recipients are
   selected. With no recipient, the full configured amount is frozen as an
-  Unallocated In-charge Pool — and (v19.0.2.1.5) auto-allocated + auto-posted
-  at funding to the configured **Unsettled Amount Destination** (Company by
-  default, or Agency) rather than sitting open for manual allocation. Special
-  Bonus's own undistributed remainder follows the same setting.
-- "**Paid as sold**": everything (cascade, first-year rates, the single Year-2-onward renewal structure, and in-charge rates) freezes at confirmation — promotions/edits never change past contracts.
+  Unallocated In-charge Pool — and auto-allocated + auto-posted at funding to
+  the project's **Unsettled Amount Destination** (Company or Agency). Global
+  Settings are only the default for new projects; each project's final choice
+  and agency partner are frozen on the investment at confirmation. Special
+  Bonus's own undistributed remainder follows the same frozen route.
+- Percentage/rate fields use the named **Commission Rate** Decimal Accuracy.
+  Calculations and 100% validations use that same live precision, while money
+  continues to use currency rounding; increasing rate decimals therefore does
+  not corrupt accounting totals.
+- "**Paid as sold**": everything (cascade, first-year rates, the single Year-2-onward renewal structure, in-charge rates, and unsettled routing) freezes at confirmation — promotions/edits never change past contracts.
 - Year 2 onward repeats one lower frozen designation/in-charge structure; the saving vs Year 1 is recorded to the company bucket with a structured breakdown and note (no journal entry — no money moves).
 
 ## Access levels (v19.0.2.1.6)

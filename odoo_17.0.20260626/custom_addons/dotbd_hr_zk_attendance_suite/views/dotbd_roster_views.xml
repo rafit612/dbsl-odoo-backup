@@ -26,6 +26,15 @@
         <field name="model">dotbd.shift.template</field>
         <field name="arch" type="xml">
             <form string="Shift Template">
+                <header>
+                    <button name="action_generate_roster" type="object"
+                            string="Generate Roster" class="btn-primary"
+                            invisible="employee_count == 0"/>
+                    <button name="action_shift_roster_pdf" type="object"
+                            string="Print PDF" invisible="roster_count == 0"/>
+                    <button name="action_shift_roster_xlsx" type="object"
+                            string="Export XLSX" invisible="roster_count == 0"/>
+                </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_employees" type="object"
@@ -33,11 +42,22 @@
                                 invisible="employee_count == 0">
                             <field name="employee_count" widget="statinfo" string="Employees"/>
                         </button>
+                        <button name="action_view_roster" type="object"
+                                class="oe_stat_button" icon="fa-calendar"
+                                invisible="roster_count == 0">
+                            <field name="roster_count" widget="statinfo" string="Roster"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Flexible" bg_color="text-bg-info"
+                            invisible="not is_flexible"/>
+                    <div class="oe_title">
+                        <label for="name" string="Shift Name"/>
+                        <h1><field name="name" placeholder="e.g. Ramadan IT Schedule"/></h1>
                     </div>
                     <group>
                         <group>
-                            <field name="name"/>
                             <field name="use_timetable"/>
+                            <field name="night_shift" invisible="not use_timetable"/>
                             <field name="is_flexible"/>
                             <field name="flex_hours" widget="float_time" invisible="not is_flexible"/>
                             <field name="hour_from" widget="float_time" invisible="is_flexible or use_timetable"/>
@@ -52,8 +72,22 @@
                             <field name="weekday_label"/>
                             <field name="resource_calendar_id" readonly="1"/>
                             <field name="auto_sync"/>
+                        </group>
+                    </group>
+                    <group string="Roster Range (used by Generate)">
+                        <group>
+                            <field name="roster_date_from"/>
+                            <field name="roster_date_to"/>
+                        </group>
+                        <group>
                             <field name="horizon_days"/>
                         </group>
+                        <div class="text-muted" colspan="2">
+                            <b>Generate Roster</b> uses each employee's own Start/End dates
+                            (Assigned Employees tab); if an employee leaves them blank it falls
+                            back to this global range, and if that is blank too, to today plus
+                            the Horizon. Generate refreshes every assigned employee.
+                        </div>
                     </group>
                     <group string="Days of Week" invisible="use_timetable">
                         <div>
@@ -73,7 +107,10 @@
                                     <field name="dayofweek"/>
                                     <field name="day_period"/>
                                     <field name="hour_from" widget="float_time"/>
+                                    <field name="dayofweek_to"
+                                           column_invisible="not parent.night_shift"/>
                                     <field name="hour_to" widget="float_time"/>
+                                    <field name="crosses_midnight" column_invisible="1"/>
                                     <field name="is_break" column_invisible="1"/>
                                 </tree>
                             </field>
@@ -81,24 +118,33 @@
                                 Build the weekly timetable — one line per block. Example:
                                 Mon <b>Morning</b> 09:00–13:00, Mon <b>Break</b> 13:00–13:40,
                                 Mon <b>Afternoon</b> 13:40–15:00. Break lines are unpaid gaps
-                                and are not written to the Working Schedule. For a night shift,
-                                split it into two lines across two days (22:00–24:00 then 00:00–05:00).
+                                and are not written to the Working Schedule. Tick <b>Night Shift</b>
+                                to get a <b>To Day</b> column, then enter a crossing block on one
+                                line (e.g. Sunday 21:00 → Monday 06:00) — the Working Schedule is
+                                split automatically (Sun 21:00–24:00 + Mon 00:00–06:00).
                             </div>
                         </page>
                         <page string="Assigned Employees" name="employees">
-                            <field name="employee_ids">
-                                <tree>
-                                    <field name="name"/>
-                                    <field name="department_id"/>
-                                    <field name="job_title" optional="show"/>
+                            <group>
+                                <field name="quick_employee_ids" widget="many2many_tags"
+                                       options="{'no_create': True}"
+                                       placeholder="Pick several employees to add them all at once…"/>
+                            </group>
+                            <field name="assignment_ids">
+                                <tree editable="bottom">
+                                    <field name="employee_id"/>
+                                    <field name="date_from"/>
+                                    <field name="date_to"/>
                                 </tree>
                             </field>
                             <div class="text-muted mt-2">
-                                Add employees to put them on this shift: the module builds one
-                                shared <b>Working Schedule</b> named after the shift, assigns it
-                                to each employee (Employees app), and generates their roster.
-                                Change the timetable and everyone updates automatically. Remove
-                                an employee and they revert to the company default schedule.
+                                Add employees (each with an optional <b>Start / End</b> date) to
+                                put them on this shift: the module builds one shared
+                                <b>Working Schedule</b> named after the shift and assigns it to
+                                each employee (Employees app). Press <b>Generate Roster</b> to
+                                create their roster for the chosen dates. Change the timetable and
+                                everyone's schedule updates automatically; remove an employee and
+                                they revert to the company default schedule.
                             </div>
                         </page>
                     </notebook>
@@ -184,6 +230,8 @@
                 <filter name="upcoming" string="Upcoming" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
                 <filter name="past" string="History (Past)" domain="[('date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
                 <separator/>
+                <filter name="archived" string="Archived (Removed Employees)" domain="[('active', '=', False)]"/>
+                <separator/>
                 <filter name="grp_emp" string="Employee" context="{'group_by': 'employee_id'}"/>
                 <filter name="grp_shift" string="Shift" context="{'group_by': 'shift_template_id'}"/>
                 <filter name="grp_date" string="Date" context="{'group_by': 'date'}"/>
@@ -206,7 +254,7 @@
 
     <!-- Export XLSX (server action, works on the current selection/filter) -->
     <record id="action_dotbd_roster_export_xlsx" model="ir.actions.server">
-        <field name="name">Export Roster (XLSX)</field>
+        <field name="name">Export Roster / Duty Roster (XLSX)</field>
         <field name="model_id" ref="model_dotbd_roster_line"/>
         <field name="binding_model_id" ref="model_dotbd_roster_line"/>
         <field name="binding_view_types">tree</field>
@@ -220,14 +268,30 @@
         <field name="model">dotbd.roster.generate</field>
         <field name="arch" type="xml">
             <form string="Generate Roster">
+                <div class="oe_title mb-2">
+                    <h2 style="color:#6b4f9e;">
+                        <i class="fa fa-calendar-plus-o me-2"/>Generate Roster / Duty Roster
+                    </h2>
+                    <div class="text-muted">
+                        Pick the employees, a date range and a pattern. The selected
+                        employees are also added to each shift's <b>Assigned Employees</b>
+                        (duplicates are blocked).
+                    </div>
+                </div>
                 <group>
-                    <field name="employee_ids" widget="many2many_tags" options="{'no_create': True}"/>
-                    <field name="date_from"/>
-                    <field name="date_to"/>
-                    <field name="pattern_type" widget="radio"/>
-                    <field name="skip_weekends"/>
-                    <field name="overwrite"/>
-                    <field name="sync_calendar"/>
+                    <group string="Who &amp; When">
+                        <field name="employee_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                    <group string="Options">
+                        <field name="skip_weekends"/>
+                        <field name="overwrite"/>
+                        <field name="sync_calendar"/>
+                    </group>
+                </group>
+                <group string="Pattern">
+                    <field name="pattern_type" widget="radio" nolabel="1"/>
                 </group>
                 <group string="Shift Templates" invisible="pattern_type != 'template'">
                     <field name="template_ids" widget="many2many_tags" options="{'no_create': True}"/>
@@ -285,7 +349,7 @@
     </record>
 
     <record id="action_report_dotbd_roster" model="ir.actions.report">
-        <field name="name">Roster (Grid)</field>
+        <field name="name">Roster / Duty Roster (Grid)</field>
         <field name="model">dotbd.roster.line</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hr_zk_attendance_suite.report_roster_grid</field>
@@ -309,7 +373,8 @@
                     <table class="table table-sm table-bordered" style="font-size:10px;">
                         <thead>
                             <tr style="background-color:#6b4f9e;color:white;">
-                                <th style="min-width:120px;">Employee</th>
+                                <th style="min-width:110px;">Employee</th>
+                                <th style="min-width:50px;">ZK ID</th>
                                 <th t-foreach="columns" t-as="col" class="text-center"
                                     style="color:white;">
                                     <t t-esc="col['weekday']"/><br/>
@@ -320,6 +385,7 @@
                         <tbody>
                             <tr t-foreach="rows" t-as="row">
                                 <td><strong t-esc="row['employee']"/></td>
+                                <td t-esc="row['zk_id']"/>
                                 <td t-foreach="row['cells']" t-as="c" class="text-center"
                                     t-attf-style="vertical-align:middle;#{'color:#bbbbbb;' if c['off'] else ''}">
                                     <t t-if="c['off']">—</t>
@@ -341,9 +407,9 @@
     </template>
 
     <!-- ===================== Menus ===================== -->
-    <menuitem id="menu_dotbd_roster_root" name="Roster"
+    <menuitem id="menu_dotbd_roster_root" name="Roster / Duty Roster"
               parent="hr_attendance.menu_hr_attendance_root" sequence="45"/>
-    <menuitem id="menu_dotbd_roster_lines" name="Roster"
+    <menuitem id="menu_dotbd_roster_lines" name="Roster / Duty Roster"
               parent="menu_dotbd_roster_root" action="action_dotbd_roster_line" sequence="10"/>
     <menuitem id="menu_dotbd_roster_generate" name="Generate Roster"
               parent="menu_dotbd_roster_root" action="action_dotbd_roster_generate" sequence="20"/>

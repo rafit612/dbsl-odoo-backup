@@ -23,6 +23,12 @@
               parent="menu_investments_root"
               action="action_investment_tier"
               sequence="20"/>
+    <menuitem id="menu_investment_royalty_rates"
+              name="Royalty Rates"
+              parent="menu_investments_root"
+              action="action_investment_royalty_rate"
+              sequence="25"
+              groups="installment_management.group_investment_admin"/>
     <menuitem id="menu_investment_royalty_config"
               parent="menu_investments_root"
               action="action_royalty_config"

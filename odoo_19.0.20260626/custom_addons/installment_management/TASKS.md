@@ -3,6 +3,104 @@
 Reverse-chronological log of delivered features/fixes with the files they touched.
 All items were verified on a scratch DB (module suite 0 failed + functional shell tests).
 
+## 2026-07-25 — List-view search bar root-cause fix [v19.0.2.1.13]
+
+Owner asked me to read every .py/.xml file in the module and make sure the search-by-
+mobile/email/Agent-ID feature was actually applied everywhere. Doing that audit surfaced a
+real gap the earlier two releases missed: v19.0.2.1.11/.12 widened `name_search()` on
+`hr.employee` and `res.partner`, which fixes the Many2one PICKER dropdown (typing into the
+"Referred By" field while editing a record) — but the **list-view search bar** (Investments
+list, Installment Plans list) does NOT call `name_search` for a plain relational-field
+facet. Verified directly: `env['installment.plan'].search([('employee_id', 'ilike',
+'+8801777001122')])` returned nothing even after the employee's mobile matched, because
+Odoo's domain optimizer (`_optimize_relational_name_search` in `odoo/orm/domains.py`)
+turns `(m2o_field, 'ilike', value)` into a `display_name` match, bypassing any
+`name_search` override entirely.
+
+- **Fix**: added dedicated search-only Char fields — `referrer_contact_search` /
+  `investor_contact_search` on `investment.record`, `referrer_contact_search` /
+  `customer_contact_search` on `installment.plan` — each `compute`d to `False` (never
+  displayed) but with a real `search=` method that calls `hr.employee.name_search()` /
+  `res.partner.name_search()` directly and turns the result into an `('field', 'in', ids)`
+  domain. Since it calls `name_search` explicitly instead of going through the ORM's
+  relational-`ilike` optimizer, it gets the full widened match (name + mobile + email +
+  Agent ID) for real, even from list-view search-bar text.
+- **`views/investment_views.xml`**: `investment.record` had **no search view at all**
+  before this — added `view_investment_record_search` (Investor/Referrer/Product/Project
+  fields + the new contact-search facets + state filters/group-bys), wired via
+  `search_view_id` on `action_investment_record`.
+- **`views/installment_plan_views.xml`**: added the two new contact-search facets to the
+  existing search view, alongside `partner_id`/`employee_id`.
+- Extended `tests/shell/test_referral_search_and_pdf.py` to 20 scenarios (was 13): direct
+  domain-search assertions on all four new fields, `get_views` smoke on both search views.
+  Full regression: 161/161 scenarios green.
+
+## 2026-07-25 — Customer search by agent + Referral Upline display [v19.0.2.1.12]
+
+Owner follow-up to the referral search feature: wanted the search-by feature applied
+"everywhere" (confirmed already true for employee search — see v19.0.2.1.11 note below),
+PLUS the ability to find a CUSTOMER by their referring agent's Agent ID/mobile, PLUS a
+visual upline chain on the Investment/Installment Plan forms when a referrer is picked.
+
+- **`models/res_partner.py`**: `name_search()` override on `res.partner` — after the normal
+  name/phone/email match, looks up `hr.employee` records whose `mobile_phone`/`work_phone`/
+  `legacy_agent_code` match the typed text, then finds every `investment.record`/
+  `installment.plan` referred by those employees and adds their customers to the result set
+  (never narrows, only widens). The employee and investment/plan lookups are `sudo()`'d
+  deliberately — they're only used to derive a set of partner IDs, never to expose
+  investment/plan field values to the caller, so a plain sales user without Investment/
+  Installment access can still find a customer this way (verified: hit a real `AccessError`
+  in testing before adding `sudo()`, since `investment.record` read access requires an
+  Investment group).
+- **`models/investment_record.py` / `models/installment_plan.py`**: new
+  `referral_upline_ids` (Many2many hr.employee, compute) + `referral_upline_display` (Char,
+  compute, arrow-joined `"Name (Designation) → Name (Designation) → ..."`) — both computed
+  live via the existing `hr.employee.get_hierarchy_chain()` helper off `referrer_employee_id`
+  / `employee_id` respectively. Deliberately NOT stored/frozen (unlike commission
+  snapshots) — this is a live org-chart convenience display, not a contractual amount.
+- **Views**: inline `referral_upline_display` line right under Referred
+  By/Sales Representative (`invisible="not referrer_employee_id"` / `not employee_id`), plus
+  a new "Referral Hierarchy" notebook tab on both forms showing the chain as a table
+  (name, designation, mobile, email).
+- Extended `tests/shell/test_referral_search_and_pdf.py` to 13 scenarios (was 7): customer
+  search by agent mobile/Agent ID, non-HR user doesn't get `AccessError`, upline
+  ids/display computed correctly across a 2-level manager chain, on both models. Full
+  regression: 154/154 scenarios green.
+
+## 2026-07-25 — Referral search widening + Investment Plan PDF [v19.0.2.1.11]
+
+Owner request: when buying an investment or installment plan, the "Referred By" /
+"Sales Representative" employee picker should also be searchable by mobile, email, and
+Agent ID — Agent ID only if `employee_information_a2z` is installed (soft dependency, no
+`depends` on it). Also wanted a PDF download button for both plan types, with details,
+customer + authorized-person signature fields, and the royalty schedule.
+
+- **`models/hr_employee.py`**: `name_search()` override — widens the match to
+  `mobile_phone`, `work_phone`, `work_email` always, plus `private_email` and
+  `legacy_agent_code` only when the current user has `hr.group_hr_user` (both fields are
+  restricted to that group on the field itself; unconditionally searching them would raise
+  `AccessError` for ordinary sales users). `legacy_agent_code` is only added to the search
+  at all if `'legacy_agent_code' in self._fields` — true only when
+  `employee_information_a2z` happens to be installed. Falls back to core `name_search` when
+  no text is typed; never narrows the base name match.
+- **`report/investment_record_report.xml` + `_template.xml`** (NEW): mirrors the existing
+  `installment_plan_report` — investor info, investment/royalty summary, full royalty
+  schedule table (`royalty_line_ids`), notes, investor + authorized-representative signature
+  boxes. Registered with `binding_type=report` so it appears as a Print button on the
+  investment form automatically, same pattern as the installment plan report.
+- **Installment Plan PDF report already existed** (`report/installment_plan_report*.xml`,
+  pre-dating this task) with signatures already in place — confirmed still renders
+  (regression-tested), no changes needed there.
+- Gotcha hit: this Odoo 19 build's `res.partner` has **no `mobile` field** (merged into
+  `phone` in this version) — the new investment report template originally referenced
+  `o.partner_id.mobile` and crashed with `AttributeError`. `installment_plan.py`'s existing
+  `_compute_partner_mobile` already guards this with
+  `'mobile' in self.env['res.partner']._fields`; the new report simply omits the row instead.
+- New test `tests/shell/test_referral_search_and_pdf.py` (7 scenarios): mobile/email/name
+  search, Agent ID search (skipped gracefully when the a2z module isn't installed, verified
+  actually matching when it is), non-HR user never gets `AccessError`, both PDF reports
+  render via `_render_qweb_pdf`. Full regression: 148/148 scenarios green.
+
 ## 2026-07-19 — Employee Balance Adjustments (loans / bonuses / negative balance) [v19.0.2.0.21]
 
 Owner request: admins must be able to adjust employee withdraw balances (loans, tickets

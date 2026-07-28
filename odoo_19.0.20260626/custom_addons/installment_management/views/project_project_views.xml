@@ -128,6 +128,20 @@
                                 </div>
                                 <field name="commission_deduction_percent"/>
                             </group>
+                            <group string="Unsettled Amount Routing"
+                                   groups="installment_management.group_investment_admin">
+                                <div class="text-muted mb-2" colspan="2">
+                                    The global Settings value is copied when a project is created.
+                                    Changing this project does not affect other projects. The final
+                                    value is frozen on each investment at confirmation.
+                                </div>
+                                <field name="unsettled_amount_destination" widget="radio"
+                                       options="{'horizontal': true}"/>
+                                <field name="unsettled_agency_partner_id"
+                                       invisible="unsettled_amount_destination != 'agency'"
+                                       required="unsettled_amount_destination == 'agency'"
+                                       options="{'no_create': False}"/>
+                            </group>
                             <group>
                                 <div class="text-muted" colspan="2">
                                     When an investment under this project is funded, the amount is

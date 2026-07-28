@@ -3,6 +3,8 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 
+from .precision_utils import rate_compare, rate_round
+
 
 class InstallmentPaymentType(models.Model):
     _name = 'installment.payment.type'
@@ -109,13 +111,13 @@ class InstallmentPaymentType(models.Model):
         for rec in self:
             total = sum(rec.share_line_ids.mapped('percentage'))
             rec.total_share_percent = total
-            rec.remainder_percent = 100.0 - total
+            rec.remainder_percent = rate_round(rec.env, 100.0 - total)
 
     @api.constrains('share_line_ids')
     def _check_share_total(self):
         for rec in self:
             total = sum(rec.share_line_ids.mapped('percentage'))
-            if total > 100.0:
+            if rate_compare(rec.env, total, 100.0) > 0:
                 raise ValidationError(
                     _('"%s" distribution shares total %.2f%% — cannot exceed 100%%.') % (rec.name, total)
                 )
@@ -230,7 +232,7 @@ class InstallmentPaymentType(models.Model):
         for share in self.share_line_ids.sorted('sequence'):
             if not share.account_id:
                 continue  # Skip shares without a configured account
-            share_amount = round(amount * share.percentage / 100.0, 2)
+            share_amount = plan.currency_id.round(amount * share.percentage / 100.0)
             if share_amount <= 0:
                 continue
             total_distributed += share_amount
@@ -288,7 +290,7 @@ class InstallmentPaymentType(models.Model):
         for share in self.share_line_ids.sorted('sequence'):
             if not share.account_id:
                 continue
-            share_amount = round(amount * share.percentage / 100.0, 2)
+            share_amount = plan.currency_id.round(amount * share.percentage / 100.0)
             if share_amount > 0:
                 name = share.beneficiary_partner_id.name if share.beneficiary_partner_id else dict(share._fields['beneficiary_type'].selection).get(share.beneficiary_type, share.beneficiary_type)
                 share_details.append(f'{name}: {share_amount} {plan.currency_id.symbol} ({share.percentage}%)')

@@ -135,3 +135,7 @@ access_dotbd_shift_template_line_admin,dotbd.shift.template.line admin,model_dot
 access_dotbd_shift_template_line_manager,dotbd.shift.template.line manager,model_dotbd_shift_template_line,group_attendance_manager,1,1,1,1
 access_dotbd_shift_template_line_officer,dotbd.shift.template.line officer,model_dotbd_shift_template_line,group_attendance_officer,1,0,0,0
 access_dotbd_shift_template_line_employee,dotbd.shift.template.line employee,model_dotbd_shift_template_line,group_attendance_employee,1,0,0,0
+access_dotbd_shift_assignment_admin,dotbd.shift.assignment admin,model_dotbd_shift_assignment,group_attendance_admin,1,1,1,1
+access_dotbd_shift_assignment_manager,dotbd.shift.assignment manager,model_dotbd_shift_assignment,group_attendance_manager,1,1,1,1
+access_dotbd_shift_assignment_officer,dotbd.shift.assignment officer,model_dotbd_shift_assignment,group_attendance_officer,1,0,0,0
+access_dotbd_shift_assignment_employee,dotbd.shift.assignment employee,model_dotbd_shift_assignment,group_attendance_employee,1,0,0,0

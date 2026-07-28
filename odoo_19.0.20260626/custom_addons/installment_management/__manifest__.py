@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Installment EMI Management',
-    'version': '19.0.2.1.7',
+    'version': '19.0.2.1.13',
     'category': 'Sales',
     'summary': 'Installment Plans | EMI | Payment Schedules | Commission | Defaulter Tracking | Analytics Dashboard',
     'description': """
@@ -132,6 +132,7 @@
         'views/product_template_views.xml',
         # History & Tracking views
         'views/re_history_views.xml',
+        'views/investment_royalty_rate_views.xml',
         'views/investment_views.xml',
         'views/investment_incharge_pool_views.xml',
         # Settings view must load AFTER investment_views.xml because it
@@ -159,6 +160,8 @@
         # Reports
         'report/installment_plan_report.xml',
         'report/installment_plan_report_template.xml',
+        'report/investment_record_report.xml',
+        'report/investment_record_report_template.xml',
         'report/installment_schedule_report.xml',
         'report/installment_schedule_report_template.xml',
         'report/installment_comprehensive_report.xml',

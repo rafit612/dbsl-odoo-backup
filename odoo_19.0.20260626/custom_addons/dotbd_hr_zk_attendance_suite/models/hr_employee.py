@@ -42,10 +42,10 @@ class HrEmployee(models.Model):
             rec.dotbd_roster_count = Roster.search_count([('employee_id', '=', rec.id)])
 
     def _compute_dotbd_shift_template(self):
-        Tpl = self.env['dotbd.shift.template']
+        Assign = self.env['dotbd.shift.assignment']
         for rec in self:
-            rec.dotbd_shift_template_id = Tpl.search(
-                [('employee_ids', 'in', rec.id)], limit=1)
+            a = Assign.search([('employee_id', '=', rec.id)], limit=1)
+            rec.dotbd_shift_template_id = a.template_id
 
     def action_view_dotbd_roster(self):
         self.ensure_one()

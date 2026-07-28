@@ -26,6 +26,8 @@ Two models:
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
+from .precision_utils import rate_compare
+
 
 class InvestmentSbCandidate(models.Model):
     _name = 'investment.sb.candidate'
@@ -99,7 +101,7 @@ class InvestmentSbLine(models.Model):
         for record in self.mapped('record_id'):
             siblings = self.search([('record_id', '=', record.id)])
             total = sum(siblings.mapped('share_percent'))
-            if total - 100.0 > 0.01:
+            if rate_compare(self.env, total, 100.0) > 0:
                 raise ValidationError(_(
                     'Special Bonus shares on %(owner)s total %(total)s%% — they '
                     'cannot exceed 100%% of the SB pool. Leave the pool partly '
@@ -206,7 +208,7 @@ class InstallmentPlanSbLine(models.Model):
         for plan in self.mapped('plan_id'):
             siblings = self.search([('plan_id', '=', plan.id)])
             total = sum(siblings.mapped('share_percent'))
-            if total - 100.0 > 0.01:
+            if rate_compare(self.env, total, 100.0) > 0:
                 raise ValidationError(_(
                     'Special Bonus shares on %(owner)s total %(total)s%% — they '
                     'cannot exceed 100%% of the SB pool.'

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
+from odoo.osv import expression
 from odoo.tools import email_normalize
 import logging
 
@@ -9,6 +10,44 @@ _logger = logging.getLogger(__name__)
 
 class ResPartner(models.Model):
     _inherit = 'res.partner'
+
+    @api.model
+    def name_search(self, name='', domain=None, operator='ilike', limit=100):
+        """Widen customer search: also match a customer via their REFERRING
+        AGENT's mobile, work phone, or Agent ID (cross-checks
+        investment.record.referrer_employee_id and installment.plan.employee_id).
+        Never narrows the normal name/phone/email match; only adds results."""
+        base_pairs = super().name_search(name=name, domain=domain, operator=operator, limit=limit)
+        if not name or len(base_pairs) >= limit:
+            return base_pairs
+
+        Employee = self.env['hr.employee']
+        agent_fields = ['mobile_phone', 'work_phone']
+        if self.env.user.has_group('hr.group_hr_user') and 'legacy_agent_code' in Employee._fields:
+            agent_fields.append('legacy_agent_code')
+        agent_domain = expression.OR([[(fname, operator, name)] for fname in agent_fields])
+        agents = Employee.search(agent_domain)
+        if not agents:
+            return base_pairs
+
+        # sudo(): only used to derive a set of partner IDs from the agent match —
+        # never exposes investment/plan field values to the caller — so a plain
+        # sales user without Investment/Installment access can still find a
+        # customer this way, same as they could by typing the customer's own name.
+        referred_partner_ids = set(
+            self.env['investment.record'].sudo().search([('referrer_employee_id', 'in', agents.ids)])
+            .mapped('partner_id').ids
+            + self.env['installment.plan'].sudo().search([('employee_id', 'in', agents.ids)])
+            .mapped('partner_id').ids
+        )
+        base_ids = {pid for pid, _dn in base_pairs}
+        referred_partner_ids -= base_ids
+        if not referred_partner_ids:
+            return base_pairs
+
+        extra_domain = expression.AND([[('id', 'in', list(referred_partner_ids))], list(domain or [])])
+        extra_partners = self.search(extra_domain, limit=max(limit - len(base_pairs), 0))
+        return base_pairs + [(p.id, p.display_name) for p in extra_partners]
 
     installment_plan_ids = fields.One2many(
         'installment.plan',

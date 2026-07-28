@@ -72,6 +72,73 @@ class InstallmentPlan(models.Model):
         tracking=True,
         help='Employee handling this installment plan'
     )
+    referral_upline_ids = fields.Many2many(
+        'hr.employee',
+        compute='_compute_referral_upline',
+        string='Referral Upline',
+        help='The sales representative and their manager chain, nearest first. '
+             'Computed live from the current org chart — not frozen, purely informational.',
+    )
+    referral_upline_display = fields.Char(
+        string='Referral Upline',
+        compute='_compute_referral_upline',
+        help='Arrow-chain view of the sales representative and their upline managers.',
+    )
+    referrer_contact_search = fields.Char(
+        string='Sales Rep (name / mobile / email / Agent ID)',
+        compute='_compute_search_only_placeholder',
+        search='_search_referrer_contact',
+        store=False,
+        help='Search-only field: matches the sales representative by name, '
+             'mobile, work phone, email, or (if installed) Agent ID. The plain '
+             '"Sales Representative" facet only matches by name — use this '
+             'facet for contact search.',
+    )
+    customer_contact_search = fields.Char(
+        string='Customer (name / mobile / email / referring Agent ID)',
+        compute='_compute_search_only_placeholder',
+        search='_search_customer_contact',
+        store=False,
+        help='Search-only field: matches the customer by name, phone, email, '
+             'or via the mobile/Agent ID of the employee who referred them.',
+    )
+
+    def _compute_search_only_placeholder(self):
+        for record in self:
+            record.referrer_contact_search = False
+            record.customer_contact_search = False
+
+    @api.model
+    def _search_referrer_contact(self, operator, value):
+        if not value:
+            return []
+        employee_ids = [eid for eid, _dn in self.env['hr.employee'].name_search(
+            name=value, operator=operator, limit=10000)]
+        return [('employee_id', 'in', employee_ids)]
+
+    @api.model
+    def _search_customer_contact(self, operator, value):
+        if not value:
+            return []
+        partner_ids = [pid for pid, _dn in self.env['res.partner'].name_search(
+            name=value, operator=operator, limit=10000)]
+        return [('partner_id', 'in', partner_ids)]
+
+    @api.depends('employee_id', 'employee_id.parent_id')
+    def _compute_referral_upline(self):
+        for record in self:
+            if not record.employee_id:
+                record.referral_upline_ids = False
+                record.referral_upline_display = False
+                continue
+            chain = record.employee_id.get_hierarchy_chain()
+            employees = self.env['hr.employee'].browse([emp.id for emp, _level in chain])
+            record.referral_upline_ids = employees
+            record.referral_upline_display = ' → '.join(
+                '%s (%s)' % (emp.name, emp.job_id.name) if emp.job_id else emp.name
+                for emp in employees
+            )
+
     user_id = fields.Many2one(
         'res.users',
         string='Plan Owner',

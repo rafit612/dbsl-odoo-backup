@@ -7,6 +7,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools.misc import clean_context
 
+from .precision_utils import rate_compare
+
 _logger = logging.getLogger(__name__)
 
 
@@ -42,6 +44,15 @@ class InvestmentRecord(models.Model):
         string='Tier',
         tracking=True,
         help='Legacy/default tier. Product rules are used first when an investment product is selected.',
+    )
+    royalty_rate_id = fields.Many2one(
+        'investment.royalty.rate',
+        string='Royalty Rate',
+        tracking=True,
+        check_company=True,
+        ondelete='restrict',
+        domain="[('company_id', '=', company_id), ('active', '=', True)]",
+        help='Reusable royalty preset selected by the user. Its values are copied to this investment and may be adjusted while the investment is in Draft.',
     )
     project_id = fields.Many2one(
         'project.project',
@@ -228,11 +239,96 @@ class InvestmentRecord(models.Model):
         help='Investor-visible transfer permission copied from customer/project/product rules.',
     )
 
+    # Frozen project-level routing for undistributed pools. Draft investments
+    # mirror their project; confirmation refreshes and freezes the final values
+    # so later global/project edits cannot rewrite an existing contract.
+    unsettled_amount_destination = fields.Selection([
+        ('company', 'Company'),
+        ('agency', 'Agency'),
+    ], string='Unsettled Amount Destination', required=True, copy=False,
+        default=lambda self: self._default_unsettled_amount_destination(),
+        tracking=True,
+        help='Frozen destination for undistributed Special Bonus and an unassigned '
+             'In-charge pool. Copied from the project and frozen at confirmation.')
+    unsettled_agency_partner_id = fields.Many2one(
+        'res.partner',
+        string='Unsettled Agency Partner',
+        copy=False,
+        tracking=True,
+        default=lambda self: self._default_unsettled_agency_partner(),
+        help='Frozen agency partner used when Unsettled Amount Destination is Agency.',
+    )
+
     referrer_employee_id = fields.Many2one(
         'hr.employee',
         string='Referred By',
         help='Employee who brought this investor in. Drives the referral commission cascade.',
     )
+    referral_upline_ids = fields.Many2many(
+        'hr.employee',
+        compute='_compute_referral_upline',
+        string='Referral Upline',
+        help='The referrer and their manager chain, nearest first. Computed live '
+             'from the current org chart — not frozen, purely informational.',
+    )
+    referral_upline_display = fields.Char(
+        string='Referral Upline',
+        compute='_compute_referral_upline',
+        help='Arrow-chain view of the referrer and their upline managers.',
+    )
+    referrer_contact_search = fields.Char(
+        string='Referrer (name / mobile / email / Agent ID)',
+        compute='_compute_search_only_placeholder',
+        search='_search_referrer_contact',
+        store=False,
+        help='Search-only field: matches the referrer by name, mobile, work '
+             'phone, email, or (if installed) Agent ID. The plain "Referred By" '
+             'facet only matches by name — use this facet for contact search.',
+    )
+    investor_contact_search = fields.Char(
+        string='Investor (name / mobile / email / referring Agent ID)',
+        compute='_compute_search_only_placeholder',
+        search='_search_investor_contact',
+        store=False,
+        help='Search-only field: matches the investor by name, phone, email, '
+             'or via the mobile/Agent ID of the employee who referred them.',
+    )
+
+    def _compute_search_only_placeholder(self):
+        for record in self:
+            record.referrer_contact_search = False
+            record.investor_contact_search = False
+
+    @api.model
+    def _search_referrer_contact(self, operator, value):
+        if not value:
+            return []
+        employee_ids = [eid for eid, _dn in self.env['hr.employee'].name_search(
+            name=value, operator=operator, limit=10000)]
+        return [('referrer_employee_id', 'in', employee_ids)]
+
+    @api.model
+    def _search_investor_contact(self, operator, value):
+        if not value:
+            return []
+        partner_ids = [pid for pid, _dn in self.env['res.partner'].name_search(
+            name=value, operator=operator, limit=10000)]
+        return [('partner_id', 'in', partner_ids)]
+
+    @api.depends('referrer_employee_id', 'referrer_employee_id.parent_id')
+    def _compute_referral_upline(self):
+        for record in self:
+            if not record.referrer_employee_id:
+                record.referral_upline_ids = False
+                record.referral_upline_display = False
+                continue
+            chain = record.referrer_employee_id.get_hierarchy_chain()
+            employees = self.env['hr.employee'].browse([emp.id for emp, _level in chain])
+            record.referral_upline_ids = employees
+            record.referral_upline_display = ' → '.join(
+                '%s (%s)' % (emp.name, emp.job_id.name) if emp.job_id else emp.name
+                for emp in employees
+            )
 
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -632,6 +728,87 @@ class InvestmentRecord(models.Model):
             'domain': [('investment_record_id', '=', self.id)],
         }
 
+    @api.model
+    def _default_unsettled_amount_destination(self):
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.unsettled_amount_destination', 'company'
+        )
+        return value if value in ('company', 'agency') else 'company'
+
+    @api.model
+    def _default_unsettled_agency_partner(self):
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.unsettled_agency_partner_id'
+        )
+        try:
+            partner = self.env['res.partner'].browse(int(value)).exists() if value else False
+        except (TypeError, ValueError):
+            partner = False
+        return partner
+
+    @api.model
+    def _prepare_unsettled_routing_vals(self, project=False):
+        """Return the routing copied from a project (or global fallback)."""
+        if project:
+            destination = project.unsettled_amount_destination or 'company'
+            partner = project.unsettled_agency_partner_id
+        else:
+            destination = self._default_unsettled_amount_destination()
+            partner = self._default_unsettled_agency_partner()
+        if destination not in ('company', 'agency'):
+            destination = 'company'
+        return {
+            'unsettled_amount_destination': destination,
+            'unsettled_agency_partner_id': partner.id
+                if destination == 'agency' and partner else False,
+        }
+
+    def _get_frozen_unsettled_routing(self):
+        """Return the investment snapshot, with a safe legacy fallback."""
+        self.ensure_one()
+        destination = self.unsettled_amount_destination
+        partner = self.unsettled_agency_partner_id
+        if not destination:
+            values = self._prepare_unsettled_routing_vals(self.project_id)
+            destination = values['unsettled_amount_destination']
+            partner = self.env['res.partner'].browse(
+                values['unsettled_agency_partner_id']
+            ) if values['unsettled_agency_partner_id'] else self.env['res.partner'].browse()
+        return destination, partner
+
+    def _freeze_unsettled_routing(self):
+        """Refresh from the project and freeze before confirmation artifacts."""
+        for record in self:
+            values = record._prepare_unsettled_routing_vals(record.project_id)
+            if (values['unsettled_amount_destination'] == 'agency'
+                    and not values['unsettled_agency_partner_id']):
+                raise UserError(_(
+                    'Project %(project)s routes unsettled amounts to Agency, but no '
+                    'Unsettled Agency Partner is configured. Set it on the project '
+                    'before confirming investment %(investment)s.'
+                ) % {
+                    'project': record.project_id.display_name,
+                    'investment': record.display_name,
+                })
+            record.with_context(skip_investment_sync=True).write(values)
+
+    @api.onchange('project_id')
+    def _onchange_project_unsettled_routing(self):
+        for record in self:
+            values = record._prepare_unsettled_routing_vals(record.project_id)
+            record.unsettled_amount_destination = values['unsettled_amount_destination']
+            record.unsettled_agency_partner_id = self.env['res.partner'].browse(
+                values['unsettled_agency_partner_id']
+            ) if values['unsettled_agency_partner_id'] else False
+
+    @api.onchange('royalty_rate_id')
+    def _onchange_royalty_rate_id(self):
+        for record in self:
+            if not record.royalty_rate_id:
+                continue
+            for field_name, value in record._prepare_royalty_rate_vals(record.royalty_rate_id).items():
+                setattr(record, field_name, value)
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         for record in self:
@@ -654,6 +831,11 @@ class InvestmentRecord(models.Model):
                 values = record._prepare_rule_vals_from_product(record.product_id)
                 for field_name, value in values.items():
                     setattr(record, field_name, value)
+                # When a user already chose a reusable Royalty Rate, keep that
+                # preset as the final royalty rule even if the product changes.
+                if record.royalty_rate_id:
+                    for field_name, value in record._prepare_royalty_rate_vals(record.royalty_rate_id).items():
+                        setattr(record, field_name, value)
                 min_amount, _max_amount = record._get_product_amount_limits(record.product_id)
                 if not record.amount and min_amount:
                     record.amount = min_amount
@@ -722,52 +904,42 @@ class InvestmentRecord(models.Model):
                         raise ValidationError(_('Duration must be at least %s years for tier %s.') % (
                             record.tier_id.min_duration_years, record.tier_id.name))
 
-    _ROYALTY_RATE_FIELDS = {'royalty_type', 'royalty_percentage', 'fixed_royalty_amount'}
+    _ROYALTY_RULE_FIELDS = {
+        'royalty_interval_value', 'royalty_interval_unit',
+        'royalty_tenure_value', 'royalty_tenure_unit',
+        'royalty_type', 'royalty_percentage', 'fixed_royalty_amount',
+        'royalty_rate_id',
+    }
 
-    def _check_royalty_rate_authorized(self, vals, allowed_defaults=None, creating=False):
-        """Only an Investment Administrator may set/change Royalty Type,
-        Annual Royalty Percent, or Fixed Royalty Amount — the rate that
-        determines what the investor actually earns. Defense in depth beyond
-        the view's `groups=`/readonly restriction (closes the API/RPC gap).
+    _UNSETTLED_ROUTING_FIELDS = {
+        'unsettled_amount_destination', 'unsettled_agency_partner_id',
+    }
 
-        The internal preset-copy sync (`skip_investment_sync` context) is
-        exempt — that is the system applying the admin-configured product/
-        project default, not a user override. On CREATE, a value that merely
-        MATCHES the resolved product/project preset is not an override either
-        (a regular salesperson creating a normal investment must still work) —
-        only a genuine deviation from that preset is blocked.
+    def _check_royalty_rate_authorized(self, vals, creating=False):
+        """Keep the final royalty rule editable only while the investment is Draft.
 
-        `royalty_type` alone (CREATE only) is also exempt when it's exactly
-        the field's own Python `default='percent'` AND no non-zero rate/amount
-        accompanies it — the ORM silently injects that default into every
-        create() vals dict regardless of whether the caller ever mentioned
-        royalty, and a bare 'percent' with no rate reveals nothing. This
-        exemption does NOT apply on WRITE: an explicit write() vals dict is
-        never auto-populated by the ORM, so a non-admin flipping
-        royalty_type alone (e.g. to silently activate an existing
-        fixed_royalty_amount without touching a number) must still be
-        blocked — that changes payout just as much as a number would.
+        Administrators manage the reusable ``investment.royalty.rate`` master
+        records. Investment users select a preset and may adjust the copied
+        values on their own draft investment. Once confirmed, the rule is
+        frozen because royalty schedules and commissions already depend on it.
+        Internal synchronization is exempt.
         """
-        if self.env.context.get('skip_investment_sync'):
+        if self.env.context.get('skip_investment_sync') or creating:
             return
-        present = self._ROYALTY_RATE_FIELDS.intersection(vals)
-        if creating and present == {'royalty_type'} and vals.get('royalty_type') == 'percent':
-            return
+        present = self._ROYALTY_RULE_FIELDS.intersection(vals)
         if not present:
             return
-        if allowed_defaults:
-            present = {key for key in present if vals.get(key) != allowed_defaults.get(key)}
-            if not present:
-                return
-        if not self.env.user.has_group('installment_management.group_investment_admin'):
+        locked = self.filtered(lambda record: record.state != 'draft')
+        if locked:
             raise UserError(_(
-                'Only an Investment Administrator can set the Royalty Type, '
-                'Annual Royalty Percent, or Fixed Royalty Amount.'
+                'Royalty interval, tenure, type, percentage, and fixed amount can only be changed while the investment is in Draft. '
+                'Reset the investment to Draft through the authorized workflow before changing its royalty rule.'
             ))
 
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            explicit_fields = set(vals)
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('investment.record') or _('New')
             product = self.env['product.product'].browse(vals.get('product_id')) if vals.get('product_id') else False
@@ -775,16 +947,24 @@ class InvestmentRecord(models.Model):
                 if not self._get_project_from_investment_product(product):
                     raise ValidationError(self._get_product_project_required_message(product))
                 defaults = self._prepare_rule_vals_from_product(product)
-                self._check_royalty_rate_authorized(vals, allowed_defaults=defaults, creating=True)
+                self._check_royalty_rate_authorized(vals, creating=True)
                 for field_name, value in defaults.items():
                     vals.setdefault(field_name, value)
                 vals.setdefault('original_product_id', product.id)
                 vals.setdefault('internal_product_id', product.id)
             else:
                 self._check_royalty_rate_authorized(vals, creating=True)
+            rate = self.env['investment.royalty.rate'].browse(vals.get('royalty_rate_id')) if vals.get('royalty_rate_id') else False
+            if rate:
+                rate_vals = self._prepare_royalty_rate_vals(rate)
+                for field_name, value in rate_vals.items():
+                    if field_name not in explicit_fields:
+                        vals[field_name] = value
             if vals.get('project_id'):
                 vals.setdefault('original_project_id', vals['project_id'])
                 vals.setdefault('internal_project_id', vals['project_id'])
+                project = self.env['project.project'].browse(vals['project_id'])
+                vals.update(self._prepare_unsettled_routing_vals(project))
         records = super().create(vals_list)
         with_extra = records.filtered(lambda r: r.first_period_extra_percent)
         if with_extra:
@@ -798,6 +978,15 @@ class InvestmentRecord(models.Model):
 
     def write(self, vals):
         self._check_royalty_rate_authorized(vals)
+        if (self._UNSETTLED_ROUTING_FIELDS.intersection(vals)
+                and not self.env.context.get('skip_investment_sync')):
+            # These are project-controlled snapshot fields. A readonly onchange
+            # may still include them in a web-client payload, so silently discard
+            # direct edits instead of raising; project changes are synchronized
+            # below and confirmation refreshes/finalizes the snapshot.
+            vals = dict(vals)
+            for field_name in self._UNSETTLED_ROUTING_FIELDS:
+                vals.pop(field_name, None)
         if 'first_period_extra_percent' in vals:
             self._check_first_period_extra_authorized(vals)
         res = super().write(vals)
@@ -819,6 +1008,15 @@ class InvestmentRecord(models.Model):
             sync_vals = {}
             if 'product_id' in vals and record.product_id:
                 sync_vals.update(record._prepare_rule_vals_from_product(record.product_id))
+                # Never overwrite a royalty value explicitly supplied by the
+                # user in this same write call.
+                for field_name in self._ROYALTY_RULE_FIELDS.intersection(vals):
+                    sync_vals.pop(field_name, None)
+            if 'project_id' in vals and record.project_id and record.state == 'draft':
+                sync_vals.update(record._prepare_unsettled_routing_vals(record.project_id))
+            if record.state != 'draft':
+                for field_name in self._UNSETTLED_ROUTING_FIELDS:
+                    sync_vals.pop(field_name, None)
             if record.product_id and not record.original_product_id:
                 sync_vals['original_product_id'] = record.product_id.id
             if record.product_id and not record.internal_product_id:
@@ -828,6 +1026,13 @@ class InvestmentRecord(models.Model):
                 sync_vals['original_project_id'] = project_id
             if project_id and not record.internal_project_id:
                 sync_vals['internal_project_id'] = project_id
+            # Product/project defaults are applied first. A selected royalty
+            # preset then wins, while any explicit values in the same write()
+            # remain the user's per-investment override.
+            if record.royalty_rate_id and ('royalty_rate_id' in vals or 'product_id' in vals):
+                for field_name, value in record._prepare_royalty_rate_vals(record.royalty_rate_id).items():
+                    if field_name not in vals:
+                        sync_vals[field_name] = value
             if sync_vals:
                 record.with_context(skip_investment_sync=True).write(sync_vals)
         return res
@@ -877,7 +1082,8 @@ class InvestmentRecord(models.Model):
                     'Investment %s has no "Referred By" employee. This drives the whole '
                     'commission cascade (designation + in-charge) — set it before confirming.'
                 ) % record.display_name)
-            record._sync_product_defaults()
+            record._sync_product_defaults(preserve_royalty=True)
+            record._freeze_unsettled_routing()
             record._check_effective_royalty_configured()
             record._validate_incharge_lines()
             record._validate_sb_lines()
@@ -1577,7 +1783,7 @@ class InvestmentRecord(models.Model):
             'Please open the product and set Product Settings > Real Estate Project.'
         ) % product.display_name
 
-    def _sync_product_defaults(self, product=False, keep_existing=False):
+    def _sync_product_defaults(self, product=False, keep_existing=False, preserve_royalty=False):
         for record in self:
             selected_product = product or record.product_id
             if not selected_product:
@@ -1585,6 +1791,18 @@ class InvestmentRecord(models.Model):
             if not record._get_project_from_investment_product(selected_product):
                 raise ValidationError(record._get_product_project_required_message(selected_product))
             values = record._prepare_rule_vals_from_product(selected_product)
+            if preserve_royalty:
+                values = {
+                    field_name: value
+                    for field_name, value in values.items()
+                    if field_name not in self._ROYALTY_RULE_FIELDS
+                }
+            if record.state != 'draft':
+                values = {
+                    field_name: value
+                    for field_name, value in values.items()
+                    if field_name not in self._UNSETTLED_ROUTING_FIELDS
+                }
             if keep_existing:
                 values = {
                     field_name: value
@@ -1604,6 +1822,18 @@ class InvestmentRecord(models.Model):
                 sync_vals['internal_project_id'] = record.project_id.id
             if sync_vals:
                 record.with_context(skip_investment_sync=True).write(sync_vals)
+
+    @api.model
+    def _prepare_royalty_rate_vals(self, rate):
+        return {
+            'royalty_interval_value': rate.royalty_interval_value,
+            'royalty_interval_unit': rate.royalty_interval_unit,
+            'royalty_tenure_value': rate.royalty_tenure_value,
+            'royalty_tenure_unit': rate.royalty_tenure_unit,
+            'royalty_type': rate.royalty_type,
+            'royalty_percentage': rate.royalty_percentage if rate.royalty_type == 'percent' else 0.0,
+            'fixed_royalty_amount': rate.fixed_royalty_amount if rate.royalty_type == 'fixed' else 0.0,
+        }
 
     def _prepare_rule_vals_from_product(self, product):
         tmpl = product.product_tmpl_id
@@ -1625,6 +1855,7 @@ class InvestmentRecord(models.Model):
         royalty_type = project.royalty_type if project and (project.royalty_percent or project.fixed_royalty_amount) else (tmpl.royalty_type or 'percent')
         royalty_percentage = project.royalty_percent if project and project.royalty_percent else (tmpl.royalty_percent or 0.0)
         fixed_amount = project.fixed_royalty_amount if project and project.fixed_royalty_amount else (tmpl.fixed_royalty_amount or 0.0)
+        routing_values = self._prepare_unsettled_routing_vals(project)
         return {
             'project_id': project.id if project else False,
             'tier_id': tmpl.investment_tier_id.id if tmpl.investment_tier_id else False,
@@ -1638,6 +1869,7 @@ class InvestmentRecord(models.Model):
             'royalty_percentage': royalty_percentage,
             'fixed_royalty_amount': fixed_amount,
             'allow_investor_transfer': project.allow_investor_transfer if project else tmpl.allow_investor_transfer,
+            **routing_values,
         }
 
     def _get_product_amount_limits(self, product):
@@ -2234,7 +2466,7 @@ class InvestmentRecord(models.Model):
             if percents and (record.sb_percent or record.sb_renewal_percent):
                 base_company = (percents.get('company', 0.0) or 0.0) + (record.sb_percent or 0.0)
                 worst = max(record.sb_percent or 0.0, record.sb_renewal_percent or 0.0)
-                if worst - base_company > 0.01:
+                if rate_compare(record.env, worst, base_company) > 0:
                     raise UserError(_(
                         'Special Bonus %% (%(sb)s) on %(rec)s exceeds the company '
                         'share (%(company)s%%) it is carved from. Lower the SB %% or '
@@ -2339,8 +2571,9 @@ class InvestmentRecord(models.Model):
         """Create/refresh the 'sb_adjustment' split for one year: pool minus
         distributed = the retained Special Bonus. No journal entry — no cash
         moves; the company/agency simply pays out less SB that year (same
-        rationale as the renewal-year company savings). Routes to Company or
-        Agency per the 'Unsettled Amount Destination' setting (default Company)."""
+        rationale as the renewal-year company savings). Routes using the
+        Company/Agency destination and agency partner frozen on this investment
+        from its project at confirmation."""
         self.ensure_one()
         currency = self.currency_id
         remainder = currency.round((pool or 0.0) - (distributed or 0.0))
@@ -2354,8 +2587,7 @@ class InvestmentRecord(models.Model):
             if existing:
                 existing.unlink()
             return
-        destination = self.env['ir.config_parameter'].sudo().get_param(
-            'installment_management.unsettled_amount_destination', 'company')
+        destination, agency_partner = self._get_frozen_unsettled_routing()
         to_agency = destination == 'agency'
         note = _(
             'Special Bonus year %(year)s of %(rec)s: pool %(pool).2f, distributed '
@@ -2378,6 +2610,8 @@ class InvestmentRecord(models.Model):
             'total_amount': self.amount,
             'company_amount': 0.0 if to_agency else remainder,
             'agency_amount': remainder if to_agency else 0.0,
+            'unsettled_destination': destination,
+            'unsettled_agency_partner_id': agency_partner.id if to_agency and agency_partner else False,
             'note': note,
         }
         if existing:

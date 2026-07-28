@@ -1,6 +1,6 @@
 # Installment Management
 
-**Version:** 19.0.2.0.0
+**Version:** 19.0.2.1.10
 **Odoo:** 19.0 Enterprise
 **License:** LGPL-3
 **Author:** Dot BD Solutions Limited

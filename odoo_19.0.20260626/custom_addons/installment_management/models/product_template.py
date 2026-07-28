@@ -3,6 +3,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .precision_utils import rate_compare, rate_round
+
 
 class ProductTemplate(models.Model):
     """Product-level investment / royalty configuration.
@@ -634,7 +636,7 @@ class ProductTemplate(models.Model):
                 raise ValidationError(_('In-charge %% on product %s must be between 0 and 100.') % tmpl.display_name)
             if tmpl.renewal_incharge_percent < 0 or tmpl.renewal_incharge_percent > 100:
                 raise ValidationError(_('Renewal In-charge %% on product %s must be between 0 and 100.') % tmpl.display_name)
-            if tmpl.renewal_incharge_percent > tmpl.incharge_percent + 0.0001:
+            if rate_compare(tmpl.env, tmpl.renewal_incharge_percent, tmpl.incharge_percent) > 0:
                 raise ValidationError(_(
                     'Renewal In-charge %% on product %(product)s cannot exceed the Year-1 '
                     'In-charge %% (%(year1)s%%). The difference from Year 1 is retained by the company.'
@@ -659,7 +661,7 @@ class ProductTemplate(models.Model):
         designation_total = self.env['designation.commission.rule']._invest_percent_total_for_project(
             self.real_estate_project_id
         )
-        if abs(designation_total - self.split_commission_percent) > 0.01:
+        if rate_compare(self.env, designation_total, self.split_commission_percent) != 0:
             raise ValidationError(_(
                 'Commission %% on product %(product)s is %(commission)s%%, but the designation '
                 'commission rules (Investment Sale) for its project (%(project)s) currently total '
@@ -687,12 +689,13 @@ class ProductTemplate(models.Model):
                 continue
             total = Rule._invest_percent_total_for_project(tmpl.real_estate_project_id)
             tmpl.designation_commission_total = total
-            diff = round((tmpl.split_commission_percent or 0.0) - total, 2)
-            if abs(diff) <= 0.01:
+            diff = rate_round(tmpl.env, (tmpl.split_commission_percent or 0.0) - total)
+            comparison = rate_compare(tmpl.env, diff, 0.0)
+            if comparison == 0:
                 tmpl.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, matching '
                     'Commission %% exactly.') % {'total': total}
-            elif diff > 0:
+            elif comparison > 0:
                 tmpl.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, which is '
                     '%(diff)s%% BELOW Commission %% (%(commission)s%%). Add %(diff)s%% '
@@ -730,7 +733,7 @@ class ProductTemplate(models.Model):
             remainder = 100.0 - (tmpl.split_company_percent or 0.0) \
                 - (tmpl.split_agency_percent or 0.0) - (inch or 0.0) \
                 - (tmpl.split_special_bonus_percent or 0.0)
-            tmpl.split_commission_percent = max(0.0, round(remainder, 2))
+            tmpl.split_commission_percent = max(0.0, rate_round(tmpl.env, remainder))
 
     @api.model
     def _validate_split_percents(self, company, agency, commission, owner_label,
@@ -750,7 +753,7 @@ class ProductTemplate(models.Model):
         if any(value < 0 for value in values):
             raise ValidationError(_('Amount split percentages cannot be negative on %s.') % owner_label)
         total = sum(values)
-        if abs(total - 100.0) > 0.01:
+        if rate_compare(self.env, total, 100.0) != 0:
             raise ValidationError(_(
                 'Company + Agency + Commission + In-charge + Special Bonus '
                 'percentages must total 100%% on %(owner)s (currently %(total)s%%).'

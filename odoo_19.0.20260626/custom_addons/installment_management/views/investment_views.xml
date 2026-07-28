@@ -85,6 +85,7 @@
                        decoration-success="funding_status == 'posted'"
                        decoration-danger="funding_status == 'cancelled'"/>
                 <field name="tier_id" optional="hide"/>
+                <field name="royalty_rate_id" optional="hide"/>
                 <field name="referrer_employee_id"/>
                 <field name="state" widget="badge"
                        decoration-info="state == 'draft'"
@@ -150,6 +151,8 @@
                             <field name="project_id"/>
                             <field name="tier_id" invisible="product_id"/>
                             <field name="referrer_employee_id" required="1"/>
+                            <field name="referral_upline_display" invisible="not referrer_employee_id"
+                                   readonly="1" class="text-muted"/>
                         </group>
                         <group>
                             <field name="amount"/>
@@ -175,28 +178,26 @@
                             <field name="implementation_end_date"/>
                         </group>
                         <group string="Royalty Rule">
-                            <div class="text-muted mb-2" colspan="2" invisible="not product_id">
+                            <div class="text-muted mb-2" colspan="2">
                                 <i class="fa fa-info-circle me-1"/>
-                                Driven by the selected product/project. Change it there —
-                                editing here has no effect once confirmed.
+                                Select an administrator-defined Royalty Rate or adjust the copied
+                                values for this investment while it is in Draft. Confirmation freezes
+                                the final rule and generates the royalty schedule.
                             </div>
+                            <field name="royalty_rate_id" readonly="state != 'draft'"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="royalty_start_date"/>
-                            <field name="royalty_interval_value" readonly="product_id != False"/>
-                            <field name="royalty_interval_unit" readonly="product_id != False"/>
-                            <field name="royalty_tenure_value" readonly="product_id != False"/>
-                            <field name="royalty_tenure_unit" readonly="product_id != False"/>
+                            <field name="royalty_interval_value" readonly="state != 'draft'"/>
+                            <field name="royalty_interval_unit" readonly="state != 'draft'"/>
+                            <field name="royalty_tenure_value" readonly="state != 'draft'"/>
+                            <field name="royalty_tenure_unit" readonly="state != 'draft'"/>
                             <field name="first_royalty_due_date"/>
-                            <!-- Visible AND editable only by Investment Administrator — a normal
-                                 user/manager cannot see the rate that determines investor payout,
-                                 only Admin can (owner requirement). Tenure/Interval above stay
-                                 visible to everyone; only the rate itself is hidden. -->
-                            <field name="royalty_type" readonly="product_id != False"
-                                   groups="installment_management.group_investment_admin"/>
-                            <field name="royalty_percentage" readonly="product_id != False" invisible="royalty_type != 'percent'"
-                                   groups="installment_management.group_investment_admin"/>
-                            <field name="fixed_royalty_amount" readonly="product_id != False" invisible="royalty_type != 'fixed'"
-                                   groups="installment_management.group_investment_admin"/>
-                            <field name="allow_investor_transfer" readonly="product_id != False"/>
+                            <field name="royalty_type" readonly="state != 'draft'"/>
+                            <field name="royalty_percentage" readonly="state != 'draft'"
+                                   invisible="royalty_type != 'percent'"/>
+                            <field name="fixed_royalty_amount" readonly="state != 'draft'"
+                                   invisible="royalty_type != 'fixed'"/>
+                            <field name="allow_investor_transfer" readonly="state != 'draft'"/>
                         </group>
                     </group>
                     <group>
@@ -210,6 +211,15 @@
                             <field name="receipt_journal_id"/>
                             <field name="receipt_move_id" readonly="1"/>
                         </group>
+                        <group string="Frozen Unsettled Routing">
+                            <div class="text-muted mb-2" colspan="2">
+                                Copied from the project and frozen at confirmation.
+                                Change the project configuration while this investment is Draft.
+                            </div>
+                            <field name="unsettled_amount_destination" readonly="1"/>
+                            <field name="unsettled_agency_partner_id" readonly="1"
+                                   invisible="unsettled_amount_destination != 'agency'"/>
+                        </group>
                     </group>
                     <group>
                         <group string="Royalty Totals">
@@ -218,6 +228,16 @@
                         </group>
                     </group>
                     <notebook>
+                        <page string="Referral Hierarchy" invisible="not referrer_employee_id">
+                            <field name="referral_upline_ids" readonly="1">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="name"/>
+                                    <field name="job_id" string="Designation"/>
+                                    <field name="mobile_phone"/>
+                                    <field name="work_email"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Royalty Schedule">
                             <field name="royalty_line_ids" readonly="1" options="{'no_create': True, 'no_create_edit': True}">
                                 <list create="0" delete="0" edit="0">
@@ -445,10 +465,39 @@
         </field>
     </record>
 
+    <record id="view_investment_record_search" model="ir.ui.view">
+        <field name="name">investment.record.search</field>
+        <field name="model">investment.record</field>
+        <field name="arch" type="xml">
+            <search string="Search Investments">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="investor_contact_search" string="Investor Mobile/Email/Agent ID"/>
+                <field name="referrer_employee_id"/>
+                <field name="referrer_contact_search" string="Referrer Mobile/Email/Agent ID"/>
+                <field name="product_id"/>
+                <field name="project_id"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Royalty Active" name="active_state" domain="[('state', '=', 'active')]"/>
+                <filter string="Matured" name="matured" domain="[('state', '=', 'matured')]"/>
+                <filter string="Terminated" name="terminated" domain="[('state', '=', 'terminated')]"/>
+                <group>
+                    <filter string="Investor" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Referrer" name="group_referrer" context="{'group_by': 'referrer_employee_id'}"/>
+                    <filter string="Project" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="action_investment_record" model="ir.actions.act_window">
         <field name="name">Investments</field>
         <field name="res_model">investment.record</field>
         <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_investment_record_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No investments yet</p>
             <p>Onboard your first investor to start tracking their stake, royalty schedule and referral commission cascade.</p>

@@ -6,11 +6,26 @@
 #
 ################################################################################
 import logging
+from odoo.exceptions import UserError
 from odoo.tools import convert_file
 
 _logger = logging.getLogger(__name__)
 
 MODULE = 'dotbd_hr_zk_attendance_suite'
+
+# dotbd_hr_hikvision_attendance_suite was forked from this module. Only the
+# models explicitly named after ZK were renamed in that fork (zk.machine.
+# attendance -> hikvision.machine.attendance, zk.import.users.wizard ->
+# hikvision.import.users.wizard) — every other model kept its original _name
+# (biometric.device.details, biometric.device.log, daily.attendance, the
+# entire dotbd.* payroll engine, and more). Odoo merges Python model classes
+# across addons that share the same _name into one combined class/table, so
+# installing both modules in the same database would silently splice ZK code
+# and Hikvision code onto the same tables — whichever module's method loads
+# last silently wins on any same-named method. A full model rename in the
+# Hikvision fork is the correct long-term fix; until that lands, refuse to
+# install alongside it rather than corrupt data silently.
+_CONFLICTING_MODULE = 'dotbd_hr_hikvision_attendance_suite'
 
 # Payroll data files to load conditionally
 _PAYROLL_DATA_FILES = [
@@ -42,6 +57,38 @@ def post_init_hook(env):
         _logger.info("hr_payroll_community not installed - skipping payroll integration data.")
 
 
+def _check_no_conflicting_module(env):
+    """Refuse to install if the Hikvision fork of this module is present.
+
+    Both modules still share the vast majority of their model names (see the
+    comment on _CONFLICTING_MODULE above). Odoo merges same-named model
+    classes from different addons into one at registry-build time, so having
+    both installed would silently corrupt shared tables and let whichever
+    module loads last override the other's methods. Raising here aborts the
+    whole install transaction cleanly — nothing is left half-installed.
+    """
+    other = env['ir.module.module'].sudo().search([
+        ('name', '=', _CONFLICTING_MODULE),
+        ('state', 'in', ('installed', 'to install', 'to upgrade')),
+    ], limit=1)
+    if other:
+        raise UserError(
+            "Cannot install '%s' alongside '%s'.\n\n"
+            "Both modules were built from the same codebase and still share "
+            "most of their internal model names (biometric.device.details, "
+            "the payroll engine, roster, anomaly detection, etc.). Odoo "
+            "merges same-named models from different modules into one "
+            "shared table, so running both at once would silently mix "
+            "ZKTeco and Hikvision code on the same data — not a supported "
+            "configuration.\n\n"
+            "Use only one of the two suites in this database. If you "
+            "need both ZKTeco and Hikvision hardware on one deployment, "
+            "keep the devices on separate Odoo databases until a proper "
+            "shared/de-forked release is available."
+            % (MODULE, _CONFLICTING_MODULE)
+        )
+
+
 def pre_init_hook(env):
     """
     Pre-init hook to ensure biometric.device.log model exists in ir_model before
@@ -50,6 +97,7 @@ def pre_init_hook(env):
     Uses safe SQL compatible with Odoo 17/18/19 by detecting the ir_model.name
     column type (JSONB in Odoo 17+ vs VARCHAR in older versions).
     """
+    _check_no_conflicting_module(env)
     _logger.info("Running pre_init_hook for dotbd_hr_zk_attendance_suite...")
     cr = env.cr
 

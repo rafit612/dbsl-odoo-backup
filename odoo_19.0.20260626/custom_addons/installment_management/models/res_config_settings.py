@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import fields, models, api, _
+from odoo.exceptions import ValidationError
 
 
 class ResConfigSettings(models.TransientModel):
@@ -599,7 +600,13 @@ class ResConfigSettings(models.TransientModel):
     )
 
     def set_values(self):
-        """Override to update cron job when settings change"""
+        """Override to validate defaults and update scheduled jobs."""
+        if (self.unsettled_amount_destination == 'agency'
+                and not self.unsettled_agency_partner_id):
+            raise ValidationError(_(
+                'Select a Default Agency Partner before setting the global '
+                'Unsettled Amount Destination to Agency.'
+            ))
         res = super(ResConfigSettings, self).set_values()
 
         # Update commission generation cron job
@@ -700,14 +707,28 @@ class ResConfigSettings(models.TransientModel):
             users.filtered(lambda u: u.action_id.id == action.id).sudo().write({'action_id': False})
 
     def action_setup_commission_account(self):
-        """Manually trigger commission expense account setup"""
-        from ..hooks import _setup_commission_expense_account
-        _setup_commission_expense_account(self.env)
+        """Create or repair every accounting default for the current company.
 
-        # Refresh to show newly created account
+        The historical method name is kept so existing inherited views and
+        bookmarks continue to work. Valid administrator-selected values are
+        preserved; only missing/deleted records and empty settings are fixed.
+        """
+        self.ensure_one()
+        from ..hooks import _setup_accounting_defaults_for_company
+        company_env = self.env(context=dict(
+            self.env.context, allowed_company_ids=[self.env.company.id]))
+        _setup_accounting_defaults_for_company(company_env)
+
         return {
             'type': 'ir.actions.client',
-            'tag': 'reload',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Accounting setup completed'),
+                'message': _('Missing accounting journals, accounts and settings were created or repaired. Existing manual selections were preserved.'),
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'},
+            },
         }
 
     def action_fix_analytic_distribution(self):

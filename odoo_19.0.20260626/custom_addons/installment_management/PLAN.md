@@ -147,6 +147,36 @@ Separately from the 100% split:
     Existing users were auto-migrated to hold both axes at their current
     tier; nobody was auto-granted the new Administrator tier.
 
+19. **Referral search widening + Investment Plan PDF (2026-07-25, v19.0.2.1.11).**
+   `hr.employee.name_search` now also matches mobile/work phone and work/private
+   email everywhere an employee is picked (Referred By, Sales Representative),
+   plus the legacy Agent ID (`legacy_agent_code`) ONLY when
+   `employee_information_a2z` is installed — a soft dependency detected via
+   `'legacy_agent_code' in self._fields`, not a hard `depends`. New Investment
+   Plan PDF report (Print button, `binding_type=report`) mirrors the existing
+   Installment Plan report: investor info, investment/royalty summary, full
+   royalty schedule, investor + authorized-representative signature blocks.
+   See TASKS.md for the `res.partner` has-no-`mobile`-field gotcha this hit.
+20. **Customer search by agent + Referral Upline display (2026-07-25, v19.0.2.1.12).**
+   `res.partner.name_search` widened to also find a customer via their referring
+   agent's mobile/work phone/Agent ID (cross-checks `investment.record`/
+   `installment.plan`, sudo'd for the derivation only — never exposes those
+   models' data to a user without access to them). Both Investment and
+   Installment Plan forms now show a live, non-frozen "Referred By" upline
+   chain — inline arrow text plus a full "Referral Hierarchy" tab — reusing
+   `hr.employee.get_hierarchy_chain()`. See TASKS.md for detail.
+21. **List-view search bar root-cause fix (2026-07-25, v19.0.2.1.13).** An
+   owner-requested full audit ("read every py/xml file") found that the
+   v19.0.2.1.11/.12 search widening only worked in the Many2one PICKER
+   dropdown, not the list-view search bar (different ORM code path — relational
+   `ilike` domains resolve to `display_name`, bypassing `name_search`).
+   Added dedicated search-only fields (`referrer_contact_search`,
+   `investor_contact_search`/`customer_contact_search`) with real `search=`
+   methods on both `investment.record` and `installment.plan`, and gave
+   `investment.record` a proper search view (it had none before). This is
+   the release that actually delivers mobile/email/Agent-ID search from list
+   browsing. See TASKS.md and AGENTS.md gotcha #19 for the ORM detail.
+
 ### Next (owner will trigger; do NOT build unopposed)
 17. **Full Agency entity** — a first-class way to manage WHO the Agency is per
    investment/plan (not just a single global default), with its own commission

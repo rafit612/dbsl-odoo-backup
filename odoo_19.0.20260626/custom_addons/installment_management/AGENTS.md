@@ -72,6 +72,56 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
     load in production (v19.0.2.1.6, fixed in .7). Applies regardless of
     `config_parameter=` — that attribute does not exempt the name.
 
+16. **This Odoo 19 build's `res.partner` has no `mobile` field** — it was
+    merged into `phone` in this version. `t-field="o.partner_id.mobile"` in a
+    QWeb report raises `AttributeError` at render time (not at module
+    install). `installment_plan.py`'s `_compute_partner_mobile` already
+    guards this with `'mobile' in self.env['res.partner']._fields`; new
+    partner-facing templates should just omit the row instead of guarding it
+    (v19.0.2.1.11, hit while building the Investment Plan PDF report).
+17. **Soft-dependency-on-a-field pattern** (v19.0.2.1.11): to optionally use a
+    field that only exists when another, NOT-depended-on module happens to be
+    installed (e.g. `legacy_agent_code` from `employee_information_a2z`,
+    which itself depends on `installment_management` — so the reverse
+    dependency is impossible), check `'field_name' in self._fields` at
+    runtime rather than adding it to `depends`. See
+    `models/hr_employee.py`'s `name_search()` override. Also respect any
+    `groups=` restriction already on that field — check
+    `self.env.user.has_group(...)` before adding it to a search/read,
+    otherwise a user without that group gets an `AccessError` instead of the
+    field just being silently skipped.
+18. **Cross-model `name_search` widening needs `sudo()` on the derivation
+    query, not the final result.** `res.partner.name_search`'s agent-based
+    widening (v19.0.2.1.12) searches `investment.record`/`installment.plan`
+    to find which customers a matched agent referred — those two models are
+    Investment/Installment-group-restricted, so without `sudo()` a plain
+    sales user searching a customer by agent mobile hit a hard `AccessError`
+    (`You are not allowed to access 'Investor Stake'`), not just an empty
+    result. `sudo()` is safe here because the lookup is only used to derive a
+    set of partner IDs — no investment/plan field value is ever returned to
+    the caller — so it doesn't leak restricted data, it just lets the
+    customer-search feature work regardless of the searching user's
+    Investment/Installment access level.
+19. **`name_search()` overrides do NOT affect list-view search-bar facets or
+    any plain domain search.** (v19.0.2.1.13, found during a full-module
+    search-filter audit.) A `<search>` view `<field name="employee_id"/>`
+    facet, or any code doing `search([('employee_id', 'ilike', value)])`,
+    goes through the ORM's domain optimizer
+    (`_optimize_relational_name_search` in `odoo/orm/domains.py`), which
+    rewrites a relational `ilike` leaf into a `display_name` match — it never
+    calls `name_search`. Proven by direct reproduction:
+    `env['installment.plan'].search([('employee_id','ilike','+8801...')])`
+    returned nothing even though `hr.employee.name_search()` itself matched
+    that mobile number correctly. `name_search` overrides ONLY affect the
+    Many2one WIDGET's dropdown (which calls `name_search` as an RPC
+    directly). To make a list-view search bar match on a field outside
+    `_rec_names_search`/`display_name`, add a dedicated non-stored Char field
+    with `search='_search_my_method'` whose method builds and returns a real
+    domain (see `referrer_contact_search`/`investor_contact_search` on
+    `investment.record`, same pattern on `installment.plan`) — a `search=`
+    method IS invoked for both facets and raw domain searches, unlike
+    `name_search`.
+
 - **Never pass `default_state` (or other `default_*`) in act_window/doAction contexts
   that open a form whose buttons cascade-create other models.** The context flows into
   `action_confirm` etc., and Odoo applies `default_*` to every `create()` inside —

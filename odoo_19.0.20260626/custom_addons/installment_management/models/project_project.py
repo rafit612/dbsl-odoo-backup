@@ -3,6 +3,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from .precision_utils import rate_compare, rate_round
+
 
 class Project(models.Model):
     _inherit = 'project.project'
@@ -239,6 +241,28 @@ class Project(models.Model):
         ('years', 'Years'),
     ], string='Renewal Start Unit', default='years')
 
+    # ── Unsettled amount routing (project override) ──────────────────
+    # The global Settings value is copied only when the project is created.
+    # After that, each project is independent and can route its undistributed
+    # Special Bonus / unassigned In-charge pool to Company or Agency.
+    unsettled_amount_destination = fields.Selection([
+        ('company', 'Company'),
+        ('agency', 'Agency'),
+    ], string='Unsettled Amount Destination', required=True, tracking=True,
+        default=lambda self: self._default_unsettled_amount_destination(),
+        help='Project-specific destination for undistributed Special Bonus and an '
+             'In-charge pool with no selected employee. The value is copied from '
+             'global settings only when this project is created, then remains '
+             'independent. It is frozen on each investment at confirmation.')
+    unsettled_agency_partner_id = fields.Many2one(
+        'res.partner',
+        string='Unsettled Agency Partner',
+        tracking=True,
+        default=lambda self: self._default_unsettled_agency_partner(),
+        help='Agency partner used only when this project routes unsettled amounts '
+             'to Agency. The partner is frozen on each investment at confirmation.',
+    )
+
     # ── Commission deduction override (project beats product beats system) ──
     commission_deduction_percent = fields.Float(
         string='Company Commission Deduction %',
@@ -293,6 +317,36 @@ class Project(models.Model):
         readonly=True,
     )
 
+    @api.model
+    def _default_unsettled_amount_destination(self):
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.unsettled_amount_destination', 'company'
+        )
+        return value if value in ('company', 'agency') else 'company'
+
+    @api.model
+    def _default_unsettled_agency_partner(self):
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.unsettled_agency_partner_id'
+        )
+        try:
+            partner = self.env['res.partner'].browse(int(value)).exists() if value else False
+        except (TypeError, ValueError):
+            partner = False
+        return partner
+
+    @api.constrains('is_real_estate', 'unsettled_amount_destination',
+                    'unsettled_agency_partner_id')
+    def _check_project_unsettled_routing(self):
+        for project in self:
+            if (project.is_real_estate
+                    and project.unsettled_amount_destination == 'agency'
+                    and not project.unsettled_agency_partner_id):
+                raise ValidationError(_(
+                    'Select an Unsettled Agency Partner on project %s because its '
+                    'Unsettled Amount Destination is Agency.'
+                ) % project.display_name)
+
     @api.constrains('split_company_percent', 'split_agency_percent', 'split_commission_percent',
                     'incharge_type', 'incharge_percent', 'split_special_bonus_percent')
     def _check_amount_split_percents(self):
@@ -328,7 +382,7 @@ class Project(models.Model):
             remainder = 100.0 - (project.split_company_percent or 0.0) \
                 - (project.split_agency_percent or 0.0) - (inch or 0.0) \
                 - (project.split_special_bonus_percent or 0.0)
-            project.split_commission_percent = max(0.0, round(remainder, 2))
+            project.split_commission_percent = max(0.0, rate_round(project.env, remainder))
 
     @api.onchange('investment_preset')
     def _onchange_investment_preset(self):
@@ -391,7 +445,7 @@ class Project(models.Model):
                 raise ValidationError(_('In-charge %% on project %s must be between 0 and 100.') % project.display_name)
             if project.renewal_incharge_percent < 0 or project.renewal_incharge_percent > 100:
                 raise ValidationError(_('Renewal In-charge %% on project %s must be between 0 and 100.') % project.display_name)
-            if project.renewal_incharge_percent > project.incharge_percent + 0.0001:
+            if rate_compare(project.env, project.renewal_incharge_percent, project.incharge_percent) > 0:
                 raise ValidationError(_(
                     'Renewal In-charge %% on project %(project)s cannot exceed the Year-1 '
                     'In-charge %% (%(year1)s%%). The difference from Year 1 is retained by the company.'
@@ -412,7 +466,7 @@ class Project(models.Model):
         if not self.split_commission_percent or self.env.context.get('skip_commission_balance_check'):
             return
         designation_total = self.env['designation.commission.rule']._invest_percent_total_for_project(self)
-        if abs(designation_total - self.split_commission_percent) > 0.01:
+        if rate_compare(self.env, designation_total, self.split_commission_percent) != 0:
             raise ValidationError(_(
                 'Commission %% on project %(project)s is %(commission)s%%, but the designation '
                 'commission rules (Investment Sale) for this project currently total %(designation)s%%. '
@@ -432,12 +486,13 @@ class Project(models.Model):
         for project in self:
             total = Rule._invest_percent_total_for_project(project)
             project.designation_commission_total = total
-            diff = round((project.split_commission_percent or 0.0) - total, 2)
-            if abs(diff) <= 0.01:
+            diff = rate_round(project.env, (project.split_commission_percent or 0.0) - total)
+            comparison = rate_compare(project.env, diff, 0.0)
+            if comparison == 0:
                 project.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, matching '
                     'Commission %% exactly.') % {'total': total}
-            elif diff > 0:
+            elif comparison > 0:
                 project.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, which is '
                     '%(diff)s%% BELOW Commission %% (%(commission)s%%). Add %(diff)s%% '

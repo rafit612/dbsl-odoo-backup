@@ -142,6 +142,8 @@
                         </group>
                         <group string="Responsible Persons">
                             <field name="employee_id" options="{'no_create': True}"/>
+                            <field name="referral_upline_display" invisible="not employee_id"
+                                   readonly="1" class="text-muted"/>
                             <field name="user_id" readonly="1"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="project_id"
@@ -151,6 +153,16 @@
                     </group>
 
                     <notebook>
+                        <page string="Referral Hierarchy" name="referral_hierarchy" invisible="not employee_id">
+                            <field name="referral_upline_ids" readonly="1">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="name"/>
+                                    <field name="job_id" string="Designation"/>
+                                    <field name="mobile_phone"/>
+                                    <field name="work_email"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="In-charge" name="incharge">
                             <div class="text-muted mb-2">
                                 Employees sharing the in-charge pool for this plan. Shares must total
@@ -558,7 +570,9 @@
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="partner_phone" filter_domain="['|', ('partner_phone', 'ilike', self), ('partner_mobile', 'ilike', self)]"/>
+                <field name="customer_contact_search" string="Customer Mobile/Email/Agent ID"/>
                 <field name="employee_id"/>
+                <field name="referrer_contact_search" string="Sales Rep Mobile/Email/Agent ID"/>
                 <field name="user_id"/>
                 <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
                 <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>

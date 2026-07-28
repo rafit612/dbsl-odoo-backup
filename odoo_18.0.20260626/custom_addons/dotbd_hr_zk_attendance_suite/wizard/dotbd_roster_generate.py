@@ -72,6 +72,44 @@ class DotbdRosterGenerate(models.TransientModel):
         idx = (day - self.date_from).days
         return cycle[(idx // n) % len(cycle)]
 
+    def _involved_templates(self):
+        """The shift template(s) this wizard run uses, per pattern."""
+        if self.pattern_type == 'template':
+            return self.template_ids
+        if self.pattern_type == 'weekly':
+            return (self.mon_id | self.tue_id | self.wed_id | self.thu_id
+                    | self.fri_id | self.sat_id | self.sun_id)
+        return self.rotation_template_ids
+
+    def _sync_assignments(self):
+        """Add the selected employees to each involved shift's Assigned Employees
+        (with this wizard's date range), so the shift template stays in sync.
+        Blocks with a clear warning if an employee is already on that shift —
+        those must be changed from the shift template, not re-added here."""
+        templates = self._involved_templates()
+        if not templates:
+            return
+        Assign = self.env['dotbd.shift.assignment'].sudo()
+        dupes = []
+        for tpl in templates:
+            for emp in self.employee_ids:
+                if Assign.search_count([('template_id', '=', tpl.id),
+                                        ('employee_id', '=', emp.id)]):
+                    dupes.append('• %s → %s' % (tpl.name, emp.name))
+        if dupes:
+            raise UserError(_(
+                'These employees are already on the shift — they were already '
+                'created. Change their Start/End dates from the shift\'s '
+                '"Assigned Employees" tab instead of adding them again:\n\n%s'
+            ) % '\n'.join(dupes))
+        vals = [{'template_id': tpl.id, 'employee_id': emp.id,
+                 'date_from': self.date_from, 'date_to': self.date_to}
+                for tpl in templates for emp in self.employee_ids]
+        if vals:
+            # create without per-row sync, then sync each template once
+            Assign.with_context(dotbd_shift_sync=True).create(vals)
+            templates._sync_shift()
+
     def action_generate(self):
         self.ensure_one()
         if self.date_to < self.date_from:
@@ -80,6 +118,8 @@ class DotbdRosterGenerate(models.TransientModel):
             raise UserError(_('Please generate at most one year at a time.'))
         if self.pattern_type == 'template' and not self.template_ids:
             raise UserError(_('Select at least one Shift Template to generate from.'))
+        # Keep the shift templates' Assigned Employees in sync (dedup + warn).
+        self._sync_assignments()
         Line = self.env['dotbd.roster.line'].sudo()
         if self.overwrite:
             Line.search([

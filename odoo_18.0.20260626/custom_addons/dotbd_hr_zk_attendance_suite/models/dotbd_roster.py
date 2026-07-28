@@ -86,39 +86,89 @@ class DotbdShiftTemplate(models.Model):
              'Working Schedule is built from this timetable.')
     line_ids = fields.One2many('dotbd.shift.template.line', 'template_id',
                                string='Timetable', copy=True)
+    night_shift = fields.Boolean(
+        string='Night Shift (crosses midnight)',
+        help='Turn on for shifts that run past midnight. The timetable then shows '
+             'a "To Day" column so a block like Sunday 21:00 → Monday 06:00 is one '
+             'line; the Working Schedule is auto-split (Sun 21:00–24:00 + Mon '
+             '00:00–06:00) and the roster keeps it as one crossing shift.')
 
     # ── Shared Working Schedule + assigned employees ──────────────────────────
     resource_calendar_id = fields.Many2one(
         'resource.calendar', string='Working Schedule', copy=False, readonly=True,
         help='The shared Working Schedule generated from this shift and assigned '
              'to every employee on it. Named after the shift.')
+    # Per-employee assignment (each row carries its own optional date range).
+    assignment_ids = fields.One2many(
+        'dotbd.shift.assignment', 'template_id', string='Assigned Employees',
+        copy=False,
+        help='Employees on this shift, each with an optional Start/End date. '
+             'Assigning an employee builds the shared Working Schedule and sets '
+             'it on them; roster lines are created when you press Generate Roster.')
     employee_ids = fields.Many2many(
-        'hr.employee', 'dotbd_shift_tpl_emp_rel', 'tpl_id', 'emp_id',
-        string='Assigned Employees',
-        help='Employees on this shift. Adding an employee here builds the shared '
-             'Working Schedule, assigns it to them, and generates their roster. '
-             'Removing an employee reverts them to the company default schedule.')
+        'hr.employee', string='Employees', compute='_compute_employee_ids',
+        help='Employees currently on this shift (derived from the assignments).')
     employee_count = fields.Integer(compute='_compute_employee_count')
+    # Quick bulk-add: pick several employees at once; they drop into the
+    # assignment list (with the global dates) and this box clears itself.
+    quick_employee_ids = fields.Many2many(
+        'hr.employee', 'dotbd_shift_quickadd_rel', 'tpl_id', 'emp_id',
+        string='Add Employees',
+        help='Select multiple employees to add them all to this shift at once '
+             '(they get the global Roster Start/End; edit per-employee below).')
+
+    @api.onchange('quick_employee_ids')
+    def _onchange_quick_employee_ids(self):
+        if not self.quick_employee_ids:
+            return
+        existing = self.assignment_ids.employee_id
+        for emp in self.quick_employee_ids - existing:
+            self.assignment_ids = [(0, 0, {
+                'employee_id': emp.id,
+                'date_from': self.roster_date_from,
+                'date_to': self.roster_date_to,
+            })]
+        self.quick_employee_ids = [(5, 0, 0)]
+
+    # Global roster range used when an assignment leaves its own dates blank.
+    roster_date_from = fields.Date(string='Roster Start (global)')
+    roster_date_to = fields.Date(string='Roster End (global)')
     horizon_days = fields.Integer(
         string='Roster Horizon (days)', default=30,
-        help='When employees are assigned, roster lines are generated from today '
-             'for this many days ahead.')
+        help='Fallback look-ahead when neither the employee nor the global range '
+             'has dates: roster is generated from today for this many days.')
+    roster_count = fields.Integer(compute='_compute_roster_count')
     auto_sync = fields.Boolean(
-        string='Auto-manage Working Schedule & Roster', default=True,
+        string='Auto-manage Working Schedule', default=True,
         help='When on, assigning employees here builds the shared Working '
-             'Schedule, sets it on each employee, and generates their roster '
-             'automatically. Turn off to manage manually.')
+             'Schedule and sets it on each employee automatically. Roster lines '
+             'are always created on demand via Generate Roster.')
 
-    @api.depends('employee_ids')
+    @api.depends('assignment_ids.employee_id')
+    def _compute_employee_ids(self):
+        for rec in self:
+            rec.employee_ids = rec.assignment_ids.employee_id
+
+    @api.depends('assignment_ids')
     def _compute_employee_count(self):
         for rec in self:
-            rec.employee_count = len(rec.employee_ids)
+            rec.employee_count = len(rec.assignment_ids)
 
-    @api.depends('is_flexible', 'flex_hours', 'work_mon', 'work_tue', 'work_wed',
-                 'work_thu', 'work_fri', 'work_sat', 'work_sun')
+    def _compute_roster_count(self):
+        Line = self.env['dotbd.roster.line']
+        for rec in self:
+            rec.roster_count = Line.search_count(
+                [('shift_template_id', '=', rec.id)]) if rec.id else 0
+
+    @api.depends('is_flexible', 'flex_hours', 'use_timetable',
+                 'line_ids.dayofweek', 'line_ids.day_period',
+                 'work_mon', 'work_tue', 'work_wed', 'work_thu', 'work_fri',
+                 'work_sat', 'work_sun')
     def _compute_weekday_label(self):
         for rec in self:
-            days = [WD_SHORT[i] for i, f in enumerate(WD_FIELDS) if rec[f]]
+            # In detailed-timetable mode the days come from the timetable lines,
+            # not the Mon–Sun checkboxes (which are hidden in that mode).
+            days = [WD_SHORT[i] for i in sorted(rec._active_weekdays())]
             label = ', '.join(days) if days else _('(no days)')
             if rec.is_flexible:
                 label += _(' · flexible %gh') % (rec.flex_hours or 0.0)
@@ -150,6 +200,17 @@ class DotbdShiftTemplate(models.Model):
                 res[wd] = (self.hour_from, self.hour_to)
         return res
 
+    def _roster_default_hours(self):
+        """(hour_from, hour_to) used for a day that has no specific timetable
+        line — so 'every day in the range' generation always has hours. Timetable
+        mode → the first non-break block; simple mode → the Start/End."""
+        self.ensure_one()
+        if self.use_timetable and self.line_ids:
+            first = self.line_ids.filtered(lambda l: not l.is_break)[:1]
+            if first:
+                return (first.hour_from, first.hour_to)
+        return (self.hour_from, self.hour_to)
+
     def _timetable_calendar_lines(self):
         """(0,0,vals) attendance lines for the shared resource.calendar, built
         from the timetable (break lines become unpaid gaps) or the simple
@@ -160,13 +221,27 @@ class DotbdShiftTemplate(models.Model):
             for ln in self.line_ids:
                 if ln.is_break:
                     continue  # break = gap in the calendar (unpaid)
-                vals.append((0, 0, {
-                    'name': ln.name or self.name,
-                    'dayofweek': ln.dayofweek,
-                    'hour_from': ln.hour_from,
-                    'hour_to': ln.hour_to,
-                    'day_period': 'afternoon' if ln.day_period == 'afternoon' else 'morning',
-                }))
+                if ln.crosses_midnight:
+                    # Night block → split: eve part (start day, from → 24:00) plus
+                    # the morning tail (end day, 00:00 → to). Periods filled in.
+                    end_day = ln.dayofweek_to or str((int(ln.dayofweek) + 1) % 7)
+                    vals.append((0, 0, {
+                        'name': ln.name or self.name, 'dayofweek': ln.dayofweek,
+                        'hour_from': ln.hour_from, 'hour_to': 24.0,
+                        'day_period': 'afternoon'}))
+                    if ln.hour_to > 0.0:
+                        vals.append((0, 0, {
+                            'name': ln.name or self.name, 'dayofweek': end_day,
+                            'hour_from': 0.0, 'hour_to': ln.hour_to,
+                            'day_period': 'morning'}))
+                else:
+                    vals.append((0, 0, {
+                        'name': ln.name or self.name,
+                        'dayofweek': ln.dayofweek,
+                        'hour_from': ln.hour_from,
+                        'hour_to': ln.hour_to,
+                        'day_period': 'afternoon' if ln.day_period == 'afternoon' else 'morning',
+                    }))
         else:
             for wd in sorted(self._active_weekdays()):
                 if self.crosses_midnight:
@@ -221,28 +296,47 @@ class DotbdShiftTemplate(models.Model):
                 [('company_id', 'in', [comp.id, False])], limit=1)
         return cal
 
-    def _generate_roster(self, employees):
-        """Create roster lines from today for `horizon_days`, on this shift's
-        weekdays, for the given employees (skips days already rostered)."""
+    def _assignment_range(self, assignment):
+        """(start, end) dates for an assignment: its own dates, else the global
+        roster range, else today .. today + horizon_days."""
         self.ensure_one()
-        if not employees:
-            return
-        Line = self.env['dotbd.roster.line'].sudo()
         today = fields.Date.context_today(self)
-        end = today + datetime.timedelta(days=max(0, self.horizon_days or 0))
-        day_hours = self._roster_hours_by_weekday()
-        weekdays = set(day_hours.keys())
-        existing = Line.search([('employee_id', 'in', employees.ids),
-                                ('date', '>=', today), ('date', '<=', end)])
-        have = {(l.employee_id.id, l.date) for l in existing}
-        day = today
-        while day <= end:
-            wd = day.weekday()
-            if wd in weekdays:
-                hf, ht = day_hours[wd]
-                for emp in employees:
-                    if (emp.id, day) in have:
-                        continue
+        start = assignment.date_from or self.roster_date_from or today
+        end = (assignment.date_to or self.roster_date_to
+               or today + datetime.timedelta(days=max(0, self.horizon_days or 0)))
+        return start, end
+
+    def _generate_roster_for_assignments(self, only_employee_ids=None):
+        """Refresh this shift's roster for every assignment within its date
+        range. Deletes this shift's existing lines for each employee and
+        recreates them, so date/time edits are reflected. Never double-books a
+        day the employee already has (unique employee+date). When
+        ``only_employee_ids`` is given, only those employees are (re)generated."""
+        self.ensure_one()
+        Line = self.env['dotbd.roster.line'].sudo()
+        day_hours = self._roster_hours_by_weekday()   # per-weekday overrides
+        default_hf, default_ht = self._roster_default_hours()
+        total = 0
+        for a in self.assignment_ids:
+            emp = a.employee_id
+            if only_employee_ids is not None and emp.id not in only_employee_ids:
+                continue
+            start, end = self._assignment_range(a)
+            # refresh: clear this shift's lines for the employee, then recreate
+            Line.search([('employee_id', '=', emp.id),
+                         ('shift_template_id', '=', self.id)]).unlink()
+            if not end or end < start:
+                continue
+            # days the employee already has (another shift) — never double-book
+            taken = set(Line.search([
+                ('employee_id', '=', emp.id),
+                ('date', '>=', start), ('date', '<=', end)]).mapped('date'))
+            day = start
+            while day <= end:
+                # EVERY day in the range gets a line. Use the weekday's own
+                # timetable hours if defined, else the shift's default hours.
+                if day not in taken:
+                    hf, ht = day_hours.get(day.weekday(), (default_hf, default_ht))
                     Line.create({
                         'employee_id': emp.id, 'date': day,
                         'shift_template_id': self.id,
@@ -251,11 +345,40 @@ class DotbdShiftTemplate(models.Model):
                         'hour_from': 0.0 if self.is_flexible else hf,
                         'hour_to': 0.0 if self.is_flexible else ht,
                     })
-            day += datetime.timedelta(days=1)
+                    total += 1
+                day += datetime.timedelta(days=1)
+        return total
 
-    def _sync_shift(self, previous_emp_ids=None):
-        """Build the shared calendar, assign it to current employees, revert
-        employees who left (and are on no other shift), and generate roster."""
+    def action_generate_roster(self):
+        """Generate/refresh roster for all assignments (button)."""
+        made = 0
+        for tpl in self:
+            made += tpl._generate_roster_for_assignments()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Roster'),
+            'res_model': 'dotbd.roster.line',
+            'view_mode': 'list,calendar,form',
+            'domain': [('shift_template_id', 'in', self.ids)],
+        }
+
+    def _refresh_rostered_employees(self):
+        """Regenerate roster ONLY for employees who ALREADY have roster lines for
+        this shift, so a time/timetable edit flows straight into the roster.
+        Employees not yet rostered are left for the Generate Roster button."""
+        self.ensure_one()
+        Line = self.env['dotbd.roster.line'].sudo()
+        rostered = set(Line.search(
+            [('shift_template_id', '=', self.id)]).mapped('employee_id').ids)
+        if rostered:
+            self._generate_roster_for_assignments(only_employee_ids=rostered)
+
+    def _sync_shift(self, previous_emp_ids=None, refresh_roster=False):
+        """Build the shared calendar and assign it to current employees; revert
+        employees who left (and are on no other shift) to the company default.
+        New roster is created only via Generate Roster, but when a shift's
+        time/timetable changes (``refresh_roster``) the EXISTING roster is
+        refreshed so it never goes stale."""
         for tpl in self:
             if not tpl.auto_sync:
                 continue
@@ -266,24 +389,28 @@ class DotbdShiftTemplate(models.Model):
                     emp.sudo().resource_calendar_id = tpl.resource_calendar_id.id
             if previous_emp_ids is not None:
                 removed_ids = set(previous_emp_ids.get(tpl.id, [])) - set(current.ids)
+                Assign = self.env['dotbd.shift.assignment'].sudo()
                 for emp in self.env['hr.employee'].sudo().browse(list(removed_ids)):
                     # don't touch an employee who moved to another shift
-                    still = tpl.search_count(
-                        [('id', '!=', tpl.id), ('employee_ids', 'in', emp.id)])
+                    still = Assign.search_count(
+                        [('template_id', '!=', tpl.id), ('employee_id', '=', emp.id)])
                     if still:
                         continue
                     default_cal = tpl._default_company_calendar(emp)
                     if default_cal:
                         emp.sudo().resource_calendar_id = default_cal.id
+                    # ARCHIVE (don't delete) this shift's future roster for the
+                    # removed employee, so previous roster logs stay viewable.
                     self.env['dotbd.roster.line'].sudo().search([
                         ('employee_id', '=', emp.id),
                         ('date', '>=', fields.Date.context_today(self)),
-                        ('shift_template_id', '=', tpl.id)]).unlink()
-            tpl._generate_roster(current)
+                        ('shift_template_id', '=', tpl.id)]).write({'active': False})
+            if refresh_roster:
+                tpl._refresh_rostered_employees()
 
     _SYNC_TRIGGER = {
-        'employee_ids', 'line_ids', 'use_timetable', 'hour_from', 'hour_to',
-        'is_flexible', 'flex_hours', 'name', 'horizon_days', 'auto_sync',
+        'assignment_ids', 'line_ids', 'use_timetable', 'hour_from', 'hour_to',
+        'is_flexible', 'flex_hours', 'name', 'auto_sync',
         'work_mon', 'work_tue', 'work_wed', 'work_thu', 'work_fri', 'work_sat',
         'work_sun', 'company_id',
     }
@@ -296,12 +423,22 @@ class DotbdShiftTemplate(models.Model):
         records._sync_shift()
         return records
 
+    # Fields that change the SHAPE of the shift (times/days) → existing roster
+    # must be refreshed so it doesn't go stale.
+    _SHAPE_TRIGGER = {
+        'line_ids', 'use_timetable', 'night_shift', 'hour_from', 'hour_to',
+        'is_flexible', 'flex_hours', 'roster_date_from', 'roster_date_to',
+        'horizon_days', 'work_mon', 'work_tue', 'work_wed', 'work_thu',
+        'work_fri', 'work_sat', 'work_sun',
+    }
+
     def write(self, vals):
         prev = {t.id: t.employee_ids.ids for t in self}
         res = super(DotbdShiftTemplate,
                     self.with_context(dotbd_shift_sync=True)).write(vals)
         if self._SYNC_TRIGGER & set(vals.keys()):
-            self._sync_shift(previous_emp_ids=prev)
+            self._sync_shift(previous_emp_ids=prev,
+                             refresh_roster=bool(self._SHAPE_TRIGGER & set(vals.keys())))
         return res
 
     def action_view_employees(self):
@@ -313,6 +450,39 @@ class DotbdShiftTemplate(models.Model):
             'view_mode': 'kanban,list,form',
             'domain': [('id', 'in', self.employee_ids.ids)],
         }
+
+    def action_view_roster(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Roster — %s') % self.name,
+            'res_model': 'dotbd.roster.line',
+            'view_mode': 'list,calendar,form',
+            'domain': [('shift_template_id', '=', self.id)],
+            'context': {'search_default_upcoming': 1},
+        }
+
+    def _shift_roster_lines(self):
+        return self.env['dotbd.roster.line'].search(
+            [('shift_template_id', 'in', self.ids)])
+
+    def action_shift_roster_pdf(self):
+        """Print this shift's roster as the duty-roster grid PDF."""
+        lines = self._shift_roster_lines()
+        if not lines:
+            from odoo.exceptions import UserError
+            raise UserError(_('No roster lines yet — press Generate Roster first.'))
+        return self.env.ref(
+            'dotbd_hr_zk_attendance_suite.action_report_dotbd_roster'
+        ).report_action(lines)
+
+    def action_shift_roster_xlsx(self):
+        """Export this shift's roster as the duty-roster grid XLSX."""
+        lines = self._shift_roster_lines()
+        if not lines:
+            from odoo.exceptions import UserError
+            raise UserError(_('No roster lines yet — press Generate Roster first.'))
+        return lines.action_export_xlsx()
 
     @api.depends('hour_from', 'hour_to')
     def _compute_crosses_midnight(self):
@@ -343,6 +513,69 @@ class DotbdShiftTemplate(models.Model):
         return res
 
 
+class DotbdShiftAssignment(models.Model):
+    """One employee assigned to a shift template, with an optional per-employee
+    roster date range. Adding/removing an assignment (re)syncs the shift's shared
+    Working Schedule; the roster itself is built on demand via Generate Roster."""
+    _name = 'dotbd.shift.assignment'
+    _description = 'Shift Employee Assignment'
+    _order = 'employee_id'
+    _rec_name = 'employee_id'
+
+    template_id = fields.Many2one('dotbd.shift.template', required=True,
+                                  ondelete='cascade', index=True)
+    employee_id = fields.Many2one('hr.employee', required=True,
+                                  ondelete='cascade', index=True)
+    date_from = fields.Date(string='Start Date',
+                            help='Roster start for this employee. Blank = use the '
+                                 'shift global start (or today).')
+    date_to = fields.Date(string='End Date',
+                          help='Roster end for this employee. Blank = use the '
+                               'shift global end (or the Horizon).')
+    company_id = fields.Many2one('res.company', related='template_id.company_id',
+                                 store=True, index=True)
+
+    _sql_constraints = [
+        ('uniq_tpl_emp', 'unique(template_id, employee_id)',
+         'This employee is already on this shift. They were already created — '
+         'change their Start/End dates from the shift\'s Assigned Employees tab '
+         'instead of adding them again.'),
+    ]
+
+    @api.constrains('date_from', 'date_to')
+    def _check_dates(self):
+        for r in self:
+            if r.date_from and r.date_to and r.date_to < r.date_from:
+                raise ValidationError(_('End date must be on or after start date.'))
+
+    @api.constrains('template_id', 'employee_id')
+    def _check_unique_employee(self):
+        for r in self:
+            if r.template_id and r.employee_id and self.search_count([
+                    ('template_id', '=', r.template_id.id),
+                    ('employee_id', '=', r.employee_id.id),
+                    ('id', '!=', r.id)]):
+                raise ValidationError(_(
+                    '%s is already on this shift — they were already created. '
+                    'Change their Start/End dates from the "Assigned Employees" '
+                    'tab instead of adding them again.') % r.employee_id.display_name)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        recs = super().create(vals_list)
+        if not self.env.context.get('dotbd_shift_sync'):
+            recs.mapped('template_id')._sync_shift()
+        return recs
+
+    def unlink(self):
+        templates = self.mapped('template_id')
+        prev = {t.id: t.employee_ids.ids for t in templates}
+        res = super().unlink()
+        if templates and not self.env.context.get('dotbd_shift_sync'):
+            templates._sync_shift(previous_emp_ids=prev)
+        return res
+
+
 class DotbdShiftTemplateLine(models.Model):
     """One block of a shift template's weekly timetable: a weekday + period
     (Morning / Afternoon / Break) + start/end. Break blocks are unpaid gaps and
@@ -360,39 +593,55 @@ class DotbdShiftTemplateLine(models.Model):
                                   string='Period')
     hour_from = fields.Float(string='From', required=True, default=9.0)
     hour_to = fields.Float(string='To', required=True, default=13.0)
+    # End day for a block that crosses midnight (e.g. Sun 21:00 → Mon 06:00).
+    # Blank / same as start day = the block ends the same day.
+    dayofweek_to = fields.Selection(WEEKDAYS, string='To Day')
+    crosses_midnight = fields.Boolean(compute='_compute_line_crosses', store=True)
     is_break = fields.Boolean(compute='_compute_is_break', store=True)
 
-    @api.depends('dayofweek', 'day_period')
+    @api.depends('dayofweek', 'dayofweek_to', 'day_period')
     def _compute_name(self):
         wd = dict(WEEKDAYS)
         pr = dict(SHIFT_PERIODS)
         for r in self:
-            r.name = '%s %s' % (wd.get(r.dayofweek, ''), pr.get(r.day_period, ''))
+            label = '%s %s' % (wd.get(r.dayofweek, ''), pr.get(r.day_period, ''))
+            if r.dayofweek_to and r.dayofweek_to != r.dayofweek:
+                label += ' → %s' % wd.get(r.dayofweek_to, '')
+            r.name = label
+
+    @api.depends('dayofweek', 'dayofweek_to', 'hour_from', 'hour_to')
+    def _compute_line_crosses(self):
+        for r in self:
+            r.crosses_midnight = bool(
+                (r.dayofweek_to and r.dayofweek_to != r.dayofweek)
+                or (r.hour_to <= r.hour_from))
 
     @api.depends('day_period')
     def _compute_is_break(self):
         for r in self:
             r.is_break = r.day_period == 'break'
 
-    @api.constrains('hour_from', 'hour_to')
+    @api.constrains('hour_from', 'hour_to', 'dayofweek', 'dayofweek_to')
     def _check_hours(self):
         for r in self:
             if not (0.0 <= r.hour_from <= 24.0) or not (0.0 <= r.hour_to <= 24.0):
                 raise ValidationError(_('Timetable hours must be between 0.00 and 24.00.'))
-            if r.hour_to <= r.hour_from:
+            crosses = bool(r.dayofweek_to and r.dayofweek_to != r.dayofweek)
+            if not crosses and r.hour_to <= r.hour_from:
                 raise ValidationError(_(
-                    'Each timetable line must end after it starts. For a night '
-                    'shift crossing midnight, enter two lines (e.g. 22:00–24:00 '
-                    'on one day and 00:00–05:00 on the next).'))
+                    'A timetable line must end after it starts. For a night block '
+                    'crossing midnight, enable Night Shift and set the "To Day" '
+                    '(e.g. Sunday 21:00 → Monday 06:00).'))
 
     def _touch_parent(self):
         """Re-sync the parent shift when a timetable line is edited directly
-        (unless the parent is already mid-sync via its own write)."""
+        (unless the parent is already mid-sync via its own write). A line edit is
+        a shape change → refresh the existing roster too."""
         if self.env.context.get('dotbd_shift_sync'):
             return
         templates = self.mapped('template_id')
         if templates:
-            templates._sync_shift()
+            templates._sync_shift(refresh_roster=True)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -409,7 +658,7 @@ class DotbdShiftTemplateLine(models.Model):
         templates = self.mapped('template_id')
         res = super().unlink()
         if templates and not self.env.context.get('dotbd_shift_sync'):
-            templates._sync_shift()
+            templates._sync_shift(refresh_roster=True)
         return res
 
 
@@ -435,11 +684,21 @@ class DotbdRosterLine(models.Model):
                                  store=True, index=True)
     note = fields.Char()
     color = fields.Integer(related='shift_template_id.color')
+    # Removed-employee roster lines are ARCHIVED (active=False), not deleted, so
+    # previous roster logs stay viewable under the Archived filter.
+    active = fields.Boolean(default=True)
 
-    _sql_constraints = [
-        ('uniq_emp_date', 'unique(employee_id, date)',
-         'This employee already has a roster shift on that date.'),
-    ]
+    def init(self):
+        # Only ACTIVE roster lines are unique per (employee, date). Archived
+        # history may repeat that pair, so a plain unique constraint won't do —
+        # replace it with a partial unique index.
+        self.env.cr.execute("""
+            ALTER TABLE dotbd_roster_line
+                DROP CONSTRAINT IF EXISTS dotbd_roster_line_uniq_emp_date;
+            DROP INDEX IF EXISTS dotbd_roster_line_active_emp_date_uniq;
+            CREATE UNIQUE INDEX dotbd_roster_line_active_emp_date_uniq
+            ON dotbd_roster_line (employee_id, date) WHERE active;
+        """)
 
     @api.depends('date', 'hour_from', 'hour_to', 'is_flexible')
     def _compute_flags(self):
@@ -538,7 +797,8 @@ class DotbdRosterLine(models.Model):
                                   'off': False})
                 else:
                     cells.append({'text': '—', 'name': '', 'off': True})
-            rows.append({'employee': emp.name or '', 'cells': cells})
+            rows.append({'employee': emp.name or '',
+                         'zk_id': emp.device_id_num or '', 'cells': cells})
         span = ''
         if dates:
             span = '%s → %s' % (dates[0].strftime('%d %b %Y'),
@@ -578,34 +838,38 @@ class DotbdRosterLine(models.Model):
         off_fmt = wb.add_format({'border': 1, 'align': 'center', 'valign': 'vcenter',
                                  'font_color': '#bbbbbb'})
 
-        ncols = 1 + len(dates)
-        last_col = max(1, ncols - 1)
+        # Col 0 = Employee, Col 1 = ZK Device User ID, dates from col 2.
+        date_start = 2
+        last_col = max(1, date_start - 1 + len(dates))
         ws.merge_range(0, 0, 0, last_col, self.env.company.name or 'Staff Duty Roster', title_fmt)
         if dates:
             span = '%s  —  %s' % (dates[0].strftime('%d %b %Y'), dates[-1].strftime('%d %b %Y'))
             ws.merge_range(1, 0, 1, last_col, _('Staff Duty Roster   (%s)') % span, sub_fmt)
         hdr_row = 3
         ws.write(hdr_row, 0, _('Employee'), head)
+        ws.write(hdr_row, 1, _('ZK ID'), head)
         ws.set_column(0, 0, 26)
-        for c, d in enumerate(dates, start=1):
+        ws.set_column(1, 1, 12)
+        for c, d in enumerate(dates, start=date_start):
             ws.write(hdr_row, c, '%s\n%s' % (WD_SHORT[d.weekday()], d.strftime('%d %b')), head)
             ws.set_column(c, c, 14)
         ws.set_row(hdr_row, 30)
         for r, emp in enumerate(employees, start=hdr_row + 1):
             ws.set_row(r, 26)
             ws.write(r, 0, emp.name or '', emp_fmt)
-            for c, d in enumerate(dates, start=1):
+            ws.write(r, 1, emp.device_id_num or '', cell)
+            for c, d in enumerate(dates, start=date_start):
                 ln = cell_map.get((emp.id, d))
                 if ln:
                     ws.write(r, c, self._cell_text(ln).replace('\n', ' '), cell)
                 else:
                     ws.write(r, c, '—', off_fmt)
-        ws.freeze_panes(hdr_row + 1, 1)
+        ws.freeze_panes(hdr_row + 1, date_start)
         wb.close()
         output.seek(0)
         data = base64.b64encode(output.read())
         att = self.env['ir.attachment'].create({
-            'name': 'Roster_%s.xlsx' % fields.Date.context_today(self),
+            'name': 'Duty_Roster_%s.xlsx' % fields.Date.context_today(self),
             'type': 'binary', 'datas': data,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         })

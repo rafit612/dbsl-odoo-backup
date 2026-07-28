@@ -1,3 +1,78 @@
+## 19.0.2.1.13 (2026-07-25) — List-view search bar now actually matches mobile/email/Agent ID
+
+### Fixed
+- **Root-cause fix**: the v19.0.2.1.11/.12 search widening only worked in the Many2one picker dropdown (e.g. while typing in the "Referred By" field on a form). The **list-view search bar** (Investments list, Installment Plans list) uses a different code path — a plain `ilike` domain on a relational field is optimized by the ORM straight to `display_name`, which never calls the widened `name_search`. So typing a mobile number into the search bar's "Referrer"/"Customer" facet silently matched nothing. Confirmed by direct domain-search reproduction before fixing.
+
+### Added
+- New search-only fields — `referrer_contact_search` / `investor_contact_search` on `investment.record`, `referrer_contact_search` / `customer_contact_search` on `installment.plan` — each backed by a custom `search()` method that reuses the already-widened `hr.employee.name_search` / `res.partner.name_search` to build a real domain. These appear as extra facets in the search bar ("Referrer Mobile/Email/Agent ID", "Investor Mobile/Email/Agent ID", etc.) alongside the existing name-only fields.
+- **Investments list previously had no dedicated search view at all** (relied on Odoo's bare auto-generated one, name-only). Added `view_investment_record_search` with Investor/Referrer/Product/Project fields, the new contact-search facets, state filters, and group-bys — wired onto `action_investment_record` via `search_view_id`.
+- Installment Plan search view gained the two new contact-search facets alongside its existing `partner_id`/`employee_id` fields.
+
+### Notes
+- This is the fix that actually delivers "search by mobile/email/agent ID everywhere" for list browsing, not just record creation. The Many2one-picker-only search from v19.0.2.1.11/.12 is now a special case of this — both paths work.
+
+## 19.0.2.1.12 (2026-07-25) — Customer search by agent + referral upline display
+
+### Added
+- Customer picker (anywhere `res.partner` is selected) now also matches a customer via their **referring agent's** mobile phone, work phone, or Agent ID — e.g. typing an agent's mobile finds every investor/customer that agent brought in. Additive only; never narrows the normal name/phone/email match; respects the Agent ID field's existing HR-group restriction (no `AccessError` for ordinary sales users).
+- New **Referral Upline** display on both Investment and Installment Plan forms: an inline arrow chain (`Employee → Manager → Director...`) shown right under "Referred By"/"Sales Representative" as soon as one is picked, plus a full **Referral Hierarchy** tab (name, designation, mobile, email) listing the same chain as a table. Computed live from the current org chart — informational only, not frozen/stored.
+
+### Notes
+- The employee-search widening shipped in v19.0.2.1.11 is a model-level `hr.employee.name_search` override, so it already applies everywhere an employee is picked (org chart, HR search, any module) — no further change needed for that part of this request.
+
+## 19.0.2.1.11 (2026-07-25) — Referral search + PDF agreements
+
+### Added
+- "Referred By" (investment) and "Sales Representative" (installment plan) employee pickers now also match on mobile phone, work phone, work/private email, and — when `employee_information_a2z` is installed — the legacy **Agent ID**. Falls back to name-only search when that module isn't installed; never narrows existing results.
+- New **Investment Plan** PDF report (Print button on the investment form): investor details, investment/royalty summary, full royalty schedule, notes, and investor + authorized-representative signature blocks — mirrors the existing Installment Plan report.
+
+### Notes
+- Agent ID search respects the field's existing `hr.group_hr_user` restriction — a non-HR user searching still finds employees by name/phone/email, just not by Agent ID (no `AccessError`).
+
+## 19.0.2.1.10 (2026-07-23) — Precision-safe rates and project unsettled routing
+
+### Added
+- Added project-level **Unsettled Amount Destination** and **Unsettled Agency Partner** fields for real-estate/investment projects.
+- Global Settings now act only as defaults for newly created projects; each project can independently route undistributed Special Bonus and unassigned In-charge pools to Company or Agency.
+- The selected project routing is copied and frozen on every investment at confirmation, so later global or project edits do not change existing contracts.
+- Special Bonus unsettled adjustment rows now record the frozen destination and agency partner for audit.
+
+### Changed
+- In-charge pool auto-routing and Special Bonus remainder routing now use the frozen investment snapshot instead of reading live global settings at funding time.
+- Commission, royalty, in-charge, Special Bonus, and related percentage comparisons/rounding now use the administrator-configured **Commission Rate** Decimal Accuracy instead of hard-coded two-decimal tolerances.
+- Monetary share distribution uses the investment/payment currency's rounding, keeping rate precision independent from accounting amount precision.
+
+### Migration
+- Existing projects and investments are backfilled from the current global unsettled destination during upgrade.
+- An invalid legacy configuration of Agency without a valid partner is safely repaired to Company.
+
+## 19.0.2.1.9 (2026-07-23) — Reusable Royalty Rate presets
+
+### Added
+- New **Investments → Royalty Rates** master list, managed only by Investment Administrators.
+- Each preset stores royalty interval, interval unit, tenure, tenure unit, royalty type, annual percentage or fixed amount per interval, company, and expected payment count.
+- New **Royalty Rate** selector on draft investments. Selecting a preset copies its values immediately.
+
+### Changed
+- Investment Users and Managers may adjust the copied royalty interval, tenure, percentage, or fixed amount on their own draft investment.
+- Per-investment changes do not modify the administrator's master preset.
+- Confirmation preserves and freezes the final draft royalty rule before generating the schedule.
+- Percentage royalties remain annual rates and are automatically prorated by interval; fixed royalties apply once per interval.
+
+## 19.0.2.1.8 (2026-07-23) — Zero-configuration accounting bootstrap
+
+### Added / Changed
+- Installation and every versioned upgrade now create or repair all required accounting journals, accounts, and Settings values automatically.
+- Added dedicated **Commission Withdrawals** (purchase), **Investment Receipts** (cash), **Royalty Payments** (cash), and **Employee Balance Adjustments** (general) journals when missing.
+- Automatically configures Commission Expense, Commission Purchase Journal, investment/royalty accounts and journals, commission-retention income, investor royalty payable, in-charge/employee/agency payable accounts, and employee balance-adjustment accounts.
+- The setup is idempotent: valid administrator-selected values are preserved; only empty, deleted, or missing defaults are repaired.
+- Replaced the single-account repair button with **Create / Repair Accounting Defaults**, which repairs the full accounting configuration for the current company.
+
+### Fixed
+- Commission Expense could be created while the related Settings field remained blank.
+- Commission Purchase Journal had no automatic default.
+- Existing account detection incorrectly searched the numeric account code for the word “commission”; it now matches the account name correctly.
+
 ## 19.0.2.1.7 (2026-07-22) — CRITICAL FIX: Settings page RPC_ERROR
 
 ### Fixed — every Settings > Installment Management page load crashed

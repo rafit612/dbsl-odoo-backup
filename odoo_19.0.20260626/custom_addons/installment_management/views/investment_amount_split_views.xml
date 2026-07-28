@@ -16,6 +16,8 @@
                 <field name="percent_source" optional="hide"/>
                 <field name="split_type" optional="show"/>
                 <field name="year_number" optional="hide"/>
+                <field name="unsettled_destination" optional="hide"/>
+                <field name="unsettled_agency_partner_id" optional="hide"/>
                 <!-- No sum= here: every split row (initial + each renewal-year
                      adjustment) repeats the SAME investment amount for context,
                      it does not add new invested money each row. Summing it
@@ -64,6 +66,10 @@
                         <group>
                             <field name="split_type"/>
                             <field name="year_number"/>
+                            <field name="unsettled_destination"
+                                   invisible="split_type != 'sb_adjustment'"/>
+                            <field name="unsettled_agency_partner_id"
+                                   invisible="split_type != 'sb_adjustment' or unsettled_destination != 'agency'"/>
                             <field name="total_amount" readonly="1"/>
                             <field name="company_percent"/>
                             <field name="agency_percent"/>
@@ -112,6 +118,7 @@
                 <field name="product_tmpl_id"/>
                 <filter string="Initial Splits" name="type_initial" domain="[('split_type', '=', 'initial')]"/>
                 <filter string="Renewal-Year Company Adjustments" name="type_renewal" domain="[('split_type', '=', 'renewal_adjustment')]"/>
+                <filter string="Special Bonus Unsettled Adjustments" name="type_sb" domain="[('split_type', '=', 'sb_adjustment')]"/>
                 <separator/>
                 <filter string="From Project Config" name="from_project" domain="[('percent_source', '=', 'project')]"/>
                 <filter string="From Product Config" name="from_product" domain="[('percent_source', '=', 'product')]"/>
