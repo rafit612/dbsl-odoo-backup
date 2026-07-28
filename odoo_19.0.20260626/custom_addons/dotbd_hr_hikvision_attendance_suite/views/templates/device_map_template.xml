@@ -133,7 +133,7 @@
                     </div>
                     <!-- Filters -->
                     <div class="filter-bar">
-                        <input type="text" class="search-box" id="search-input" placeholder="🔍 Search name, device, mobile, ZK ID..."/>
+                        <input type="text" class="search-box" id="search-input" placeholder="🔍 Search name, device, mobile, Device ID..."/>
                         <div class="filter-row">
                             <input type="date" class="date-input" id="date-from" value=""/>
                             <input type="date" class="date-input" id="date-to" value=""/>
@@ -322,7 +322,7 @@
                             '<div class="tt-row"><b>In:</b> ' + cIn + ' → <b>Out:</b> ' + cOut + '</div>' +
                             '<div class="tt-row"><span class="badge-src ' + srcClass + '">' + d.source_icon + ' ' + d.source + '</span> ' + locTag + '</div>' +
                             (d.distance > 0 ? '<div class="tt-row ' + distCls + '"><b>📏 ' + d.distance + 'm</b> from office</div>' : '') +
-                            (d.emp_badge ? '<div class="tt-row"><b>ZK ID:</b> ' + d.emp_badge + '</div>' : '') +
+                            (d.emp_badge ? '<div class="tt-row"><b>Device ID:</b> ' + d.emp_badge + '</div>' : '') +
                             (d.emp_mobile ? '<div class="tt-row"><b>📱</b> ' + d.emp_mobile + '</div>' : '');
                         inM.bindTooltip(tt, {sticky:true, className:'emp-tooltip', direction:'top', offset:[0,-12]});
 
@@ -336,7 +336,7 @@
                             '<tr><td>Location:</td><td>' + locTag + '</td></tr>' +
                             (d.distance > 0 ? '<tr><td>Distance:</td><td class="' + distCls + '">' + d.distance + 'm</td></tr>' : '') +
                             (d.emp_mobile ? '<tr><td>Mobile:</td><td>' + d.emp_mobile + '</td></tr>' : '') +
-                            (d.emp_badge ? '<tr><td>ZK ID:</td><td>' + d.emp_badge + '</td></tr>' : '') +
+                            (d.emp_badge ? '<tr><td>Device ID:</td><td>' + d.emp_badge + '</td></tr>' : '') +
                             '</table></div>';
                         inM.bindPopup(popup, {maxWidth:300});
 

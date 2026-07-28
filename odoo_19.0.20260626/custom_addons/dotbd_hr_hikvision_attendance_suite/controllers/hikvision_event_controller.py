@@ -7,7 +7,7 @@
 #
 #    Hikvision ISAPI Event Notification receiver.
 #    The device dials Odoo and POSTs each access event as it happens — the
-#    Hikvision equivalent of the ZK ADMS push protocol, over ordinary HTTP.
+#    Hikvision equivalent of the ZK Push push protocol, over ordinary HTTP.
 #
 ################################################################################
 
@@ -15,7 +15,7 @@ import datetime
 import json
 import logging
 
-from odoo import http, fields, SUPERUSER_ID, api
+from odoo import http, fields, SUPERUSER_ID, api, _
 from odoo.http import request
 from odoo.modules.registry import Registry as OdooRegistry
 
@@ -183,7 +183,7 @@ class HikvisionEventController(http.Controller):
         try:
             env['biometric.device.log'].sudo().create({
                 'device_id': device.id,
-                'log_type': 'download',
+                'log_type': 'push',
                 'status': 'success',
                 'details': ('First pushed payload from this device:\n\n%s'
                             % json.dumps(alert, indent=2, default=str))[:8000],
@@ -307,7 +307,7 @@ class HikvisionEventController(http.Controller):
         if row['attendance_status'] not in ('', 'undefined'):
             device._note_direction_support(True)
 
-        outcome = device._ingest_punch(row, source='adms')
+        outcome = device._ingest_punch(row, source='push')
         if outcome == 'unmapped':
             _logger.info(
                 "Device %s: pushed punch for unknown device user %r — set "
@@ -317,6 +317,31 @@ class HikvisionEventController(http.Controller):
             _logger.info("Device %s: pushed punch %s for %s -> %s",
                          device.name, row['punch_time'], row['employee_no'],
                          outcome)
+
+        env['biometric.device.log'].sudo().create({
+            'device_id': device.id,
+            'log_type': 'push',
+            'status': 'success' if outcome in ('new', 'duplicate') else 'warning',
+            'records_found': 1,
+            'records_new': 1 if outcome == 'new' else 0,
+            'records_duplicate': 1 if outcome == 'duplicate' else 0,
+            'employees_not_found': 1 if outcome == 'unmapped' else 0,
+            'details': _(
+                'Pushed punch at %(time)s for device user %(user)s '
+                '(%(name)s): %(outcome)s.\n'
+                'major=%(major)s minor=%(minor)s has_face_rect=%(face)s '
+                'verify_mode=%(verify)s'
+            ) % {
+                'time': row['punch_time'],
+                'user': row['employee_no'],
+                'name': row['name'] or '—',
+                'outcome': outcome,
+                'major': row.get('major'),
+                'minor': row.get('minor'),
+                'face': row.get('has_face_rect'),
+                'verify': row.get('verify_mode') or '—',
+            },
+        })
 
     @staticmethod
     def _as_int(value):

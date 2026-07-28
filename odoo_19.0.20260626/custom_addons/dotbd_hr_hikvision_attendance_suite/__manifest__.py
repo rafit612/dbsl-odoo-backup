@@ -10,11 +10,11 @@
 ################################################################################
 {
     'name': 'Hikvision Biometric HR Attendance Suite and Payroll',
-    'version': '19.0.2.0.0',
+    'version': '19.0.2.1.0',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with Hikvision Biometric Integration, "
-               "ISAPI & Event Push Protocol, Real-time Live Capture, "
+               "ISAPI Direct & Real-Time Event Push, "
                "Device Health Monitoring, Door Control "
                "& Hybrid Connection Mode",
     'description': """
@@ -28,8 +28,9 @@ anomaly detection, roster management and a full native payroll engine.
 Advanced Biometric Integration
 ------------------------------
 * Multi-Device Support: connect unlimited Hikvision terminals
-* Face, Fingerprint & Card Recognition
-* Real-Time Live Capture: attendance events as they happen
+* Face, Fingerprint & Card Recognition, with in-app enrolment
+* Real-Time Event Push: attendance events reach Odoo the instant they happen,
+  no polling delay
 * Auto Check-in/Check-out Mode: determines direction automatically,
   ignoring the device punch type
 * Duplicate Punch Prevention within a configurable time window

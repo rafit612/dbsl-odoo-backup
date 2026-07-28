@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#26436b"/>
+      <stop offset="100%" stop-color="#2d5a8e"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5b9bd8"/>
+      <stop offset="100%" stop-color="#8fd3c7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- rounded square backdrop -->
+  <rect x="0" y="0" width="512" height="512" rx="104" fill="url(#bg)"/>
+
+  <!-- subtle inner highlight -->
+  <rect x="16" y="16" width="480" height="480" rx="92" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="2"/>
+
+  <!-- scan frame corners (access-terminal motif) -->
+  <g stroke="#eaf3ff" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.9">
+    <path d="M 128 168 L 128 128 L 168 128"/>
+    <path d="M 384 128 L 424 128 L 424 168"/>
+    <path d="M 424 344 L 424 384 L 384 384"/>
+    <path d="M 168 384 L 128 384 L 128 344"/>
+  </g>
+
+  <!-- face/identity glyph: head + shoulders -->
+  <circle cx="256" cy="222" r="58" fill="#eaf3ff"/>
+  <path d="M 158 372 C 158 296 206 262 256 262 C 306 262 354 296 354 372 Z" fill="#eaf3ff"/>
+
+  <!-- scan ring around the face -->
+  <circle cx="256" cy="222" r="84" fill="none" stroke="url(#ring)" stroke-width="10" stroke-dasharray="18 14" opacity="0.9"/>
+
+  <!-- check badge (verified / synced) -->
+  <circle cx="368" cy="352" r="46" fill="#22c55e" stroke="url(#bg)" stroke-width="8"/>
+  <path d="M 348 352 L 362 366 L 390 336" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

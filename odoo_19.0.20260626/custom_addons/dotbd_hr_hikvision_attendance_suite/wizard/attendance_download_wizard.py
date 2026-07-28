@@ -52,11 +52,11 @@ class AttendanceDownloadWizard(models.TransientModel):
         """Run the attendance download and show results."""
         self.ensure_one()
 
-        if self.device_id.connection_mode == 'adms':
+        if self.device_id.connection_mode == 'push':
             self.write({
                 'state': 'done',
                 'result_message': _(
-                    'Cloud (ADMS) devices push attendance data automatically — '
+                    'Cloud (Push) devices push attendance data automatically — '
                     'no manual download is needed.\n\n'
                     'Check "Operation Logs" on the device to see the most recent syncs.'
                 ),

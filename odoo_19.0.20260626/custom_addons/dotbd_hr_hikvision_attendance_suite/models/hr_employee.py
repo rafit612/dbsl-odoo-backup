@@ -20,10 +20,10 @@ class HrEmployee(models.Model):
     # type conflict that crashes the entire model registry, making ALL our
     # custom fields (device_id_num, fp_template_count, etc.) undefined.
 
-    device_id_num = fields.Char(string='ZK Device User ID',
+    device_id_num = fields.Char(string='Hikvision Device User ID',
                                 help="Give the biometric device id")
     dotbd_payslip_count = fields.Integer(
-        string='ZK Payslips', compute='_compute_dotbd_payslip_count')
+        string='Hikvision Payslips', compute='_compute_dotbd_payslip_count')
     late_check_in_count = fields.Integer(
         string="Late Check-In", compute="_compute_late_check_in_count",
         help="Count of employee's late checkin")
@@ -115,7 +115,7 @@ class HrEmployee(models.Model):
 
     _device_id_num_unique = models.Constraint(
         'UNIQUE(device_id_num, company_id)',
-        'The ZK Device User ID must be unique per company! Duplicate IDs lead to cross-assigned attendance.'
+        'The Hikvision Device User ID must be unique per company! Duplicate IDs lead to cross-assigned attendance.'
     )
 
     def _compute_dotbd_payslip_count(self):
@@ -165,7 +165,7 @@ class HrEmployee(models.Model):
         """
         self.ensure_one()
         return self.env['biometric.device.details'].search(
-            [('connection_mode', '!=', 'adms')])
+            [('connection_mode', '!=', 'push')])
 
     def _ensure_device_user_exists(self, api):
         """Create the user on the device first if this is its first enrolment.

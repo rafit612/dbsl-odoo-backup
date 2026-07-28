@@ -232,7 +232,7 @@
         <field name="arch" type="xml">
             <xpath expr="//search/group" position="before">
                 <separator/>
-                <filter name="filter_biometric" string="ZK Device"
+                <filter name="filter_biometric" string="Biometric Device"
                         domain="[('attendance_source', '=', 'biometric')]"/>
                 <filter name="filter_mobile_app" string="Mobile App"
                         domain="[('attendance_source', '=', 'mobile_app')]"/>

@@ -24,7 +24,6 @@ class BiometricLogCleanupWizard(models.TransientModel):
         ('success', 'Success Logs Only'),
         ('warning', 'Warning Logs Only'),
         ('download', 'Download Logs Only'),
-        ('live_capture', 'Live Capture Logs Only'),
     ], string='Cleanup Type', default='all', required=True)
     
     retention_days = fields.Integer(string='Delete Logs Older Than (Days)', default=30, required=True)
@@ -46,8 +45,6 @@ class BiometricLogCleanupWizard(models.TransientModel):
                 domain.append(('status', '=', 'warning'))
             elif wizard.cleanup_type == 'download':
                 domain.append(('log_type', '=', 'download'))
-            elif wizard.cleanup_type == 'live_capture':
-                domain.append(('log_type', '=', 'live_capture'))
             wizard.log_count = self.env['biometric.device.log'].search_count(domain)
 
     def action_confirm_cleanup(self):
@@ -68,8 +65,6 @@ class BiometricLogCleanupWizard(models.TransientModel):
             domain.append(('status', '=', 'warning'))
         elif self.cleanup_type == 'download':
             domain.append(('log_type', '=', 'download'))
-        elif self.cleanup_type == 'live_capture':
-            domain.append(('log_type', '=', 'live_capture'))
         
         logs_to_delete = self.env['biometric.device.log'].search(domain)
         count = len(logs_to_delete)

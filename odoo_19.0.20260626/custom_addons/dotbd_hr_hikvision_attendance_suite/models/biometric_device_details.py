@@ -43,7 +43,7 @@ class BiometricDeviceDetails(models.Model):
     active = fields.Boolean(
         string='Active', default=True, tracking=True,
         help='Uncheck to archive this device. Archived devices are hidden from '
-             'lists and excluded from scheduled downloads and ADMS processing.')
+             'lists and excluded from scheduled downloads and Push processing.')
 
     name = fields.Char(string='Name', required=True, help='Device Name', tracking=True)
     device_ip = fields.Char(string='Device IP',
@@ -71,7 +71,21 @@ class BiometricDeviceDetails(models.Model):
     last_download_time = fields.Datetime(string='Last Download Time',
                                          help='The last time the attendance data was downloaded')
 
-    # ==================== DEVICE INFORMATION (NEW - from pyzk) ====================
+    @api.onchange('use_https')
+    def _onchange_use_https(self):
+        """Nudge the port to the usual HTTPS/HTTP default when toggling.
+
+        Only touches the port if it still looks like the other protocol's
+        default (80/443) — a manually-set custom port is left alone so we
+        never silently override a real device configuration.
+        """
+        for device in self:
+            if device.use_https and device.port_number == 80:
+                device.port_number = 443
+            elif not device.use_https and device.port_number == 443:
+                device.port_number = 80
+
+    # ==================== DEVICE INFORMATION ====================
     firmware_version = fields.Char(string='Firmware Version', readonly=True, copy=False,
                                    help='Device firmware version retrieved from device')
     serial_number = fields.Char(string='Serial Number', readonly=True, copy=False,
@@ -110,7 +124,7 @@ class BiometricDeviceDetails(models.Model):
     network_mask = fields.Char(string='Network Mask', readonly=True, copy=False)
     network_gateway = fields.Char(string='Network Gateway', readonly=True, copy=False)
 
-    # ==================== DEVICE CAPACITY (NEW - from pyzk) ====================
+    # ==================== DEVICE CAPACITY ====================
     user_capacity = fields.Integer(string='User Capacity', readonly=True, copy=False, default=0,
                                    help='Maximum number of users device can store')
     user_count = fields.Integer(string='Users Enrolled', readonly=True, copy=False, default=0,
@@ -137,12 +151,12 @@ class BiometricDeviceDetails(models.Model):
                                      store=True, help='True if device storage is >80% full')
 
     # ==================== CONNECTION MODE ====================
-    # NOTE: the stored keys stay 'direct'/'adms'/'hybrid' so the whole
+    # NOTE: the stored keys stay 'direct'/'push'/'hybrid' so the whole
     # downstream codebase keeps working; only the labels change to the
     # Hikvision transports they now mean.
     connection_mode = fields.Selection([
         ('direct', 'Direct Connection (ISAPI)'),
-        ('adms', 'Push Connection (Event Notification)'),
+        ('push', 'Push Connection (Event Notification)'),
         ('hybrid', 'Hybrid (Push Attendance + ISAPI Control)'),
     ], string='Connection Mode', default='direct', required=True,
        help='Direct (ISAPI): Odoo polls the device over HTTP. Odoo must be able '
@@ -154,17 +168,17 @@ class BiometricDeviceDetails(models.Model):
 
     device_serial = fields.Char(
         string='Device Serial Number',
-        help='Serial number used for ADMS device matching. '
-             'Auto-filled on first ADMS heartbeat, or set manually.')
-    adms_auto_fill_serial = fields.Boolean(
+        help='Serial number used for Push device matching. '
+             'Auto-filled on first Push heartbeat, or set manually.')
+    push_auto_fill_serial = fields.Boolean(
         string='Auto-fill Serial on First Heartbeat',
         default=True,
         help='When enabled, the device serial number is automatically captured '
-             'from the first ADMS handshake and saved to this record. '
+             'from the first Push handshake and saved to this record. '
              'Disable if you want to set the serial manually and prevent '
              'any automatic changes.')
 
-    adms_receive_only = fields.Boolean(
+    push_receive_only = fields.Boolean(
         string='Receive Only (Block Time Sync)',
         default=True,
         help='When enabled, Odoo acts as a passive receiver:\n'
@@ -178,54 +192,109 @@ class BiometricDeviceDetails(models.Model):
              'Example: device is set to Asia/Dhaka (GMT+6) manually — '
              'a 3pm punch is stored as 3pm BDT regardless of firmware timezone.')
 
-    # Prevent duplicate ADMS devices with the same serial number.
+    # Prevent duplicate Push devices with the same serial number.
     # Partial unique index — only non-null, non-empty serials are enforced,
     # so unset-serial devices coexist freely. (Odoo 19 native UniqueIndex.)
     _device_serial_unique = models.UniqueIndex(
         "(device_serial) WHERE device_serial IS NOT NULL AND device_serial != ''",
         'A device with this serial number already exists! '
-        'Each ADMS device must have a unique serial number.',
+        'Each Push device must have a unique serial number.',
     )
 
-    adms_server_url = fields.Char(
-        string='ADMS Server Address',
-        compute='_compute_adms_server_url',
+    db_scoped_server_url = fields.Char(
+        string='Server Address (with DB name)',
+        compute='_compute_db_scoped_server_url',
         help='Paste into the Hikvision firmware "Server Address" field '
              '(Menu → Comm → Cloud Server Setting). '
-             'No protocol prefix (no https://). Port is shown separately below.')
+             'No protocol prefix (no https://). Port is shown separately below. '
+             'Use this form when one server/IP hosts multiple Odoo databases — '
+             'the /db/<name> path tells Odoo which one this device belongs to.')
 
-    adms_server_port = fields.Char(
-        string='ADMS Server Port',
-        compute='_compute_adms_server_url',
+    push_server_port = fields.Char(
+        string='Push Server Port',
+        compute='_compute_db_scoped_server_url',
         help='Set this as the "Server Port" on the Hikvision device firmware. '
              '443 = HTTPS via nginx, 80 = HTTP via nginx, 8069 = direct Odoo (no proxy).')
 
-    # Raw host WITHOUT the /db/<name> path. Use this on devices that cannot
-    # accept a URL path after the address (most Hikvision firmware only accepts a
-    # bare host or IP). Devices configured this way reach whatever database
-    # Odoo's dbfilter resolves — on Odoo.sh each domain already maps to one DB.
-    adms_server_url_raw = fields.Char(
+    # Raw host WITHOUT the /db/<name> path. Use this when the server/IP is
+    # dedicated to a single database — e.g. Odoo.sh, where every database
+    # already has its own unique domain, so no path is needed to disambiguate.
+    # On a shared host with multiple databases, a device using this raw form
+    # cannot tell Odoo which database it belongs to, so such a device
+    # auto-registers as INACTIVE for safety until an admin reviews and
+    # activates it (see push_auto_registered below).
+    push_server_url_raw = fields.Char(
         string='Raw Domain (no /db/ path)',
-        compute='_compute_adms_server_url',
-        help='Bare host with NO database path. Use this when the device firmware '
-             'will not accept a path after the address (e.g. you can only enter an '
-             'IP or a plain domain). The database is then resolved by Odoo dbfilter '
-             '/ Odoo.sh domain mapping. Devices that connect this way auto-register '
-             'as INACTIVE for safety — activate them manually.')
+        compute='_compute_db_scoped_server_url',
+        help='Bare host with NO database path. Use this when the server/IP is '
+             'dedicated to a single database (e.g. Odoo.sh, where each database '
+             'already has its own domain) or when the device firmware will not '
+             'accept a path after the address. On a shared host running multiple '
+             'databases, devices connecting this way auto-register as INACTIVE '
+             'for safety — activate them manually once you confirm which '
+             'database they belong to.')
 
     # Best-effort resolution of the server host to a public IP, for users whose
     # device firmware only accepts a numeric IP address.
-    adms_server_host_ip = fields.Char(
+    push_server_host_ip = fields.Char(
         string='Server IP',
-        compute='_compute_adms_server_url',
+        compute='_compute_db_scoped_server_url',
         help='Public IP that the domain above resolves to (best-effort DNS lookup). '
              'Use only if your device firmware cannot accept a domain name. '
              'IP-based devices cannot send a database path, so they auto-register '
              'as INACTIVE for safety — activate them manually.')
 
+    def _detect_reachable_base_url(self):
+        """Best-effort guess at an address the device could actually reach.
+
+        The configured Web Base URL is often left at its installation
+        default (e.g. http://localhost:8069), which no device on the LAN can
+        ever dial. When this is computed while an admin has the form open in
+        their browser, the address bar they used to reach Odoo is almost
+        always on the same network as the device, so prefer that over the
+        stored parameter.
+        """
+        try:
+            from odoo.http import request
+            if request and request.httprequest and request.httprequest.host:
+                scheme = 'https' if request.httprequest.scheme == 'https' else 'http'
+                return f'{scheme}://{request.httprequest.host}'
+        except RuntimeError:
+            pass  # no active HTTP request (e.g. called from a cron or shell)
+        return self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
+
+    def _detect_lan_ip(self, host_only):
+        """Resolve host_only to an IP, auto-detecting this machine's own
+        outbound-facing LAN IP if that would otherwise resolve to loopback.
+
+        A plain DNS lookup of "localhost" always returns 127.0.0.1, which no
+        device can ever reach. The UDP-connect trick below never actually
+        sends a packet (UDP has no handshake) — it just asks the OS which
+        local interface/IP it would use to route toward an external address,
+        which is the machine's real LAN IP even with no internet access.
+        """
+        import socket as _socket
+        host_ip = ''
+        if host_only:
+            try:
+                host_ip = _socket.gethostbyname(host_only)
+            except Exception:
+                host_ip = ''
+        if not host_ip or host_ip.startswith('127.'):
+            try:
+                s = _socket.socket(_socket.AF_INET, _socket.SOCK_DGRAM)
+                try:
+                    s.connect(('8.8.8.8', 80))
+                    host_ip = s.getsockname()[0]
+                finally:
+                    s.close()
+            except Exception:
+                pass
+        return host_ip
+
     @api.depends('company_id')
-    def _compute_adms_server_url(self):
-        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
+    def _compute_db_scoped_server_url(self):
+        base_url = self._detect_reachable_base_url()
         db_name = self.env.cr.dbname
 
         # Detect protocol and strip it — firmware takes host+path only.
@@ -255,63 +324,57 @@ class BiometricDeviceDetails(models.Model):
         # localhost resolves to 127.0.0.1 — shown as-is so the field is never
         # mysteriously empty during local testing. On a real domain this shows
         # the server's public IP.
-        host_ip = ''
-        if host_only:
-            try:
-                import socket as _socket
-                host_ip = _socket.gethostbyname(host_only)
-            except Exception:
-                host_ip = ''
+        host_ip = self._detect_lan_ip(host_only)
 
         for rec in self:
-            rec.adms_server_url = server_address
-            rec.adms_server_port = port
-            rec.adms_server_url_raw = host_only
-            rec.adms_server_host_ip = host_ip
+            rec.db_scoped_server_url = server_address
+            rec.push_server_port = port
+            rec.push_server_url_raw = host_only
+            rec.push_server_host_ip = host_ip
 
     # ==================== AUTO-REGISTRATION SAFETY ====================
-    # Devices that contact the server via ADMS push and are not yet known are
+    # Devices that contact the server via Push push and are not yet known are
     # auto-created by the controller. Because such a device may have connected
     # using a bare IP / raw domain (no /db/ path, i.e. bypassing any intended
     # database filter), we create it INACTIVE. It still shows a heartbeat
     # (Online) so the admin can see it, but its attendance data is rejected
     # until the admin reviews and activates it.
-    adms_auto_registered = fields.Boolean(
-        string='Auto-Registered via ADMS', readonly=True, default=False, copy=False,
+    push_auto_registered = fields.Boolean(
+        string='Auto-Registered via Push', readonly=True, default=False, copy=False,
         help='Set automatically when this device first contacted the server via '
-             'ADMS push and was created without manual setup. Such devices start '
+             'Push push and was created without manual setup. Such devices start '
              'INACTIVE for safety — review and activate to start receiving data.')
 
-    adms_pending_activation = fields.Boolean(
+    push_pending_activation = fields.Boolean(
         string='Pending Activation',
-        compute='_compute_adms_pending_activation',
+        compute='_compute_push_pending_activation',
         help='True for auto-registered devices that are still inactive. Their '
              'attendance pushes are rejected until you activate them.')
 
-    @api.depends('adms_auto_registered', 'active')
-    def _compute_adms_pending_activation(self):
+    @api.depends('push_auto_registered', 'active')
+    def _compute_push_pending_activation(self):
         for rec in self:
-            rec.adms_pending_activation = bool(rec.adms_auto_registered and not rec.active)
+            rec.push_pending_activation = bool(rec.push_auto_registered and not rec.active)
 
     def action_activate_device(self):
         """One-click approve: activate an auto-registered device so it starts
         accepting attendance pushes. Clears the auto-registered safety flag."""
         for rec in self:
-            rec.write({'active': True, 'adms_auto_registered': False})
+            rec.write({'active': True, 'push_auto_registered': False})
             rec.message_post(
-                body=_("Device activated by %s — ADMS attendance pushes are now "
+                body=_("Device activated by %s — Push attendance pushes are now "
                        "accepted.") % self.env.user.name,
                 message_type='notification')
         return True
 
     # ==================== SERVER PORT REACHABILITY CHECK ====================
-    adms_port_status_html = fields.Html(
+    push_port_status_html = fields.Html(
         string='Server Port Status', readonly=True, sanitize=False, copy=False,
         help='Result of the last "Check Server Ports" run — which of the common '
-             'ADMS ports (80, 443, 8069, 8081) are reachable on this server host.')
+             'Push ports (80, 443, 8069, 8081) are reachable on this server host.')
 
     def action_check_server_ports(self):
-        """Best-effort TCP reachability probe of the common ADMS ports on the
+        """Best-effort TCP reachability probe of the common Push ports on the
         server's own public host. Helps the user pick a working Server Port for
         the device firmware. Runs from the Odoo server, so it reflects what the
         server itself can reach — a firewall in front may still block the device.
@@ -378,32 +441,32 @@ class BiometricDeviceDetails(models.Model):
             '</div></div>'
         ) % (host, now_str, ''.join(rows))
 
-        self.adms_port_status_html = Markup(html)
+        self.push_port_status_html = Markup(html)
         return True
 
-    adms_last_heartbeat = fields.Datetime(
-        string='Last ADMS Heartbeat', readonly=True,
-        help='Last time this device contacted the server via ADMS push protocol.')
-    adms_status = fields.Selection([
+    push_last_heartbeat = fields.Datetime(
+        string='Last Push Heartbeat', readonly=True,
+        help='Last time this device contacted the server via Push push protocol.')
+    push_status = fields.Selection([
         ('offline', 'Offline'),
         ('online', 'Online'),
-    ], string='ADMS Status', compute='_compute_adms_status', store=True,
+    ], string='Push Status', compute='_compute_push_status', store=True,
        help='Online if heartbeat received within the configured offline threshold.')
-    adms_offline_threshold = fields.Integer(
-        string='ADMS Offline Threshold (min)',
+    push_offline_threshold = fields.Integer(
+        string='Push Offline Threshold (min)',
         default=10,
-        help='Minutes without a heartbeat before this device is marked ADMS Offline. '
+        help='Minutes without a heartbeat before this device is marked Push Offline. '
              'Set to at least 2× your device heartbeat interval (default: 10 min).')
-    adms_push_count = fields.Integer(
-        string='ADMS Records Pushed', readonly=True, default=0,
-        help='Total attendance records received via ADMS push.')
+    push_record_count = fields.Integer(
+        string='Push Records Pushed', readonly=True, default=0,
+        help='Total attendance records received via Push push.')
     # Stamps — sent in handshake so device only resends records we haven't seen.
     # The device echoes its own stamp in POST ?Stamp=N; we echo it back as OK: N
     # and store it here. Next handshake we send ATTLOGStamp=N → device skips old records.
-    adms_attlog_stamp = fields.Integer(
+    push_attlog_stamp = fields.Integer(
         string='ATTLOG Stamp', readonly=True, default=0, copy=False,
         help='Last acknowledged ATTLOG stamp sent back to the device.')
-    adms_operlog_stamp = fields.Integer(
+    push_operlog_stamp = fields.Integer(
         string='OPERLOG Stamp', readonly=True, default=0, copy=False,
         help='Last acknowledged OPERLOG stamp sent back to the device.')
 
@@ -414,31 +477,31 @@ class BiometricDeviceDetails(models.Model):
              'to interpret device timestamps — overriding the configured Custom Timezone. '
              'Clear to re-detect or revert.')
 
-    adms_device_seen_time = fields.Datetime(
-        string='ADMS Device Last Seen Time',
+    push_device_seen_time = fields.Datetime(
+        string='Push Device Last Seen Time',
         readonly=True, copy=False,
         help='Last detected local time on the device, inferred from a fresh ATTLOG punch.')
 
-    adms_device_seen_tz = fields.Char(
-        string='ADMS Device Detected TZ',
+    push_device_seen_tz = fields.Char(
+        string='Push Device Detected TZ',
         readonly=True, copy=False,
         help='Timezone detected from the last fresh ATTLOG punch (offset of device clock vs server UTC).')
 
-    adms_device_echo_time = fields.Datetime(
-        string='ADMS Device Current Time (Echo)',
+    push_device_echo_time = fields.Datetime(
+        string='Push Device Current Time (Echo)',
         readonly=True, copy=False,
         help='The raw time the device clock is currently showing, parsed from its last OPERLOG push.')
 
-    @api.depends('adms_last_heartbeat', 'adms_offline_threshold')
-    def _compute_adms_status(self):
+    @api.depends('push_last_heartbeat', 'push_offline_threshold')
+    def _compute_push_status(self):
         now = fields.Datetime.now()
         for rec in self:
-            if rec.adms_last_heartbeat:
-                threshold_sec = max(1, rec.adms_offline_threshold or 10) * 60
-                diff = (now - rec.adms_last_heartbeat).total_seconds()
-                rec.adms_status = 'online' if diff < threshold_sec else 'offline'
+            if rec.push_last_heartbeat:
+                threshold_sec = max(1, rec.push_offline_threshold or 10) * 60
+                diff = (now - rec.push_last_heartbeat).total_seconds()
+                rec.push_status = 'online' if diff < threshold_sec else 'offline'
             else:
-                rec.adms_status = 'offline'
+                rec.push_status = 'offline'
 
     # ==================== ATTENDANCE MODE SETTINGS (Existing) ====================
     attendance_mode = fields.Selection([
@@ -463,6 +526,18 @@ class BiometricDeviceDetails(models.Model):
              'If employee punches multiple times within this period, only first punch is counted. '
              'Default: 5 seconds')
 
+    auto_provision_employees = fields.Boolean(
+        string='Auto-Create Employees from Unrecognized Punches',
+        default=False,
+        help='When a punch arrives for a device user with no matching '
+             'employee, automatically create one (best-effort name lookup '
+             'over ISAPI, falling back to "Device User <ID>") instead of '
+             'discarding the punch. After creating the employee, a full '
+             "history backfill ('all' mode) is queued so their earlier "
+             'punches — already on the device but previously unmapped — are '
+             'picked up too. Off by default: review who is punching before '
+             'letting the system create HR records unattended.')
+
     # ==================== TIME SYNCHRONIZATION SETTINGS (NEW) ====================
     time_sync_method = fields.Selection([
         ('odoo', 'Odoo User Timezone'),
@@ -475,20 +550,20 @@ class BiometricDeviceDetails(models.Model):
     custom_timezone = fields.Selection('_tz_get', string='Custom Timezone', default=lambda self: self.env.company.partner_id.tz or 'UTC',
                                        help='Select the timezone to use for this device.')
 
-    adms_custom_timezone = fields.Selection(
+    push_custom_timezone = fields.Selection(
         '_tz_get',
-        string='ADMS Timezone (Override)',
-        help='[Hybrid Mode Only] Set a separate timezone for ADMS-pushed data. '
-             'When set, Odoo uses this timezone to interpret ADMS ATTLOG timestamps, '
-             'while PyZK downloads continue using the Custom Timezone above. '
+        string='Push Timezone (Override)',
+        help='[Hybrid Mode Only] Set a separate timezone for Push-pushed data. '
+             'When set, Odoo uses this timezone to interpret Push ATTLOG timestamps, '
+             'while ISAPI downloads continue using the Custom Timezone above. '
              'Leave empty to use the same Custom Timezone for both modes. '
-             'Example: Device is in Asia/Beirut but PyZK pulls UTC → set ADMS TZ to Asia/Beirut '
+             'Example: Device is in Asia/Beirut but ISAPI pulls UTC → set Push TZ to Asia/Beirut '
              'and Custom TZ to UTC.')
 
-    adms_time_offset_hours = fields.Integer(
-        string='ADMS Time Offset (hours)',
+    push_time_offset_hours = fields.Integer(
+        string='Push Time Offset (hours)',
         default=0,
-        help='Apply a fixed hour correction to all ADMS-pushed attendance times AFTER timezone conversion. '
+        help='Apply a fixed hour correction to all Push-pushed attendance times AFTER timezone conversion. '
              'Use this when the device clock cannot be changed but attendance times are consistently '
              'wrong by a fixed number of hours. '
              'Positive values ADD hours (e.g. +2 shifts 08:00 → 10:00). '
@@ -522,7 +597,7 @@ class BiometricDeviceDetails(models.Model):
              '• Current Week: Only this week\'s records (good balance).\n'
              '• Today: Only today\'s records (lowest load, daily use).')
 
-    # ==================== DOOR CONTROL SETTINGS (NEW - from pyzk) ====================
+    # ==================== DOOR CONTROL SETTINGS ====================
     door_number = fields.Integer(
         string='Door Number', default=1,
         help='Which door on this controller to release. Single-door terminals '
@@ -547,6 +622,10 @@ class BiometricDeviceDetails(models.Model):
         'biometric.device.log', 'device_id', string='Device Logs')
     device_log_count = fields.Integer(
         string='Log Count', compute='_compute_device_log_count')
+    push_log_count = fields.Integer(
+        string='Push Log Count', compute='_compute_push_log_count',
+        help='Number of pushed events logged for this device (attendance '
+             'punches received via Event Push).')
     log_success_count = fields.Integer(
         string='Success Logs', compute='_compute_log_summary',
         help='Number of successful operations')
@@ -559,8 +638,6 @@ class BiometricDeviceDetails(models.Model):
     log_raw_count = fields.Integer(
         string='Raw Records', compute='_compute_log_summary',
         help='Total raw attendance records downloaded (hikvision.machine.attendance)')
-    live_capture_log_count = fields.Integer(
-        string='Live Capture Log Count', compute='_compute_live_capture_log_count')
     device_attendance_ids = fields.One2many(
         'hikvision.machine.attendance', 'device_id', string='Device Attendance Records')
     device_attendance_count = fields.Integer(
@@ -667,7 +744,7 @@ class BiometricDeviceDetails(models.Model):
         string='Supports Remote Door Unlock', readonly=True, copy=False,
         help='Door can be released remotely from Odoo.')
 
-    # ==================== EVENT PUSH (ADMS equivalent) ====================
+    # ==================== EVENT PUSH (Push equivalent) ====================
     push_server_url = fields.Char(
         string='Odoo URL for the Device',
         help='Where the device should send its events, as reachable *from the '
@@ -727,15 +804,15 @@ class BiometricDeviceDetails(models.Model):
         for device in self:
             device.device_log_count = mapped.get(device.id, 0)
 
-    def _compute_live_capture_log_count(self):
-        """Count live capture logs for each device"""
+    def _compute_push_log_count(self):
+        """Count pushed-event logs for each device"""
         log_data = self.env['biometric.device.log'].sudo()._read_group(
-            [('device_id', 'in', self.ids), ('log_type', '=', 'live_capture')],
+            [('device_id', 'in', self.ids), ('log_type', '=', 'push')],
             groupby=['device_id'], aggregates=['__count'],
         )
         mapped = {device.id: count for device, count in log_data}
         for device in self:
-            device.live_capture_log_count = mapped.get(device.id, 0)
+            device.push_log_count = mapped.get(device.id, 0)
 
     def _compute_device_attendance_count(self):
         """Count attendance records for each device"""
@@ -751,7 +828,7 @@ class BiometricDeviceDetails(models.Model):
         """Compute success/failed/warning log counts and raw attendance count.
 
         PERFORMANCE: uses 2 _read_group grouped queries instead of
-        4 search_count per device. ADMS devices update on every heartbeat,
+        4 search_count per device. Push devices update on every heartbeat,
         so this method fires often — batching avoids N×4 query amplification.
         """
         LogModel = self.env['biometric.device.log'].sudo()
@@ -807,40 +884,40 @@ class BiometricDeviceDetails(models.Model):
                 device.user_usage_percent > 80
             )
 
-    @api.depends('connection_mode', 'adms_status', 'isapi_status')
+    @api.depends('connection_mode', 'push_status', 'isapi_status')
     def _compute_device_status(self):
         for device in self:
             mode = device.connection_mode
-            if mode == 'adms':
-                device.device_status = device.adms_status or 'unknown'
+            if mode == 'push':
+                device.device_status = device.push_status or 'unknown'
             elif mode == 'direct':
                 device.device_status = device.isapi_status or 'unknown'
             elif mode == 'hybrid':
-                adms = device.adms_status
+                push_state = device.push_status
                 isapi = device.isapi_status
-                if adms == 'online' or isapi == 'online':
+                if push_state == 'online' or isapi == 'online':
                     device.device_status = 'online'
-                elif adms == 'offline' and isapi == 'offline':
+                elif push_state == 'offline' and isapi == 'offline':
                     device.device_status = 'offline'
                 else:
                     device.device_status = 'unknown'
             else:
                 device.device_status = 'unknown'
 
-    @api.depends('connection_mode', 'adms_status', 'isapi_status')
+    @api.depends('connection_mode', 'push_status', 'isapi_status')
     def _compute_connectivity_warning(self):
         for device in self:
             if device.connection_mode != 'hybrid':
                 device.connectivity_warning = False
                 continue
-            adms = device.adms_status
+            push_state = device.push_status
             isapi = device.isapi_status
-            if adms == 'online' and isapi in ('offline', 'unknown'):
+            if push_state == 'online' and isapi in ('offline', 'unknown'):
                 device.connectivity_warning = _(
                     'ISAPI direct connection is down — event push is still active. '
                     'Attendance keeps arriving, but enrolment and door control '
                     'are unavailable until the device is reachable.')
-            elif isapi == 'online' and adms in ('offline', 'unknown'):
+            elif isapi == 'online' and push_state in ('offline', 'unknown'):
                 device.connectivity_warning = _(
                     'Event push is offline — ISAPI polling is still active. '
                     'Attendance arrives on the download schedule rather than live.')
@@ -1131,7 +1208,7 @@ class BiometricDeviceDetails(models.Model):
         values = {
             'push_event_count': (self.push_event_count or 0) + 1,
             'last_online_time': fields.Datetime.now(),
-            'adms_status': 'online',
+            'push_status': 'online',
         }
         if is_attendance:
             values['push_last_event'] = fields.Datetime.now()
@@ -1203,13 +1280,13 @@ class BiometricDeviceDetails(models.Model):
           manual  → custom_timezone (for punch interpretation; actual clock
                     value is set via manual_datetime in _auto_sync_time)
 
-        NOTE: device_firmware_tz (auto-detected from ADMS live punches) always
+        NOTE: device_firmware_tz (auto-detected from Push live punches) always
         wins over any configured method — it reflects the actual timezone the
         device hardware is operating in, which is the only correct basis for
         interpreting ATTLOG timestamps and computing day boundaries.
         """
         self.ensure_one()
-        # Auto-detected firmware TZ always wins (set by ADMS mismatch detection)
+        # Auto-detected firmware TZ always wins (set by Push mismatch detection)
         if self.device_firmware_tz:
             return self.device_firmware_tz
 
@@ -1263,7 +1340,7 @@ class BiometricDeviceDetails(models.Model):
     }
 
     def _suggest_timezone_if_mismatch(self, fresh_punches_utc):
-        """Called after ADMS processing with a list of (device_naive_dt, server_utc_naive_dt)
+        """Called after Push processing with a list of (device_naive_dt, server_utc_naive_dt)
         tuples for punches that arrived within 10 minutes of now.
 
         Computes the device's apparent firmware timezone offset, compares with the
@@ -1324,8 +1401,8 @@ class BiometricDeviceDetails(models.Model):
         try:
             with self.env.cr.savepoint():
                 self.write({
-                    'adms_device_seen_time': fields.Datetime.to_string(device_naive_dt),
-                    'adms_device_seen_tz': detected_tz,
+                    'push_device_seen_time': fields.Datetime.to_string(device_naive_dt),
+                    'push_device_seen_tz': detected_tz,
                 })
         except Exception as e:
             _logger.warning("Device %s: could not update seen time: %s", self.name, e)
@@ -1382,8 +1459,8 @@ class BiometricDeviceDetails(models.Model):
         except Exception as e:
             _logger.warning("Device %s: could not post timezone chatter: %s", self.name, e)
 
-    def log_adms_handshake(self):
-        """Post a simple one-line chatter note on every ADMS handshake.
+    def log_push_handshake(self):
+        """Post a simple one-line chatter note on every Push handshake.
         Throttled to once per hour to avoid spam.
         """
         self.ensure_one()
@@ -1392,7 +1469,7 @@ class BiometricDeviceDetails(models.Model):
         last = self.env['mail.message'].search([
             ('res_id', '=', self.id),
             ('model', '=', self._name),
-            ('body', 'ilike', 'ADMS Handshake'),
+            ('body', 'ilike', 'Push Handshake'),
         ], order='date desc', limit=1)
         if last:
             age_seconds = (fields.Datetime.now() - last.date).total_seconds()
@@ -1414,15 +1491,15 @@ class BiometricDeviceDetails(models.Model):
         else:
             time_sync_note = f'Using configured timezone ({device_tz_str})'
 
-        echo_display = (fields.Datetime.to_string(self.adms_device_echo_time)
-                        if self.adms_device_echo_time else 'not yet received')
+        echo_display = (fields.Datetime.to_string(self.push_device_echo_time)
+                        if self.push_device_echo_time else 'not yet received')
         msg = (
-            f"📡 <b>ADMS Handshake</b> — {fields.Datetime.to_string(now_utc)} UTC<br/>"
+            f"📡 <b>Push Handshake</b> — {fields.Datetime.to_string(now_utc)} UTC<br/>"
             f"Device: <b>{self.name}</b> (S/N: {self.device_serial or 'N/A'})<br/>"
             f"Device current time (from OPERLOG): <b>{echo_display}</b><br/>"
-            f"Detected TZ: <b>{self.adms_device_seen_tz or 'not yet detected'}</b><br/>"
+            f"Detected TZ: <b>{self.push_device_seen_tz or 'not yet detected'}</b><br/>"
             f"Firmware TZ override: <b>{self.device_firmware_tz or 'none (using custom timezone)'}</b><br/>"
-            f"Last punch time: <b>{fields.Datetime.to_string(self.adms_device_seen_time) if self.adms_device_seen_time else 'N/A'}</b><br/>"
+            f"Last punch time: <b>{fields.Datetime.to_string(self.push_device_seen_time) if self.push_device_seen_time else 'N/A'}</b><br/>"
             f"⏰ {time_sync_note}"
         )
         try:
@@ -1516,12 +1593,20 @@ class BiometricDeviceDetails(models.Model):
             ) % {'device': self.name, 'error': error})
         except HikvisionConnectionError as error:
             self._record_isapi_result(False, str(error))
-            raise UserError(_(
-                'Could not reach %(device)s at %(ip)s:%(port)s.\n\n%(error)s\n\n'
+            hint = _(
                 'Check the IP address and port (ISAPI is normally 80, or 443 '
                 'for HTTPS), and that Odoo can reach the device network.'
+            )
+            if self.use_https and self.port_number == 80 and 'SSL' in str(error).upper():
+                hint = _(
+                    'HTTPS is enabled but the port is still 80 — HTTPS terminals '
+                    'almost always listen on 443. Set Port Number to 443, or turn '
+                    'Use HTTPS off if this device only serves plain HTTP.'
+                )
+            raise UserError(_(
+                'Could not reach %(device)s at %(ip)s:%(port)s.\n\n%(error)s\n\n%(hint)s'
             ) % {'device': self.name, 'ip': self.device_ip,
-                 'port': self.port_number, 'error': error})
+                 'port': self.port_number, 'error': error, 'hint': hint})
         except HikvisionError as error:
             self._record_isapi_result(False, str(error))
             raise UserError(_('Device %(device)s refused the request:\n\n%(error)s')
@@ -1663,7 +1748,7 @@ class BiometricDeviceDetails(models.Model):
             }
         }
 
-    # ==================== NEW PYZK METHODS - DOOR CONTROL ====================
+    # ==================== DOOR CONTROL METHODS ====================
 
     def action_unlock_door(self):
         """Release the door remotely.
@@ -1802,16 +1887,16 @@ class BiometricDeviceDetails(models.Model):
             'context': {'default_device_id': self.id},
         }
 
-    def action_view_live_capture_logs(self):
-        """View live capture logs for this device"""
+    def action_view_push_logs(self):
+        """View pushed-event logs for this device"""
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': f'Live Capture Logs - {self.name}',
+            'name': f'Push Logs - {self.name}',
             'res_model': 'biometric.device.log',
             'view_mode': 'list,form',
-            'domain': [('device_id', '=', self.id), ('log_type', '=', 'live_capture')],
-            'context': {'default_device_id': self.id, 'default_log_type': 'live_capture'},
+            'domain': [('device_id', '=', self.id), ('log_type', '=', 'push')],
+            'context': {'default_device_id': self.id, 'default_log_type': 'push'},
         }
 
     def action_view_operation_logs(self):
@@ -1819,9 +1904,9 @@ class BiometricDeviceDetails(models.Model):
         ═══════════════════════════════════════════════════════
         View all device operation logs with status filters
         Shows success/failed/warning logs for ALL connection modes:
-        - PyZK (Direct Connection)
-        - ADMS (Cloud Push)
-        - Hybrid (ADMS + PyZK)
+        - ISAPI (Direct Connection)
+        - Push (Cloud Push)
+        - Hybrid (Push + ISAPI)
         ═══════════════════════════════════════════════════════
         This works regardless of Odoo log level (debug/info/warning)
         because logs are stored in database, not just in server log files.
@@ -1861,7 +1946,7 @@ class BiometricDeviceDetails(models.Model):
         UserInfo.numOfFace/numOfFP/numOfCard), not guessed.
         """
         self.ensure_one()
-        if self.connection_mode == 'adms':
+        if self.connection_mode == 'push':
             raise UserError(_(
                 'Import Employees from Device needs a direct connection to '
                 'the device (Direct or Hybrid mode).\n\n'
@@ -3225,7 +3310,7 @@ class BiometricDeviceDetails(models.Model):
 
         Multi-database safety: when the same physical device IP is configured in
         more than one database, multiple cron instances could attempt a simultaneous
-        TCP connection to port 4370, causing conflicts and duplicate records.
+        ISAPI (HTTP) connection to the device, causing conflicts and duplicate records.
         A PostgreSQL session-level advisory lock keyed on the device IP prevents
         this — only one database wins the lock and downloads; others skip silently.
         The lock is released automatically when this database's session ends.
@@ -3373,7 +3458,7 @@ class BiometricDeviceDetails(models.Model):
     @api.model
     def cron_refresh_device_info(self):
         """Cron method for refreshing device information over ISAPI."""
-        devices = self.search([('connection_mode', '!=', 'adms')])
+        devices = self.search([('connection_mode', '!=', 'push')])
         for device in devices:
             try:
                 device.action_test_connection()
@@ -3455,7 +3540,80 @@ class BiometricDeviceDetails(models.Model):
         status = (row.get('attendance_status') or '').replace(' ', '').lower()
         return mapping.get(status)
 
-    def _ingest_punch(self, row, source='pyzk', employee=None, mode=None):
+    # subEventType decimal -> attendance_type code. Only values empirically
+    # confirmed against a live device are mapped (see docs/ISAPI_REFERENCE.md
+    # — "currentVerifyMode is the configured policy, not the method used").
+    # Anything else falls back to 'other' rather than guessing.
+    # subEventType decimal -> attendance_type code. Empirically confirmed
+    # live against the test unit 2026-07-28 (see docs/ISAPI_REFERENCE.md):
+    # `FaceRect` is present on non-face punches too (seen on a fingerprint-only
+    # event with no card enrolled), so it CANNOT be used to detect face — only
+    # `minor` (subEventType) reliably distinguishes the method.
+    _MINOR_EVENT_VERIFY_METHOD = {
+        1: '4',   # card (documented, not yet live-confirmed — no card enrolled)
+        38: '15',  # face (confirmed live)
+        75: '1',  # fingerprint (confirmed live — NOT "fingerprint+card" as
+                   # first assumed; the test device has no card enrolled)
+    }
+
+    def _verify_method_from_event(self, row):
+        """Best-effort guess at the verification method used for one punch.
+
+        Only `minor` (subEventType) is used — `FaceRect` presence was tried
+        first but proved unreliable (confirmed True on a fingerprint-only
+        punch). Anything outside the confirmed codes stays 'other' — guessing
+        at the undocumented range would just print a wrong label instead of
+        an honest unknown.
+        """
+        return self._MINOR_EVENT_VERIFY_METHOD.get(row.get('minor'), 'other')
+
+    def _auto_provision_employee(self, employee_no):
+        """Create an ``hr.employee`` for a device user Odoo has never seen.
+
+        Best-effort name lookup over ISAPI; falls back to a placeholder name
+        if the device can't be reached synchronously (e.g. a push-only device
+        with no ISAPI route, or a transient network hiccup) rather than
+        blocking/failing the punch that triggered this. Queues a full
+        ('all' mode) backfill afterwards so this employee's earlier punches —
+        already sitting on the device but previously unmapped — get pulled
+        in too, not just the punch that triggered the creation.
+        """
+        name = None
+        try:
+            with self._get_isapi(timeout=10) as api:
+                for user in api.iter_users():
+                    parsed = api.parse_user(user)
+                    if parsed['employee_no'] == employee_no:
+                        name = parsed['name']
+                        break
+        except HikvisionError as exc:
+            _logger.info(
+                "Device %s: could not look up name for device user %r "
+                "during auto-provisioning: %s", self.name, employee_no, exc)
+
+        employee = self.env['hr.employee'].sudo().create({
+            'name': name or _('Device User %s') % employee_no,
+            'device_id_num': employee_no,
+            'company_id': self.company_id.id,
+        })
+        _logger.info(
+            "Device %s: auto-created employee %r (id=%s) for previously "
+            "unmapped device user %r; queuing a full backfill.",
+            self.name, employee.name, employee.id, employee_no)
+        self.message_post(body=_(
+            'Auto-created employee <b>%(name)s</b> for device user %(no)s '
+            '(no matching employee existed). A full attendance backfill has '
+            'been queued to pick up their earlier punches.'
+        ) % {'name': employee.name, 'no': employee_no})
+        try:
+            self.action_download_attendance_background(download_mode='all')
+        except Exception as exc:  # noqa: BLE001 - never abandon the live punch over this
+            _logger.warning(
+                "Device %s: could not queue backfill after auto-provisioning "
+                "%r: %s", self.name, employee_no, exc)
+        return employee
+
+    def _ingest_punch(self, row, source='hikvision', employee=None, mode=None):
         """Store one normalised punch and pair it into ``hr.attendance``.
 
         Shared by the ISAPI download and the push controller so a punch is
@@ -3476,7 +3634,11 @@ class BiometricDeviceDetails(models.Model):
             employee = self.env['hr.employee'].sudo().search(
                 [('device_id_num', '=', employee_no)], limit=1)
         if not employee:
-            return 'unmapped'
+            if not self.auto_provision_employees:
+                return 'unmapped'
+            employee = self._auto_provision_employee(employee_no)
+            if not employee:
+                return 'unmapped'
 
         serial = row.get('serial_no') or 0
         # Layer 1: the device already told us this event once.
@@ -3497,7 +3659,7 @@ class BiometricDeviceDetails(models.Model):
         device_punch = self._isapi_punch_type(row)
         try:
             with self.env.cr.savepoint():
-                raw_model.create({
+                raw_punch = raw_model.create({
                     'employee_id': employee.id,
                     'device_id': self.id,
                     'device_id_num': employee_no,
@@ -3507,7 +3669,7 @@ class BiometricDeviceDetails(models.Model):
                     # Only claim a method the device actually evidenced.
                     # currentVerifyMode is the configured policy and reads the
                     # same on every punch, so it cannot label the method.
-                    'attendance_type': '15' if row.get('has_face_rect') else 'other',
+                    'attendance_type': self._verify_method_from_event(row),
                     'address_id': self.address_id.id or False,
                     'company_id': self.company_id.id,
                     'source': source,
@@ -3520,18 +3682,24 @@ class BiometricDeviceDetails(models.Model):
         mode = mode or self._resolve_attendance_mode()
         hr_attendance = self.env['hr.attendance']
         time_str = fields.Datetime.to_string(punch_time)
+        paired_attendance = False
         try:
             with self.env.cr.savepoint():
                 if mode == 'auto':
-                    self._process_auto_attendance(employee, time_str, hr_attendance)
+                    paired_attendance = self._process_auto_attendance(employee, time_str, hr_attendance)
                 elif mode == 'auto_per_day':
-                    self._process_auto_per_day_attendance(employee, time_str, hr_attendance)
+                    paired_attendance = self._process_auto_per_day_attendance(employee, time_str, hr_attendance)
                 elif mode == 'traditional_per_day':
-                    self._process_traditional_per_day_attendance(
+                    paired_attendance = self._process_traditional_per_day_attendance(
                         employee, time_str, int(device_punch or 0), hr_attendance)
                 else:
-                    self._process_traditional_attendance(
+                    paired_attendance = self._process_traditional_attendance(
                         employee, time_str, int(device_punch or 0), hr_attendance)
+                # Link the raw punch to the hr.attendance it produced, so
+                # attendance_source can correctly show "Biometric Device"
+                # instead of falling back to "Manual" (no link = no signal).
+                if paired_attendance:
+                    raw_punch.hr_attendance_id = paired_attendance.id
         except Exception as exc:  # noqa: BLE001 - one unpairable punch
             # The raw punch is already stored; failing to pair it must not
             # discard it or abandon the rest of a batch.
@@ -3593,15 +3761,26 @@ class BiometricDeviceDetails(models.Model):
 
             for row in punches:
                 employee = by_device_id.get(row['employee_no'])
-                if not employee:
+                if not employee and not device.auto_provision_employees:
                     unmapped.add(row['employee_no'])
                     continue
+                # employee=None with auto-provisioning on: _ingest_punch does
+                # its own lookup-or-create, and any employee it creates is
+                # picked up by later rows in this same loop via by_device_id
+                # (refreshed below) rather than re-provisioning per row.
                 outcome = device._ingest_punch(
-                    row, source='pyzk', employee=employee, mode=mode)
+                    row, source='hikvision', employee=employee, mode=mode)
                 if outcome == 'new':
                     new_records += 1
+                    if not employee:
+                        new_employee = self.env['hr.employee'].sudo().search(
+                            [('device_id_num', '=', row['employee_no'])], limit=1)
+                        if new_employee:
+                            by_device_id[row['employee_no']] = new_employee
                 elif outcome == 'duplicate':
                     duplicates += 1
+                elif outcome == 'unmapped':
+                    unmapped.add(row['employee_no'])
 
             if max_serial > (device.last_event_serial or 0):
                 device.sudo().write({'last_event_serial': max_serial})
@@ -3645,7 +3824,7 @@ class BiometricDeviceDetails(models.Model):
         Push-only devices are skipped: they deliver their own records, so
         polling them would just duplicate work.
         """
-        targets = self.filtered(lambda d: d.connection_mode != 'adms')
+        targets = self.filtered(lambda d: d.connection_mode != 'push')
         skipped = self - targets
         if skipped:
             _logger.info("Skipping ISAPI download for push-only device(s): %s",
@@ -3711,7 +3890,7 @@ class BiometricDeviceDetails(models.Model):
             })
         else:
             self.env['ir.cron'].sudo().create({
-                'name': _('ZK Attendance – One-shot Download'),
+                'name': _('Hikvision Attendance – One-shot Download'),
                 'model_id': self.env['ir.model'].search(
                     [('model', '=', self._name)], limit=1).id,
                 'state': 'code',
@@ -3750,18 +3929,18 @@ class BiometricDeviceDetails(models.Model):
         ═══════════════════════════════════════════════════════
         Open download wizard with mode selection and result summary.
         Shows download statistics after completion.
-        Works for Direct/Hybrid mode only (ADMS is push-based).
+        Works for Direct/Hybrid mode only (Push is push-based).
         ═══════════════════════════════════════════════════════
         """
         self.ensure_one()
-        if self.connection_mode == 'adms':
+        if self.connection_mode == 'push':
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': _('ADMS Mode'),
+                    'title': _('Push Mode'),
                     'message': _(
-                        'ADMS mode devices push data automatically. '
+                        'Push mode devices push data automatically. '
                         'No manual download needed. Check "Operation Logs" to see recent syncs.'
                     ),
                     'type': 'info',
@@ -3797,7 +3976,7 @@ class BiometricDeviceDetails(models.Model):
             'help': Markup(f'''
                 <div class="o_view_nocontent_smiling_face">
                     <h3>No Operation Logs Yet</h3>
-                    <p>Logs appear here after the first attendance download or ADMS heartbeat.</p>
+                    <p>Logs appear here after the first attendance download or Push heartbeat.</p>
                     <p><b>Device:</b> {self.name}<br/>
                        <b>Serial:</b> {self.device_serial or 'N/A'}<br/>
                        <b>IP:</b> {self.device_ip or 'N/A'}<br/>

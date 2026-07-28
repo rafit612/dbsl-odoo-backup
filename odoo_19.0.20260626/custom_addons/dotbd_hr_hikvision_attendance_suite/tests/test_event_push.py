@@ -131,7 +131,7 @@ class TestPushIngestion(TransactionCase):
             'mac_address': '04:03:12:2d:03:23',
             'device_serial': 'DS-K1T320EFWX-TEST',
             'device_username': 'admin', 'device_password': 'x',
-            'connection_mode': 'adms', 'attendance_mode': 'traditional',
+            'connection_mode': 'push', 'attendance_mode': 'traditional',
             'duplicate_threshold': 5, 'device_tz_offset': 8.0,
         })
         self.env['ir.config_parameter'].sudo().set_param(
@@ -188,7 +188,7 @@ class TestPushIngestion(TransactionCase):
             [('device_id', '=', self.device.id)])
         self.assertEqual(len(raw), 1)
         self.assertEqual(raw.event_serial_no, 100)
-        self.assertEqual(raw.source, 'adms')
+        self.assertEqual(raw.source, 'push')
         self.assertTrue(self.env['hr.attendance'].search(
             [('employee_id', '=', self.employee.id)]))
 
@@ -260,7 +260,7 @@ class TestPushIngestion(TransactionCase):
         self.device._register_push_event(is_attendance=True)
         self.assertEqual(self.device.push_event_count, 1)
         self.assertTrue(self.device.push_last_event)
-        self.assertEqual(self.device.adms_status, 'online')
+        self.assertEqual(self.device.push_status, 'online')
 
 
 @tagged('post_install', '-at_install')
@@ -272,7 +272,7 @@ class TestPushConfiguration(TransactionCase):
         self.device = self.env['biometric.device.details'].create({
             'name': 'Terminal', 'device_ip': '192.168.10.89',
             'device_username': 'admin', 'device_password': 'x',
-            'connection_mode': 'adms',
+            'connection_mode': 'push',
         })
 
     def test_endpoint_includes_the_database(self):

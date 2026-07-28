@@ -1,0 +1,112 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!--    Inherited hr employee for adding new field and smart button-->
+    <record id="view_employee_form" model="ir.ui.view">
+        <field name="name">hr.employee.view.form.inherit.hr.hikvision.attendance</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <!-- In Odoo 19, employee_type moved to hr.version (Payroll tab).
+                 Place device_id_num in the Settings → Attendance/POS group
+                 next to PIN and barcode, where biometric IDs logically belong. -->
+            <xpath expr="//group[@name='identification_group']"
+                   position="inside">
+                <field name="device_id_num"/>
+                <field name="dotbd_shift_template_id"/>
+            </xpath>
+
+            <!-- Add Biometric Information Section -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Biometric Data" name="biometric_data">
+                    <group>
+                        <group string="Device Registration">
+                            <field name="device_id_num" string="Device User ID"/>
+                            <div colspan="2">
+                                <p class="text-muted">
+                                    <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> This is the unique ID used by biometric devices to identify this employee.
+                                    Must be set before syncing to device or enrolling fingerprint.
+                                </p>
+                            </div>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Enrol on Hikvision Device">
+                            <button name="action_upload_face_to_device"
+                                    string="Upload Face Photo"
+                                    type="object"
+                                    class="btn-primary"
+                                    icon="fa-user-circle"
+                                    help="Sends this employee's photo (image_1920) to the device as their face template"/>
+                            <button name="action_capture_fingerprint_isapi"
+                                    string="Capture Fingerprint Now"
+                                    type="object"
+                                    class="btn-primary"
+                                    icon="fa-hand-paper-o"
+                                    help="Employee must place a finger on the device reader while this runs"/>
+                            <button name="action_enroll_card"
+                                    string="Enrol Card"
+                                    type="object"
+                                    class="btn-secondary"
+                                    icon="fa-credit-card"
+                                    help="Attach an RFID card number to this employee's device user"/>
+                            <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                These three call the device directly over
+                                ISAPI (Direct or Hybrid connection mode only)
+                                — they need Device User ID set above, and for
+                                Face, a photo on this employee's profile.
+                            </div>
+                        </group>
+                    </group>
+
+                    <!-- Enrollment workflow guide -->
+                    <div class="alert alert-info" role="alert" style="margin: 16px;">
+                        <h5><i class="fa fa-hand-pointer-o" title="Hand pointer o" aria-label="Hand pointer o"/> Enrolment Workflow (ISAPI)</h5>
+                        <ol style="margin-bottom: 0;">
+                            <li><strong>Set Device User ID</strong> above (e.g., 1, 2, 3...) — matching the ID you'll use on the device</li>
+                            <li>Add a real photo to this employee's profile, then click <strong>Upload Face Photo</strong> — you'll be shown the exact photo to confirm before it's sent</li>
+                            <li>Click <strong>Capture Fingerprint Now</strong> and have the employee place a finger on the device reader while it runs</li>
+                            <li>Click <strong>Enrol Card</strong> to attach an RFID card number, if the site uses cards</li>
+                        </ol>
+                    </div>
+
+                    <group>
+                        <group string="Quick Actions">
+                            <button name="%(dotbd_hr_hikvision_attendance_suite.action_biometric_device_details)d"
+                                    string="View Biometric Devices"
+                                    type="action"
+                                    class="btn-primary"
+                                    icon="fa-desktop"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+
+            <!-- Plan 1: Roster smart button -->
+            <div name="button_box" position="inside">
+                <button name="action_view_dotbd_roster" type="object"
+                        class="oe_stat_button" icon="fa-calendar">
+                    <field name="dotbd_roster_count" widget="statinfo" string="Roster"/>
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <!--Smart button in hr.employee.public to show the late check in records - Temporarily disabled
+    <record id="hr_employee_public_view_form" model="ir.ui.view">
+        <field name="name">hr.employee.public.view.form.inherit.hr.hikvision.attendance</field>
+        <field name="model">hr.employee.public</field>
+        <field name="inherit_id" ref="hr.hr_employee_public_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_to_open_late_check_in_records"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-clock-o">
+                    <field name="late_check_in_count" widget="statinfo" string="Late Check-In"/>
+                </button>
+            </div>
+        </field>
+    </record>
+    -->
+</odoo>

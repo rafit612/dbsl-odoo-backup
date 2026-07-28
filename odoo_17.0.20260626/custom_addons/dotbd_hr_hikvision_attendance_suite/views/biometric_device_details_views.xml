@@ -1,0 +1,1384 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- ==================== ENHANCED DEVICE FORM VIEW ==================== -->
+    <record id="biometric_device_details_view_form" model="ir.ui.view">
+        <field name="name">biometric.device.details.view.form.enhanced</field>
+        <field name="model">biometric.device.details</field>
+        <field name="arch" type="xml">
+            <form string="Biometric Device">
+                <header>
+                    <!-- ── GROUP 1: Download (ISAPI only) ── -->
+                    <button name="action_download_attendance_background"
+                            string="Download (Background)"
+                            type="object"
+                            class="oe_highlight"
+                            icon="fa-download"
+                            invisible="connection_mode == 'push'"
+                            help="Download all new attendance records in background (recommended)"/>
+                    <button name="action_download_with_progress"
+                            string="Download (With Progress)"
+                            type="object"
+                            class="btn-primary"
+                            icon="fa-tasks"
+                            invisible="connection_mode == 'push'"
+                            help="Download attendance with a real-time progress bar"/>
+                    <button name="action_download_current_month"
+                            string="This Month"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-calendar"
+                            invisible="connection_mode == 'push'"
+                            help="Download this month's attendance only"/>
+                    <button name="action_download_current_week"
+                            string="This Week"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-calendar-o"
+                            invisible="connection_mode == 'push'"
+                            help="Download this week's attendance only"/>
+                    <button name="action_download_today"
+                            string="Today"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-clock-o"
+                            invisible="connection_mode == 'push'"
+                            help="Download today's attendance only"/>
+
+                    <!-- ── GROUP 3: Device Diagnostics (ISAPI) ── -->
+                    <button name="action_test_connection"
+                            string="Test Connection"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-plug"
+                            help="Connect over ISAPI and read the model, firmware, clock,
+                                  timezone and supported features"/>
+                    <button name="action_configure_push"
+                            string="Configure Push on Device"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-rss"
+                            invisible="connection_mode == 'direct'"
+                            help="Write Odoo's listening address into the device so it sends
+                                  each punch as it happens"/>
+                    <button name="action_check_push_config"
+                            string="Check Push Settings"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-search"
+                            invisible="connection_mode == 'direct'"
+                            help="Read back the listening hosts currently configured on the device"/>
+                    <button name="action_set_timezone"
+                            string="Sync Time"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-clock-o"
+                            invisible="connection_mode == 'push'"
+                            help="Sync device clock to the configured timezone"/>
+                    <button name="action_restart_device"
+                            string="Restart Device"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-power-off"
+                            invisible="connection_mode == 'push'"
+                            confirm="Restart this device? It will go offline briefly."/>
+
+                    <!-- ── GROUP 5: Admin ── -->
+                    <button name="action_archive"
+                            string="Archive"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-archive"
+                            invisible="not active"
+                            confirm="Archive this device? It will be excluded from schedules and downloads. Restore it any time from the Archived filter."/>
+                    <button name="action_unarchive"
+                            string="Restore Device"
+                            type="object"
+                            class="btn-warning"
+                            icon="fa-undo"
+                            invisible="active or push_pending_activation"/>
+                    <button name="action_activate_device"
+                            string="Review &amp; Activate"
+                            type="object"
+                            class="btn-success"
+                            icon="fa-check"
+                            invisible="not push_pending_activation"
+                            confirm="Activate this auto-registered device? It connected on its own via Push push and has been held inactive for safety. Once activated it will start accepting attendance data."/>
+
+                    <field name="active" invisible="1"/>
+                    <field name="push_auto_registered" invisible="1"/>
+                    <field name="push_pending_activation" invisible="1"/>
+                </header>
+
+                <!-- SAFETY banner: device auto-registered via Push and is awaiting approval -->
+                <div class="alert alert-danger mb-0" role="alert"
+                     invisible="not push_pending_activation">
+                    <h5 class="mb-1"><i class="fa fa-shield" title="Shield" aria-label="Shield"/> Auto-Registered Device — Pending Activation</h5>
+                    This device contacted the server on its own via Push push and was
+                    created <strong>INACTIVE for safety</strong>. It may have connected using a
+                    bare <strong>IP address</strong> or your <strong>raw domain</strong> (no <code>/db/</code> path),
+                    which bypasses any intended database filter.
+                    <ul class="mb-1 mt-2">
+                        <li>Its attendance punches are <strong>currently rejected</strong> (the device holds and resends them).</li>
+                        <li>It still shows a heartbeat (<strong>Online</strong>) so you can identify it.</li>
+                        <li>Confirm the <strong>Serial Number</strong> and <strong>IP</strong> below are a device you recognise, then click <strong>Review &amp; Activate</strong>. Buffered punches are then accepted automatically.</li>
+                    </ul>
+                    <span class="text-muted" style="font-size:0.85em;">
+                        If you do NOT recognise this device, leave it inactive or delete it — no data is accepted while it stays inactive.
+                    </span>
+                </div>
+
+                <!-- Generic archived banner (manually archived, not a pending auto-registration) -->
+                <div class="alert alert-warning text-center mb-0" role="alert"
+                     invisible="active or push_pending_activation">
+                    <i class="fa fa-archive" title="Archive" aria-label="Archive"/> This device is <strong>archived</strong> and will not receive scheduled downloads or Push attendance pushes.
+                    Click <strong>Restore</strong> to reactivate it.
+                </div>
+
+                <sheet>
+                    <!-- Smart Buttons -->
+                    <div class="oe_button_box" name="button_box">
+                        <!-- Device Status Button -->
+                        <button name="action_test_connection"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-heartbeat">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Status</span>
+                                <span class="o_stat_value">
+                                    <field name="device_status" widget="badge"
+                                           decoration-success="device_status == 'online'"
+                                           decoration-danger="device_status == 'offline'"
+                                           decoration-warning="device_status == 'unknown'"/>
+                                </span>
+                            </div>
+                        </button>
+
+                        <!-- Operation Logs (success/failed/warning) -->
+                        <button name="action_view_operation_logs"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                title="View all operation logs">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Operation</span>
+                                <span class="o_stat_text">Logs</span>
+                                <div class="o_stat_value" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+                                    <span class="badge bg-success" title="Success">
+                                        ✓ <field name="log_success_count"/>
+                                    </span>
+                                    <span class="badge bg-danger" title="Failed">
+                                        ✗ <field name="log_failed_count"/>
+                                    </span>
+                                    <span class="badge bg-warning text-dark" title="Warning">
+                                        ⚠ <field name="log_warning_count"/>
+                                    </span>
+                                </div>
+                            </div>
+                        </button>
+
+                        <!-- Download Logs Button -->
+                        <button name="action_view_device_logs"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-list-alt"
+                                title="All Device Logs">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Download</span>
+                                <span class="o_stat_text">Logs</span>
+                                <span class="o_stat_value">
+                                    <field name="device_log_count"/>
+                                </span>
+                            </div>
+                        </button>
+
+                        <button name="action_view_push_logs"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-rss"
+                                title="Pushed Event Logs">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Push</span>
+                                <span class="o_stat_text">Logs</span>
+                                <span class="o_stat_value">
+                                    <field name="push_log_count"/>
+                                </span>
+                            </div>
+                        </button>
+
+                        <!-- Device Attendance Records Button -->
+                        <button name="action_view_attendance_records"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-database">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Attendance</span>
+                                <span class="o_stat_text">Records</span>
+                                <span class="o_stat_value">
+                                    <field name="device_attendance_count"/>
+                                </span>
+                            </div>
+                        </button>
+
+                        <!-- Users Enrolled Button -->
+                        <button name="action_import_employees_from_device"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-users"
+                                invisible="connection_mode == 'push'"
+                                help="Count read live over ISAPI on Test Connection. Click to open the import/link wizard.">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Users</span>
+                                <span class="o_stat_text">Enrolled</span>
+                                <span class="o_stat_value">
+                                    <field name="user_count"/>
+                                </span>
+                            </div>
+                        </button>
+
+                    </div>
+                    
+                    <!-- ══ IDENTITY HEADER ══════════════════════════════════════════════ -->
+                    <div class="d-flex align-items-start gap-3 mb-3 pb-3"
+                         style="border-bottom: 2px solid #e9ecef;">
+
+                        <!-- Shield icon -->
+                        <div style="flex-shrink:0; width:64px; height:64px; border-radius:14px;
+                                    background: linear-gradient(135deg, #1e3a5f 0%, #2d5a8e 100%);
+                                    box-shadow: 0 4px 14px rgba(30,58,95,0.35);
+                                    display:flex; align-items:center; justify-content:center;">
+                            <i class="fa fa-shield fa-2x" style="color:white;" title="Device" aria-label="Device"/>
+                        </div>
+
+                        <!-- Name + badges -->
+                        <div style="flex:1; min-width:0;">
+                            <h1 style="font-size:1.75rem; font-weight:700; color:#1e3a5f; margin:0 0 6px 0; line-height:1.2;">
+                                <field name="name" placeholder="e.g., Main Entrance Device"/>
+                            </h1>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <!-- Firmware badge -->
+                                <span invisible="firmware_version == False"
+                                      style="display:inline-flex; align-items:center; gap:4px;
+                                             background:#ede9fe; color:#5b21b6; border-radius:20px;
+                                             padding:2px 10px; font-size:0.78rem; font-weight:600;">
+                                    <i class="fa fa-microchip" title="Firmware" aria-label="Firmware"/>
+                                    Ver <field name="firmware_version" readonly="1" style="display:inline;"/>
+                                </span>
+                                <!-- Serial badge -->
+                                <span invisible="serial_number == False"
+                                      style="display:inline-flex; align-items:center; gap:4px;
+                                             background:#dcfce7; color:#166534; border-radius:20px;
+                                             padding:2px 10px; font-size:0.78rem; font-weight:600;">
+                                    <i class="fa fa-barcode" title="Serial" aria-label="Serial"/>
+                                    S/N: <field name="serial_number" readonly="1" style="display:inline;"/>
+                                </span>
+                                <!-- Connection mode chip -->
+                                <span invisible="connection_mode == 'direct'"
+                                      style="background:#dbeafe; color:#1d4ed8; border-radius:20px;
+                                             padding:2px 10px; font-size:0.78rem; font-weight:600;">Push</span>
+                                <span invisible="connection_mode == 'push'"
+                                      style="background:#fef9c3; color:#854d0e; border-radius:20px;
+                                             padding:2px 10px; font-size:0.78rem; font-weight:600;">ISAPI Direct</span>
+                                <span invisible="connection_mode != 'hybrid'"
+                                      style="background:#ffedd5; color:#c2410c; border-radius:20px;
+                                             padding:2px 10px; font-size:0.78rem; font-weight:600;">Hybrid</span>
+                            </div>
+                        </div>
+
+                        <!-- Online / Offline status pill (right side) -->
+                        <div style="flex-shrink:0; display:flex; align-items:flex-start; padding-top:4px;">
+                            <field name="device_status" widget="badge"
+                                   decoration-success="device_status == 'online'"
+                                   decoration-danger="device_status == 'offline'"
+                                   decoration-warning="device_status == 'unknown'"
+                                   style="font-size:0.9rem; padding:4px 14px; border-radius:20px; font-weight:700;"/>
+                        </div>
+                    </div>
+
+                    <!-- ══ METRIC TILES ══════════════════════════════════════════════════ -->
+                    <div class="row g-3 mb-3">
+
+                        <!-- RECORDS tile -->
+                        <div class="col-sm-6 col-xl-3">
+                            <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px;
+                                        padding:14px 16px; display:flex; align-items:center; gap:14px;">
+                                <div style="width:44px; height:44px; border-radius:10px;
+                                            background:#0ea5e9; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                    <i class="fa fa-database fa-lg" style="color:white;" title="Records" aria-label="Records"/>
+                                </div>
+                                <div>
+                                    <div style="font-size:1.6rem; font-weight:700; color:#0369a1; line-height:1.1;">
+                                        <field name="device_attendance_count" readonly="1"/>
+                                    </div>
+                                    <div style="font-size:0.75rem; color:#64748b; font-weight:500; text-transform:uppercase; letter-spacing:.5px;">RECORDS</div>
+                                    <div style="font-size:0.72rem; color:#94a3b8;">attendance logs</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- USERS tile -->
+                        <div class="col-sm-6 col-xl-3">
+                            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px;
+                                        padding:14px 16px; display:flex; align-items:center; gap:14px;">
+                                <div style="width:44px; height:44px; border-radius:10px;
+                                            background:#16a34a; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                    <i class="fa fa-users fa-lg" style="color:white;" title="Users" aria-label="Users"/>
+                                </div>
+                                <div>
+                                    <div style="font-size:1.6rem; font-weight:700; color:#15803d; line-height:1.1;">
+                                        <field name="user_count" readonly="1"/>
+                                    </div>
+                                    <div style="font-size:0.75rem; color:#64748b; font-weight:500; text-transform:uppercase; letter-spacing:.5px;">USERS</div>
+                                    <div style="font-size:0.72rem; color:#94a3b8;">enrolled on device</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OPERATIONS tile -->
+                        <div class="col-sm-6 col-xl-3">
+                            <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:10px;
+                                        padding:14px 16px; display:flex; align-items:center; gap:14px;">
+                                <div style="width:44px; height:44px; border-radius:10px;
+                                            background:#9333ea; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                    <i class="fa fa-tasks fa-lg" style="color:white;" title="Operations" aria-label="Operations"/>
+                                </div>
+                                <div>
+                                    <div style="font-size:1.6rem; font-weight:700; color:#7e22ce; line-height:1.1;">
+                                        <field name="log_success_count" readonly="1"/>
+                                    </div>
+                                    <div style="font-size:0.75rem; color:#64748b; font-weight:500; text-transform:uppercase; letter-spacing:.5px;">OPERATIONS</div>
+                                    <div style="font-size:0.72rem; line-height:1.6;">
+                                        <span style="color:#16a34a; font-weight:600;"><field name="log_success_count" readonly="1"/> ok</span>
+                                        <span style="color:#94a3b8; margin:0 3px;">·</span>
+                                        <span style="color:#dc2626; font-weight:600;"><field name="log_failed_count" readonly="1"/> fail</span>
+                                        <span style="color:#94a3b8; margin:0 3px;">·</span>
+                                        <span style="color:#d97706; font-weight:600;"><field name="log_warning_count" readonly="1"/> warn</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DOWNLOADS tile -->
+                        <div class="col-sm-6 col-xl-3">
+                            <div style="background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px;
+                                        padding:14px 16px; display:flex; align-items:center; gap:14px;">
+                                <div style="width:44px; height:44px; border-radius:10px;
+                                            background:#4f46e5; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                    <i class="fa fa-download fa-lg" style="color:white;" title="Downloads" aria-label="Downloads"/>
+                                </div>
+                                <div>
+                                    <div style="font-size:1.6rem; font-weight:700; color:#4338ca; line-height:1.1;">
+                                        <field name="device_log_count" readonly="1"/>
+                                    </div>
+                                    <div style="font-size:0.75rem; color:#64748b; font-weight:500; text-transform:uppercase; letter-spacing:.5px;">DOWNLOADS</div>
+                                    <div style="font-size:0.72rem; color:#94a3b8;">download sessions</div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- ══ STORAGE WARNING ══════════════════════════════════════════════ -->
+                    <div class="alert alert-danger" role="alert" invisible="storage_warning == False">
+                        <i class="fa fa-exclamation-triangle" title="Exclamation triangle" aria-label="Exclamation triangle"/>
+                        <strong>Storage Warning!</strong> Device storage is &gt;80% full.
+                        <span invisible="record_count == 0">
+                            Records: <field name="record_count"/> / <field name="record_capacity"/>
+                            (<field name="record_usage_percent"/>%)
+                        </span>
+                        Please clear old records to prevent data loss.
+                    </div>
+
+                    <notebook>
+                        <!-- Tab 1: Basic Configuration -->
+                        <page string="Configuration" name="device_config">
+
+                            <!-- ── Row 1: Connection Mode ── -->
+                            <group>
+                                <group string="Connection Mode" colspan="2">
+                                    <field name="connection_mode" widget="radio"/>
+                                    <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                        <b>Direct (ISAPI)</b> — Odoo asks the device for its records
+                                        on a schedule. Simple; needs Odoo to reach the device.<br/>
+                                        <b>Push</b> — the device sends each punch to Odoo the moment
+                                        it happens. Works through NAT, because the device dials out.<br/>
+                                        <b>Hybrid</b> — push for live punches, ISAPI for enrolment,
+                                        door control and filling in anything missed. Recommended.
+                                    </div>
+                                </group>
+                            </group>
+                            <div class="alert alert-secondary" role="alert"
+                                 style="font-size:0.85em;padding:8px 10px;">
+                                <b><i class="fa fa-ban" title="Not supported" aria-label="Not supported"/>
+                                Seeing "Register Status: Offline" under ISUP on the device screen?
+                                Don't worry — that's expected, not an error.</b>
+                                <div class="mt-1">
+                                    Your terminal may offer <b>ISUP 4.0 / 5.0</b> under Network settings.
+                                    It has nothing to do with attendance tracking here and can be safely
+                                    left on or off — either way, it does not affect punches, downloads,
+                                    or Event Push at all.
+                                    <br/>
+                                    ISUP is a closed binary protocol on port 7660 that needs
+                                    Hikvision's own licensed server software to answer it, which this
+                                    module intentionally does not implement — so the device will
+                                    always show <i>Register Status: Offline</i> here, permanently, by
+                                    design. This module already talks to the device directly using
+                                    <b>Push</b> mode above (does the same job over ordinary HTTP), so
+                                    there is nothing broken and nothing you need to fix. We'll keep
+                                    watching for a supported way to close this gap in a future update.
+                                </div>
+                            </div>
+
+                            <!-- ── Row 2: Connection settings ── -->
+                            <div class="row mt-2 mb-0">
+                                <div class="col-md-4" invisible="connection_mode == 'push'">
+                                    <group string="ISAPI Direct Connection">
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            Odoo connects out to the device over HTTP using
+                                            <b>Digest authentication</b> — the same username and
+                                            password you use on the device web page.
+                                            Odoo must be able to reach the device network.
+                                        </div>
+                                        <field name="device_ip" placeholder="192.168.10.89" required="connection_mode != 'push'"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            IP address of the terminal on your LAN.
+                                        </div>
+                                        <field name="port_number" placeholder="80" required="connection_mode != 'push'"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            ISAPI port. Use <b>80</b> for HTTP or <b>443</b> for HTTPS.
+                                            This is not the old 4370 SDK port.
+                                        </div>
+                                        <field name="device_username" placeholder="admin"/>
+                                        <field name="device_password" password="True" placeholder="Device web password"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            The login you set on the device itself. Repeated wrong
+                                            passwords can lock the account for a few minutes.
+                                        </div>
+                                        <field name="use_https"/>
+                                        <field name="isapi_status" widget="badge" readonly="1"
+                                               decoration-success="isapi_status == 'online'"
+                                               decoration-danger="isapi_status == 'offline'"
+                                               decoration-warning="isapi_status == 'unknown'"/>
+                                        <field name="isapi_last_success" readonly="1"/>
+                                        <field name="isapi_last_attempt" readonly="1"/>
+                                        <field name="isapi_last_error" readonly="1"
+                                               invisible="not isapi_last_error"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            Press <b>Test Connection</b> to fill these in, along with
+                                            the model, firmware, clock and supported features below.
+                                        </div>
+                                    </group>
+                                </div>
+                                <div class="col-md-4" invisible="connection_mode == 'direct'">
+                                    <div class="alert alert-info p-2 mb-2" role="alert"
+                                         invisible="connection_mode != 'push'"
+                                         style="font-size:0.85em;">
+                                        <i class="fa fa-info-circle" title="Info" aria-label="Info"/>
+                                        <b>Push mode:</b> the device sends each punch to Odoo the
+                                        moment it happens, so it works even when Odoo cannot reach
+                                        the device. Users are still enrolled on the device itself,
+                                        so the <b>Users</b> and <b>Storage %</b> counters stay at 0
+                                        in this mode. Attendance is not affected.
+                                    </div>
+
+                                    <group string="Event Push Setup">
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            The device must be able to reach Odoo at the address
+                                            below. Press <b>Configure Push on Device</b> to write it
+                                            automatically, or set it by hand on the device under
+                                            <b>Network → HTTP Listening</b>.
+                                        </div>
+                                        <field name="push_server_url"
+                                               placeholder="http://192.168.10.32:8069"
+                                               colspan="2"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            Leave empty to use the system Web Base URL.
+                                            <b>localhost / 127.0.0.1 will not work</b> — the device
+                                            dials this address itself, so it must be the Odoo
+                                            server's address on the device's network.
+                                        </div>
+                                        <field name="push_configured_on" readonly="1"/>
+                                        <field name="push_last_event" readonly="1"/>
+                                        <field name="push_event_count" readonly="1"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            "Events Received" counts everything the device sends,
+                                            including door and heartbeat events.
+                                            "Last Pushed Event" only moves on a real punch — if it
+                                            stops updating, the device can no longer reach Odoo.
+                                        </div>
+                                        <div class="alert alert-info mt-2 py-2 px-3 mb-0" role="alert" style="font-size:0.85em;">
+                                            <i class="fa fa-info-circle me-1" title="Info" aria-label="Info"/>
+                                            <b>On Odoo.sh:</b> nothing to configure here — it already
+                                            handles this for you. Just make sure the address above is
+                                            reachable from the device (usually your Odoo.sh project URL).
+                                            <br/>
+                                            <b>Self-hosting on your own server:</b> the device needs a
+                                            plain address it can reach directly, like
+                                            <code>http://192.168.1.50:8069</code>. If "Last Pushed Event"
+                                            never updates after pressing "Configure Push on Device" and
+                                            punching, ask whoever manages the server to check two things:
+                                            (1) Odoo itself must be reachable from the network the device
+                                            is on, not only from this computer — if it only answers on
+                                            "localhost", that needs fixing; (2) if there's a separate
+                                            web server in front of Odoo (an IT term for this is
+                                            "reverse proxy", commonly nginx or Apache), it must forward
+                                            requests through to Odoo rather than showing its own page.
+                                            You don't need to understand these terms — just pass this
+                                            note to your IT person or hosting provider if the punch never
+                                            arrives.
+                                        </div>
+                                    </group>
+
+                                    <group string="Device Identity">
+                                        <field name="device_serial" placeholder="Auto-filled on first heartbeat"/>
+                                        <field name="push_auto_fill_serial"/>
+                                        <field name="push_receive_only" widget="boolean_toggle"/>
+                                        <field name="push_last_heartbeat" readonly="1"/>
+                                        <field name="push_status" widget="badge"
+                                               decoration-success="push_status == 'online'"
+                                               decoration-danger="push_status == 'offline'"/>
+                                        <field name="push_offline_threshold" string="Offline Threshold (min)"/>
+                                        <field name="push_record_count" readonly="1"/>
+                                        <field name="push_attlog_stamp" readonly="1"
+                                               help="Last acknowledged ATTLOG stamp (legacy ZK Push handshake concept; not used by Hikvision event push)."/>
+                                        <field name="push_operlog_stamp" readonly="1"/>
+                                        <field name="db_scoped_server_url" readonly="1"
+                                               string="Server Address (firmware, with DB name)"
+                                               help="Paste into 'Server Address' on device firmware. No https:// prefix."/>
+                                        <field name="push_server_port" readonly="1"
+                                               string="Server Port (firmware)"
+                                               help="Paste into 'Server Port' on device firmware. 443=HTTPS proxy, 80=HTTP proxy, 8069=direct Odoo."/>
+                                        <field name="push_server_url_raw" readonly="1"
+                                               string="Raw Domain (no /db/)"
+                                               help="Use ONLY if the device firmware will not accept a path after the address. The database is resolved by Odoo dbfilter / Odoo.sh domain mapping. Devices connecting this way auto-register as INACTIVE for safety."/>
+                                        <field name="push_server_host_ip" readonly="1"
+                                               string="Server IP"
+                                               help="Use ONLY if the device firmware cannot accept a domain name. IP-based devices cannot send a database path and auto-register as INACTIVE for safety."/>
+                                    </group>
+                                    <!-- Port reachability checker -->
+                                    <div class="mt-2">
+                                        <button name="action_check_server_ports"
+                                                string="Check Server Ports"
+                                                type="object"
+                                                class="btn btn-sm btn-outline-primary"
+                                                icon="fa-plug"
+                                                help="Probe ports 80 / 443 / 8069 / 8081 on this server's host so you can pick a working Server Port for the firmware."/>
+                                        <field name="push_port_status_html" nolabel="1" readonly="1"
+                                               class="mt-2"/>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <group string="Location">
+                                        <field name="address_id"/>
+                                        <field name="company_id" options="{'no_create': True}"/>
+                                        <field name="last_download_time" readonly="1"/>
+                                    </group>
+                                </div>
+                            </div>
+
+                            <!-- Listening Endpoint — shown full-width so long URLs are
+                                 actually readable instead of squeezed into a 1/3-width column. -->
+                            <div class="mt-2" invisible="not push_endpoint">
+                                <label for="push_endpoint" string="Listening Endpoint" class="o_form_label"/>
+                                <div class="text-muted" style="font-size:0.85em;">
+                                    The exact address this device should be pointed at.
+                                </div>
+                                <field name="push_endpoint" readonly="1" nolabel="1"
+                                       class="text-break"
+                                       style="display:block; font-family:monospace; background:#f8f9fa; padding:6px 10px; border-radius:4px; word-break:break-all;"/>
+                            </div>
+
+                            <!-- ── Hybrid connectivity warning ── -->
+                            <div class="alert alert-warning mt-2" role="alert"
+                                 invisible="not connectivity_warning"
+                                 style="font-size:0.9em; padding:8px 14px;">
+                                <i class="fa fa-exclamation-triangle" title="Exclamation triangle" aria-label="Exclamation triangle"/> <b>Hybrid Warning:</b>
+                                <field name="connectivity_warning" readonly="1" nolabel="1"/>
+                            </div>
+
+                            <!-- ── Push Setup Guide cards (Push / Hybrid only) ── -->
+                            <div class="row mt-2 mb-2" invisible="connection_mode not in ('push', 'hybrid')">
+                                <div class="col-md-6">
+                                    <div class="alert alert-info mb-0" role="alert" style="font-size:0.87em;">
+                                        <strong><i class="fa fa-plug" title="Plug" aria-label="Plug"/> Push / Hybrid — Device Firmware Setup</strong>
+                                        <ol class="mb-1 mt-2 pl-3">
+                                            <li class="mb-1">On your Hikvision device go to
+                                                <em>Menu → Comm → Cloud Server Setting</em></li>
+                                            <li class="mb-1">Set <strong>Server Address</strong> to the value from
+                                                <strong>Server Address (firmware)</strong> above.<br/>
+                                                <small style="color:#155724;">Example: <code>myodoo.com/db/my_database</code></small><br/>
+                                                <small class="text-danger"><strong>&#9888; No https://</strong> — firmware takes host + path only.</small></li>
+                                            <li class="mb-1">Set <strong>Server Port</strong> to the value from
+                                                <strong>Server Port (firmware)</strong> above:<br/>
+                                                <small>
+                                                    <code>8069</code> — direct Odoo, no proxy<br/>
+                                                    <code>80</code> — HTTP via nginx/Apache<br/>
+                                                    <code>443</code> — HTTPS via nginx/Apache
+                                                </small></li>
+                                            <li class="mb-1">If your device has an <strong>HTTPS / SSL</strong> toggle:
+                                                turn <strong>ON</strong> if port is 443, <strong>OFF</strong> otherwise.</li>
+                                            <li class="mb-1">Save and <strong>restart the device</strong>.</li>
+                                        </ol>
+                                        <strong><i class="fa fa-server" title="Server" aria-label="Server"/> Single database:</strong>
+                                        address looks like <code>myodoo.com/db/my_database</code> — copy exactly.<br/>
+                                        <strong><i class="fa fa-database" title="Database" aria-label="Database"/> Multiple databases:</strong>
+                                        each database has its own address. Always copy from this page — do not type manually.
+                                        <hr class="my-2"/>
+                                        <strong><i class="fa fa-shield text-danger" title="Shield" aria-label="Shield"/> Devices that cannot enter a <code>/db/</code> path (IP or raw domain):</strong>
+                                        <ul class="mb-1 mt-1">
+                                            <li>Many Hikvision firmwares accept only a bare <strong>IP</strong> or <strong>domain</strong> — no URL path. In that case use the
+                                                <strong>Raw Domain</strong> or <strong>Server IP</strong> field above instead of the <code>/db/</code> address.</li>
+                                            <li>Without the <code>/db/</code> path the request lands on whatever database your
+                                                <strong>dbfilter</strong> selects. On <strong>Odoo.sh</strong> each domain already maps to exactly one database, so the raw domain works directly.</li>
+                                            <li><strong><i class="fa fa-exclamation-triangle text-warning" title="Exclamation triangle" aria-label="Exclamation triangle"/> Odoo.sh + IP does NOT work:</strong>
+                                                on Odoo.sh the IP is a <strong>shared proxy</strong> that routes by <strong>domain name</strong>, not by IP — a device pointed at a raw IP cannot be routed to your database.
+                                                Always use the <strong>domain</strong> (Server Port <code>443</code>, HTTPS <strong>ON</strong>). The <strong>Server IP</strong> field only works on your <strong>own server / VPS</strong>, where a changing IP is fine — just update it here when it changes.</li>
+                                            <li><strong><i class="fa fa-cloud text-success" title="Cloud" aria-label="Cloud"/> On Odoo.sh — use the Raw Domain:</strong>
+                                                copy the <strong>Raw Domain</strong> field above into the device (Server Port <code>443</code>, HTTPS <strong>ON</strong>). Each Odoo.sh domain maps to exactly one database, so no <code>/db/</code> path is needed — this is the recommended, simplest setup for Odoo.sh customers.</li>
+                                            <li><strong><i class="fa fa-database text-danger" title="Database" aria-label="Database"/> On-premises with several databases:</strong>
+                                                a raw IP or raw domain (no <code>/db/</code> path) may hand-shake into a <strong>different database</strong> than you expect — whichever your <strong>dbfilter</strong> resolves. The device is still auto-created <strong>INACTIVE</strong>, but it may appear in another database. If you do not see the pending device here, <strong>check your other databases too</strong> — or add the <code>/db/</code> path so it always lands in the right one.</li>
+                                            <li><strong>Safety:</strong> any device that reaches the server this way and is not already
+                                                registered is auto-created <strong>INACTIVE</strong>. It shows Online (heartbeat) but its punches are held and rejected until you open it and click <strong>Review &amp; Activate</strong>. This prevents a stranger's device — or one pointed at the wrong database — from silently injecting attendance.</li>
+                                            <li>Use <strong>Check Server Ports</strong> above to confirm which port (443 / 80 / 8069) is actually reachable before configuring the firmware.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6" invisible="connection_mode != 'hybrid'">
+                                    <div class="alert mb-0" role="alert" style="font-size:0.87em;background:#fff3cd;border-color:#ffc107;">
+                                        <strong><i class="fa fa-exchange text-warning" title="Exchange" aria-label="Exchange"/> Hybrid Mode — Additional Notes</strong>
+                                        <p class="mb-1 mt-2">Hybrid uses <strong>Push for attendance push</strong>
+                                            (device → Odoo) and <strong>ISAPI for hardware control</strong>
+                                            (Odoo → device: door, LCD, voice, enroll).</p>
+                                        <strong>Attendance push (Push side):</strong>
+                                        <ul class="mb-2 mt-1">
+                                            <li>Configure Server Address exactly as above</li>
+                                            <li>Works identically to Cloud (Push) mode</li>
+                                        </ul>
+                                        <strong>Hardware control (ISAPI side):</strong>
+                                        <ul class="mb-1 mt-1">
+                                            <li>Requires Odoo to reach the device over HTTP on its
+                                                <strong>ISAPI port</strong> (80, or 443 for HTTPS — set
+                                                above; this is not the old 4370 SDK port used by other
+                                                brands)</li>
+                                            <li><strong>On-premise Odoo:</strong> works automatically on same LAN</li>
+                                            <li><strong>Cloud Odoo:</strong> requires <strong>VPN</strong> or
+                                                <strong>port forwarding</strong> on the site router</li>
+                                            <li>Without network access: use <strong>Cloud (Push) mode</strong> instead</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6" invisible="connection_mode != 'push'">
+                                    <div class="alert alert-warning mb-0" role="alert" style="font-size:0.83em;height:100%;">
+                                        <strong><i class="fa fa-server" title="Server" aria-label="Server"/> nginx — Required for Push</strong><br/>
+                                        Add a dedicated <code>/iclock/</code> block to prevent nginx sending
+                                        an HTTP <code>Date</code> header that causes Hikvision firmware to
+                                        sync the device clock and shift punch times.<br/><br/>
+                                        <strong>1.</strong> Install headers-more module:<br/>
+                                        <code style="display:block;background:#fff8e1;padding:3px 6px;border-radius:3px;margin:3px 0;">sudo apt install libnginx-mod-http-headers-more-filter</code>
+                                        <strong>2.</strong> Add before <code>location /</code> in your nginx site config:<br/>
+                                        <code style="display:block;background:#fff8e1;padding:4px 6px;border-radius:3px;margin:3px 0;white-space:pre-wrap;">location /iclock/ {
+  proxy_pass http://127.0.0.1:8069;
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_redirect off;
+  proxy_hide_header Date;
+  more_clear_headers Date;
+}</code>
+                                        <strong>3.</strong> Reload: <code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code><br/>
+                                        See <strong>SETUP.md</strong> for full documentation.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ── Row 3: Attendance / Time sync / Cron ── -->
+                            <div class="row mt-2">
+                                <div class="col-md-4">
+                                    <group string="Attendance Mode">
+                                        <field name="attendance_mode" widget="radio"/>
+                                        <field name="duplicate_threshold"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            Ignores repeat punches from the same person within this
+                                            many seconds. Hikvision terminals can emit two records
+                                            for one punch, so keep this at 5 seconds or more.
+                                        </div>
+                                        <field name="auto_provision_employees" widget="boolean_toggle"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            Off by default. When on, a punch from a device user with
+                                            no matching employee auto-creates one (name looked up on
+                                            the device where possible) instead of being discarded, and
+                                            queues a full backfill for their earlier punches.
+                                        </div>
+                                        <field name="device_supplies_direction" readonly="1"/>
+                                        <field name="direction_source" readonly="1"/>
+                                    </group>
+                                    <div class="alert alert-warning" role="alert"
+                                         invisible="device_supplies_direction or attendance_mode not in ('traditional', 'traditional_per_day')"
+                                         style="margin-top: 8px; font-size: 0.85em; padding: 8px 10px;">
+                                        <b><i class="fa fa-exclamation-triangle" title="Warning" aria-label="Warning"/>
+                                        This device does not report check-in/check-out.</b>
+                                        <div class="mt-1">
+                                            Hikvision access terminals normally send only "who and when",
+                                            with no In/Out direction, unless <b>Local T&amp;A</b> or
+                                            <b>Platform Attendance</b> is configured on the device panel.
+                                            Odoo will automatically use the <b>Auto</b> rule instead, so
+                                            attendance is still recorded correctly — no action needed.
+                                        </div>
+                                    </div>
+                                    <!-- ── Which mode? (note) ── -->
+                                    <div class="alert alert-secondary" role="alert"
+                                         style="margin-top: 8px; font-size: 0.85em; padding: 8px 10px;">
+                                        <b><i class="fa fa-question-circle" title="Which mode" aria-label="Which mode"/> Which mode should I pick?</b>
+                                        <ul class="mb-0 ps-3 mt-1">
+                                            <li><b>Auto</b> — ignores the device In/Out button; first punch = in, next = out. Best when staff forget to press In/Out. <b>Night-shift safe.</b></li>
+                                            <li><b>Traditional</b> — uses the device In/Out button. Use only if staff reliably press the right key. <b>Night-shift safe.</b></li>
+                                            <li><b>Auto Per Day / Traditional Per Day</b> — exactly one record per day. Simple for day shifts, but a night shift (e.g. 10 PM–5 AM) is split at midnight <b>unless</b> you turn on <i>Night-Shift Safe Per-Day Pairing</i> (Settings → Roster) and give the employee a night Roster or Working Schedule.</li>
+                                        </ul>
+                                        <div class="mt-1"><b>Night workers:</b> prefer <b>Auto</b> or <b>Traditional</b> (already night-safe), or enable the night per-day option above.</div>
+                                    </div>
+                                    <!-- ── Shift-Aware Auto-Close: behavior note ── -->
+                                    <div class="alert alert-info" role="alert"
+                                         style="margin-top: 8px; font-size: 0.85em; padding: 8px 10px;">
+                                        <b><i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> Shift-Aware Auto-Close (module feature)</b>
+                                        <p class="mb-1 mt-1">
+                                            When an employee forgets to punch out, this module closes the stuck
+                                            record automatically based on each employee's Work Schedule
+                                            (Employee form → Work Information). Configure globally at
+                                            <b>Attendances → Configuration → Settings → Shift &amp; Auto-Close</b>.
+                                        </p>
+                                        <ul class="mb-1 ps-3">
+                                            <li><b>Fixed schedule</b> (e.g. 09:00–17:00): check-out set at shift end.</li>
+                                            <li><b>Night shift</b> (e.g. 21:00–05:00): handled across midnight.</li>
+                                            <li><b>Flexible / no schedule</b>: fallback window (default 16h), check-out set at check-in + default shift hours (default 8h).</li>
+                                            <li><b>Offset (hours)</b> adds grace past the shift end — 0 = strict, 1/2/5/… = credit brief overtime. Free integer input.</li>
+                                            <li><b>Runs hourly</b> via cron "Biometric: Auto-Close Stale Open Attendance".</li>
+                                            <li><b>Manual cleanup</b>: Attendances → Management → <i>Open Attendance (No Check-Out)</i> → select rows → Actions → Auto-Close at Shift End.</li>
+                                        </ul>
+                                        <div class="mt-1">
+                                            <b>Odoo native Automatic Check-Out</b>
+                                            (Attendances → Configuration → Settings) is respected — when it is ON,
+                                            fixed-schedule employees are left to Odoo's cron and we only handle
+                                            flexible / no-schedule employees. No clash, no double-close.
+                                        </div>
+                                        <div class="mt-1">
+                                            <b>Safety net:</b> if a record that native should have closed is still
+                                            open past the <i>Native Safety Net</i> threshold (default 36h) —
+                                            because the native cron failed, someone edited the record manually,
+                                            or the schedule was switched from flexible to fixed mid-shift — our
+                                            module steps in and closes it using the current work schedule.
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <group string="Detected Device Clock">
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            Read from the device on every <b>Test Connection</b> —
+                                            never assumed. Terminals often ship on China time
+                                            (UTC+8) whatever country they are installed in, and
+                                            every punch carries that offset.
+                                        </div>
+                                        <field name="device_tz_raw" readonly="1"/>
+                                        <field name="device_tz_offset" readonly="1"/>
+                                        <field name="device_time_drift" readonly="1"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            Drift is how far the device clock is from real time.
+                                            A timezone setting cannot fix drift — press
+                                            <b>Sync Time</b> instead.
+                                        </div>
+                                        <field name="device_tz_checked" readonly="1"/>
+                                    </group>
+                                    <div class="alert alert-danger" role="alert"
+                                         invisible="not device_tz_warning"
+                                         style="margin-top: 8px; font-size: 0.85em; padding: 8px 10px;">
+                                        <b><i class="fa fa-clock-o" title="Timezone" aria-label="Timezone"/>
+                                        Timezone mismatch</b>
+                                        <div class="mt-1">
+                                            <field name="device_tz_warning" readonly="1" nolabel="1"/>
+                                        </div>
+                                    </div>
+
+                                    <group string="Time Synchronization">
+                                        <field name="time_sync_method" widget="radio"
+                                               options="{'horizontal': false}"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            How Odoo decides which timezone this device should run in.
+                                            Choose <b>Custom Timezone</b> to override the detected value
+                                            above if the device reports something wrong.
+                                        </div>
+                                        <field name="custom_timezone"
+                                               invisible="time_sync_method != 'custom'"
+                                               required="time_sync_method == 'custom'"/>
+                                        <!-- Push Timezone Override (Hybrid mode) -->
+                                        <field name="push_custom_timezone"
+                                               string="Push Timezone Override"
+                                               invisible="connection_mode not in ('push', 'hybrid')"
+                                               placeholder="Leave empty to use Custom Timezone above"/>
+                                        <div class="alert alert-info" role="alert"
+                                             invisible="not push_custom_timezone or connection_mode not in ('push', 'hybrid')"
+                                             style="margin-top: 4px; font-size: 0.83em; padding: 6px 10px;">
+                                            <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> <b>Push Override Active.</b>
+                                            Push push data will use <b><field name="push_custom_timezone" readonly="1" nolabel="1"/></b>.
+                                            ISAPI downloads continue using Custom Timezone above.
+                                        </div>
+                                        <!-- Push Time Offset Correction -->
+                                        <field name="push_time_offset_hours"
+                                               string="Push Time Offset (hours)"
+                                               invisible="connection_mode not in ('push', 'hybrid')"/>
+                                        <div class="alert alert-warning" role="alert"
+                                             invisible="push_time_offset_hours == 0 or connection_mode not in ('push', 'hybrid')"
+                                             style="margin-top: 4px; font-size: 0.83em; padding: 6px 10px;">
+                                            <i class="fa fa-clock-o" title="Clock o" aria-label="Clock o"/> <b>Time Offset Active:</b>
+                                            <field name="push_time_offset_hours" readonly="1" nolabel="1"/><b>h</b>
+                                            applied to all Push attendance after timezone conversion.
+                                            Set to <b>0</b> to disable.
+                                        </div>
+                                        <field name="manual_datetime"
+                                               invisible="time_sync_method != 'manual' or connection_mode in ('push', 'hybrid')"
+                                               required="time_sync_method == 'manual' and connection_mode not in ('push', 'hybrid')"/>
+                                        <field name="effective_timezone" readonly="1" string="Current Device TZ"/>
+                                        <field name="device_firmware_tz" string="Auto-Detected Firmware TZ"
+                                               help="Auto-detected from ATTLOG punches. Odoo uses this TZ to convert timestamps. Clear to re-detect."/>
+                                        <field name="push_device_seen_tz" readonly="1"
+                                               string="Push Detected TZ"
+                                               invisible="connection_mode == 'direct'"
+                                               help="Timezone detected from the most recent Push ATTLOG punch. Filled automatically."/>
+                                        <field name="push_device_seen_time" readonly="1"
+                                               string="Last Push Punch Time"
+                                               invisible="connection_mode == 'direct'"
+                                               help="Device-local timestamp of the most recent Push punch received."/>
+                                        <field name="push_device_echo_time" readonly="1"
+                                               string="Device Echo Time"
+                                               invisible="connection_mode == 'direct'"
+                                               help="The device's current clock time as echoed back from the last OPERLOG heartbeat."/>
+                                        <div class="alert alert-success" role="alert"
+                                             invisible="not device_firmware_tz"
+                                             style="margin-top:6px;font-size:0.88em;padding:6px 10px;">
+                                            <i class="fa fa-magic" title="Magic" aria-label="Magic"/> <b>Auto-correction active.</b>
+                                            Firmware TZ: <b><field name="device_firmware_tz" readonly="1" nolabel="1"/></b>.
+                                            Timestamps are converted automatically.
+                                        </div>
+                                        <div class="alert alert-info" role="alert"
+                                             invisible="connection_mode not in ('push', 'hybrid')"
+                                             style="margin-top:6px;font-size:0.83em;padding:6px 10px;">
+                                            <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> <b>Push:</b>
+                                            Use <b>Custom Timezone</b> set to your local TZ (e.g. Asia/Dhaka) —
+                                            Odoo will NOT touch the device clock.
+                                            <b>Server Timezone (UTC)</b> lets Odoo control the clock via handshake.
+                                        </div>
+                                    </group>
+                                </div>
+                                <div class="col-md-4">
+                                    <group string="Scheduled Cron Download">
+                                        <field name="cron_download_mode" widget="radio"
+                                               invisible="connection_mode == 'push'"/>
+                                        <div class="alert alert-success" role="alert"
+                                             invisible="cron_download_mode == 'all' or connection_mode == 'push'"
+                                             style="margin-top:8px;font-size:0.88em;padding:6px 10px;">
+                                            <i class="fa fa-check-circle" title="Check circle" aria-label="Check circle"/> Good choice — reduces database load.
+                                        </div>
+                                        <div class="alert alert-info" role="alert"
+                                             invisible="connection_mode != 'push'"
+                                             style="margin-top:8px;font-size:0.88em;padding:6px 10px;">
+                                            <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> Push mode: attendance is pushed
+                                            by the device in real-time — scheduled cron download does not apply.
+                                        </div>
+                                    </group>
+                                </div>
+                            </div>
+                        </page>
+
+                        <!-- Tab 2: Device Information (NEW) -->
+                        <page string="Device Information" name="device_info">
+                            <div class="alert alert-info" role="alert"
+                                 style="font-size:0.88em;padding:8px 10px;">
+                                <b><i class="fa fa-info-circle" title="Info" aria-label="Info"/>
+                                Everything on this page is read from the device.</b>
+                                Press <b>Test Connection</b> to refresh it. Features the device
+                                does not support are switched off below, and the matching buttons
+                                are hidden elsewhere in the form.
+                            </div>
+                            <group>
+                                <group string="Supported Features (Detected)">
+                                    <field name="cap_face" readonly="1"/>
+                                    <field name="cap_fingerprint" readonly="1"/>
+                                    <field name="cap_card" readonly="1"/>
+                                    <field name="cap_user_info" readonly="1"/>
+                                    <field name="cap_events" readonly="1"/>
+                                    <field name="cap_door_control" readonly="1"/>
+                                    <field name="cap_checked" readonly="1"/>
+                                    <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                        Read from the device capability list. This is how one
+                                        module supports the whole Hikvision range — each terminal
+                                        only shows what it can actually do.
+                                    </div>
+                                </group>
+                                <group string="Hardware Information">
+                                    <field name="device_model" readonly="1"/>
+                                    <field name="firmware_version" readonly="1"/>
+                                    <field name="serial_number" readonly="1"/>
+                                    <field name="platform" readonly="1"/>
+                                    <field name="mac_address" readonly="1"/>
+                                    <field name="device_name_from_device" readonly="1"/>
+                                    <field name="pin_width" readonly="1"/>
+                                </group>
+                                <group string="Biometric Capabilities">
+                                    <field name="face_version" readonly="1"/>
+                                    <field name="fp_version" readonly="1"/>
+                                </group>
+                                <group string="Doors &amp; Alarm I/O">
+                                    <field name="door_num" readonly="1"/>
+                                    <field name="alarm_out_num" readonly="1"/>
+                                    <field name="alarm_in_num" readonly="1"/>
+                                    <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                        Read from the device itself. Access
+                                        terminals commonly report 0 alarm
+                                        inputs/outputs — that is normal, not
+                                        a fault, and doesn't affect door
+                                        control or attendance.
+                                    </div>
+                                </group>
+                            </group>
+                            
+                            <group>
+                                <group string="Network Configuration">
+                                    <field name="network_ip" readonly="1"/>
+                                    <field name="network_mask" readonly="1"/>
+                                    <field name="network_gateway" readonly="1"/>
+                                </group>
+                                <group string="Status">
+                                    <field name="device_status" readonly="1" widget="badge"
+                                           decoration-success="device_status == 'online'"
+                                           decoration-danger="device_status == 'offline'"
+                                           decoration-warning="device_status == 'unknown'"/>
+                                    <field name="last_online_time" readonly="1"/>
+                                </group>
+                            </group>
+                            
+                            <div class="alert alert-info" role="alert" style="margin: 20px;">
+                                <i class="fa fa-lightbulb-o" title="Lightbulb o" aria-label="Lightbulb o"/> 
+                                <strong>Tip:</strong> Click "Refresh Device Info" button to update all information from the device.
+                            </div>
+                        </page>
+                        
+                        <!-- Tab 3: Capacity & Health (NEW) -->
+                        <page string="Capacity &amp; Health" name="capacity_health">
+                            <group>
+                                <group string="User Capacity">
+                                    <label for="user_count"/>
+                                    <div>
+                                        <field name="user_count" readonly="1" class="oe_inline"/> / 
+                                        <field name="user_capacity" readonly="1" class="oe_inline"/>
+                                        <field name="user_usage_percent" readonly="1" widget="progressbar" class="oe_inline"/>
+                                    </div>
+                                </group>
+                                <group string="Fingerprint Capacity">
+                                    <label for="finger_count"/>
+                                    <div>
+                                        <field name="finger_count" readonly="1" class="oe_inline"/> / 
+                                        <field name="finger_capacity" readonly="1" class="oe_inline"/>
+                                    </div>
+                                </group>
+                            </group>
+                            
+                            <group>
+                                <group string="Attendance Record Capacity">
+                                    <label for="record_count"/>
+                                    <div>
+                                        <field name="record_count" readonly="1" class="oe_inline"/> / 
+                                        <field name="record_capacity" readonly="1" class="oe_inline"/>
+                                        <field name="record_usage_percent" readonly="1" widget="progressbar" class="oe_inline"/>
+                                    </div>
+                                    <field name="storage_warning" readonly="1" invisible="1"/>
+                                </group>
+                                <group string="Face Template Capacity">
+                                    <label for="face_count"/>
+                                    <div>
+                                        <field name="face_count" readonly="1" class="oe_inline"/> / 
+                                        <field name="face_capacity" readonly="1" class="oe_inline"/>
+                                    </div>
+                                </group>
+                            </group>
+                            
+                            <div class="alert alert-warning" role="alert" style="margin: 20px;" invisible="storage_warning == False">
+                                <h5><i class="fa fa-exclamation-triangle" title="Exclamation triangle" aria-label="Exclamation triangle"/> Storage Alert</h5>
+                                <p>
+                                    One or more capacity metrics exceed 80% threshold. 
+                                    Consider clearing old records or adding more devices.
+                                </p>
+                            </div>
+                        </page>
+                        
+                        <!-- Door Control -->
+                        <page string="Door Control" name="door_control"
+                              invisible="connection_mode == 'push'">
+                            <group>
+                                <group string="Door Control Settings">
+                                    <field name="door_control_enabled"/>
+                                    <field name="default_unlock_duration" invisible="door_control_enabled == False"/>
+                                    <field name="current_lock_state" readonly="1" invisible="door_control_enabled == False"/>
+                                </group>
+                                <group string="Door Actions">
+                                    <button name="action_unlock_door"
+                                            string="Unlock Door"
+                                            type="object"
+                                            class="btn-danger"
+                                            icon="fa-unlock"
+                                            invisible="door_control_enabled == False"
+                                            confirm="Unlock door for configured duration?"/>
+                                </group>
+                            </group>
+                            
+                            <div class="alert alert-warning" role="alert" style="margin: 20px;" invisible="door_control_enabled == False">
+                                <h5><i class="fa fa-exclamation-triangle" title="Exclamation triangle" aria-label="Exclamation triangle"/> Security Warning</h5>
+                                <p>
+                                    Door control features are enabled. Use with caution!
+                                </p>
+                                <ul>
+                                    <li>Only authorized personnel should have access to door unlock</li>
+                                    <li>All door unlock actions are logged in the chatter</li>
+                                    <li>Default unlock duration: <field name="default_unlock_duration" readonly="1" class="oe_inline"/> seconds</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="alert alert-info" role="alert" style="margin: 20px;" invisible="door_control_enabled == True">
+                                <h5><i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> About Door Control</h5>
+                                <p>
+                                    If your biometric device is connected to an access control system, you can enable door control features.
+                                </p>
+                                <p>
+                                    <strong>Features:</strong>
+                                </p>
+                                <ul>
+                                    <li>Manual door unlock button</li>
+                                    <li>Check lock status</li>
+                                    <li>Configurable unlock duration</li>
+                                    <li>Activity logging for security audit</li>
+                                </ul>
+                                <p>
+                                    <strong>Note:</strong> This feature requires compatible Hikvision device with door control capability.
+                                </p>
+                            </div>
+                        </page>
+                        
+                        <!-- Tab 7: Device Location & Map -->
+                        <page string="Location &amp; Map" name="device_location">
+                            <group>
+                                <group string="Device Location">
+                                    <field name="location_name" placeholder="e.g., Main Office Lobby"/>
+                                    <field name="latitude" placeholder="e.g., 23.8103"/>
+                                    <field name="longitude" placeholder="e.g., 90.4125"/>
+                                    <field name="geofence_radius"/>
+                                    <field name="has_location" invisible="1"/>
+                                </group>
+                                <group string="Map Preview">
+                                    <div class="alert alert-info" role="alert" invisible="has_location == True" style="font-size: 0.88em;">
+                                        <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> Set latitude and longitude to show this device on the attendance map.
+                                    </div>
+                                    <div class="alert alert-success" role="alert" invisible="has_location == False" style="font-size: 0.88em;">
+                                        <i class="fa fa-check-circle" title="Check circle" aria-label="Check circle"/> Device location configured.
+                                        Location: <field name="location_name" readonly="1" nolabel="1" class="oe_inline"/>
+                                        <br/>Geofence radius: <field name="geofence_radius" readonly="1" nolabel="1" class="oe_inline"/> meters
+                                    </div>
+                                </group>
+                            </group>
+                            <div class="alert alert-warning" role="alert" style="margin: 10px 20px;">
+                                <h5><i class="fa fa-map-marker" title="Map marker" aria-label="Map marker"/> About Device Location</h5>
+                                <p>Set the physical location of this biometric device to enable:</p>
+                                <ul>
+                                    <li><strong>Attendance Map</strong> - See devices and employee GPS check-ins together</li>
+                                    <li><strong>Geofence Validation</strong> - Review mobile check-ins outside the device radius</li>
+                                    <li><strong>Location-based Analytics</strong> - Understand attendance by work location</li>
+                                </ul>
+                            </div>
+                        </page>
+
+                        <!-- Tab 8: Users & Enrollment (NEW) -->
+                        <page string="Users" name="users">
+                            <group>
+                                <group string="User Management">
+                                    <button name="action_sync_users_to_device"
+                                            string="Sync All Employees to Device"
+                                            type="object"
+                                            class="btn-primary oe_highlight"
+                                            icon="fa-refresh"
+                                            confirm="This will sync all employees with Device ID Number to this device. Continue?"/>
+                                    <button name="action_import_employees_from_device"
+                                            string="Import Employees from Device"
+                                            type="object"
+                                            class="btn-secondary"
+                                            icon="fa-download"
+                                            invisible="connection_mode != 'direct'"/>
+                                </group>
+                                <group string="Statistics">
+                                    <label for="user_count"/>
+                                    <div>
+                                        <field name="user_count" readonly="1" class="oe_inline"/> users enrolled
+                                    </div>
+                                </group>
+                            </group>
+                            <div class="alert alert-success" role="alert" style="margin: 20px;">
+                                <h5><i class="fa fa-users" title="Users" aria-label="Users"/> Automatic User Enrollment</h5>
+                                <p>
+                                    <strong>How it works:</strong>
+                                </p>
+                                <ol>
+                                    <li>Ensure all employees have "Device ID Number" filled in HR → Employees</li>
+                                    <li>Click "Sync All Employees to Device" button above</li>
+                                    <li>System will create/update users on the biometric device automatically</li>
+                                    <li>No manual enrollment needed on the device!</li>
+                                </ol>
+                                <p class="text-muted">
+                                    <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> 
+                                    You can also enable auto-enrollment in Settings → Biometric Settings.
+                                </p>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <!-- Chatter -->
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    
+    <!-- ==================== ENHANCED LIST VIEW ==================== -->
+    <record id="biometric_device_details_view_list" model="ir.ui.view">
+        <field name="name">biometric.device.details.view.list.enhanced</field>
+        <field name="model">biometric.device.details</field>
+        <field name="arch" type="xml">
+            <tree string="Biometric Devices"
+                  decoration-danger="push_pending_activation == True">
+                <field name="push_pending_activation" column_invisible="1"/>
+                <field name="name"/>
+                <field name="device_ip"/>
+                <field name="port_number"/>
+                <field name="device_status" widget="badge"
+                       decoration-success="device_status == 'online'"
+                       decoration-danger="device_status == 'offline'"
+                       decoration-warning="device_status == 'unknown'"/>
+                <field name="push_pending_activation" string="Pending Activation"
+                       widget="boolean" optional="show"/>
+                <field name="attendance_mode"
+                       decoration-success="attendance_mode == 'auto'"
+                       decoration-info="attendance_mode == 'traditional'"/>
+                <field name="location_name" optional="show"/>
+                <field name="has_location" string="Mapped" optional="show"/>
+                <field name="user_count"/>
+                <field name="record_usage_percent" widget="progressbar"/>
+                <field name="storage_warning" widget="boolean" 
+                       decoration-danger="storage_warning == True"/>
+                <field name="device_attendance_count" string="Records" optional="show"/>
+                <field name="last_download_time"/>
+                <field name="firmware_version" optional="hide"/>
+                <field name="serial_number" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+    
+    <!-- ==================== KANBAN VIEW ==================== -->
+    <record id="biometric_device_details_view_kanban" model="ir.ui.view">
+        <field name="name">biometric.device.details.view.kanban</field>
+        <field name="model">biometric.device.details</field>
+        <field name="arch" type="xml">
+            <kanban sample="1">
+                <field name="name"/>
+                <field name="device_ip"/>
+                <field name="device_status"/>
+                <field name="record_usage_percent"/>
+                <field name="user_count"/>
+                <field name="device_attendance_count"/>
+                <field name="storage_warning"/>
+                <field name="firmware_version"/>
+                <field name="connection_mode"/>
+                <templates>
+                    <t t-name="card">
+                        <!-- Card wrapper: red tint when storage full -->
+                        <div class="oe_kanban_global_click"
+                             t-attf-style="border-radius:12px; overflow:hidden; border:1px solid #{record.storage_warning.raw_value ? '#fca5a5' : '#e2e8f0'}; background:#{record.storage_warning.raw_value ? '#fff1f2' : '#ffffff'}; box-shadow:0 1px 4px rgba(0,0,0,.08); padding:0;">
+
+                            <!-- ── Card header: shield + name + status ── -->
+                            <div style="display:flex; align-items:center; gap:10px; padding:12px 14px 8px;">
+                                <div style="flex-shrink:0; width:40px; height:40px; border-radius:10px;
+                                            background:linear-gradient(135deg,#1e3a5f,#2d5a8e);
+                                            display:flex; align-items:center; justify-content:center;">
+                                    <i class="fa fa-shield" style="color:white; font-size:1.1rem;" title="Device" aria-label="Device"/>
+                                </div>
+                                <div style="flex:1; min-width:0;">
+                                    <div style="font-weight:700; color:#1e293b; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                        <field name="name"/>
+                                    </div>
+                                    <div style="font-size:0.75rem; color:#64748b; margin-top:1px;">
+                                        <i class="fa fa-wifi" title="IP" aria-label="IP"/>
+                                        <field name="device_ip"/>
+                                    </div>
+                                </div>
+                                <!-- Online dot + label -->
+                                <div t-if="record.device_status.raw_value == 'online'"
+                                     style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                                    <span style="width:9px; height:9px; border-radius:50%; background:#22c55e; display:inline-block;"/>
+                                    <span style="font-size:0.72rem; font-weight:600; color:#16a34a;">Online</span>
+                                </div>
+                                <div t-if="record.device_status.raw_value != 'online'"
+                                     style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                                    <span style="width:9px; height:9px; border-radius:50%; background:#ef4444; display:inline-block;"/>
+                                    <span style="font-size:0.72rem; font-weight:600; color:#dc2626;">Offline</span>
+                                </div>
+                            </div>
+
+                            <!-- ── Stats row: Users · Records ── -->
+                            <div style="display:flex; border-top:1px solid #f1f5f9; border-bottom:1px solid #f1f5f9;">
+                                <div style="flex:1; padding:8px 14px; text-align:center; border-right:1px solid #f1f5f9;">
+                                    <div style="font-size:1.1rem; font-weight:700; color:#0f172a;">
+                                        <field name="user_count"/>
+                                    </div>
+                                    <div style="font-size:0.68rem; color:#94a3b8; text-transform:uppercase; letter-spacing:.4px;">Users</div>
+                                </div>
+                                <div style="flex:1; padding:8px 14px; text-align:center;">
+                                    <div style="font-size:1.1rem; font-weight:700; color:#0f172a;">
+                                        <field name="device_attendance_count"/>
+                                    </div>
+                                    <div style="font-size:0.68rem; color:#94a3b8; text-transform:uppercase; letter-spacing:.4px;">Records</div>
+                                </div>
+                            </div>
+
+                            <!-- ── Storage bar ── -->
+                            <div style="padding:8px 14px;">
+                                <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+                                    <span style="font-size:0.7rem; color:#64748b;">Storage</span>
+                                    <span style="font-size:0.7rem; font-weight:600;"
+                                          t-attf-style="color:#{record.storage_warning.raw_value ? '#dc2626' : '#64748b'};">
+                                        <field name="record_usage_percent"/>%
+                                    </span>
+                                </div>
+                                <div style="height:4px; border-radius:4px; background:#e2e8f0; overflow:hidden;">
+                                    <div t-attf-style="height:100%; border-radius:4px; width:#{record.record_usage_percent.raw_value || 0}%;
+                                                        background:#{record.storage_warning.raw_value ? '#ef4444' : record.record_usage_percent.raw_value > 60 ? '#f59e0b' : '#22c55e'};"/>
+                                </div>
+                            </div>
+
+                            <!-- ── Footer: firmware + connection mode chip ── -->
+                            <div style="display:flex; align-items:center; justify-content:space-between;
+                                        padding:6px 14px 10px; border-top:1px solid #f1f5f9;">
+                                <span style="font-size:0.7rem; color:#94a3b8;" t-if="record.firmware_version.value">
+                                    <i class="fa fa-microchip" title="Firmware" aria-label="Firmware"/>
+                                    <field name="firmware_version"/>
+                                </span>
+                                <span t-else="" style="font-size:0.7rem; color:#cbd5e1;">—</span>
+                                <!-- Connection mode badge -->
+                                <span t-if="record.connection_mode.raw_value == 'push'"
+                                      style="font-size:0.68rem; font-weight:700; color:#0d7fba; background:#dbeafe; border-radius:10px; padding:2px 8px;">Push</span>
+                                <span t-elif="record.connection_mode.raw_value == 'hybrid'"
+                                      style="font-size:0.68rem; font-weight:700; color:#c2410c; background:#ffedd5; border-radius:10px; padding:2px 8px;">Hybrid</span>
+                                <span t-else=""
+                                      style="font-size:0.68rem; font-weight:700; color:#854d0e; background:#fef9c3; border-radius:10px; padding:2px 8px;">ISAPI Direct</span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    
+    <!-- ==================== SEARCH VIEW (Enhanced) ==================== -->
+    <record id="biometric_device_details_view_search" model="ir.ui.view">
+        <field name="name">biometric.device.details.view.search</field>
+        <field name="model">biometric.device.details</field>
+        <field name="arch" type="xml">
+            <search string="Search Biometric Devices">
+                <field name="name" string="Device Name"/>
+                <field name="device_ip" string="IP Address"/>
+                <field name="serial_number" string="Serial Number"/>
+                <field name="firmware_version" string="Firmware"/>
+                <filter name="filter_online" string="Online"
+                        domain="[('device_status', '=', 'online')]"/>
+                <filter name="filter_offline" string="Offline"
+                        domain="[('device_status', '=', 'offline')]"/>
+                <separator/>
+                <filter name="filter_storage_warning" string="Storage Warning"
+                        domain="[('storage_warning', '=', True)]"/>
+                <separator/>
+                <!-- Auto-registered devices are INACTIVE; active_test:False reveals them -->
+                <filter name="filter_pending_activation" string="Pending Activation"
+                        domain="['&amp;', ('push_auto_registered', '=', True), ('active', '=', False)]"
+                        context="{'active_test': False}"
+                        help="Devices that auto-registered via Push and are awaiting your approval (held inactive for safety)."/>
+                <separator/>
+                <filter name="filter_has_location" string="Mapped Devices"
+                        domain="[('has_location', '=', True)]"/>
+                <filter name="filter_no_location" string="No Map Location"
+                        domain="[('has_location', '=', False)]"/>
+                <separator/>
+                <filter name="filter_auto_mode" string="Auto Mode"
+                        domain="[('attendance_mode', '=', 'auto')]"/>
+                <filter name="filter_traditional_mode" string="Traditional Mode"
+                        domain="[('attendance_mode', '=', 'traditional')]"/>
+                <separator/>
+                <filter name="group_by_company" string="Company"
+                        context="{'group_by': 'company_id'}"/>
+                <filter name="group_by_status" string="Status"
+                        context="{'group_by': 'device_status'}"/>
+                <filter name="group_by_mode" string="Attendance Mode"
+                        context="{'group_by': 'attendance_mode'}"/>
+            </search>
+        </field>
+    </record>
+    
+    <!-- ==================== ACTIONS ==================== -->
+    <record id="action_biometric_device_details" model="ir.actions.act_window">
+        <field name="name">Biometric Devices</field>
+        <field name="res_model">biometric.device.details</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Biometric Device!
+            </p>
+            <p>
+                Add Hikvision biometric devices to sync attendance data with Odoo.
+                Configure real-time monitoring, LCD messages, and audio feedback.
+            </p>
+        </field>
+    </record>
+    
+    <record id="action_biometric_device_details_list" model="ir.actions.act_window">
+        <field name="name">All Devices</field>
+        <field name="res_model">biometric.device.details</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    
+    <record id="action_biometric_device_details_kanban" model="ir.actions.act_window">
+        <field name="name">Device Health Dashboard</field>
+        <field name="res_model">biometric.device.details</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_filter_storage_warning': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No devices configured yet!
+            </p>
+            <p>
+                Add biometric devices to monitor their health, capacity, and status.
+            </p>
+        </field>
+    </record>
+    
+    <!-- ==================== MENUS ==================== -->
+    <menuitem id="menu_biometric_device_root"
+              name="Hikvision Devices"
+              sequence="20"
+              parent="hr_attendance.menu_hr_attendance_root"
+              groups="hr_attendance.group_hr_attendance_officer"/>
+    
+    <menuitem id="menu_biometric_device_details"
+              name="Devices"
+              sequence="10"
+              parent="menu_biometric_device_root"
+              action="action_biometric_device_details"/>
+    
+<!--    <menuitem id="menu_biometric_device_health_dashboard"-->
+<!--              name="Device Health Dashboard"-->
+<!--              sequence="20"-->
+<!--              parent="menu_biometric_device_root"-->
+<!--              action="action_biometric_device_details_kanban"/>-->
+    
+</odoo>

@@ -25,7 +25,7 @@ class HikvisionCardEnrollWizard(models.TransientModel):
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
     device_id = fields.Many2one('biometric.device.details', string='Device',
                                 required=True,
-                                domain=[('connection_mode', '!=', 'adms')])
+                                domain=[('connection_mode', '!=', 'push')])
     card_no = fields.Char(string='Card Number', required=True,
                          help='Number printed on the card, or scan it with a '
                               'USB card reader into this field. 1-20 characters.')

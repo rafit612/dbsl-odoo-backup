@@ -10,7 +10,7 @@ from odoo import fields, models
 
 # ==================== Hikvision Status Code Mappings ====================
 # These are ALL known verification method codes returned by Hikvision devices
-# via the pyzk library's attendance.status field.
+# via the ISAPI download's attendance.status field.
 # Different device models (especially iFace series with palm/face) return
 # different codes. We must handle ALL of them to avoid ValueError crashes.
 ATTENDANCE_TYPE_SELECTION = [
@@ -60,7 +60,7 @@ _VALID_PUNCH_TYPES = {code for code, _ in PUNCH_TYPE_SELECTION}
 class HikvisionMachineAttendance(models.Model):
     """Model to hold raw punch data from the biometric device"""
     _name = 'hikvision.machine.attendance'
-    _description = 'ZK Machine Attendance Raw Data'
+    _description = 'Hikvision Machine Attendance Raw Data'
     _order = 'punching_time desc'
 
     employee_id = fields.Many2one('hr.employee', string='Employee',
@@ -94,10 +94,9 @@ class HikvisionMachineAttendance(models.Model):
     # Stored keys are kept as-is so existing data and the push controller keep
     # working; only the labels moved to the Hikvision transports they now mean.
     source = fields.Selection([
-        ('pyzk', 'ISAPI Download'),
-        ('adms', 'Event Push'),
-        ('live', 'Live Capture'),
-    ], string='Source', default='pyzk',
+        ('hikvision', 'ISAPI Download'),
+        ('push', 'Event Push'),
+    ], string='Source', default='hikvision',
        help='How this record reached Odoo: pulled over ISAPI on a schedule, '
             'pushed by the device as it happened, or captured live.')
 

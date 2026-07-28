@@ -12,7 +12,7 @@ class HrEmployeePublic(models.Model):
     """Inherit hr.employee.public to add late check-in functionality"""
     _inherit = 'hr.employee.public'
 
-    device_id_num = fields.Char(string='ZK Device User ID')
+    device_id_num = fields.Char(string='Hikvision Device User ID')
 
     late_check_in_count = fields.Integer(
         string="Late Check-In", compute="_compute_late_check_in_count",

@@ -847,7 +847,7 @@ class DotbdRosterLine(models.Model):
             ws.merge_range(1, 0, 1, last_col, _('Staff Duty Roster   (%s)') % span, sub_fmt)
         hdr_row = 3
         ws.write(hdr_row, 0, _('Employee'), head)
-        ws.write(hdr_row, 1, _('ZK ID'), head)
+        ws.write(hdr_row, 1, _('Device ID'), head)
         ws.set_column(0, 0, 26)
         ws.set_column(1, 1, 12)
         for c, d in enumerate(dates, start=date_start):

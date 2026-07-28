@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- ==================== ZK MACHINE ATTENDANCE LIST VIEW ==================== -->
+    <!-- ==================== HIKVISION MACHINE ATTENDANCE LIST VIEW ==================== -->
     <record id="hikvision_machine_attendance_view_list" model="ir.ui.view">
         <field name="name">hikvision.machine.attendance.view.list</field>
         <field name="model">hikvision.machine.attendance</field>
@@ -19,7 +19,7 @@
         </field>
     </record>
 
-    <!-- ==================== ZK MACHINE ATTENDANCE FORM VIEW ==================== -->
+    <!-- ==================== HIKVISION MACHINE ATTENDANCE FORM VIEW ==================== -->
     <record id="hikvision_machine_attendance_view_form" model="ir.ui.view">
         <field name="name">hikvision.machine.attendance.view.form</field>
         <field name="model">hikvision.machine.attendance</field>

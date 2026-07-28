@@ -174,9 +174,21 @@ Observed `minor` codes for authentications — 28 real punches, 2026-07-28:
 | 38 | 0x26 | **always N** | `unknown` | Fingerprint |
 | 75 | 0x4b | Y | `no` | Face variant (1 occurrence) |
 
-`FaceRect` presence tracks the method perfectly across all 28 samples and is
-what the module uses. `cardType: 1` appears on **every** punch including
-fingerprint ones, so it is *not* a method indicator — do not use it.
+`FaceRect` presence tracked the method perfectly across the first 28 samples,
+but this did **not** hold up: a live fingerprint-only push on 2026-07-28
+(`minor=75`, no card/face used) arrived with `FaceRect` present anyway. The
+device appears to attach a captured face image to the event regardless of
+which credential actually verified the person. **`FaceRect` is not a reliable
+method indicator — do not use it.** `cardType: 1` appears on **every** punch
+including fingerprint ones too, so it is *not* a method indicator either.
+
+**`minor` (subEventType) is the only field confirmed reliable so far:**
+- `38` → face (confirmed live)
+- `75` → fingerprint (confirmed live 2026-07-28 — corrected from an earlier
+  guess of "fingerprint-and-card"; the test device has no card enrolled, so
+  this event cannot have involved a card)
+- `1` → card (documented from device caps, **not yet live-confirmed** — no
+  card enrolled on the test unit)
 
 Card and PIN punches are **not yet characterised**: the enrolled test user has
 `numOfCard: 0` and no `password`, so those credentials cannot be presented.
@@ -191,7 +203,9 @@ Enrol a card and a PIN before assuming any mapping for them.
 
 > **`currentVerifyMode` is the configured policy, not the method used.** It
 > reads `faceOrFpOrCardOrPw` no matter how the person authenticated, so it
-> cannot be shown as "verified by face". `FaceRect` presence is a better hint.
+> cannot be shown as "verified by face". Use `minor` (subEventType) instead —
+> see the confirmed mapping above. (`FaceRect` was once thought to be a
+> better hint; it is not — see above.)
 
 > **`attendanceStatus` is absent entirely** on this firmware — the documented
 > enum (`undefined`, `checkIn`, `checkOut`, `breakIn`, `breakOut`,
@@ -205,8 +219,10 @@ Other documented fields that may appear: `cardNo`, `pictureURL`, `attendanceStat
 > Do not dedupe on timestamp.
 
 `minorEvent` values relevant to punches (from device caps, decimal):
-`1` card, `38` face, `75` fingerprint-and-card, plus `2–5`, `40–68` for the
-various combined verify modes. Confirm empirically with the live punch test.
+`1` card (not yet live-confirmed), `38` face (confirmed live), `75`
+fingerprint (confirmed live 2026-07-28), plus `2–5`, `40–68` for various
+combined verify modes — none of these ranges are confirmed yet. Confirm
+empirically before mapping any of them.
 
 ---
 

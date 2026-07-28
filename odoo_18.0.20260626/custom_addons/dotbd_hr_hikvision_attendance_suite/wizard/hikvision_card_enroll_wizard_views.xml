@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_hikvision_card_enroll_wizard_form" model="ir.ui.view">
+        <field name="name">hikvision.card.enroll.wizard.form</field>
+        <field name="model">hikvision.card.enroll.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Enrol Card">
+                <group>
+                    <field name="employee_id" readonly="1"/>
+                    <field name="device_id"/>
+                    <field name="card_no" placeholder="e.g. 1234567890"/>
+                </group>
+                <div class="text-muted" style="font-size:0.85em;">
+                    Type the number printed on the card, or scan it with a USB
+                    card reader — most readers type the digits directly into
+                    whichever field is focused.
+                </div>
+                <footer>
+                    <button name="action_enroll" string="Enrol"
+                            type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

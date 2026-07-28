@@ -232,7 +232,7 @@
                             <div class="text-muted mt-2" style="font-size:13px;">
                                 <i class="fa fa-info-circle me-1" title="Info circle" aria-label="Info circle"/>
                                 All active rules are applied and listed separately on the payslip.
-                                Late and absent data comes from ZK attendance records.
+                                Late and absent data comes from Hikvision attendance records.
                             </div>
                         </page>
 

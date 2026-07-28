@@ -374,7 +374,7 @@
                         <thead>
                             <tr style="background-color:#6b4f9e;color:white;">
                                 <th style="min-width:110px;">Employee</th>
-                                <th style="min-width:50px;">ZK ID</th>
+                                <th style="min-width:50px;">Device ID</th>
                                 <th t-foreach="columns" t-as="col" class="text-center"
                                     style="color:white;">
                                     <t t-esc="col['weekday']"/><br/>

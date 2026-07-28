@@ -28,9 +28,9 @@ class BiometricDeviceLog(models.Model):
 
     log_type = fields.Selection([
         ('download', 'Attendance Download'),
+        ('push', 'Event Push'),
         ('connection', 'Connection Test'),
         ('sync', 'User Sync'),
-        ('live_capture', 'Live Capture'),
         ('info_refresh', 'Device Info Refresh'),
         ('other', 'Other'),
     ], string='Operation Type', required=True, default='download', index=True,

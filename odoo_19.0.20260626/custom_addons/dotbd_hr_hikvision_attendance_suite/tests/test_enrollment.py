@@ -351,7 +351,7 @@ class TestEmployeeEnrolmentActions(TransactionCase):
         self.assertEqual(action['context']['default_device_id'], self.device.id)
 
     def test_no_isapi_device_is_rejected(self):
-        self.device.connection_mode = 'adms'
+        self.device.connection_mode = 'push'
         self.employee.device_id_num = '1'
         with self.assertRaises(Exception) as caught:
             self.employee.action_enroll_card()

@@ -46,7 +46,7 @@ class AttendanceAnomalyAnalysis(models.Model):
     def init(self):
         """Create SQL view to identify attendance anomalies.
 
-        Reads from hr_attendance (processed records) instead of raw ZK punches,
+        Reads from hr_attendance (processed records) instead of raw Hikvision punches,
         so detection is correct regardless of device punch_type encoding.
 
         Anomaly rules depend on the device's attendance mode:

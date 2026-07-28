@@ -3,14 +3,14 @@
     <data>
         <!-- User Group: Basic Employee - View Own Attendance Only -->
         <record id="group_attendance_employee" model="res.groups">
-            <field name="name">ZK Attendance: Employee</field>
+            <field name="name">Hikvision Attendance: Employee</field>
             <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
             <field name="comment">Employees can view their own attendance records and late check-ins</field>
         </record>
 
         <!-- User Group: HR Officer - Manage Attendance -->
         <record id="group_attendance_officer" model="res.groups">
-            <field name="name">ZK Attendance: Officer</field>
+            <field name="name">Hikvision Attendance: Officer</field>
             <field name="implied_ids" eval="[(4, ref('group_attendance_employee')), (4, ref('hr.group_hr_user'))]"/>
             <field name="comment">HR Officers can view all attendance, generate reports, but cannot configure devices or approve penalties</field>
         </record>
@@ -42,14 +42,14 @@
 
         <!-- Manager Group: HR Manager - Full Configuration -->
         <record id="group_attendance_manager" model="res.groups">
-            <field name="name">ZK Attendance: Manager</field>
+            <field name="name">Hikvision Attendance: Manager</field>
             <field name="implied_ids" eval="[(4, ref('group_attendance_officer')), (4, ref('hr.group_hr_manager')), (4, ref('group_payroll_access'))]"/>
             <field name="comment">HR Managers have full access: configure devices, manage penalties, approve late check-ins, access all reports, and full payroll access</field>
         </record>
 
         <!-- Admin Group: System Administrator -->
         <record id="group_attendance_admin" model="res.groups">
-            <field name="name">ZK Attendance: Administrator</field>
+            <field name="name">Hikvision Attendance: Administrator</field>
             <field name="implied_ids" eval="[(4, ref('group_attendance_manager')), (4, ref('base.group_system'))]"/>
             <field name="comment">System administrators have unrestricted access to all attendance features and configurations</field>
         </record>
@@ -126,7 +126,7 @@
             <field name="perm_unlink" eval="False"/>
         </record>
 
-        <!-- Record Rules for ZK Machine Attendance - Employee Own Records -->
+        <!-- Record Rules for Hikvision Machine Attendance - Employee Own Records -->
         <record id="hikvision_machine_attendance_employee_own" model="ir.rule">
             <field name="name">Employee: Own Machine Attendance</field>
             <field name="model_id" ref="model_hikvision_machine_attendance"/>
@@ -138,7 +138,7 @@
             <field name="perm_unlink" eval="False"/>
         </record>
 
-        <!-- Record Rules for ZK Machine Attendance - Officer Access -->
+        <!-- Record Rules for Hikvision Machine Attendance - Officer Access -->
         <record id="hikvision_machine_attendance_officer_all" model="ir.rule">
             <field name="name">Officer: All Machine Attendance</field>
             <field name="model_id" ref="model_hikvision_machine_attendance"/>

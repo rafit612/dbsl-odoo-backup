@@ -320,7 +320,7 @@
         <field name="priority">50</field>
         <field name="arch" type="xml">
             <xpath expr="//notebook" position="inside">
-                <page string="ZK Payroll" name="dotbd_payroll_tab">
+                <page string="Payroll" name="dotbd_payroll_tab">
                     <group>
                         <group string="Active Salary Assignment">
                             <field name="dotbd_salary_template_id" readonly="1"/>

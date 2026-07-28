@@ -1496,7 +1496,7 @@ class DotbdPayslip(models.Model):
 
         their_slip.write({
             'input_line_ids': [(0, 0, {
-                'name': 'ZK Attendance Deduction',
+                'name': 'Attendance Deduction',
                 'code': 'HIK_DED',
                 'amount': self.total_deductions,
             })]

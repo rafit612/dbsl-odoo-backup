@@ -29,7 +29,7 @@ class HikvisionFaceUploadWizard(models.TransientModel):
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
     device_id = fields.Many2one('biometric.device.details', string='Device',
                                 required=True,
-                                domain=[('connection_mode', '!=', 'adms')])
+                                domain=[('connection_mode', '!=', 'push')])
     photo = fields.Image(related='employee_id.image_1920', readonly=True,
                          string='Photo to Upload')
 

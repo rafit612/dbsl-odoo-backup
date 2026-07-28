@@ -65,7 +65,7 @@ class AttendanceReportWizard(models.TransientModel):
         return None
 
     def _build_device_map(self):
-        """Build a device-per-attendance-day map from ZK punch records.
+        """Build a device-per-attendance-day map from Hikvision punch records.
 
         Returns:
             device_map  : {(employee_id, date): {'checkin': name, 'checkout': name}}

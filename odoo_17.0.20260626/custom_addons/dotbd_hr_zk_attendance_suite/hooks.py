@@ -6,11 +6,19 @@
 #
 ################################################################################
 import logging
+from odoo.exceptions import UserError
 from odoo.tools import convert_file
 
 _logger = logging.getLogger(__name__)
 
 MODULE = 'dotbd_hr_zk_attendance_suite'
+
+# dotbd_hr_hikvision_attendance_suite was forked from this module and still
+# shares most of its internal model names. Odoo merges same-named model
+# classes from different addons into one at registry-build time, so
+# installing both in the same database would silently splice ZK and
+# Hikvision code onto shared tables. Refuse to install alongside it.
+_CONFLICTING_MODULE = 'dotbd_hr_hikvision_attendance_suite'
 
 # Payroll data files to load conditionally
 _PAYROLL_DATA_FILES = [
@@ -41,6 +49,25 @@ def post_init_hook(env):
         _logger.info("hr_payroll_community not installed - skipping payroll integration data.")
 
 
+def _check_no_conflicting_module(env):
+    """Refuse to install if the Hikvision fork of this module is present."""
+    other = env['ir.module.module'].sudo().search([
+        ('name', '=', _CONFLICTING_MODULE),
+        ('state', 'in', ('installed', 'to install', 'to upgrade')),
+    ], limit=1)
+    if other:
+        raise UserError(
+            "Cannot install '%s' alongside '%s'.\n\n"
+            "Both modules were built from the same codebase and still share "
+            "most of their internal model names. Odoo merges same-named "
+            "models from different modules into one shared table, so "
+            "running both at once would silently mix ZKTeco and Hikvision "
+            "code on the same data — not a supported configuration.\n\n"
+            "Use only one of the two suites in this database."
+            % (MODULE, _CONFLICTING_MODULE)
+        )
+
+
 def pre_init_hook(env):
     """
     Pre-init hook to ensure biometric.device.log model exists in ir_model before
@@ -50,6 +77,7 @@ def pre_init_hook(env):
     column type (JSONB in Odoo 17+ vs VARCHAR in older versions).
     Also cleans up old views that reference the removed 'leave_attendance_category' field.
     """
+    _check_no_conflicting_module(env)
     _logger.info("Running pre_init_hook for dotbd_hr_zk_attendance_suite...")
     cr = env.cr
 

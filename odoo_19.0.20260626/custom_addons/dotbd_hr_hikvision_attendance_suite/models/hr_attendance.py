@@ -40,7 +40,7 @@ class HrAttendance(models.Model):
         string="Late Check-in Record",
         help="Related late check-in record if created")
 
-    # ZK Machine Integration
+    # Hikvision Machine Integration
     hikvision_punch_ids = fields.One2many(
         'hikvision.machine.attendance', 'hr_attendance_id',
         string='Device Punches',
@@ -85,7 +85,7 @@ class HrAttendance(models.Model):
     checkin_distance = fields.Float(
         string='Check-in Distance (m)', compute='_compute_checkin_distance',
         store=True, digits=(10, 1),
-        help='Distance in meters between check-in GPS and nearest ZK device')
+        help='Distance in meters between check-in GPS and nearest Hikvision device')
 
     has_checkin_location = fields.Boolean(
         string='Has Check-in Location', compute='_compute_has_location', store=True)
@@ -199,7 +199,7 @@ class HrAttendance(models.Model):
 
     @api.depends('hikvision_punch_ids')
     def _compute_hikvision_punch_count(self):
-        """Count the number of ZK punches linked to this attendance"""
+        """Count the number of Hikvision punches linked to this attendance"""
         for rec in self:
             rec.hikvision_punch_count = len(rec.hikvision_punch_ids)
 
@@ -226,7 +226,7 @@ class HrAttendance(models.Model):
             if src == 'biometric':
                 rec.attendance_source_icon = (
                     '<span style="background:#7c7cff;color:#fff;border-radius:8px;'
-                    'padding:2px 8px;font-size:11px;">🔐 ZK Device</span>'
+                    'padding:2px 8px;font-size:11px;">🔐 Hikvision Device</span>'
                 )
             elif src == 'mobile_app':
                 rec.attendance_source_icon = (
@@ -251,7 +251,7 @@ class HrAttendance(models.Model):
 
     @api.depends('in_latitude', 'in_longitude')
     def _compute_checkin_distance(self):
-        """Calculate distance between check-in GPS and nearest ZK device."""
+        """Calculate distance between check-in GPS and nearest Hikvision device."""
         import math
         for rec in self:
             if not (rec.in_latitude and rec.in_longitude):

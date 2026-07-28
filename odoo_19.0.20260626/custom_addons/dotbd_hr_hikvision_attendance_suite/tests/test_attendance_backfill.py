@@ -189,7 +189,7 @@ class TestIsapiBackfill(TransactionCase):
 
     # ── routing ─────────────────────────────────────────────────────────────
     def test_push_only_devices_are_not_polled(self):
-        self.device.connection_mode = 'adms'
+        self.device.connection_mode = 'push'
         with patch.object(type(self.device), '_download_attendance_isapi') as called:
             self.device.action_download_attendance()
         called.assert_not_called()
