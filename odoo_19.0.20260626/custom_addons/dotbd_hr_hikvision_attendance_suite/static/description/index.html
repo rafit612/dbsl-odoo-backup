@@ -104,6 +104,26 @@
             </div>
         </div>
 
+        <!-- ==================== LIVE DEMO GIF ==================== -->
+        <div style="background-color:#1a1a2e; padding:50px 0;">
+            <div class="container text-center">
+                <h2 style="font-weight:800; font-size:1.9em; color:#ffffff; margin-bottom:10px;">
+                    <i class="fa fa-play-circle mr-2" style="color:#667eea;"></i> See It In Action
+                </h2>
+                <p style="color:#aaa; font-size:1.05em; margin-bottom:30px;">
+                    Live demonstration &mdash; a real Hikvision terminal, punched by hand, recorded straight into
+                    Odoo HR Attendance
+                </p>
+                <div style="max-width:560px; margin:0 auto; border-radius:14px; overflow:hidden; box-shadow:0 8px 40px #0006; border:3px solid #667eea;">
+                    <img src="demo.gif" alt="Hikvision Live Demo - Punch to Odoo Attendance" class="img-fluid" style="width:100%; display:block;">
+                </div>
+                <p style="color:#888; font-size:0.88em; margin-top:14px;">
+                    <i class="fa fa-info-circle mr-1"></i> Filmed on our own DS-K1T320EFWX test unit &mdash; face
+                    authentication triggers the punch, which lands in Odoo Attendance a moment later
+                </p>
+            </div>
+        </div>
+
         <!-- Main Content -->
         <div class="container py-4">
             <!-- Introduction -->
@@ -1475,6 +1495,25 @@
                     tested end-to-end</strong> (connection, enrolment, attendance download and event push, all
                     verified live); the series below share the same ISAPI access-control API family.</p>
 
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <div class="bg-white p-3 rounded shadow-sm border h-100">
+                            <img src="screenshot/devices_kanban_list.jpg" alt="Biometric Devices kanban list in Odoo"
+                                class="img-fluid rounded">
+                            <p class="text-muted text-center mt-2 mb-0">Every connected device, at a glance &mdash;
+                                status, user count, record count, storage, and connection mode</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="bg-white p-3 rounded shadow-sm border h-100">
+                            <img src="screenshot/hardware_device_photo.jpg" alt="Our DS-K1T320EFWX test unit"
+                                class="img-fluid rounded">
+                            <p class="text-muted text-center mt-2 mb-0">Our own DS-K1T320EFWX test unit &mdash; the
+                                device every claim on this page was verified against</p>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="table-responsive">
                     <table class="table table-bordered table-sm" style="font-size:0.88em;">
                         <thead style="background:#1c1c2e; color:#fff;">
@@ -1581,10 +1620,16 @@
                 <div class="card bg-light mb-4">
                     <div class="card-body">
                         <h4 class="text-primary mb-3">1. Connect Your Hikvision Device</h4>
-                        <p class="text-muted mb-0">Go to <em>Attendances &rarr; Biometric Devices &rarr; Create</em>,
+                        <p class="text-muted mb-3">Go to <em>Attendances &rarr; Biometric Devices &rarr; Create</em>,
                             enter the device IP, port, and login, then click <strong>Test Connection</strong>. See the
                             <strong>Quick Setup Guide</strong> above for the full walkthrough of both Direct (ISAPI)
                             and Push (Event Notification) modes.</p>
+                        <div class="bg-white p-3 rounded shadow-sm">
+                            <img src="screenshot/device_form_overview.jpg" alt="Biometric Device form overview"
+                                class="img-fluid rounded border">
+                            <p class="text-muted text-center mt-2 mb-0">The device form after a successful connection
+                                &mdash; live status, record/user/operation counters, and the full action toolbar</p>
+                        </div>
                     </div>
                 </div>
 
@@ -1594,7 +1639,7 @@
                         <h4 class="text-primary mb-3">2. Advanced Device Management</h4>
                         <p class="text-muted mb-2">The device form is organised into tabs covering everything you need
                             day to day:</p>
-                        <ul class="text-muted mb-0">
+                        <ul class="text-muted mb-3">
                             <li class="mb-1"><strong>Configuration:</strong> connection details, attendance modes
                                 (Auto/Traditional), duplicate prevention, and location information</li>
                             <li class="mb-1"><strong>Capacity &amp; Health:</strong> user capacity, fingerprint and
@@ -1610,6 +1655,81 @@
                             <li class="mb-0"><strong>Status Bar:</strong> a quick overview of device status, record
                                 counts, enrolled users, and backups</li>
                         </ul>
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot/device_connection_mode_isup_note.jpg"
+                                        alt="Connection Mode selector and ISUP explanatory note"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Connection Mode selector, with the
+                                        plain-language note explaining the device's "Register Status: Offline" ISUP
+                                        indicator</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot/hardware_isup_screen_1.jpg"
+                                        alt="The device's own ISUP screen showing Register Status Offline"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">What the note above is talking
+                                        about &mdash; the device's own ISUP menu, always "Offline" by design</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot/hardware_isup_screen_2.jpg"
+                                        alt="The device's ISUP protocol version and central group settings"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">ISUP's protocol settings screen
+                                        &mdash; a separate, closed protocol this module intentionally does not use</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot/device_isapi_push_location.jpg"
+                                        alt="ISAPI Direct Connection, Event Push Setup and Location fields"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Direct connection credentials, Event
+                                        Push setup, and Location fields side by side</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot/device_identity_listening_endpoint.jpg"
+                                        alt="Device Identity fields and the Listening Endpoint address"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Device Identity fields and the exact
+                                        Listening Endpoint address to configure on the device</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot/device_attendance_mode_clock_cron.jpg"
+                                        alt="Attendance Mode, detected device clock and scheduled download settings"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Attendance Mode, the live-detected
+                                        device clock and timezone, and scheduled download options</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot/device_information_tab.jpg"
+                                        alt="Device Information tab showing detected supported features"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Device Information tab &mdash;
+                                        capabilities and hardware details read live from the device</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot/device_users_auto_enrollment.jpg"
+                                        alt="Users tab with automatic user enrollment instructions"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Users tab &mdash; sync employees to
+                                        the device with one click, or enable automatic enrollment</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -1628,10 +1748,17 @@
                 <div class="card bg-light mb-4">
                     <div class="card-body">
                         <h4 class="text-primary mb-3">4. Attendance Settings &amp; Rules</h4>
-                        <p class="text-muted mb-0">Under <em>Attendances &rarr; Configuration &rarr; Settings</em>,
+                        <p class="text-muted mb-3">Under <em>Attendances &rarr; Configuration &rarr; Settings</em>,
                             set tolerance time and validation rules, configure late check-in penalties and grace
                             periods, and review the automated scheduled actions that keep downloads and cron jobs
                             running on their own.</p>
+                        <div class="bg-white p-3 rounded shadow-sm">
+                            <img src="screenshot/operation_logs_push_events.jpg"
+                                alt="Operation Logs list showing successful Event Push and Attendance Download entries"
+                                class="img-fluid rounded border">
+                            <p class="text-muted text-center mt-2 mb-0">Operation Logs &mdash; every Event Push and
+                                Attendance Download call, with new/duplicate/failed record counts and duration</p>
+                        </div>
                     </div>
                 </div>
 

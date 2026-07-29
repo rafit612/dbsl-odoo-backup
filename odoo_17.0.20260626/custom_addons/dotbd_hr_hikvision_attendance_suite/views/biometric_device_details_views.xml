@@ -496,6 +496,30 @@
                                             dials this address itself, so it must be the Odoo
                                             server's address on the device's network.
                                         </div>
+                                        <field name="mac_address"
+                                               placeholder="04:03:12:2d:03:23"
+                                               colspan="2"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            Pushed punches are matched back to this device by
+                                            <b>MAC address</b>. "Test Connection" fills it in
+                                            automatically — but if Odoo cannot reach the device
+                                            (Odoo.sh, or any device behind a router), type it in
+                                            by hand. You'll find it on the device under
+                                            <b>Network → Wired Network</b> (or Wi-Fi).
+                                        </div>
+                                        <div class="alert alert-warning mt-0 py-2 px-3 mb-2" colspan="2"
+                                             role="alert" style="font-size:0.85em;"
+                                             invisible="connection_mode not in ['push', 'hybrid'] or mac_address">
+                                            <b><i class="fa fa-exclamation-triangle me-1" title="Warning" aria-label="Warning"/>
+                                            No MAC address set — pushed punches will be discarded.</b>
+                                            <div class="mt-1">
+                                                The device will happily send its events, but Odoo has no
+                                                way to tell which device record they belong to, so they
+                                                are dropped and "Events Received" stays at 0.
+                                                Press <b>Test Connection</b> to fill it in, or enter it
+                                                by hand above.
+                                            </div>
+                                        </div>
                                         <field name="push_configured_on" readonly="1"/>
                                         <field name="push_last_event" readonly="1"/>
                                         <field name="push_event_count" readonly="1"/>
@@ -507,9 +531,26 @@
                                         </div>
                                         <div class="alert alert-info mt-2 py-2 px-3 mb-0" role="alert" style="font-size:0.85em;">
                                             <i class="fa fa-info-circle me-1" title="Info" aria-label="Info"/>
-                                            <b>On Odoo.sh:</b> nothing to configure here — it already
-                                            handles this for you. Just make sure the address above is
-                                            reachable from the device (usually your Odoo.sh project URL).
+                                            <b>On Odoo.sh (or any cloud-hosted Odoo):</b> the
+                                            <b>"Configure Push on Device" button will not work</b>, and
+                                            that is expected — Odoo runs in the cloud and cannot dial
+                                            into a device sitting behind your office router. Set the
+                                            device up by hand instead:
+                                            <ul class="mb-1 mt-1">
+                                                <li>Leave "Odoo URL for the Device" empty so your
+                                                    Odoo.sh address is used automatically, then copy the
+                                                    <b>Listening Endpoint</b> shown below.</li>
+                                                <li>On the device: <b>Network → HTTP Listening</b>.
+                                                    Set Protocol to <b>HTTPS</b>, Addressing Format to
+                                                    <b>hostname</b> (an IP will not work on Odoo.sh),
+                                                    Port <b>443</b>, and the URL to the path part of the
+                                                    endpoint, e.g.
+                                                    <code>/hikvision/event/your-database</code>.</li>
+                                                <li>Enter the <b>MAC address</b> above by hand — without
+                                                    it every pushed punch is discarded.</li>
+                                            </ul>
+                                            Note this is <b>HTTP Listening</b>, not ISUP. ISUP is a
+                                            different, closed protocol this module does not use.
                                             <br/>
                                             <b>Self-hosting on your own server:</b> the device needs a
                                             plain address it can reach directly, like

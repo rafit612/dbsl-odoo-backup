@@ -1,0 +1,186 @@
+*TALLY DATA REVIEW — BEFORE ODOO MIGRATION*
+
+Assalamu Alaikum. We have finished checking the Tally data you sent (7 JSON files + customer due Excel).
+
+Before we build the Tally-to-Odoo module, we must tell you honestly: *the data in its current form cannot be migrated.* If we import it as it is, the same problems will simply move into Odoo — and there they will look "official", which is worse.
+
+*IMPORTANT — this cannot be fixed by software*
+
+Please note one thing clearly from the beginning. *No software, no script, no migration tool can fix these problems* — not ours, not anyone else's.
+
+The reason is simple: each of these issues needs an *accounting decision*, not a technical one.
+
+Software can tell you the Trial Balance is short by Tk 9.35 crore — but it cannot know which entry is missing or which account it belongs to.
+Software can tell you 269 ledgers are wrongly placed under Income — but it cannot decide on its own to move them.
+Software can tell you stock is entered at Tk 1.00 per kg — but it cannot know what the correct rate should be.
+Software can tell you the bank shows Tk 386 crore — but it cannot separate real cash from LC entries.
+
+If any tool tried to guess these things, it would create books that *look* complete but are actually wrong. That is more dangerous than leaving it as it is.
+
+*So these corrections must be done manually in Tally by your accountant, before migration starts.* We can build a tool that finds and reports every problem, and confirms when it is fixed — but the correction itself must be done by the accountant.
+
+Please go through the points below with your accountant.
+
+━━━━━━━━━━━━━━━━━━━━
+*PART 1 — THE EXPORT IS INCOMPLETE*
+━━━━━━━━━━━━━━━━━━━━
+
+*1. There are no transactions in the data at all*
+
+The 20 MB Master file contains only the "name list" — 1,467 ledgers and 49 groups. It has *zero* vouchers.
+
+The DayBook file has only *9 entries*, all from one single day (27 July 2026), and all of them are stock transfers with no money involved.
+
+So in the whole package there is *not one sale, not one purchase, not one payment, not one receipt.*
+
+_Why this matters:_ Without vouchers we cannot create party ledgers, cannot show statements, cannot prove any balance. Odoo would have names but no history.
+
+*2. No closing balances*
+
+Out of 1,467 ledgers, only 87 have an opening balance. *Not a single one has a closing balance.*
+
+*3. Group Summary file is only partial*
+
+It contains just 2 groups (Cash and Bank) instead of all of them.
+
+*=> Please re-export from Tally with vouchers included, and tell us the exact From Date and To Date used.*
+
+━━━━━━━━━━━━━━━━━━━━
+*PART 2 — PROBLEMS INSIDE THE ACCOUNTS*
+━━━━━━━━━━━━━━━━━━━━
+
+These are not export problems. These exist in your Tally books right now.
+
+*4. The Trial Balance does not match — difference Tk 9,35,21,426*
+
+Debit total ... Tk 434,19,75,315
+Credit total .. Tk 424,84,53,889
+*Difference ... Tk 9,35,21,426*
+
+In accounting, debit and credit *must* be equal. A difference of over 9 crore means something is missing or wrongly posted. Also, 6 groups are missing from the report — including *Suspense A/c*, which is usually where unmatched entries hide. Please ask your accountant to open Suspense A/c in Tally and check.
+
+_Odoo will refuse to accept an unbalanced opening entry. This must be fixed first._
+
+*5. Trial Balance and Profit & Loss do not agree — about 9 times difference*
+
+                    Trial Balance ..... P&L
+Sales ......... Tk 71.83 crore ... Tk 652.85 crore
+Purchase ...... Tk 0.39 crore .... Tk 100.23 crore
+Expenses ...... Tk 29.17 crore ... Tk 236.31 crore
+
+These two reports describe the same company but show completely different figures. This means the two reports were taken for *different date ranges*.
+
+_Please confirm which period is correct. Otherwise whichever we use, the result will be wrong._
+
+*6. 269 expense accounts are recorded as INCOME*
+
+All the "Lab Exp [customer name]" ledgers — 269 of them — are placed under *Indirect Income* instead of *Indirect Expense*. Labour expense is money going out, not coming in.
+
+Same problem with: Bongshal Cnf, Office Cnf (C&F charges = expense), Boss Loan to Petty Cash (this is a loan, not income), Nrbc Ltr, Ucb Return.
+
+And in the opposite direction, "Cement Purchase" and "Amin Traders Loan Back" are sitting under Expenses where they do not belong.
+
+_Effect: Your income is shown higher than reality and expenses lower than reality. So the profit figure is not correct._
+
+*7. Stock has no real value — everything is Tk 1.00 per kg*
+
+94 out of 116 stock items are valued at exactly *Tk 1.00 per kg*. Total closing stock shows only *Tk 13.6 lakh* — for roughly 600 tons of steel.
+
+_Effect: Cost of goods sold and gross profit are meaningless. You cannot know your real profit per ton._
+
+Also *7 items show negative stock* (example: Bm 08 = minus 116.2 kg). Physically impossible — it means goods were issued before they were entered.
+
+*8. Bank balance looks unrealistic — Tk 386 crore*
+
+Bank balance ........ Tk 386.0 crore
+Customer due ........ Tk 13.4 crore
+Supplier payable .... Tk 86.9 crore
+Yearly sales ........ Tk 71.8 crore
+
+The bank balance is *5.4 times your annual sales*. One account alone (UCB 816) shows Tk 211 crore.
+
+Since your suppliers are mostly LC-based, most likely the *LC entries are being posted only on one side* in the bank ledgers — LC opening, margin, retirement etc. — so the bank ledger is collecting LC values instead of actual cash.
+
+_Please match each bank ledger with the real bank statement. This is the single biggest issue._
+
+*9. Capital Account is showing debit balance Tk 3.84 crore*
+
+Capital should always be credit. A debit balance means losses/withdrawals are more than the capital invested.
+
+But at the same time the P&L shows a *profit of Tk 310 crore.* Both cannot be true together. One of them is wrong.
+
+*10. Customer dues are very old — 96% over 3 years*
+
+Age .............. Bills .... Amount
+0–90 days ....... 16 ...... Tk 31.9 lakh
+3 months–1 year . 63 ...... Tk 81.5 lakh
+1–3 years ....... 127 ..... Tk 2.03 crore
+*Over 3 years ... 148 ..... Tk 83.71 crore (96.4%)*
+
+Oldest bill is from 26 September 2021 — pending 1,765 days.
+
+_No provision for bad debts has been made. Realistically, most of this 83 crore may not be recoverable. Your accountant should decide: write off, or keep with provision._
+
+Also, the bills total (Tk 86.87 crore) does not match Current Liabilities (Tk 82.39 crore) — *gap of Tk 4.48 crore* is unexplained.
+
+*11. In the customer due Excel, one big customer is left out of the total*
+
+In "26 july" sheet:
+Row 444 — total ......... Tk 9,00,18,674
+Row 445 — (blank)
+Row 446 — *Mostofa Trader ... Tk 4,36,72,741*
+
+Mostofa Trader is written *below* the total line, so he is not counted. The real total of all rows is *Tk 13,36,91,415*, not Tk 9,00,18,674.
+
+The same thing is in the "25 july" sheet (Tk 4,64,72,741 left out).
+
+_So the customer due figure is showing 33% less than actual. Please confirm — is Mostofa Trader's due still live, or already adjusted/written off?_
+
+━━━━━━━━━━━━━━━━━━━━
+*GOOD NEWS*
+━━━━━━━━━━━━━━━━━━━━
+
+Not everything is bad. These parts are clean and ready:
+
+• All 442 customers in the Excel exist in Tally — no name mismatch
+• All 305 supplier names in Bills exist in Tally
+• No duplicate ledger names at all
+• Customer due total matches the Trial Balance closely (only Tk 12 lakh gap)
+
+_So your party master data is good. The problem is in the balances and the missing transactions._
+
+(Small fix needed: "Chandpur Iron" has a hidden line-break in the name.)
+
+━━━━━━━━━━━━━━━━━━━━
+*WORK LIST — TO BE DONE MANUALLY IN TALLY*
+━━━━━━━━━━━━━━━━━━━━
+
+Your accountant must complete these *inside Tally*, before migration:
+
+1. Re-export from Tally *with vouchers*, and tell us the From/To date
+2. Find and clear the Tk 9,35,21,426 Trial Balance difference (check Suspense A/c first)
+3. Confirm the correct period, and re-run Trial Balance + P&L on that same period
+4. Move the 269 "Lab Exp" ledgers from Income to Expense
+5. Fix stock valuation — decide the correct rate instead of Tk 1.00, and clear the 7 negative stock items
+6. Reconcile all bank ledgers against actual bank statements (separate real cash from LC entries)
+7. Sort out the Capital Account debit balance of Tk 3.84 crore
+8. Decide on the Tk 83.71 crore old dues — write off or keep with provision
+9. Confirm Mostofa Trader's Tk 4.36 crore status
+
+_Only item — the "Chandpur Iron" name error — can be fixed by us during import. Everything else must be done in Tally._
+
+━━━━━━━━━━━━━━━━━━━━
+*OUR SUGGESTION*
+━━━━━━━━━━━━━━━━━━━━
+
+Instead of waiting for everything to be perfect, we suggest we work in *two steps*, so your accountant's work and our work go side by side:
+
+*Step 1 — Checking tool (we can start now).* It will read your Tally export and automatically show exactly what is unbalanced and what is misclassified. Please note — *this tool only finds and reports the problems, it does not fix them.* Your accountant fixes them in Tally, exports again, and we run the check again — until everything shows green.
+
+*Step 2 — Actual migration.* Only after Step 1 is fully green do we push the data into Odoo.
+
+This way no time is wasted, and you can trust the opening balances in Odoo from day one.
+
+We have also attached a detailed report (PDF) — please share it with your accountant. Happy to sit in a meeting to explain any point.
+
+Thank you.

@@ -108,8 +108,15 @@ class BiometricDeviceDetails(models.Model):
     alarm_in_num = fields.Integer(
         string='Alarm Inputs (localZoneNum)', readonly=True, copy=False,
         help='Number of local alarm input zones, from deviceInfo.')
-    mac_address = fields.Char(string='MAC Address', readonly=True, copy=False,
-                             help='Device MAC address')
+    mac_address = fields.Char(string='MAC Address', copy=False,
+                             help='Device MAC address. Filled automatically by '
+                                  '"Test Connection", but editable by hand — a '
+                                  'pushed event is matched back to this record '
+                                  'by MAC first, so in Push-only setups where '
+                                  'Odoo cannot reach the device (Odoo.sh, or any '
+                                  'device behind NAT) you must type it in '
+                                  'yourself, exactly as shown on the device '
+                                  'under Network → Wired/Wi-Fi.')
     device_name_from_device = fields.Char(string='Device Name (from Device)', readonly=True, copy=False,
                                           help='Device name stored in the device itself')
     face_version = fields.Char(string='Face Recognition Version', readonly=True, copy=False,
