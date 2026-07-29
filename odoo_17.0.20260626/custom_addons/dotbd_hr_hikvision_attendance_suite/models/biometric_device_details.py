@@ -961,7 +961,31 @@ class BiometricDeviceDetails(models.Model):
         """
         self.ensure_one()
         if not self.device_ip:
-            raise UserError(_('No IP address set for device "%s".') % self.name)
+            if self.connection_mode == 'push':
+                # The normal, expected case on Odoo.sh and any cloud host: the
+                # device dials out, Odoo can never dial in. Say so plainly
+                # instead of showing a bare "no IP" error the user cannot act on.
+                raise UserError(_(
+                    'This device is in Push mode and has no IP address, so Odoo '
+                    'cannot contact it.\n\n'
+                    'That is normal on Odoo.sh and other cloud hosting — the '
+                    'device sends punches out to Odoo, but Odoo cannot reach '
+                    'back into your network. Buttons that talk to the device '
+                    '(Test Connection, Configure Push on Device, Check Push '
+                    'Settings, Sync Time, door control, enrolment) therefore '
+                    'cannot work here.\n\n'
+                    'Attendance still works. Set the device up by hand:\n'
+                    '  1. Copy the "Listening Endpoint" from this form.\n'
+                    '  2. On the device web interface: Configuration → Network '
+                    '→ Advanced → HTTP Listening (not ISUP).\n'
+                    '  3. Enter the MAC Address on this form so pushed punches '
+                    'are recognised.\n\n'
+                    'If Odoo can reach the device (same LAN, or over VPN), fill '
+                    'in "Device IP" and these buttons will start working.'))
+            raise UserError(_(
+                'No IP address set for device "%s".\n\n'
+                'Fill in "Device IP" on the Configuration tab, then press '
+                'Test Connection.') % self.name)
         return HikvisionISAPI(
             self.device_ip,
             port=self.port_number or (443 if self.use_https else 80),
@@ -2393,6 +2417,21 @@ class BiometricDeviceDetails(models.Model):
                 return start_utc, end_utc
         return None
 
+    def _definite_night_window(self, employee, check_in_utc):
+        """Return the (start_utc, end_utc) naive-UTC window of a DEFINITE
+        crossing-midnight shift (roster line or fixed working schedule) that
+        ``check_in_utc`` belongs to, or None.
+
+        This is the switch that makes auto-close night-shift-safe *automatically*
+        — no global opt-in required — because it only ever returns a window when
+        the employee genuinely has an overnight schedule for that punch. Flexible
+        / no-schedule employees always yield None here, so the classic
+        end-of-day behaviour is untouched for them."""
+        win = self._get_definite_shift_window(employee, check_in_utc)
+        if win and win[1].date() != win[0].date():
+            return win
+        return None
+
     def _close_open_before(self, employee, cutoff_utc, hr_att_sudo):
         """Shift-aware close of any open records that started before ``cutoff_utc``
         (used instead of the 23:59 sweeper when night-per-day grouping applies)."""
@@ -2406,36 +2445,46 @@ class BiometricDeviceDetails(models.Model):
 
     def _perday_group_boundaries(self, employee, atten_time, hr_att_sudo):
         """Return (start_utc, end_utc) used by Per-Day modes to find the record a
-        punch belongs to. When night-per-day is on and the employee has a roster
-        OR fixed working schedule with a shift that CROSSES MIDNIGHT, group by
-        that shift window (so 10 PM–5 AM is one record). Otherwise fall back to
-        the calendar day. Runs the appropriate stale-close first."""
+        punch belongs to. When the employee has a genuine crossing-midnight shift
+        (roster OR fixed working schedule) the punch is grouped by that shift
+        window — so e.g. 9 PM–6 AM is ONE record spanning two calendar days.
+
+        This night grouping is now AUTOMATIC (driven by the employee's real
+        schedule) and no longer requires the global ``enable_night_per_day``
+        switch: a non-overnight schedule simply yields no window below and falls
+        through to the classic calendar-day grouping. Runs the appropriate
+        stale-close first."""
         day_start_utc, day_end_utc, _local_tz = self._get_day_boundaries_utc(atten_time)
-        if self._is_night_per_day_enabled():
-            atten_dt = atten_time
-            if isinstance(atten_dt, str):
-                atten_dt = fields.Datetime.from_string(atten_dt)
-            if atten_dt.tzinfo is not None:
-                atten_dt = atten_dt.astimezone(pytz.UTC).replace(tzinfo=None)
-            grace = datetime.timedelta(hours=max(self._get_auto_close_offset(), 1))
-            # (a) does this punch belong to an open night shift already in progress?
-            open_rec = hr_att_sudo.search([
-                ('employee_id', '=', employee.id), ('check_out', '=', False),
-            ], order='check_in desc', limit=1)
-            if open_rec and open_rec.check_in:
-                ci = open_rec.check_in
-                if isinstance(ci, str):
-                    ci = fields.Datetime.from_string(ci)
-                win = self._get_definite_shift_window(employee, ci)
-                if win and win[1].date() != win[0].date() and win[0] <= atten_dt <= win[1] + grace:
-                    self._close_open_before(employee, win[0], hr_att_sudo)
-                    return win[0], win[1]
-            # (b) does this punch START a night shift?
-            win2 = self._get_definite_shift_window(employee, atten_dt)
-            if win2 and win2[1].date() != win2[0].date():
-                self._close_open_before(employee, win2[0], hr_att_sudo)
-                return win2[0], win2[1]
-        self._auto_close_stale_per_day(employee, day_start_utc, hr_att_sudo)
+        atten_dt = atten_time
+        if isinstance(atten_dt, str):
+            atten_dt = fields.Datetime.from_string(atten_dt)
+        if atten_dt.tzinfo is not None:
+            atten_dt = atten_dt.astimezone(pytz.UTC).replace(tzinfo=None)
+        grace = datetime.timedelta(hours=max(self._get_auto_close_offset(), 1))
+        # (a) does this punch belong to an open night shift already in progress?
+        open_rec = hr_att_sudo.search([
+            ('employee_id', '=', employee.id), ('check_out', '=', False),
+        ], order='check_in desc', limit=1)
+        if open_rec and open_rec.check_in:
+            ci = open_rec.check_in
+            if isinstance(ci, str):
+                ci = fields.Datetime.from_string(ci)
+            win = self._definite_night_window(employee, ci)
+            if win and (win[0] <= atten_dt <= win[1] + grace
+                        or self._punch_is_overtime_checkout(
+                            employee, win[0], win[1], atten_dt)):
+                # Punch is inside the overnight shift or is a plausible overtime
+                # check-out (not the start of a new shift) — group it with the
+                # still-open record so it pairs as that shift's check-out.
+                self._close_open_before(employee, win[0], hr_att_sudo)
+                return win[0], win[1]
+        # (b) does this punch START a night shift?
+        win2 = self._definite_night_window(employee, atten_dt)
+        if win2:
+            self._close_open_before(employee, win2[0], hr_att_sudo)
+            return win2[0], win2[1]
+        self._auto_close_stale_per_day(
+            employee, day_start_utc, hr_att_sudo, now_ref=atten_dt)
         return day_start_utc, day_end_utc
 
     def _find_last_real_punch(self, employee, after_utc, before_utc):
@@ -2842,6 +2891,66 @@ class BiometricDeviceDetails(models.Model):
             candidate_punch_utc = candidate_punch_utc.astimezone(pytz.UTC).replace(tzinfo=None)
         return shift_start <= candidate_punch_utc <= (shift_end + grace)
 
+    def _get_overtime_grace_hours(self):
+        """Hours after a shift's scheduled end during which the FIRST punch is
+        still treated as that shift's (overtime) check-out rather than the start
+        of a new record. A punch that begins a new rostered/scheduled shift
+        always starts fresh regardless of this value. Override via the
+        ``dotbd_hr_hikvision_attendance_suite.auto_close_overtime_grace_hours``
+        system parameter (default 6)."""
+        val = self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_hikvision_attendance_suite.auto_close_overtime_grace_hours', default='6')
+        try:
+            return max(int(val), 0)
+        except (TypeError, ValueError):
+            return 6
+
+    def _punch_begins_new_shift(self, employee, punch_utc, not_before_utc):
+        """True when ``punch_utc`` sits at/near the START of a DEFINITE shift
+        (roster line or fixed working schedule) that begins at or after
+        ``not_before_utc`` — i.e. a genuinely new, later shift rather than
+        overtime bleeding out of the previous one. Flexible / no-schedule
+        employees (no definite window) always return False."""
+        if isinstance(punch_utc, str):
+            punch_utc = fields.Datetime.from_string(punch_utc)
+        if punch_utc.tzinfo is not None:
+            punch_utc = punch_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+        if self._is_roster_enabled():
+            # Roster-driven staff: judge "new shift" from the ROSTER only, so a
+            # company-default day calendar cannot make an overtime morning punch
+            # look like the start of a day shift.
+            win = self._get_roster_window(employee, punch_utc)
+        else:
+            win = self._get_definite_shift_window(employee, punch_utc)
+        if not win:
+            return False
+        w_start, _w_end = win
+        # Must be a genuinely later shift (starts at/after the prior shift end).
+        if w_start < not_before_utc - datetime.timedelta(hours=1):
+            return False
+        # And the punch must actually be at/after (near) that new shift's start,
+        # so a mid-afternoon overtime punch is not mistaken for the night shift.
+        return punch_utc >= (w_start - datetime.timedelta(hours=3))
+
+    def _punch_is_overtime_checkout(self, employee, shift_start_utc,
+                                    shift_end_utc, punch_utc):
+        """True when ``punch_utc`` should close the still-open shift as an
+        OVERTIME check-out: it is after the scheduled shift end but within the
+        overtime grace, and it does NOT begin a new definite shift. When True
+        the caller leaves the record open so this punch pairs as its real
+        check-out — instead of fabricating a check-out at the shift end and
+        flagging it (the false auto-close this prevents)."""
+        if isinstance(punch_utc, str):
+            punch_utc = fields.Datetime.from_string(punch_utc)
+        if punch_utc.tzinfo is not None:
+            punch_utc = punch_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+        if punch_utc <= shift_end_utc or punch_utc <= shift_start_utc:
+            return False
+        grace = datetime.timedelta(hours=self._get_overtime_grace_hours())
+        if punch_utc > shift_end_utc + grace:
+            return False  # too far past the end to be plausible overtime
+        return not self._punch_begins_new_shift(employee, punch_utc, shift_end_utc)
+
     def _close_open_record_at_shift_end(self, open_record, employee):
         """Close an open hr.attendance at its shift end (from schedule) or
         check-in + default_shift_hours if schedule cannot be used.
@@ -2893,7 +3002,11 @@ class BiometricDeviceDetails(models.Model):
         fabricated_check_out = shift_end_utc + offset
 
         # ── Plan 2 / Phase 2: prefer a REAL device punch over a fabricated time.
-        grace = datetime.timedelta(hours=max(self._get_auto_close_offset(), 1))
+        # Search out to the overtime grace so a genuine late/overtime check-out
+        # punch (e.g. 08:00 for a shift ending 06:00) is used as the real
+        # check-out instead of fabricating the shift end.
+        grace = datetime.timedelta(hours=max(
+            self._get_auto_close_offset(), self._get_overtime_grace_hours(), 1))
         real_punch = self._find_last_real_punch(
             employee, check_in_utc, shift_end_utc + grace)
 
@@ -2932,10 +3045,15 @@ class BiometricDeviceDetails(models.Model):
         the calendar-day-based ``_auto_close_stale_per_day`` — it respects
         night shifts and flexible schedules.
 
-        No-op when the master switch ``enable_auto_close`` is False.
+        A DEFINITE schedule (roster or fixed working schedule — including
+        overnight shifts) is always closed at its real end automatically, so a
+        forgotten check-out is closed at the shift end and flagged for HR review
+        even when ``enable_auto_close`` is off. The FABRICATED fallback close
+        (flexible / no-schedule, where the end is only guessed from
+        ``max_shift_hours``) stays gated behind ``enable_auto_close`` to preserve
+        the opt-in behaviour for unscheduled staff.
         """
-        if not self._is_auto_close_enabled():
-            return
+        auto_close_on = self._is_auto_close_enabled()
         if isinstance(now_utc, str):
             now_utc = fields.Datetime.from_string(now_utc)
         if now_utc.tzinfo is not None:
@@ -2964,11 +3082,47 @@ class BiometricDeviceDetails(models.Model):
             check_in_utc = rec.check_in
             if isinstance(check_in_utc, str):
                 check_in_utc = fields.Datetime.from_string(check_in_utc)
-            if not self._is_within_same_shift(employee, check_in_utc, now_utc):
+            if self._is_within_same_shift(employee, check_in_utc, now_utc):
+                continue  # this punch still belongs to that open shift
+            # Overtime check-out: the first punch just past the scheduled end
+            # (e.g. leaving at 08:00 for a 06:00 night-shift end) that does NOT
+            # start a new shift is this shift's real check-out. Leave the record
+            # open so the caller pairs this punch as its check-out instead of
+            # fabricating the shift end and flagging a false "missing check-out".
+            s_start, s_end = self._get_employee_shift_window(employee, check_in_utc)
+            if self._punch_is_overtime_checkout(employee, s_start, s_end, now_utc):
+                continue
+            # Past the shift end. Close automatically when the shift is DEFINITE
+            # (real schedule); otherwise only when the global switch is on.
+            definite = self._get_definite_shift_window(employee, check_in_utc)
+            if definite is not None or auto_close_on:
                 self._close_open_record_at_shift_end(rec, employee)
 
-    def _auto_close_stale_per_day(self, employee, day_start_utc, hr_att_sudo):
-        """Close any open attendance records from previous days at 23:59:59."""
+    def _auto_close_stale_per_day(self, employee, day_start_utc, hr_att_sudo,
+                                  now_ref=None):
+        """Close open attendance records left over from previous days.
+
+        Night-shift-safe: a record whose check-in belongs to a genuine
+        crossing-midnight shift (roster or fixed working schedule) is NEVER
+        slammed shut at 23:59. While that overnight shift is still running (or
+        just ended, within grace) it is left OPEN so the employee's next-morning
+        check-out punch closes it naturally. Once its real end has passed and it
+        was never closed, it is closed at the shift end on the NEXT day and
+        flagged for HR review. Records with no overnight schedule keep the
+        classic 23:59:59 end-of-day close.
+
+        ``now_ref`` is the reference "now" (naive UTC) used to decide whether an
+        overnight shift is still running — the triggering punch time when called
+        from live pairing, else server time.
+        """
+        if now_ref is None:
+            now_ref = fields.Datetime.now()
+        if isinstance(now_ref, str):
+            now_ref = fields.Datetime.from_string(now_ref)
+        if now_ref.tzinfo is not None:
+            now_ref = now_ref.astimezone(pytz.UTC).replace(tzinfo=None)
+        grace = datetime.timedelta(hours=max(self._get_auto_close_offset(), 1))
+
         stale = hr_att_sudo.search([
             ('employee_id', '=', employee.id),
             ('check_out', '=', False),
@@ -2981,13 +3135,26 @@ class BiometricDeviceDetails(models.Model):
             local_tz = pytz.UTC
 
         for rec in stale:
-            # Close at 23:59:59 of the check-in's local date
             checkin_utc = rec.check_in
             if checkin_utc.tzinfo is None:
                 checkin_naive = checkin_utc
                 checkin_utc = pytz.UTC.localize(checkin_utc)
             else:
                 checkin_naive = checkin_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+
+            # ── Night-shift guard: never end-of-day an overnight shift ──────────
+            night = self._definite_night_window(employee, checkin_naive)
+            if night:
+                if now_ref <= night[1] + grace:
+                    # Shift is still running (or just ended within grace) — leave
+                    # it open so the next-morning punch closes it.
+                    continue
+                # Overnight shift ended and was never closed → close at its real
+                # end (next day), preferring a real punch, and flag for HR review.
+                self._close_open_record_at_shift_end(rec, employee)
+                continue
+
+            # ── Classic day-worker end-of-day close at 23:59:59 ─────────────────
             checkin_local = checkin_utc.astimezone(local_tz)
             eod_local = local_tz.localize(
                 datetime.datetime.combine(checkin_local.date(), datetime.time(23, 59, 59)))
@@ -3588,10 +3755,17 @@ class BiometricDeviceDetails(models.Model):
                     if parsed['employee_no'] == employee_no:
                         name = parsed['name']
                         break
-        except HikvisionError as exc:
+        except Exception as exc:  # noqa: BLE001 - never fail the punch over a name
+            # Deliberately broad. This lookup is cosmetic — it only upgrades the
+            # placeholder name to the real one. Anything can go wrong here and
+            # none of it justifies losing the punch that triggered us:
+            # HikvisionError (device refused/unreachable), UserError from
+            # _get_isapi (push-only device with no IP set — the normal case on
+            # Odoo.sh), socket timeouts, malformed user records.
             _logger.info(
                 "Device %s: could not look up name for device user %r "
-                "during auto-provisioning: %s", self.name, employee_no, exc)
+                "during auto-provisioning (%s); using a placeholder name.",
+                self.name, employee_no, exc)
 
         employee = self.env['hr.employee'].sudo().create({
             'name': name or _('Device User %s') % employee_no,

@@ -3306,7 +3306,12 @@ class BiometricDeviceDetails(models.Model):
             if isinstance(ci, str):
                 ci = fields.Datetime.from_string(ci)
             win = self._definite_night_window(employee, ci)
-            if win and win[0] <= atten_dt <= win[1] + grace:
+            if win and (win[0] <= atten_dt <= win[1] + grace
+                        or self._punch_is_overtime_checkout(
+                            employee, win[0], win[1], atten_dt)):
+                # Punch is inside the overnight shift or is a plausible overtime
+                # check-out (not the start of a new shift) — group it with the
+                # still-open record so it pairs as that shift's check-out.
                 self._close_open_before(employee, win[0], hr_att_sudo)
                 return win[0], win[1]
         # (b) does this punch START a night shift?
@@ -3709,6 +3714,66 @@ class BiometricDeviceDetails(models.Model):
             candidate_punch_utc = candidate_punch_utc.astimezone(pytz.UTC).replace(tzinfo=None)
         return shift_start <= candidate_punch_utc <= (shift_end + grace)
 
+    def _get_overtime_grace_hours(self):
+        """Hours after a shift's scheduled end during which the FIRST punch is
+        still treated as that shift's (overtime) check-out rather than the start
+        of a new record. A punch that begins a new rostered/scheduled shift
+        always starts fresh regardless of this value. Override via the
+        ``dotbd_hr_zk_attendance_suite.auto_close_overtime_grace_hours``
+        system parameter (default 6)."""
+        val = self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_zk_attendance_suite.auto_close_overtime_grace_hours', default='6')
+        try:
+            return max(int(val), 0)
+        except (TypeError, ValueError):
+            return 6
+
+    def _punch_begins_new_shift(self, employee, punch_utc, not_before_utc):
+        """True when ``punch_utc`` sits at/near the START of a DEFINITE shift
+        (roster line or fixed working schedule) that begins at or after
+        ``not_before_utc`` — i.e. a genuinely new, later shift rather than
+        overtime bleeding out of the previous one. Flexible / no-schedule
+        employees (no definite window) always return False."""
+        if isinstance(punch_utc, str):
+            punch_utc = fields.Datetime.from_string(punch_utc)
+        if punch_utc.tzinfo is not None:
+            punch_utc = punch_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+        if self._is_roster_enabled():
+            # Roster-driven staff: judge "new shift" from the ROSTER only, so a
+            # company-default day calendar cannot make an overtime morning punch
+            # look like the start of a day shift.
+            win = self._get_roster_window(employee, punch_utc)
+        else:
+            win = self._get_definite_shift_window(employee, punch_utc)
+        if not win:
+            return False
+        w_start, _w_end = win
+        # Must be a genuinely later shift (starts at/after the prior shift end).
+        if w_start < not_before_utc - datetime.timedelta(hours=1):
+            return False
+        # And the punch must actually be at/after (near) that new shift's start,
+        # so a mid-afternoon overtime punch is not mistaken for the night shift.
+        return punch_utc >= (w_start - datetime.timedelta(hours=3))
+
+    def _punch_is_overtime_checkout(self, employee, shift_start_utc,
+                                    shift_end_utc, punch_utc):
+        """True when ``punch_utc`` should close the still-open shift as an
+        OVERTIME check-out: it is after the scheduled shift end but within the
+        overtime grace, and it does NOT begin a new definite shift. When True
+        the caller leaves the record open so this punch pairs as its real
+        check-out — instead of fabricating a check-out at the shift end and
+        flagging it (the false auto-close this prevents)."""
+        if isinstance(punch_utc, str):
+            punch_utc = fields.Datetime.from_string(punch_utc)
+        if punch_utc.tzinfo is not None:
+            punch_utc = punch_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+        if punch_utc <= shift_end_utc or punch_utc <= shift_start_utc:
+            return False
+        grace = datetime.timedelta(hours=self._get_overtime_grace_hours())
+        if punch_utc > shift_end_utc + grace:
+            return False  # too far past the end to be plausible overtime
+        return not self._punch_begins_new_shift(employee, punch_utc, shift_end_utc)
+
     def _close_open_record_at_shift_end(self, open_record, employee):
         """Close an open hr.attendance at its shift end (from schedule) or
         check-in + default_shift_hours if schedule cannot be used.
@@ -3760,7 +3825,11 @@ class BiometricDeviceDetails(models.Model):
         fabricated_check_out = shift_end_utc + offset
 
         # ── Plan 2 / Phase 2: prefer a REAL device punch over a fabricated time.
-        grace = datetime.timedelta(hours=max(self._get_auto_close_offset(), 1))
+        # Search out to the overtime grace so a genuine late/overtime check-out
+        # punch (e.g. 08:00 for a shift ending 06:00) is used as the real
+        # check-out instead of fabricating the shift end.
+        grace = datetime.timedelta(hours=max(
+            self._get_auto_close_offset(), self._get_overtime_grace_hours(), 1))
         real_punch = self._find_last_real_punch(
             employee, check_in_utc, shift_end_utc + grace)
         if real_punch and real_punch > check_in_utc:
@@ -3837,6 +3906,14 @@ class BiometricDeviceDetails(models.Model):
                 check_in_utc = fields.Datetime.from_string(check_in_utc)
             if self._is_within_same_shift(employee, check_in_utc, now_utc):
                 continue  # this punch still belongs to that open shift
+            # Overtime check-out: the first punch just past the scheduled end
+            # (e.g. leaving at 08:00 for a 06:00 night-shift end) that does NOT
+            # start a new shift is this shift's real check-out. Leave the record
+            # open so the caller pairs this punch as its check-out instead of
+            # fabricating the shift end and flagging a false "missing check-out".
+            s_start, s_end = self._get_employee_shift_window(employee, check_in_utc)
+            if self._punch_is_overtime_checkout(employee, s_start, s_end, now_utc):
+                continue
             # Past the shift end. Close automatically when the shift is DEFINITE
             # (real schedule); otherwise only when the global switch is on.
             definite = self._get_definite_shift_window(employee, check_in_utc)

@@ -641,47 +641,73 @@
                             <div class="row mt-2 mb-2" invisible="connection_mode not in ('push', 'hybrid')">
                                 <div class="col-md-6">
                                     <div class="alert alert-info mb-0" role="alert" style="font-size:0.87em;">
-                                        <strong><i class="fa fa-plug" title="Plug" aria-label="Plug"/> Push / Hybrid — Device Firmware Setup</strong>
-                                        <ol class="mb-1 mt-2 pl-3">
-                                            <li class="mb-1">On your Hikvision device go to
-                                                <em>Menu → Comm → Cloud Server Setting</em></li>
-                                            <li class="mb-1">Set <strong>Server Address</strong> to the value from
-                                                <strong>Server Address (firmware)</strong> above.<br/>
-                                                <small style="color:#155724;">Example: <code>myodoo.com/db/my_database</code></small><br/>
-                                                <small class="text-danger"><strong>&#9888; No https://</strong> — firmware takes host + path only.</small></li>
-                                            <li class="mb-1">Set <strong>Server Port</strong> to the value from
-                                                <strong>Server Port (firmware)</strong> above:<br/>
-                                                <small>
-                                                    <code>8069</code> — direct Odoo, no proxy<br/>
-                                                    <code>80</code> — HTTP via nginx/Apache<br/>
-                                                    <code>443</code> — HTTPS via nginx/Apache
-                                                </small></li>
-                                            <li class="mb-1">If your device has an <strong>HTTPS / SSL</strong> toggle:
-                                                turn <strong>ON</strong> if port is 443, <strong>OFF</strong> otherwise.</li>
-                                            <li class="mb-1">Save and <strong>restart the device</strong>.</li>
-                                        </ol>
-                                        <strong><i class="fa fa-server" title="Server" aria-label="Server"/> Single database:</strong>
-                                        address looks like <code>myodoo.com/db/my_database</code> — copy exactly.<br/>
-                                        <strong><i class="fa fa-database" title="Database" aria-label="Database"/> Multiple databases:</strong>
-                                        each database has its own address. Always copy from this page — do not type manually.
+                                        <strong><i class="fa fa-plug" title="Plug" aria-label="Plug"/> Push / Hybrid — Device Setup</strong>
+                                        <p class="mb-1 mt-2">Copy the <strong>Listening Endpoint</strong> shown above,
+                                            then enter it on the device. This is done in the device's
+                                            <strong>web interface</strong> (browse to the device IP), under
+                                            <em>Configuration → Network → Advanced → HTTP Listening</em>.
+                                            Some firmware labels it <em>Alarm Receiving Server</em>.</p>
+                                        <p class="mb-1"><strong class="text-danger">&#9888; This is HTTP Listening — not ISUP.</strong>
+                                            ISUP is a separate closed protocol this module does not use; its
+                                            "Register Status" stays Offline forever and is unrelated.
+                                            HTTP Listening usually is <em>not</em> on the device's own touchscreen
+                                            menu — use the web interface.</p>
+                                        <table class="table table-sm mb-2" style="font-size:0.95em;">
+                                            <tr><td><strong>Protocol Type</strong></td><td><code>HTTP</code> or <code>HTTPS</code></td></tr>
+                                            <tr><td><strong>Addressing Format</strong></td><td><code>hostname</code> for a domain, <code>ipaddress</code> for an IP</td></tr>
+                                            <tr><td><strong>Host / IP</strong></td><td>bare host only — <strong>no <code>https://</code>, no trailing <code>/</code></strong></td></tr>
+                                            <tr><td><strong>Port</strong></td><td><code>8069</code> direct · <code>80</code> HTTP proxy · <code>443</code> HTTPS</td></tr>
+                                            <tr><td><strong>URL</strong></td><td>the path part, e.g. <code>/hikvision/event/your_db</code></td></tr>
+                                            <tr><td><strong>Authentication</strong></td><td><code>none</code></td></tr>
+                                        </table>
+                                        <div class="alert alert-success mb-2 mt-2 py-2 px-3" role="alert" style="font-size:0.95em;">
+                                            <strong><i class="fa fa-terminal" title="Script" aria-label="Script"/> Easier: run the setup script</strong>
+                                            <div class="mt-1">
+                                                Rather than typing all of this into the device by hand, run
+                                                <code>tools/configure_push.py</code> (shipped with this module) from
+                                                any computer on the <strong>same network as the device</strong>.
+                                                It needs only Python 3 — no installation, no libraries.
+                                                <ol class="mb-1 mt-1">
+                                                    <li>Open the file, fill in the device IP, the device password,
+                                                        and paste the <strong>Listening Endpoint</strong> from this
+                                                        page. Save.</li>
+                                                    <li>Run <code>python3 configure_push.py</code></li>
+                                                </ol>
+                                                It splits the address into the fields the device wants, writes the
+                                                setting, reads it back to confirm, and prints the
+                                                <strong>MAC address</strong> to paste into the field above.
+                                                Use <code>--check</code> to look without changing anything.
+                                                Every instruction is inside the file.
+                                            </div>
+                                        </div>
+                                        <strong><i class="fa fa-magic" title="Magic" aria-label="Magic"/> Shortcut:</strong>
+                                        if Odoo can reach the device (same LAN or VPN), just press
+                                        <strong>Configure Push on Device</strong> above and all of this is written
+                                        for you. On Odoo.sh or any cloud host it cannot reach the device, so enter
+                                        it by hand.
                                         <hr class="my-2"/>
-                                        <strong><i class="fa fa-shield text-danger" title="Shield" aria-label="Shield"/> Devices that cannot enter a <code>/db/</code> path (IP or raw domain):</strong>
+                                        <strong><i class="fa fa-database" title="Database" aria-label="Database"/> Which URL path?</strong>
                                         <ul class="mb-1 mt-1">
-                                            <li>Many Hikvision firmwares accept only a bare <strong>IP</strong> or <strong>domain</strong> — no URL path. In that case use the
-                                                <strong>Raw Domain</strong> or <strong>Server IP</strong> field above instead of the <code>/db/</code> address.</li>
-                                            <li>Without the <code>/db/</code> path the request lands on whatever database your
-                                                <strong>dbfilter</strong> selects. On <strong>Odoo.sh</strong> each domain already maps to exactly one database, so the raw domain works directly.</li>
-                                            <li><strong><i class="fa fa-exclamation-triangle text-warning" title="Exclamation triangle" aria-label="Exclamation triangle"/> Odoo.sh + IP does NOT work:</strong>
-                                                on Odoo.sh the IP is a <strong>shared proxy</strong> that routes by <strong>domain name</strong>, not by IP — a device pointed at a raw IP cannot be routed to your database.
-                                                Always use the <strong>domain</strong> (Server Port <code>443</code>, HTTPS <strong>ON</strong>). The <strong>Server IP</strong> field only works on your <strong>own server / VPS</strong>, where a changing IP is fine — just update it here when it changes.</li>
-                                            <li><strong><i class="fa fa-cloud text-success" title="Cloud" aria-label="Cloud"/> On Odoo.sh — use the Raw Domain:</strong>
-                                                copy the <strong>Raw Domain</strong> field above into the device (Server Port <code>443</code>, HTTPS <strong>ON</strong>). Each Odoo.sh domain maps to exactly one database, so no <code>/db/</code> path is needed — this is the recommended, simplest setup for Odoo.sh customers.</li>
-                                            <li><strong><i class="fa fa-database text-danger" title="Database" aria-label="Database"/> On-premises with several databases:</strong>
-                                                a raw IP or raw domain (no <code>/db/</code> path) may hand-shake into a <strong>different database</strong> than you expect — whichever your <strong>dbfilter</strong> resolves. The device is still auto-created <strong>INACTIVE</strong>, but it may appear in another database. If you do not see the pending device here, <strong>check your other databases too</strong> — or add the <code>/db/</code> path so it always lands in the right one.</li>
-                                            <li><strong>Safety:</strong> any device that reaches the server this way and is not already
-                                                registered is auto-created <strong>INACTIVE</strong>. It shows Online (heartbeat) but its punches are held and rejected until you open it and click <strong>Review &amp; Activate</strong>. This prevents a stranger's device — or one pointed at the wrong database — from silently injecting attendance.</li>
-                                            <li>Use <strong>Check Server Ports</strong> above to confirm which port (443 / 80 / 8069) is actually reachable before configuring the firmware.</li>
+                                            <li><strong>One database per domain</strong> (all Odoo.sh projects):
+                                                <code>/hikvision/event</code> is enough — the domain already
+                                                identifies the database, and it is shorter to type.</li>
+                                            <li><strong>Several databases on one domain</strong> (self-hosted):
+                                                you <strong>must</strong> use <code>/hikvision/event/your_db</code>,
+                                                or punches can land in the wrong database.</li>
+                                            <li>Either form is fine on Odoo.sh; the endpoint above always shows the
+                                                safe one.</li>
                                         </ul>
+                                        <strong><i class="fa fa-exclamation-triangle text-warning" title="Warning" aria-label="Warning"/> Odoo.sh + raw IP does not work:</strong>
+                                        the Odoo.sh IP is a shared proxy that routes by domain name. Use
+                                        <strong>Addressing Format = hostname</strong> with the domain, port
+                                        <code>443</code>, Protocol <code>HTTPS</code>.
+                                        <hr class="my-2"/>
+                                        <strong><i class="fa fa-shield text-danger" title="Shield" aria-label="Shield"/> Unknown devices are ignored:</strong>
+                                        a pushed event is matched to a device record by <strong>MAC address</strong>.
+                                        If no record matches, the event is logged and discarded — nothing is
+                                        auto-created and no attendance can be injected by an unknown terminal.
+                                        Set the <strong>MAC Address</strong> field above so your device is
+                                        recognised.
                                     </div>
                                 </div>
                                 <div class="col-md-6" invisible="connection_mode != 'hybrid'">
@@ -692,8 +718,8 @@
                                             (Odoo → device: door, LCD, voice, enroll).</p>
                                         <strong>Attendance push (Push side):</strong>
                                         <ul class="mb-2 mt-1">
-                                            <li>Configure Server Address exactly as above</li>
-                                            <li>Works identically to Cloud (Push) mode</li>
+                                            <li>Configure HTTP Listening exactly as above</li>
+                                            <li>Works identically to Push mode</li>
                                         </ul>
                                         <strong>Hardware control (ISAPI side):</strong>
                                         <ul class="mb-1 mt-1">
@@ -704,32 +730,32 @@
                                             <li><strong>On-premise Odoo:</strong> works automatically on same LAN</li>
                                             <li><strong>Cloud Odoo:</strong> requires <strong>VPN</strong> or
                                                 <strong>port forwarding</strong> on the site router</li>
-                                            <li>Without network access: use <strong>Cloud (Push) mode</strong> instead</li>
+                                            <li>Without network access: use <strong>Push</strong> mode instead</li>
                                         </ul>
                                     </div>
                                 </div>
                                 <div class="col-md-6" invisible="connection_mode != 'push'">
                                     <div class="alert alert-warning mb-0" role="alert" style="font-size:0.83em;height:100%;">
-                                        <strong><i class="fa fa-server" title="Server" aria-label="Server"/> nginx — Required for Push</strong><br/>
-                                        Add a dedicated <code>/iclock/</code> block to prevent nginx sending
-                                        an HTTP <code>Date</code> header that causes Hikvision firmware to
-                                        sync the device clock and shift punch times.<br/><br/>
-                                        <strong>1.</strong> Install headers-more module:<br/>
-                                        <code style="display:block;background:#fff8e1;padding:3px 6px;border-radius:3px;margin:3px 0;">sudo apt install libnginx-mod-http-headers-more-filter</code>
-                                        <strong>2.</strong> Add before <code>location /</code> in your nginx site config:<br/>
-                                        <code style="display:block;background:#fff8e1;padding:4px 6px;border-radius:3px;margin:3px 0;white-space:pre-wrap;">location /iclock/ {
-  proxy_pass http://127.0.0.1:8069;
-  proxy_http_version 1.1;
-  proxy_set_header Host $host;
-  proxy_set_header X-Real-IP $remote_addr;
-  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-  proxy_set_header X-Forwarded-Proto $scheme;
-  proxy_redirect off;
-  proxy_hide_header Date;
-  more_clear_headers Date;
-}</code>
-                                        <strong>3.</strong> Reload: <code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code><br/>
-                                        See <strong>SETUP.md</strong> for full documentation.
+                                        <strong><i class="fa fa-server" title="Server" aria-label="Server"/> Behind a reverse proxy?</strong><br/>
+                                        Only needed if you self-host Odoo behind nginx or Apache.
+                                        <strong>Odoo.sh users can ignore this</strong> — it is already handled.
+                                        <br/><br/>
+                                        The proxy must forward <code>/hikvision/event</code> through to Odoo
+                                        rather than serving its own page. A standard Odoo proxy config already
+                                        does this; no special rule is required for push.
+                                        <br/><br/>
+                                        <strong>If punches never arrive, check:</strong>
+                                        <ul class="mb-1 mt-1">
+                                            <li>Odoo answers on the network the device is on — not only on
+                                                <code>localhost</code> (<code>http_interface</code>).</li>
+                                            <li>The proxy passes <code>POST</code> through to
+                                                <code>/hikvision/event</code> and does not redirect it. A device
+                                                will <strong>not</strong> follow a <code>301</code> from
+                                                <code>http</code> to <code>https</code> — point it straight at
+                                                the final address.</li>
+                                            <li>Use <strong>Check Server Ports</strong> above to confirm which
+                                                port is actually reachable.</li>
+                                        </ul>
                                     </div>
                                 </div>
                             </div>

@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'Hikvision Biometric HR Attendance Suite and Payroll',
-    'version': '16.0.2.1.1',
+    'version': '16.0.2.1.5',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with Hikvision Biometric Integration, "

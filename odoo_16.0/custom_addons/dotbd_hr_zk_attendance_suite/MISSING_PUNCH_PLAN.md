@@ -480,4 +480,37 @@ Test /tmp/.../night_test.py (v19, switches OFF, HR review ON, tz Asia/Dhaka):
 - S2 per-day forgot-checkout → d27 closed at next-day 00:00 UTC (06:00 local) +
   flagged missing_check_out; new d29 record. ✓
 - S3 same in auto mode. ✓
-- S4 regression: pure day shift still closes same calendar day. ✓
+- S4 regression: pure day shift still closes same calendar day. ✓---
+
+## Overtime check-out fix (night shift crossing scheduled end)
+
+Problem: a night-shift worker (e.g. Wed 20:00 → Thu 06:00) who leaves in
+overtime — punching out at 08:00 — was auto-closed at 06:00 and flagged
+`missing_check_out`, and the 08:00 punch became a stray new check-in. False
+close.
+
+Fix (`biometric_device_details.py`, all modes — auto, traditional, auto-per-day,
+traditional-per-day):
+- `_get_overtime_grace_hours()` — new; param
+  `<module>.auto_close_overtime_grace_hours` (default 6h). No settings field.
+- `_punch_begins_new_shift()` — is a punch at/near the START of a later DEFINITE
+  shift? For roster-driven staff it consults the ROSTER ONLY, so a company-default
+  day calendar can't make an 08:00 overtime punch look like a day-shift start.
+- `_punch_is_overtime_checkout()` — punch after the scheduled end, within the
+  grace, and NOT a new shift → treat as this shift's real check-out.
+- `_auto_close_stale_shift` / `_perday_group_boundaries`: keep the record OPEN for
+  an overtime punch so it pairs as the real check-out (no fabrication, no flag).
+- `_close_open_record_at_shift_end`: real-punch search widened to shift_end +
+  overtime_grace so a genuine late punch is used as the check-out.
+
+Behaviour: overtime out (08:00) → one record 20:00→08:00, no flag. Forgot
+check-out then next shift / another day → old record closed at scheduled end +
+flagged `missing_check_out`, new punch starts fresh. Employees with no roster fall
+back to the working schedule; only truly unscheduled staff keep the 23:59 close.
+
+Same fix ported to dotbd_hr_hikvision_attendance_suite (attendance logic is now at
+parity with ZK; only the device protocol differs).
+
+Tested S1–S6 on ZK v15/v16/v17/v18 and Hikvision v19 (all shell-runtime PASS):
+overtime (auto/per-day/traditional), forgot→next-night, forgot→later-day,
+normal within-shift. No new fields. Payroll untouched.

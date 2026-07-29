@@ -53,11 +53,29 @@ class HikvisionEventController(http.Controller):
         Under ``auth='none'`` ``request.env.uid`` is falsy, and mail.thread
         hooks or computed fields can still reach for ``self.env.user`` and get
         an empty recordset. Binding SUPERUSER_ID explicitly avoids that.
+
+        Binding it on a *new* Environment is not sufficient on its own. At the
+        end of the request Odoo flushes through the transaction's **default**
+        environment, not ours, and that one is still the ``auth='none'``
+        request env with no user. Any recompute that reaches for
+        ``self.env.user`` then explodes far away from our code -- notably a
+        related Binary field (an employee avatar, say) whose write lands in
+        ``ir.attachment._check_contents``, which calls ``sudo(False)`` and then
+        ``env.user._get_group_ids()``::
+
+            ValueError: Expected singleton: res.users()
+
+        So promote the request environment itself. ``update_env`` replaces
+        ``request.env`` in place, which makes the transaction's default env a
+        real superuser env and keeps the later flush safe.
         """
         if db and db != request.env.cr.dbname:
+            # Separate registry: its own cursor and transaction, whose default
+            # environment is the superuser one we build here.
             registry = OdooRegistry(db)
             cr = registry.cursor()
             return api.Environment(cr, SUPERUSER_ID, {}), cr
+        request.update_env(user=SUPERUSER_ID)
         return api.Environment(request.env.cr, SUPERUSER_ID, {}), None
 
     def _client_ip(self):
