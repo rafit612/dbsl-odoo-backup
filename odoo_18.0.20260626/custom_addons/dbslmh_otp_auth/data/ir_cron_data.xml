@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ir_cron_cleanup_expired_otps" model="ir.cron">
+        <field name="name">OTP Auth: Cleanup Expired Codes</field>
+        <field name="model_id" ref="model_auth_otp"/>
+        <field name="state">code</field>
+        <field name="code">model._cleanup_expired_otps()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active">True</field>
+    </record>
+</odoo>

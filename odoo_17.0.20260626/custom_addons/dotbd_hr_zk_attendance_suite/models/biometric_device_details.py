@@ -2507,6 +2507,140 @@ class BiometricDeviceDetails(models.Model):
 
     action_backup_templates = action_download_templates
 
+    def action_pull_templates_to_db(self):
+        """Read fingerprint templates off this device and store them in Odoo.
+
+        This is the 'source' half of the device-to-device transfer feature:
+        templates land in ``biometric.fp.template`` linked to the employee, so
+        they can later be pushed to another device (or back to a replacement
+        unit) without the source device being online.
+
+        Only users that map to an employee via ``device_id_num`` are stored —
+        an unmatched template cannot be transferred later because we would not
+        know whose finger it is.
+        """
+        self.ensure_one()
+        if self.connection_mode == 'adms':
+            raise UserError(_(
+                'Pulling templates requires Direct or Hybrid connection mode. '
+                'A Cloud (ADMS) device pushes its templates to Odoo on its own '
+                'via the BIODATA endpoint.'))
+
+        # ZK is only bound when pyzk/pyzk2 imported successfully at module load.
+        if globals().get('ZK') is None:
+            raise UserError(_(
+                "The 'pyzk' (or 'pyzk2') Python library is not installed on "
+                "this server, so Odoo cannot read fingerprints over a direct "
+                "connection. Install it and restart Odoo, or use a Cloud "
+                "(ADMS) device, which pushes its templates automatically."))
+
+        device_password = self._get_device_password()
+        zk = ZK(self.device_ip, port=self.port_number, timeout=60,
+                password=device_password, ommit_ping=True)
+        conn = self.device_connect(zk)
+        if not conn:
+            raise UserError(_('Unable to connect to device'))
+
+        Template = self.env['biometric.fp.template'].sudo()
+        Employee = self.env['hr.employee'].sudo()
+        created = updated = skipped_no_emp = 0
+        try:
+            users = conn.get_users() or []
+            # Map the device's internal uid -> its PIN (user_id). Templates are
+            # keyed by uid, but employees are matched on the PIN.
+            uid_to_pin = {u.uid: str(u.user_id) for u in users}
+
+            templates = conn.get_templates() or []
+            for tpl in templates:
+                uid = getattr(tpl, 'uid', None)
+                raw = getattr(tpl, 'template', None) or getattr(tpl, 'data', None)
+                if uid is None or not raw:
+                    continue
+                pin = uid_to_pin.get(uid)
+                if not pin:
+                    continue
+
+                employee = Employee.search(
+                    [('device_id_num', '=', pin)], limit=1)
+                if not employee:
+                    skipped_no_emp += 1
+                    continue
+
+                if isinstance(raw, bytes):
+                    payload = base64.b64encode(raw).decode('ascii')
+                else:
+                    payload = str(raw)
+
+                fid = getattr(tpl, 'fid', 0) or 0
+                existing = Template.search([
+                    ('employee_id', '=', employee.id),
+                    ('device_id', '=', self.id),
+                    ('template_type', '=', 'finger'),
+                    ('finger_index', '=', fid),
+                ], limit=1)
+                vals = {
+                    'template_data': payload,
+                    'template_size': getattr(tpl, 'size', 0) or len(payload),
+                    'capture_time': fields.Datetime.now(),
+                }
+                if existing:
+                    existing.write(vals)
+                    updated += 1
+                else:
+                    Template.create(dict(
+                        vals,
+                        employee_id=employee.id,
+                        device_id=self.id,
+                        template_type='finger',
+                        finger_index=fid,
+                        template_version=self.fp_version or '',
+                    ))
+                    created += 1
+        except AttributeError as e:
+            raise UserError(_(
+                'Reading templates is not supported by this device or the '
+                'installed PyZK version: %s', str(e)))
+        except Exception as e:
+            _logger.exception("Template pull failed for device %s", self.name)
+            raise UserError(_('Failed to read templates: %s', str(e)))
+        finally:
+            try:
+                conn.disconnect()
+            except Exception:
+                pass
+
+        message = _("Stored %(new)s new and updated %(upd)s existing "
+                    "fingerprint template(s).", new=created, upd=updated)
+        if skipped_no_emp:
+            message += _(
+                "\n\n%s template(s) were skipped because their device user ID "
+                "does not match any employee's 'ZK Device User ID'. Set that "
+                "field on the employee, then pull again.") % skipped_no_emp
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Fingerprints Pulled'),
+                'message': message,
+                'type': 'warning' if skipped_no_emp else 'success',
+                'sticky': True,
+            },
+        }
+
+    def action_open_transfer_wizard(self):
+        """Open the device-to-device copy wizard, pre-filled with this device
+        as the source."""
+        self.ensure_one()
+        return {
+            'name': _('Copy Users & Fingerprints to Another Device'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'dotbd.biometric.transfer.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_source_device_id': self.id},
+        }
+
+
     # ── PyZK: per-device upload (minimal wizard, this device only) ───────────
 
     def action_upload_templates_to_device(self):

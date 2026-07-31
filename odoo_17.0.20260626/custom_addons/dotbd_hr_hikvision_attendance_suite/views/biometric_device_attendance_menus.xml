@@ -31,4 +31,27 @@
               groups="hr_attendance.group_hr_attendance_officer"
               sequence="22"/>
     -->
+
+    <!-- Raw punch log. Kept here (not in the view file) because
+         menuitems must load after biometric_device_details_menu. -->
+    <!-- This action existed with no menu entry — added so users can actually
+         reach the raw punch log (Employee Code / Punch Date / Punch Time
+         columns) from the UI instead of only via direct URL/dev mode. -->
+    <menuitem id="menu_hikvision_machine_attendance"
+              name="Raw Punch Log"
+              action="action_hikvision_machine_attendance"
+              parent="biometric_device_details_menu"
+              groups="hr_attendance.group_hr_attendance_officer"
+              sequence="24"/>
+
+    <!-- Beta device-to-device transfer. Kept here (not in the wizard's own
+         view file) for the same reason as the raw punch log above — this
+         menuitem must load AFTER biometric_device_details_menu is defined. -->
+    <menuitem id="menu_hikvision_biometric_transfer_wizard"
+              name="Copy Users Between Devices (Beta)"
+              action="action_hikvision_biometric_transfer_wizard"
+              parent="biometric_device_details_menu"
+              groups="hr_attendance.group_hr_attendance_officer"
+              sequence="26"/>
+
 </odoo>

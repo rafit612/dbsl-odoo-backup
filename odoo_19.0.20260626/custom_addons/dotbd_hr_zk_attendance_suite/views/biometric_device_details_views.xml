@@ -1131,23 +1131,11 @@
                         <page string="Users" name="users">
                             <group>
                                 <group string="User Management">
-                                    <button name="action_sync_users_to_device"
-                                            string="Sync All Employees to Device"
-                                            type="object"
-                                            class="btn-primary oe_highlight"
-                                            icon="fa-refresh"
-                                            confirm="This will sync all employees with Device ID Number to this device. Continue?"/>
                                     <button name="action_view_enrolled_users"
                                             string="View Enrolled Users"
                                             type="object"
                                             class="btn-secondary"
                                             icon="fa-users"/>
-                                    <button name="action_import_employees_from_device"
-                                            string="Import Employees from Device"
-                                            type="object"
-                                            class="btn-secondary"
-                                            icon="fa-download"
-                                            invisible="connection_mode != 'direct'"/>
                                 </group>
                                 <group string="Statistics">
                                     <label for="user_count"/>
@@ -1168,23 +1156,34 @@
                                             icon="fa-download"
                                             invisible="connection_mode == 'adms'"
                                             help="Download fingerprint templates from device directly to your PC."/>
-                                    <button name="action_upload_templates_to_device"
-                                            string="Upload Fingerprints from PC (PyZK)"
-                                            type="object"
-                                            class="btn-warning"
-                                            icon="fa-upload"
-                                            invisible="connection_mode == 'adms'"
-                                            confirm="This will push the fingerprints from your selected JSON file to this device. Continue?"
-                                            help="Upload fingerprint templates from your PC to the device."/>
                                     <button name="action_verify_employee_biometric"
                                             string="Verify Employee Biometric"
                                             type="object"
                                             class="btn-info"
                                             icon="fa-check-circle"
                                             help="Test biometric verification for employees"/>
+                                    <button name="action_pull_templates_to_db"
+                                            string="Pull Fingerprints to Database"
+                                            type="object"
+                                            class="btn-secondary"
+                                            icon="fa-database"
+                                            invisible="connection_mode == 'adms'"
+                                            help="Read fingerprints off this device and store them in Odoo, so they can be copied to another device later (or restored onto a replacement unit)."/>
+                                    <button name="action_open_transfer_wizard"
+                                            string="Copy Users to Another Device"
+                                            type="object"
+                                            class="btn-secondary"
+                                            icon="fa-exchange"
+                                            help="Copy enrolled users and their stored fingerprints from this device to another device."/>
                                     <div class="text-muted" style="font-size: 12px; margin-top: 8px;">
-                                        <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> 
-                                        <b>Cross-device transfer:</b> Download from Device A → Upload to Device B
+                                        <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/>
+                                        <b>Cross-device transfer:</b> "Pull Fingerprints to Database", then
+                                        "Copy Users to Another Device".
+                                        <br/>
+                                        <i class="fa fa-exclamation-triangle text-warning" title="Warning" aria-label="Warning"/>
+                                        Fingerprints only transfer reliably between devices using the
+                                        <b>same fingerprint algorithm version</b>. Face and palm templates
+                                        cannot be transferred at all.
                                     </div>
                                 </group>
                                 <group string="ADMS Cloud Biometric Sync" invisible="connection_mode == 'direct'">
@@ -1216,23 +1215,6 @@
                                     </div>
                                 </group>
                             </group>
-                            
-                            <div class="alert alert-success" role="alert" style="margin: 20px;">
-                                <h5><i class="fa fa-users" title="Users" aria-label="Users"/> Automatic User Enrollment</h5>
-                                <p>
-                                    <strong>How it works:</strong>
-                                </p>
-                                <ol>
-                                    <li>Ensure all employees have "Device ID Number" filled in HR → Employees</li>
-                                    <li>Click "Sync All Employees to Device" button above</li>
-                                    <li>System will create/update users on the biometric device automatically</li>
-                                    <li>No manual enrollment needed on the device!</li>
-                                </ol>
-                                <p class="text-muted">
-                                    <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> 
-                                    You can also enable auto-enrollment in Settings → Biometric Settings.
-                                </p>
-                            </div>
                         </page>
                     </notebook>
                 </sheet>

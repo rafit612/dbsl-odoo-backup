@@ -1169,26 +1169,12 @@
 
                                 <!-- Action buttons -->
                                 <div class="d-flex flex-wrap gap-2">
-                                    <button name="action_sync_users_to_device"
-                                            string="Sync All Employees"
-                                            type="object"
-                                            class="btn"
-                                            icon="fa-refresh"
-                                            style="background:white; color:#1e3a5f; font-weight:600; border:none; padding:8px 18px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.15);"
-                                            confirm="Sync all employees with a Device ID Number to this device?"/>
                                     <button name="action_view_enrolled_users"
                                             string="View Users"
                                             type="object"
                                             class="btn"
                                             icon="fa-users"
-                                            style="background:rgba(255,255,255,0.15); color:white; border:1px solid rgba(255,255,255,0.3); padding:8px 18px; border-radius:8px;"/>
-                                    <button name="action_import_employees_from_device"
-                                            string="Import from Device"
-                                            type="object"
-                                            class="btn"
-                                            icon="fa-download"
-                                            invisible="connection_mode != 'direct'"
-                                            style="background:rgba(255,255,255,0.15); color:white; border:1px solid rgba(255,255,255,0.3); padding:8px 18px; border-radius:8px;"/>
+                                            style="background:white; color:#1e3a5f; font-weight:600; border:none; padding:8px 18px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.15);"/>
                                 </div>
                             </div>
 
@@ -1225,14 +1211,6 @@
                                                     <span>Download Fingerprints to PC</span>
                                                 </button>
 
-                                                <button name="action_upload_templates_to_device"
-                                                        type="object"
-                                                        class="btn d-flex align-items-center gap-2"
-                                                        style="background:white; color:#4f46e5; border:2px solid #c7d2fe; border-radius:8px; padding:10px 16px; font-weight:600; text-align:left;">
-                                                    <i class="fa fa-upload fa-fw" title="Upload" aria-label="Upload"/>
-                                                    <span>Upload Fingerprints from PC</span>
-                                                </button>
-
                                                 <button name="action_verify_employee_biometric"
                                                         type="object"
                                                         class="btn d-flex align-items-center gap-2"
@@ -1240,14 +1218,33 @@
                                                     <i class="fa fa-check-circle fa-fw" title="Check circle" aria-label="Check circle"/>
                                                     <span>Verify Employee Biometric</span>
                                                 </button>
+
+                                                <button name="action_pull_templates_to_db"
+                                                        type="object"
+                                                        class="btn d-flex align-items-center gap-2"
+                                                        style="background:#f8fafc; color:#64748b; border:1px solid #e2e8f0; border-radius:8px; padding:10px 16px; font-weight:500; text-align:left;">
+                                                    <i class="fa fa-database fa-fw" title="Database" aria-label="Database"/>
+                                                    <span>Pull Fingerprints to Database</span>
+                                                </button>
+
+                                                <button name="action_open_transfer_wizard"
+                                                        type="object"
+                                                        class="btn d-flex align-items-center gap-2"
+                                                        style="background:#f8fafc; color:#64748b; border:1px solid #e2e8f0; border-radius:8px; padding:10px 16px; font-weight:500; text-align:left;">
+                                                    <i class="fa fa-exchange fa-fw" title="Exchange" aria-label="Exchange"/>
+                                                    <span>Copy Users to Another Device</span>
+                                                </button>
                                             </div>
 
                                             <div class="mt-3 pt-3 d-flex align-items-start gap-2"
                                                  style="border-top:1px solid #f1f5f9; font-size:11px; color:#94a3b8;">
                                                 <i class="fa fa-info-circle mt-1 flex-shrink-0" title="Info circle" aria-label="Info circle"/>
                                                 <span>
-                                                    Cross-device copy: Download from Device A → Upload to Device B.
-                                                    Uploads with 30+ users run in the background — watch the Chatter for progress.
+                                                    Cross-device copy: "Pull Fingerprints to Database", then
+                                                    "Copy Users to Another Device".
+                                                    <br/>
+                                                    Fingerprints only transfer reliably between devices using the same
+                                                    fingerprint algorithm version. Face and palm templates cannot be transferred.
                                                 </span>
                                             </div>
                                         </div>

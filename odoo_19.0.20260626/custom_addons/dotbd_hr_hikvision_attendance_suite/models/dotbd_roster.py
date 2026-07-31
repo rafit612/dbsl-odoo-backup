@@ -535,12 +535,13 @@ class DotbdShiftAssignment(models.Model):
     company_id = fields.Many2one('res.company', related='template_id.company_id',
                                  store=True, index=True)
 
-    _sql_constraints = [
-        ('uniq_tpl_emp', 'unique(template_id, employee_id)',
-         'This employee is already on this shift. They were already created — '
-         'change their Start/End dates from the shift\'s Assigned Employees tab '
-         'instead of adding them again.'),
-    ]
+    # Odoo 19 dropped the _sql_constraints list in favour of models.Constraint.
+    _uniq_tpl_emp = models.Constraint(
+        'unique(template_id, employee_id)',
+        'This employee is already on this shift. They were already created — '
+        'change their Start/End dates from the shift\'s Assigned Employees tab '
+        'instead of adding them again.',
+    )
 
     @api.constrains('date_from', 'date_to')
     def _check_dates(self):

@@ -6,12 +6,14 @@
         <field name="model">zk.machine.attendance</field>
         <field name="arch" type="xml">
             <list string="Biometric Attendance Raw Data" create="false">
-                <field name="punching_time"/>
-                <field name="employee_id"/>
-                <field name="device_id" optional="show"/>
-                <field name="device_id_num"/>
+                <field name="punch_date" string="Punch Date"/>
+                <field name="punch_time" string="Punch Time"/>
+                <field name="device_id_num" string="Employee Code"/>
+                <field name="employee_id" string="Employee Name"/>
+                <field name="device_id" string="Source Device" optional="show"/>
                 <field name="punch_type"/>
                 <field name="attendance_type"/>
+                <field name="punching_time" optional="hide"/>
                 <field name="address_id" optional="hide"/>
                 <field name="hr_attendance_id" optional="hide"/>
                 <field name="processed" widget="boolean"/>
@@ -57,7 +59,8 @@
             <search string="Search Attendance Records">
                 <field name="employee_id" string="Employee"/>
                 <field name="device_id" string="Device"/>
-                <field name="device_id_num" string="Device User ID"/>
+                <field name="device_id_num" string="Employee Code"/>
+                <field name="punch_date" string="Punch Date"/>
                 <filter name="filter_today" string="Today"
                         domain="[('punching_time', '&gt;=', (context_today()).strftime('%%Y-%%m-%%d 00:00:00'))]"/>
                 <filter name="filter_this_week" string="This Week"
@@ -101,5 +104,6 @@
             </p>
         </field>
     </record>
+
 
 </odoo>

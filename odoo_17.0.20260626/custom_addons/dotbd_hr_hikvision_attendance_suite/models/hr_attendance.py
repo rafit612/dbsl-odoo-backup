@@ -279,6 +279,31 @@ class HrAttendance(models.Model):
                     min_dist = dist
             rec.checkin_distance = round(min_dist, 1)
 
+    @staticmethod
+    def _dotbd_select_shift_line(day_schedules, check_in_hour):
+        """Return the schedule line whose shift START this check-in belongs to.
+
+        Night-shift safe. A weekday can carry both an evening start line
+        (e.g. 21:00->24:00) and an early-morning TAIL line (00:00->06:00) that
+        is really the roll-over of the PREVIOUS night's shift. The old code took
+        the global ``min(hour_from)`` and so treated 00:00 as the start, marking
+        an on-time 21:00 punch as ~21 hours late. Priority:
+          1. the line whose [from, to) window contains the check-in — and among
+             those the LARGEST hour_from (the actual current shift start);
+          2. otherwise the next upcoming line at/after the check-in (early
+             arrival -> not late);
+          3. otherwise the latest-starting line of the day.
+        """
+        containing = [s for s in day_schedules
+                      if s.hour_from <= check_in_hour < (
+                          s.hour_to if s.hour_to > s.hour_from else 24.0)]
+        if containing:
+            return max(containing, key=lambda s: s.hour_from)
+        upcoming = [s for s in day_schedules if s.hour_from >= check_in_hour]
+        if upcoming:
+            return min(upcoming, key=lambda s: s.hour_from)
+        return max(day_schedules, key=lambda s: s.hour_from)
+
     @api.depends('check_in', 'employee_id.resource_calendar_id.attendance_ids')
     def _compute_late_check_in(self):
         """Calculate actual late check-in minutes without applying tolerance.
@@ -348,7 +373,12 @@ class HrAttendance(models.Model):
                              if s.dayofweek == local_weekday]
             if not day_schedules:
                 continue
-            schedule = min(day_schedules, key=lambda s: s.hour_from)
+            # Night-shift safe: pick the line whose shift START matches this
+            # check-in, NOT the global earliest (which would be the 00:00-06:00
+            # roll-over tail of the previous night's shift and produce a bogus
+            # "hours late" for an on-time night worker).
+            check_in_hour = dt_local.hour + dt_local.minute / 60.0
+            schedule = self._dotbd_select_shift_line(day_schedules, check_in_hour)
 
             str_time = dt_local.strftime("%H:%M")
             check_in_date = datetime.strptime(str_time, "%H:%M").time()

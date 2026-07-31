@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'ZKteco Biometric HR Attendance Suite and Payroll',
-    'version': '17.0.5.0.7',
+    'version': '17.0.5.0.14',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with ZKteco Biometric Integration, "
@@ -43,6 +43,36 @@ detection, and enterprise-grade reporting capabilities.
 • **Device Management**: Centralized control panel for managing multiple devices
 • **Attendance Validation**: Automatic check-in/check-out detection with intelligent pairing
 • **Employee Mapping**: Auto-link device users with Odoo employees
+
+Copy Users & Fingerprints Between Devices (NEW!)
+--------------------------------------------------
+Add a second entrance, or replace a failed unit, without re-enrolling every employee.
+Copies enrolled users and their fingerprint templates from one ZKTeco device to another,
+entirely inside Odoo.
+
+How it works:
+  1. Fill each employee's "ZK Device User ID" (matching is done on this field).
+  2. On the SOURCE device: "Pull Fingerprints to Database".
+  3. "Copy Users to Another Device" -> pick target + (optionally) specific employees.
+  4. Read the built-in compatibility check.
+  5. Test a few employees on the target device.
+
+What transfers: fingerprint templates, and the user record (PIN + name).
+What does NOT transfer: face templates, palm templates, passwords and RFID cards.
+Employees enrolled by face or palm must re-enrol on the new device - that is a hardware
+limitation, not something an Odoo module can work around.
+
+IMPORTANT - fingerprints are not a universal format:
+A template belongs to the reader's matching algorithm. A template captured on a
+ZKFinger v10 device is normally NOT readable by a v9 device (and vice-versa), and the
+device will usually ACCEPT the upload without any error and then simply never match the
+finger. The module compares both devices and shows a clear warning when the algorithm
+versions differ, but it cannot repair a genuine incompatibility. Transfers are safest
+between the same device model with the same fingerprint algorithm version. Always verify
+a few employees on the target device before relying on it for live attendance.
+
+Works with both connection modes: Direct/Hybrid writes over TCP immediately; Cloud (ADMS)
+queues commands that the device applies on its next check-in.
 
 📊 Real-time Analytics Dashboard
 ----------------------------------
@@ -243,6 +273,7 @@ detection, and enterprise-grade reporting capabilities.
         'views/attendance_map_views.xml',
         'views/biometric_device_attendance_menus.xml',
         'views/attendance_report_wizard_views.xml',
+        'wizard/biometric_transfer_wizard_views.xml',
         'views/late_check_in_views.xml',
         'views/res_config_settings_views.xml',
         'views/templates/device_map_template.xml',

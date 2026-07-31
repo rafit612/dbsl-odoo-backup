@@ -22,12 +22,20 @@ export class AttendanceDashboard extends Component {
             loading: true,
             month: now.getMonth() + 1,   // 1-based
             year:  now.getFullYear(),
+            device_id: false,
+            work_location_id: false,
             department_id: false,
             employee_id:   false,
 
+            devices: [],
+            workLocations: [],
             departments:   [],
+            allDepartments: [],  // full list, never filtered after init
             allEmployees:  [],   // full list, never filtered after init
             employees:     [],   // filtered list shown in dropdown
+
+            empSearchText: '',
+            empDropdownOpen: false,
 
             today: { total: 0, present: 0, absent: 0, on_leave: 0, late: 0, total_fine: 0.0, currency_symbol: '', late_enabled: false },
             roster: { enabled: false, rostered: 0, on_shift: 0, present: 0, missing: 0, off_schedule: 0, night: 0, flexible: 0 },
@@ -54,9 +62,12 @@ export class AttendanceDashboard extends Component {
     // ── Lifecycle ─────────────────────────────────────────────────────────────
     async _init() {
         const filters = await rpc("/attendance/main/dashboard/filters", {});
-        this.state.departments  = filters.departments || [];
-        this.state.allEmployees = filters.employees   || [];
-        this.state.employees    = filters.employees   || [];
+        this.state.devices       = filters.devices        || [];
+        this.state.workLocations = filters.work_locations || [];
+        this.state.allDepartments = filters.departments   || [];
+        this.state.departments    = filters.departments   || [];
+        this.state.allEmployees   = filters.employees     || [];
+        this.state.employees      = filters.employees     || [];
         await this._loadData();
     }
 
@@ -64,10 +75,12 @@ export class AttendanceDashboard extends Component {
         this.state.loading = true;
         try {
             const data = await rpc("/attendance/main/dashboard/data", {
-                month:         this.state.month,
-                year:          this.state.year,
-                department_id: this.state.department_id,
-                employee_id:   this.state.employee_id,
+                month:            this.state.month,
+                year:             this.state.year,
+                department_id:    this.state.department_id,
+                employee_id:      this.state.employee_id,
+                device_id:        this.state.device_id,
+                work_location_id: this.state.work_location_id,
             });
             this.state.today      = data.today;
             this.state.roster     = data.roster || { enabled: false };
@@ -131,27 +144,134 @@ export class AttendanceDashboard extends Component {
     }
 
     // ── Filter handlers ───────────────────────────────────────────────────────
+    // Device and Work Location are two INDEPENDENT, combinable filters (some
+    // companies use a biometric device per site, others use Odoo's standard
+    // hr.work.location, some use both) — either or both can be active at
+    // once, and Department/Employee narrow further underneath both.
+    // Unlike Department, "device" isn't a static employee attribute — an
+    // employee's device_ids is the list of devices they have EVER punched at
+    // (from the filters payload), so that part of the cascade is based on
+    // punch history rather than a fixed field.
+    _employeeMatchesDevice(emp, deviceId) {
+        if (!deviceId) return true;
+        return !!(emp.device_ids && emp.device_ids.includes(deviceId));
+    }
+
+    _employeeMatchesWorkLocation(emp, locId) {
+        if (!locId) return true;
+        if (locId === -1) return !emp.work_location_id;
+        return !!(emp.work_location_id && emp.work_location_id[0] === locId);
+    }
+
+    _employeeMatchesDept(emp, deptId) {
+        if (!deptId) return true;
+        if (deptId === -1) return !emp.department_id;
+        return !!(emp.department_id && emp.department_id[0] === deptId);
+    }
+
+    _employeeMatchesBroaderFilters(emp) {
+        return this._employeeMatchesDevice(emp, this.state.device_id)
+            && this._employeeMatchesWorkLocation(emp, this.state.work_location_id);
+    }
+
+    _recomputeEmployeeOptions() {
+        const deptId = this.state.department_id;
+        this.state.employees = this.state.allEmployees.filter(
+            e => this._employeeMatchesBroaderFilters(e) && this._employeeMatchesDept(e, deptId)
+        );
+    }
+
+    _recomputeDepartmentOptions() {
+        if (!this.state.device_id && !this.state.work_location_id) {
+            this.state.departments = this.state.allDepartments;
+            return;
+        }
+        // Departments that have at least one employee matching the current
+        // Device/Work Location selection.
+        const deptIdsAvailable = new Set(
+            this.state.allEmployees
+                .filter(e => this._employeeMatchesBroaderFilters(e))
+                .map(e => (e.department_id ? e.department_id[0] : -1))
+        );
+        this.state.departments = this.state.allDepartments.filter(
+            d => deptIdsAvailable.has(d.id)
+        );
+    }
+
+    onDeviceChange(ev) {
+        const val = ev.target.value;
+        this.state.device_id = val ? parseInt(val) : false;
+        // A broader selection resets the narrower filters below it (Device
+        // and Work Location are siblings, so this does not reset the other).
+        this.state.department_id = false;
+        this.state.employee_id = false;
+        this.state.empSearchText = '';
+        this._recomputeDepartmentOptions();
+        this._recomputeEmployeeOptions();
+        this._loadData();
+    }
+
+    onWorkLocationChange(ev) {
+        const val = ev.target.value;
+        this.state.work_location_id = val ? parseInt(val) : false;
+        this.state.department_id = false;
+        this.state.employee_id = false;
+        this.state.empSearchText = '';
+        this._recomputeDepartmentOptions();
+        this._recomputeEmployeeOptions();
+        this._loadData();
+    }
+
     onDeptChange(ev) {
         const val = ev.target.value;
         this.state.department_id = val ? parseInt(val) : false;
-        // Reset employee selection when department changes
         this.state.employee_id = false;
-        // Filter employee dropdown to match selected department
-        if (!this.state.department_id) {
-            this.state.employees = this.state.allEmployees;
-        } else if (this.state.department_id === -1) {
-            // "Others" — employees with no department
-            this.state.employees = this.state.allEmployees.filter(e => !e.department_id);
-        } else {
-            this.state.employees = this.state.allEmployees.filter(
-                e => e.department_id && e.department_id[0] === this.state.department_id
-            );
-        }
+        this.state.empSearchText = '';
+        this._recomputeEmployeeOptions();
         this._loadData();
     }
 
     onEmpChange(ev) {
         this.state.employee_id = ev.target.value ? parseInt(ev.target.value) : false;
+        this._loadData();
+    }
+
+    // ── Employee searchable dropdown ────────────────────────────────────────
+    get filteredEmployeeOptions() {
+        const q = (this.state.empSearchText || '').trim().toLowerCase();
+        if (!q) return this.state.employees;
+        return this.state.employees.filter(e => {
+            const name = (e.name || '').toLowerCase();
+            const code = (e.device_id_num || '').toLowerCase();
+            return name.includes(q) || code.includes(q);
+        });
+    }
+
+    get selectedEmployeeLabel() {
+        if (!this.state.employee_id) return 'All Employees';
+        const emp = this.state.allEmployees.find(e => e.id === this.state.employee_id);
+        if (!emp) return 'All Employees';
+        return emp.device_id_num ? `${emp.name} [ID: ${emp.device_id_num}]` : emp.name;
+    }
+
+    onEmpSearchFocus() {
+        this.state.empDropdownOpen = true;
+    }
+
+    onEmpSearchInput(ev) {
+        this.state.empSearchText = ev.target.value;
+        this.state.empDropdownOpen = true;
+    }
+
+    onEmpSearchBlur() {
+        // Delay so a click on a dropdown option registers before it closes.
+        setTimeout(() => { this.state.empDropdownOpen = false; }, 200);
+    }
+
+    onEmpPick(empId) {
+        this.state.employee_id = empId || false;
+        this.state.empSearchText = '';
+        this.state.empDropdownOpen = false;
         this._loadData();
     }
 

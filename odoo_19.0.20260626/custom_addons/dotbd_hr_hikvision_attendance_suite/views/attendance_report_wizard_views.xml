@@ -14,6 +14,8 @@
                                placeholder="Leave empty to use Department filter or all employees"/>
                         <field name="department_ids" widget="many2many_tags"
                                placeholder="Leave empty for all departments"/>
+                        <field name="work_location_ids" widget="many2many_tags"
+                               placeholder="Leave empty for all locations"/>
                     </group>
                     <group>
                         <field name="report_type"/>
@@ -25,6 +27,10 @@
                 <group string="Generated Report" invisible="state != 'done'">
                     <field name="report_file" filename="report_filename"/>
                     <field name="report_filename" invisible="1"/>
+                    <div class="text-muted" invisible="state != 'done'">
+                        Change any filter above and click <b>Generate Report</b> again to
+                        regenerate without closing this window.
+                    </div>
                 </group>
 
                 <field name="state" invisible="1"/>
@@ -33,6 +39,9 @@
                     <button string="Generate Report" name="action_generate_report"
                             type="object" class="btn-primary"
                             invisible="state == 'done'"/>
+                    <button string="Regenerate Report" name="action_generate_report"
+                            type="object" class="btn-primary"
+                            invisible="state != 'done'"/>
                     <button string="Download" name="action_download_report"
                             type="object" class="btn-success"
                             invisible="state != 'done'"/>

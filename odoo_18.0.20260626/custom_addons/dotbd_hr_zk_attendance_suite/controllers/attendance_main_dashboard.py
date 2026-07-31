@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 ################################################################################
 #
 #    Dot BD Solutions Limited
@@ -60,19 +60,62 @@ class AttendanceMainDashboard(http.Controller):
         )
         employees = request.env['hr.employee'].sudo().search_read(
             [('active', '=', True)],
-            ['id', 'name', 'department_id', 'device_id_num'],
+            ['id', 'name', 'department_id', 'device_id_num', 'work_location_id'],
             order='name asc'
         )
         # Add "Others" entry if any active employee has no department assigned
         if any(not e['department_id'] for e in employees):
             departments.append({'id': -1, 'name': 'Others (No Department)'})
+
+        # Devices — cascading filter (Device -> Department -> Employee). Each
+        # device carries its own "Working Address" (biometric.device.details
+        # .address_id), so the dropdown label already shows the device's
+        # location without needing a separate hr.work.location concept.
+        device_recs = request.env['biometric.device.details'].sudo().search(
+            [], order='name asc')
+        devices = []
+        for d in device_recs:
+            label = d.name
+            if d.address_id:
+                label = f"{d.name} — {d.address_id.name}"
+            devices.append({'id': d.id, 'name': label})
+
+        # Per-employee device history: which device(s) each employee has ever
+        # punched at (used client-side to filter Department/Employee options
+        # once a Device is picked). One grouped query, not one per employee.
+        request.env.cr.execute("""
+            SELECT DISTINCT employee_id, device_id
+            FROM zk_machine_attendance
+            WHERE device_id IS NOT NULL
+        """)
+        emp_device_map = {}
+        for emp_id, dev_id in request.env.cr.fetchall():
+            emp_device_map.setdefault(emp_id, []).append(dev_id)
+        for e in employees:
+            e['device_ids'] = emp_device_map.get(e['id'], [])
+
+        # Odoo Work Location — a SEPARATE, independent filter alongside Device
+        # (some users assign employees to a standard Odoo hr.work.location
+        # instead of/as well as a biometric device; both are offered so users
+        # can pick whichever matches how their company is set up).
+        work_locations = []
+        if 'hr.work.location' in request.env:
+            work_locations = request.env['hr.work.location'].sudo().search_read(
+                [], ['id', 'name'], order='name asc'
+            )
+        if any(not e.get('work_location_id') for e in employees):
+            work_locations.append({'id': -1, 'name': 'Others (No Work Location)'})
+
         return {
             'departments': departments,
             'employees': employees,
+            'devices': devices,
+            'work_locations': work_locations,
         }
 
     @http.route('/attendance/main/dashboard/data', type='json', auth='user')
-    def get_dashboard_data(self, month, year, department_id=False, employee_id=False):
+    def get_dashboard_data(self, month, year, department_id=False, employee_id=False,
+                            device_id=False, work_location_id=False):
         """Return today's summary counts and monthly attendance calendar matrix."""
         month = int(month)
         year = int(year)
@@ -104,6 +147,8 @@ class AttendanceMainDashboard(http.Controller):
                     'days': [], 'month_name': '', 'calendar': [],
                 }
             department_id = False  # ignore any dept filter passed by client
+            device_id = False  # ignore any device filter passed by client
+            work_location_id = False  # ignore any location filter passed by client
 
         # ── Penalty settings ───────────────────────────────────────────────────
         ICP = request.env['ir.config_parameter'].sudo()
@@ -166,8 +211,67 @@ class AttendanceMainDashboard(http.Controller):
                 dept_filter = ('employee_id.department_id', '=', dept_id_int)
                 emp_dept_filter = ('department_id', '=', dept_id_int)
 
+        # ── Resolve device filter ────────────────────────────────────────────────
+        # A device isn't a static employee attribute (unlike department), so
+        # scoping is two-tier:
+        #  1. loc_filter/emp_loc_filter — which employees have EVER punched at
+        #     this device — narrows the employee/department dropdowns and
+        #     which rows appear at all (reuses the existing dept_filter-shaped
+        #     plumbing everywhere below, so no other section needs to change).
+        #  2. device_allowed_keys — which (employee, date) pairs actually have
+        #     a punch from THIS device on THAT day — so an employee who
+        #     sometimes uses a different device isn't shown "present" there
+        #     on days they didn't actually use this one.
+        loc_filter = None        # domain leaf for attendance/leave records
+        emp_loc_filter = None    # domain leaf for hr.employee records
+        device_allowed_keys = None   # {(employee_id, date)} or None = no filter
+        if device_id:
+            device_id_int = int(device_id)
+            request.env.cr.execute("""
+                SELECT DISTINCT employee_id FROM zk_machine_attendance
+                WHERE device_id = %s
+            """, (device_id_int,))
+            device_emp_ids = [r[0] for r in request.env.cr.fetchall()]
+            loc_filter = ('employee_id', 'in', device_emp_ids)
+            emp_loc_filter = ('id', 'in', device_emp_ids)
+
+            _days_in_month_for_device = calendar.monthrange(year, month)[1]
+            _range_start = min(today, date(year, month, 1))
+            _range_end = max(today, date(year, month, _days_in_month_for_device))
+            request.env.cr.execute("""
+                SELECT employee_id, punching_time FROM zk_machine_attendance
+                WHERE device_id = %s
+                  AND punching_time >= %s AND punching_time <= %s
+            """, (device_id_int,
+                  datetime(_range_start.year, _range_start.month, _range_start.day),
+                  datetime(_range_end.year, _range_end.month, _range_end.day, 23, 59, 59)))
+            device_allowed_keys = set()
+            for _emp_id, _punch_utc in request.env.cr.fetchall():
+                _local = pytz.utc.localize(_punch_utc).astimezone(_user_tz)
+                device_allowed_keys.add((_emp_id, _local.date()))
+
+        # ── Resolve Odoo Work Location filter ───────────────────────────────────
+        # Independent of Device — some companies assign employees to a
+        # standard Odoo hr.work.location instead of (or as well as) a
+        # biometric device. Both filters can be active at once (AND-ed).
+        # -1 is the sentinel for "Others (No Work Location)".
+        wl_filter = None        # domain leaf for attendance/leave records
+        emp_wl_filter = None    # domain leaf for hr.employee records
+        if work_location_id:
+            wl_id_int = int(work_location_id)
+            if wl_id_int == -1:
+                wl_filter = ('employee_id.work_location_id', '=', False)
+                emp_wl_filter = ('work_location_id', '=', False)
+            else:
+                wl_filter = ('employee_id.work_location_id', '=', wl_id_int)
+                emp_wl_filter = ('work_location_id', '=', wl_id_int)
+
         # ── Build domain for summary view ──────────────────────────────────────
         domain = []
+        if loc_filter:
+            domain.append(loc_filter)
+        if wl_filter:
+            domain.append(wl_filter)
         if dept_filter:
             domain.append(dept_filter)
         if employee_id:
@@ -179,10 +283,16 @@ class AttendanceMainDashboard(http.Controller):
 
         total_employees = request.env['hr.employee'].sudo().search_count(
             [('active', '=', True)]
+            + ([emp_loc_filter] if emp_loc_filter else [])
+            + ([emp_wl_filter] if emp_wl_filter else [])
             + ([emp_dept_filter] if emp_dept_filter else [])
             + ([('id', '=', int(employee_id))] if employee_id else [])
         )
-        present = sum(1 for r in summary_recs if r.status == 'present')
+        if device_allowed_keys is not None:
+            present = sum(1 for r in summary_recs if r.status == 'present'
+                          and (r.employee_id.id, today) in device_allowed_keys)
+        else:
+            present = sum(1 for r in summary_recs if r.status == 'present')
 
         # ── Today's on-leave count (hr.leave, include pending approvals) ──────
         # The SQL view only contains present records so we query hr.leave directly.
@@ -193,6 +303,10 @@ class AttendanceMainDashboard(http.Controller):
                 ('request_date_from', '<=', today),
                 ('request_date_to', '>=', today),
             ]
+            if loc_filter:
+                today_leave_domain.append(loc_filter)
+            if wl_filter:
+                today_leave_domain.append(wl_filter)
             if dept_filter:
                 today_leave_domain.append(dept_filter)
             if employee_id:
@@ -204,6 +318,10 @@ class AttendanceMainDashboard(http.Controller):
         total_fine_today = 0.0
         if enable_late:
             late_today_domain = [('date', '=', today)]
+            if loc_filter:
+                late_today_domain.append(loc_filter)
+            if wl_filter:
+                late_today_domain.append(wl_filter)
             if dept_filter:
                 late_today_domain.append(dept_filter)
             if employee_id:
@@ -254,6 +372,10 @@ class AttendanceMainDashboard(http.Controller):
                 ('late_check_in', '>', 0),
                 ('is_within_tolerance', '=', False),
             ]
+            if loc_filter:
+                att_late_domain.append(loc_filter)
+            if wl_filter:
+                att_late_domain.append(wl_filter)
             if dept_filter:
                 att_late_domain.append(dept_filter)
             if employee_id:
@@ -291,6 +413,10 @@ class AttendanceMainDashboard(http.Controller):
                 ('request_date_from', '<=', date(year, month, days_in_month)),
                 ('request_date_to', '>=', date(year, month, 1)),
             ]
+            if loc_filter:
+                month_leave_domain.append(loc_filter)
+            if wl_filter:
+                month_leave_domain.append(wl_filter)
             if dept_filter:
                 month_leave_domain.append(dept_filter)
             if employee_id:
@@ -358,6 +484,10 @@ class AttendanceMainDashboard(http.Controller):
 
         # Get employees
         emp_domain = [('active', '=', True)]
+        if emp_loc_filter:
+            emp_domain.append(emp_loc_filter)
+        if emp_wl_filter:
+            emp_domain.append(emp_wl_filter)
         if emp_dept_filter:
             emp_domain.append(emp_dept_filter)
         if employee_id:
@@ -408,9 +538,19 @@ class AttendanceMainDashboard(http.Controller):
                 is_late_day = (emp.id, d) in late_set
 
                 rec = rec_index.get((emp.id, d))
+                # Device filter: a day is only "present via this device" if the
+                # employee actually punched at THIS device that day — an
+                # employee who occasionally uses another device is correctly
+                # shown as not-present-here (falls through to Absent below)
+                # rather than counted as present for every device.
+                is_present_here = (
+                    rec and rec.status == 'present'
+                    and (device_allowed_keys is None
+                         or (emp.id, d) in device_allowed_keys)
+                )
                 # Exceptional attendance: employee came in on a weekend or holiday —
                 # show P/LT rather than W/H so the cell reflects actual presence.
-                if rec and rec.status == 'present':
+                if is_present_here:
                     if is_late_day:
                         cell_class = 'o_cell_present_late'
                         cell_text = 'LT'
@@ -507,11 +647,11 @@ class AttendanceMainDashboard(http.Controller):
             'month_name': date(year, month, 1).strftime('%B %Y'),
             'calendar': calendar_data,
             'tolerance_minutes': tolerance_minutes,
-            'roster': self._roster_kpis(today, dept_filter, employee_id, _user_tz),
-            'review': self._review_kpi(dept_filter, employee_id),
+            'roster': self._roster_kpis(today, dept_filter, employee_id, _user_tz, loc_filter, wl_filter),
+            'review': self._review_kpi(dept_filter, employee_id, loc_filter, wl_filter),
         }
 
-    def _review_kpi(self, dept_filter, employee_id):
+    def _review_kpi(self, dept_filter, employee_id, loc_filter=None, wl_filter=None):
         """Missing-Punch HR Review KPI: how many attendance records still need
         review. Returns {'enabled': False} when the feature is off so the client
         hides the card/button."""
@@ -526,11 +666,16 @@ class AttendanceMainDashboard(http.Controller):
         dom = [('dotbd_needs_review', '=', True)]
         if employee_id:
             dom.append(('employee_id', '=', int(employee_id)))
-        elif dept_filter:
-            dom.append(dept_filter)
+        else:
+            if loc_filter:
+                dom.append(loc_filter)
+            if wl_filter:
+                dom.append(wl_filter)
+            if dept_filter:
+                dom.append(dept_filter)
         return {'enabled': True, 'pending': Att.search_count(dom)}
 
-    def _roster_kpis(self, today, dept_filter, employee_id, user_tz):
+    def _roster_kpis(self, today, dept_filter, employee_id, user_tz, loc_filter=None, wl_filter=None):
         """Today's roster KPI counts for the dashboard 'Roster' row. Returns
         {'enabled': False} when the Roster feature is off, so the client hides
         the whole row. Never touches payroll."""
@@ -546,8 +691,13 @@ class AttendanceMainDashboard(http.Controller):
         emp_leaf = []
         if employee_id:
             emp_leaf = [('employee_id', '=', int(employee_id))]
-        elif dept_filter:
-            emp_leaf = [dept_filter]  # ('employee_id.department_id', '=', <id|False>)
+        else:
+            if loc_filter:
+                emp_leaf.append(loc_filter)  # ('employee_id', 'in', <device_emp_ids>)
+            if wl_filter:
+                emp_leaf.append(wl_filter)  # ('employee_id.work_location_id', '=', <id|False>)
+            if dept_filter:
+                emp_leaf.append(dept_filter)  # ('employee_id.department_id', '=', <id|False>)
 
         # Local day bounds → naive UTC (matches hr.attendance.check_in storage)
         day_start_local = user_tz.localize(datetime(today.year, today.month, today.day))

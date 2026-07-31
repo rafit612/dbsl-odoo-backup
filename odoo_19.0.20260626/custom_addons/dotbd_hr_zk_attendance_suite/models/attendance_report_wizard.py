@@ -31,6 +31,13 @@ class AttendanceReportWizard(models.TransientModel):
              'departments. If both Employees and Departments are set, '
              'Employees takes precedence.'
     )
+    work_location_ids = fields.Many2many(
+        'hr.work.location', string='Work Locations',
+        help="Filter by Odoo's standard Work Location(s) (independent of the "
+             'Device Source filter below — use whichever matches how your '
+             'company is set up, or both together). Leave empty for all '
+             'locations. If Employees is set, it takes precedence.'
+    )
     report_type = fields.Selection([
         ('summary', 'Summary Report'),
         ('detailed', 'Detailed Report'),
@@ -51,16 +58,22 @@ class AttendanceReportWizard(models.TransientModel):
 
     def _get_filtered_employee_ids(self):
         """Return the list of employee ids constrained by this wizard's filters,
-        or None when no employee/department filter is set (= "all employees").
+        or None when no employee/department/location filter is set (= "all
+        employees").
 
-        Employees field, when filled, takes precedence; otherwise the department
-        filter is expanded to its member employees.
+        Employees field, when filled, takes precedence; otherwise Departments
+        and Work Locations are independent filters that combine with AND when
+        both are set (e.g. "Sales dept AND Head Office location").
         """
         if self.employee_ids:
             return self.employee_ids.ids
+        domain = []
         if self.department_ids:
-            emps = self.env['hr.employee'].sudo().search(
-                [('department_id', 'in', self.department_ids.ids)])
+            domain.append(('department_id', 'in', self.department_ids.ids))
+        if self.work_location_ids:
+            domain.append(('work_location_id', 'in', self.work_location_ids.ids))
+        if domain:
+            emps = self.env['hr.employee'].sudo().search(domain)
             return emps.ids
         return None
 
@@ -635,6 +648,14 @@ class AttendanceReportWizard(models.TransientModel):
             domain, order='attendance_date desc, employee_id'
         )
 
+        # Device filter: keep only anomalies whose day had a punch from one of
+        # the selected device(s). Previously the Device Source filter was
+        # silently ignored on this report type.
+        if self.device_ids:
+            _, allowed_keys = self._build_device_map()
+            anomaly_records = anomaly_records.filtered(
+                lambda a: (a.employee_id.id, a.attendance_date) in allowed_keys)
+
         # Anomaly type labels
         anomaly_type_labels = {
             'missing_checkout': 'Missing Check-out',
@@ -788,6 +809,14 @@ class AttendanceReportWizard(models.TransientModel):
             domain.append(('employee_id', 'in', filtered_emp_ids))
 
         late_records = LateCheckIn.search(domain, order='date desc, employee_id')
+
+        # Device filter: keep only late check-ins whose day had a punch from
+        # one of the selected device(s). Previously the Device Source filter
+        # was silently ignored on this report type.
+        if self.device_ids:
+            _, allowed_keys = self._build_device_map()
+            late_records = late_records.filtered(
+                lambda r: (r.employee_id.id, r.date) in allowed_keys)
 
         # Write data
         row = 5

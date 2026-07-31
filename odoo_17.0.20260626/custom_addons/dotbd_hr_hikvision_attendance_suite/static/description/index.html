@@ -1284,6 +1284,91 @@
                     </span>
                 </h2>
 
+                <!-- Device-to-Device User & Face Transfer (BETA) -->
+                <div class="card border-0 shadow mb-4" style="border-radius:14px; overflow:hidden;">
+                    <div class="card-header py-3" style="background-color:#1c3a5e;">
+                        <div class="d-flex align-items-center">
+                            <span style="background:#dc3545;color:#fff;font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;letter-spacing:1px;margin-right:12px;">BETA</span>
+                            <h5 class="mb-0 text-white"><i class="fa fa-exchange mr-2"></i>Copy Users &amp; Face Photos Between Devices</h5>
+                        </div>
+                    </div>
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-3">
+                            Adding a second door? Replacing a failed terminal? Copy each employee's <strong>user
+                            record</strong> and, if you choose, their <strong>face photo</strong> to another
+                            Hikvision device directly from Odoo — no need to re-type every name on the device
+                            keypad.
+                        </p>
+
+                        <div class="row mb-3">
+                            <div class="col-md-7">
+                                <h6 class="text-dark mb-2"><i class="fa fa-list-ol mr-1" style="color:#667eea;"></i> How to use it</h6>
+                                <ol class="small text-muted mb-0">
+                                    <li class="mb-2">
+                                        Make sure each employee's <strong>Device User ID</strong> is filled in on
+                                        their employee record — matching is done on this field, and anyone
+                                        without it is skipped and named in the result.
+                                    </li>
+                                    <li class="mb-2">
+                                        Open the target device's form → <strong>Users</strong> tab →
+                                        <strong>Copy Users to Another Device</strong> (or use the
+                                        "Copy Users Between Devices (Beta)" menu item to pick both devices
+                                        yourself).
+                                    </li>
+                                    <li class="mb-2">
+                                        Optionally click <strong>Load Employees From Source Device</strong> to
+                                        pre-fill the employee list from an existing device, or pick employees
+                                        manually.
+                                    </li>
+                                    <li class="mb-2">
+                                        Tick <strong>Push Face Photo</strong> only if you have checked the
+                                        selected employees have a real photo uploaded — see the warning below.
+                                    </li>
+                                    <li class="mb-0">
+                                        Click <strong>Transfer</strong> and verify a few employees on the target
+                                        device before relying on it for live attendance.
+                                    </li>
+                                </ol>
+                            </div>
+                            <div class="col-md-5">
+                                <h6 class="text-dark mb-2"><i class="fa fa-check-square-o mr-1" style="color:#28a745;"></i> What actually transfers</h6>
+                                <ul class="small text-muted mb-0" style="list-style:none; padding-left:0;">
+                                    <li class="mb-1"><i class="fa fa-check mr-1" style="color:#28a745;"></i> User record (Device User ID + name)</li>
+                                    <li class="mb-1"><i class="fa fa-check mr-1" style="color:#28a745;"></i> Face photo — pushed from Odoo's own stored photo</li>
+                                    <li class="mb-1"><i class="fa fa-times mr-1" style="color:#dc3545;"></i> Fingerprints — <strong>not copied</strong></li>
+                                    <li class="mb-0"><i class="fa fa-times mr-1" style="color:#dc3545;"></i> RFID cards — <strong>not copied</strong></li>
+                                </ul>
+                                <p class="small text-muted mt-2 mb-0">
+                                    Hikvision's ISAPI spec documents endpoints for reading fingerprints and
+                                    cards off a device, but they are not yet verified against real hardware, so
+                                    this module does not use them. Re-enrol fingerprints/cards individually on
+                                    the target device for now.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning mb-3" role="alert" style="border-radius:10px;">
+                            <h6 class="alert-heading mb-2">
+                                <i class="fa fa-flask mr-1"></i>
+                                Please read: why this is labelled beta, and the face-photo warning
+                            </h6>
+                            <p class="small mb-2">
+                                The individual device calls this wizard uses (create user, upload face, the
+                                retry-on-existing-face path) are each verified against a real Hikvision
+                                terminal. What has <strong>not</strong> been run as extensively as the rest of
+                                this module is this exact multi-employee, two-device batch flow — hence beta.
+                            </p>
+                            <p class="small mb-0">
+                                <strong>Odoo generates a placeholder avatar for every employee who never
+                                uploaded a real photo</strong> — the photo field is never actually empty, so this
+                                wizard cannot tell a real photo from a placeholder. That is why "Push Face
+                                Photo" defaults to off: only enable it for employees you have checked have a
+                                real photo set, or you will enrol a cartoon as their face.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Attendance Statement Feature -->
                 <div class="card border-0 shadow mb-4" style="border-radius:14px; overflow:hidden;">
                     <div class="card-header py-3" style="background-color:#1c3a5e;">

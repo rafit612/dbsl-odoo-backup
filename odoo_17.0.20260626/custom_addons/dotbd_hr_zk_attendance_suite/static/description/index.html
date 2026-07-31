@@ -1400,6 +1400,109 @@
                     </span>
                 </h2>
 
+                <!-- Device-to-Device Biometric Transfer -->
+                <div class="card border-0 shadow mb-4" style="border-radius:14px; overflow:hidden;">
+                    <div class="card-header py-3" style="background-color:#1c3a5e;">
+                        <div class="d-flex align-items-center">
+                            <span style="background:#e8a000;color:#fff;font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;letter-spacing:1px;margin-right:12px;">NEW</span>
+                            <h5 class="mb-0 text-white"><i class="fa fa-exchange mr-2"></i>Copy Users &amp; Fingerprints Between Devices</h5>
+                        </div>
+                    </div>
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-3">
+                            Adding a second entrance? Replacing a failed unit? You no longer have to re-enrol every
+                            employee. Copy enrolled users and their fingerprint templates from one ZKTeco device to
+                            another, directly inside Odoo — no USB stick, no vendor software.
+                        </p>
+
+                        <div class="row mb-3">
+                            <div class="col-md-7">
+                                <h6 class="text-dark mb-2"><i class="fa fa-list-ol mr-1" style="color:#667eea;"></i> How to use it</h6>
+                                <ol class="small text-muted mb-0">
+                                    <li class="mb-2">
+                                        Make sure each employee's <strong>ZK Device User ID</strong> is filled in on their
+                                        employee record. Matching is done on this field — anyone without it is skipped
+                                        (and named in the result, so nothing fails silently).
+                                    </li>
+                                    <li class="mb-2">
+                                        Open the <strong>source</strong> device → <strong>Pull Fingerprints to Database</strong>.
+                                        This reads the templates off the device and stores them in Odoo.
+                                    </li>
+                                    <li class="mb-2">
+                                        Click <strong>Copy Users to Another Device</strong>, pick the target device and
+                                        (optionally) specific employees. Leave the employee list empty to send everyone.
+                                    </li>
+                                    <li class="mb-2">
+                                        Read the <strong>compatibility check</strong> shown in the wizard before you
+                                        confirm — see the warning below.
+                                    </li>
+                                    <li class="mb-0">
+                                        <strong>Test a few employees on the target device.</strong> Please do not skip
+                                        this step.
+                                    </li>
+                                </ol>
+                            </div>
+                            <div class="col-md-5">
+                                <h6 class="text-dark mb-2"><i class="fa fa-check-square-o mr-1" style="color:#28a745;"></i> What actually transfers</h6>
+                                <ul class="small text-muted mb-0" style="list-style:none; padding-left:0;">
+                                    <li class="mb-1"><i class="fa fa-check mr-1" style="color:#28a745;"></i> Fingerprint templates</li>
+                                    <li class="mb-1"><i class="fa fa-check mr-1" style="color:#28a745;"></i> User record (PIN + name)</li>
+                                    <li class="mb-1"><i class="fa fa-times mr-1" style="color:#dc3545;"></i> Face templates — <strong>not portable</strong></li>
+                                    <li class="mb-1"><i class="fa fa-times mr-1" style="color:#dc3545;"></i> Palm templates — <strong>not portable</strong></li>
+                                    <li class="mb-0"><i class="fa fa-times mr-1" style="color:#dc3545;"></i> Passwords &amp; RFID cards</li>
+                                </ul>
+                                <p class="small text-muted mt-2 mb-0">
+                                    Employees enrolled by face or palm must re-enrol on the new device. That is a
+                                    hardware limitation, not something any Odoo module can work around.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning mb-3" role="alert" style="border-radius:10px;">
+                            <h6 class="alert-heading mb-2">
+                                <i class="fa fa-exclamation-triangle mr-1"></i>
+                                Please read: fingerprints are not a universal format
+                            </h6>
+                            <p class="small mb-2">
+                                A fingerprint template belongs to the reader's matching algorithm. A template captured by a
+                                <strong>ZKFinger v10</strong> device is normally <strong>not readable by a v9</strong> device
+                                (and vice-versa). The uncomfortable part: the device usually
+                                <strong>accepts the upload without any error</strong> and then simply never matches the
+                                finger.
+                            </p>
+                            <p class="small mb-2">
+                                The module compares both devices first and shows a clear red warning when the algorithm
+                                versions differ — but it cannot repair a genuine incompatibility. Transfers are safest
+                                between <strong>the same device model with the same fingerprint algorithm version</strong>.
+                            </p>
+                            <p class="small mb-0">
+                                <strong>Always verify a few employees on the target device before relying on it for live
+                                attendance.</strong> Testing on the device is the only way to be certain.
+                            </p>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-dark mb-2"><i class="fa fa-plug mr-1" style="color:#667eea;"></i> Works with both connection modes</h6>
+                                <p class="small text-muted mb-0">
+                                    <strong>Direct / Hybrid (LAN):</strong> written to the device immediately over TCP.<br/>
+                                    <strong>Cloud (ADMS):</strong> queued as commands — the device applies them on its next
+                                    check-in, so it is not instant. Track progress in the device's Commands list.
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-dark mb-2"><i class="fa fa-shield mr-1" style="color:#667eea;"></i> Safe by design</h6>
+                                <p class="small text-muted mb-0">
+                                    Templates are stored in Odoo first, so both devices never need to be online at the same
+                                    time and a failed unit can be restored later. The device is locked during writing and
+                                    always released afterwards, even if a write fails. Existing attendance data is never
+                                    touched.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Attendance Statement Feature -->
                 <div class="card border-0 shadow mb-4" style="border-radius:14px; overflow:hidden;">
                     <div class="card-header py-3" style="background-color:#1c3a5e;">

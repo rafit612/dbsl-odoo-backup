@@ -51,6 +51,51 @@
                 box-shadow: 0 0 0 3px rgba(156, 163, 175, 0.18);
             }
         }
+
+        // ── Employee searchable combobox ────────────────────────────────────
+        .o_att_emp_combo {
+            min-width: 220px;
+        }
+        .o_att_emp_combo_wrap {
+            position: relative;
+        }
+        .o_att_emp_search {
+            cursor: text;
+        }
+        .o_att_emp_combo_dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 1060;
+            max-height: 280px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 4px 0;
+        }
+        .o_att_emp_combo_item {
+            padding: 6px 12px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+
+            &:hover {
+                background: #f3f4f6;
+            }
+            &.active {
+                background: #eef2ff;
+                font-weight: 600;
+            }
+        }
+        .o_att_emp_combo_all {
+            font-weight: 600;
+            border-bottom: 1px solid #f0f0f0;
+            margin-bottom: 2px;
+        }
     }
 
     // ── Section label ────────────────────────────────────────────────────────

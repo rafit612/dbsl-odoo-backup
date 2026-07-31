@@ -514,3 +514,229 @@ parity with ZK; only the device protocol differs).
 Tested S1–S6 on ZK v15/v16/v17/v18 and Hikvision v19 (all shell-runtime PASS):
 overtime (auto/per-day/traditional), forgot→next-night, forgot→later-day,
 normal within-shift. No new fields. Payroll untouched.
+---
+
+## Night-shift "late" false positive fix (huge false late minutes)
+
+Problem: an employee with a night shift (e.g. 21:00->06:00) who checked in
+exactly ON TIME still showed enormous "late" minutes (e.g. 1320 min = 22h) and
+wrong Late/Extra numbers on Biometric Attendance Insights. Root cause:
+`_compute_late_check_in` picked the schedule line with the globally smallest
+`hour_from` for the weekday — but a night-shift weekday also carries an
+early-morning "tail" line (00:00->06:00, the roll-over of the PREVIOUS night's
+shift), so `min(hour_from)` always grabbed 00:00 as "the start" instead of the
+real 21:00/22:00 start, making every on-time night check-in look ~21h late.
+
+Fix (`hr_attendance.py`): new `_dotbd_select_shift_line(day_schedules,
+check_in_hour)` — picks the line whose window actually CONTAINS the check-in
+(preferring the latest-starting match, i.e. the current shift, not the
+roll-over tail); falls back to the next upcoming line (early arrival -> not
+late) or the latest-starting line. `_compute_late_check_in` now calls this
+instead of `min(...)`.
+
+Verified (odoo shell, Asia/Dhaka calendar w/ both an evening-start line and a
+00:00-06:00 tail line on the same weekday, matching the client's "Ramadan IT
+Schedule"):
+- On-time night check-in (21:00 vs 21:00 start) -> late = 0 (was 1320+).
+- +7 min late -> late = 7. -30 min early -> late = 0. +60 min late -> late = 60.
+- Regular day-shift check-in (unaffected) -> still correct (5 min late test).
+
+Also confirmed separately: "Worked Hours" (native Odoo duration) was already
+correct; "Extra Hours" / overtime badges in the Insights screen are Odoo's
+native overtime engine — the module's own payroll `worked_hours` figure (what
+actually drives pay) is unaffected either way. Payroll untouched.
+
+Ported to dotbd_hr_hikvision_attendance_suite (same fix, same test, verified
+on installed v19). Versions bumped: ZK v19 19.0.8.11.9, v18 18.0.5.11.9,
+v17/16/15 *.0.8; Hikvision all versions *.2.1.6.
+---
+
+## Crescent Syndicate feedback batch (Dashboard + Report Wizard + Raw Log)
+
+Five client-reported issues, fixed and ported to ZK + Hikvision, all 5 versions:
+
+1. **Work Location cascading filter** (Dashboard): new Work Location dropdown
+   above Department. Picking a location narrows Department to only depts with
+   employees there, and Employee to only that location's staff — same cascade
+   pattern as the existing "Others (No Department)" sentinel. Backend: new
+   `work_location_id` param threaded through every domain in
+   `/attendance/main/dashboard/data` (today counts, monthly calendar, late,
+   leave, roster KPIs, review KPI). Uses core `hr.work.location` +
+   `hr.employee.work_location_id` (present on all 5 Odoo versions; v19 exposes
+   it as a related field through `version_id`, same field name works
+   identically in `search_read`/domains on every version).
+2. **Employee search box** (Dashboard): the plain `<select>` (hundreds of
+   names, unusable) replaced with a type-to-filter combobox (matches name OR
+   device ID), built in OWL — no external library. Respects the
+   Location→Department cascade already applied.
+3. **Device Source filter silently ignored** (Report Wizard, Anomaly + Late
+   Check-in report types only — Summary/Detailed already filtered correctly):
+   both now call `_build_device_map()` and drop rows whose day has no punch
+   from the selected device(s), matching Summary/Detailed behaviour.
+4. **Regenerate report without closing the window**: "Generate Report" is now
+   always visible (was `invisible` once a report existed, forcing Close +
+   reopen to change filters). Added a second "Regenerate Report" button label
+   for state=='done' and a hint line. Same handler both times — safe to call
+   repeatedly.
+5. **Raw Biometric Data log split columns**: `zk.machine.attendance` /
+   `hikvision.machine.attendance` gained computed+stored `punch_date` (Date)
+   and `punch_time` (Char HH:MM:SS), split from `punching_time` using the
+   punch's own device timezone (falls back to company/user tz). List + search
+   views updated: Punch Date, Punch Time, "Employee Code" (existing
+   `device_id_num`, relabelled — no schema change there) and Employee Name are
+   now separate columns instead of one combined Employee cell.
+
+**Bug caught during porting:** a blind `cp` of the v19 controller to v18 would
+have shipped `type='jsonrpc'` routes to servers that only understand the older
+`type='json'` dispatcher (crashes every request) — caught by running a real
+`-u` upgrade on `odoo18ce` (AssertionError at boot) before it went anywhere
+near a client. Fixed by restoring the correct `type='json'` per version
+(v19 only uses `'jsonrpc'`) and re-verified with a clean `-u` on all 5.
+
+New stored fields → manifest versions bumped, both modules, all 5 versions.
+Runtime-verified: punch_date/punch_time compute, device-map building, and
+work_location_id field access all confirmed on a real installed DB (odoo18ce
+for ZK, odoo19ce for Hikvision) via `odoo shell`; all 10 manifests re-checked
+BOM-free/literal_eval-safe; full `-u` upgrade green on every ZK version
+(odoo15ce/16ce/17ce/18ce) and Hikvision v19 (odoo19ce). Payroll untouched.
+---
+
+## Dashboard filter corrected: Device (not hr.work.location)
+
+Client clarified requirement 1 ("Work Location" cascading filter): they meant
+each biometric **Device**'s own location (Working Address field on
+`biometric.device.details`), not the generic `hr.employee.work_location_id`
+(hr.work.location) concept — "filter device wise". Replaced accordingly:
+
+- Dashboard filter renamed **Device** (was Work Location). Dropdown lists each
+  device, labelled `"<name> — <Working Address>"` when an address is set.
+- Cascade: Device -> Department -> Employee. Since a device isn't a static
+  employee attribute (an employee's assigned department never changes, but
+  which device they punch at can vary day to day), the cascade is built from
+  actual punch history: `SELECT DISTINCT employee_id, device_id FROM
+  zk_machine_attendance` (one grouped query in `get_filters`, not per
+  employee) gives each employee's `device_ids` list, used client-side to
+  narrow Department/Employee options.
+- Two-tier server-side filtering in `get_dashboard_data` (`device_id` param,
+  replacing `work_location_id`):
+  1. `loc_filter`/`emp_loc_filter` — employees who have EVER punched at the
+     selected device — reuses all the existing dept_filter-shaped plumbing
+     (today counts, monthly domain, late/leave domains, roster/review KPIs)
+     unchanged, since it's still a domain leaf in the same shape.
+  2. `device_allowed_keys` — {(employee_id, date)} pairs where THAT SPECIFIC
+     DAY's punch came from the selected device, scoped to the requested month
+     + today. An employee who normally uses Device A but happened to punch at
+     Device B one day is correctly NOT shown "Present" for Device A that day
+     (falls through to Absent) — without this, filtering by device would
+     wrongly show every day as present for anyone who ever used the device.
+
+Verified (odoo shell, 2 employees / 2 devices / 2 days, one employee
+switching devices mid-test): device->employee scoping and day-level
+allowed-keys both produced the expected sets, including the "wrong day"
+case correctly falling out of the allowed set. Ported to Hikvision (same
+logic, `hikvision_machine_attendance` table). No new stored fields — no
+migration needed for this change. Payroll untouched.
+---
+
+## Work Location filter added back (independent of Device) — Dashboard + Report
+
+Client wanted BOTH options available, not one replacing the other: "if the
+user wants to filter by odoo location, he may use it also." Device and
+Odoo Work Location are now two SEPARATE, combinable filters everywhere:
+
+**Dashboard:** added a second dropdown, "Work Location" (hr.work.location),
+alongside "Device". Either or both can be active — Department/Employee
+options narrow under whichever is selected (AND, not OR). Picking one does
+NOT reset the other (they're siblings); only Department/Employee reset when
+a broader filter changes. Backend: `work_location_id` param, resolved into
+`wl_filter`/`emp_wl_filter` domain leaves alongside the existing device-based
+`loc_filter`/`emp_loc_filter` — both get appended to every domain (today
+counts, monthly calendar, late/leave domains, roster/review KPIs) so they
+combine correctly. `_review_kpi`/`_roster_kpis` signatures extended to accept
+both.
+
+**Report Wizard (`attendance.report.wizard`):** new `work_location_ids`
+Many2many field, independent of `device_ids`. Wired into the single shared
+`_get_filtered_employee_ids()` helper — Department and Work Location now
+combine with AND when both set — so it automatically applies to all four
+report types (Summary/Detailed/Anomaly/Late Check-in) with no per-report
+changes needed.
+
+Caught and fixed my own regex-patch bug mid-work: an automated find/replace
+inserted `if wl_filter: dom.append(wl_filter)` into `_review_kpi`/
+`_roster_kpis` before those methods actually accepted a `wl_filter` parameter
+— would have been a `NameError` on every dashboard load. Caught immediately
+via `ast.parse`/full audit before any upgrade ran, fixed by adding the missing
+parameter to both signatures and their call sites.
+
+Verified (odoo shell): device+department count, device+work-location combined
+count (2 employees at different locations, one shared device — combined
+domain correctly isolated 1 each), and the wizard's
+`_get_filtered_employee_ids()` with a Work Location filter (returned only the
+matching employee) and with no filter (returned None = all). Ported to
+Hikvision, all 5 versions both modules. No new stored fields on hr.attendance
+side — `hr.work.location` is core Odoo, `work_location_ids` is a plain m2m on
+the transient wizard. Payroll untouched.
+---
+
+## Device-to-device biometric transfer (v17/18/19) + a fresh-install bug it exposed
+
+**Feature.** Copy enrolled users + fingerprint templates from one ZKTeco device
+to another, inside Odoo. Flow is Source device -> Odoo DB -> Target device (DB
+in the middle so both devices need not be online together, and a dead unit can
+be restored later).
+
+- `action_pull_templates_to_db()` on the device — reads templates via pyzk
+  `get_templates()` and stores them in `biometric.fp.template`, matched to
+  employees on `device_id_num`. Idempotent (re-pull updates, no duplicates).
+- `dotbd.biometric.transfer.wizard` — source/target device, optional employee
+  picker, create-if-missing, overwrite options.
+- Direct/Hybrid target -> pyzk TCP write; ADMS target -> queues `sync_user`
+  then `sync_template` commands (user record MUST exist before templates).
+- Docs: `BIOMETRIC_TRANSFER.md`, plus an index.html card and a manifest
+  description section — both written to state the limitations plainly rather
+  than oversell.
+
+**The `uid` != `PIN` trap.** A ZKTeco device stores templates against an
+internal uid that is often NOT the user's PIN. We resolve the real uid from
+`get_users()` first, and re-read it after creating a new user (the device picks
+the uid itself). Getting this wrong writes fingerprints onto the WRONG employee,
+so it is covered by an explicit regression test.
+
+**Honest limitation, surfaced in the UI.** Fingerprint templates belong to the
+reader's matching algorithm — a ZKFinger v10 template is normally unreadable by
+a v9 device, and the device typically ACCEPTS the upload then silently never
+matches. The wizard compares `fp_version`/model/firmware and shows red
+("not recommended") / amber / green before writing, and always tells the user to
+test on the device afterwards. Face + palm templates are NOT transferable at all
+and are excluded, stated in the wizard, index.html, manifest and MD.
+
+**Bug this work exposed — fresh installs were broken.** The "Raw Punch Log"
+menuitem added earlier in this session lived in `zk_machine_attendance_views.xml`,
+which the manifest loads BEFORE `biometric_device_attendance_menus.xml` where its
+parent `biometric_device_details_menu` is defined. `-u` never caught it because
+the menu already existed in those databases; a `-i` on a clean database failed
+with `External ID not found: ...biometric_device_details_menu`. That means EVERY
+NEW CUSTOMER install would have failed, on all 5 versions, in BOTH modules
+(hikvision had the identical problem). Fixed by moving both menuitems into the
+menus file, which loads after the actions are defined. Lesson recorded: menu
+additions must be verified with `-i` on a scratch DB, not `-u`.
+
+Also fixed: `alert-heading` tripped Odoo's accessibility validator (the
+`alert-*` prefix makes it demand a role) — swapped for `fw-bold mb-2`. And
+`action_pull_templates_to_db` now raises a friendly UserError when pyzk is
+absent instead of a raw `NameError`.
+
+**Tested.** Fresh `-i` on clean DBs (v18 ZK, v17 ZK, v18 Hikvision) all green,
+plus `-u` regression on odoo15ce/16ce/17ce/18ce. Three suites pass on v17 and
+v18 (and on a freshly-created DB): compatibility verdicts (mismatch->danger,
+match->ok, unknown->warn, same-device->blocked), ADMS queues 6 commands in the
+right order for 2 employees, employees without a device ID are skipped AND named,
+face templates excluded from a fingerprint transfer, uid!=PIN resolved for both
+existing and newly-created users, device re-enabled + disconnected even when a
+write raises, pull idempotency, and the missing-pyzk guard.
+
+**v19 could not be runtime-tested** — the v19 Odoo source tree
+(`odoo_19.0.20260626/odoo-19.0.post20260626/`) is missing from this machine.
+The v19 code is the same as the verified v17/v18 code apart from view styling.
+Payroll untouched.

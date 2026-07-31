@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Odoo 18's auth_totp only ships one MFA form, for authenticator-app codes.
+        There is no auth_totp_mail form to inherit like on later Odoo versions, so we
+        inherit auth_totp's own template and swap in our SMS/Email messaging and
+        resend buttons only when user._mfa_type() is our custom 'dbslmh_otp_mail' type
+        (kept in sync with OTP_MFA_TYPE in models/res_users.py).
+    -->
+    <template id="auth_mobile_login_totp_form" inherit_id="auth_totp.auth_totp_form">
+
+        <!-- Replace the informational message: SMS/Email wording for our type,
+             keep the original Authenticator-app wording otherwise. -->
+        <xpath expr="//div[hasclass('oe_login_form')]/form[1]/div[1]" position="replace">
+            <div t-if="user._mfa_type() == 'dbslmh_otp_mail'" class="mb-2 mt-2 text-muted">
+                <t t-set="login_credential" t-value="request.session.get('otp_pre_login', '')"/>
+                <t t-set="user_phone" t-value="user.sudo().partner_id.phone or ''"/>
+                <t t-set="is_sms" t-value="user_phone and login_credential == user_phone"/>
+
+                <i t-if="is_sms" class="fa fa-mobile"/>
+                <i t-else="" class="fa fa-envelope-o"/>
+
+                <span t-if="is_sms">
+                    To login, enter below the six-digit verification code just sent via SMS to <t t-out="user_phone"/>.
+                </span>
+                <span t-else="">
+                    To login, enter below the six-digit verification code just sent via email to <t t-out="user.email"/>.
+                </span>
+                <br/>
+            </div>
+            <div t-else="" class="mb-2 mt-2 text-muted">
+                To login, enter below the six-digit authentication code provided by your Authenticator app.
+                <br/>
+                <a href="https://www.odoo.com/documentation/master/applications/general/auth/2fa.html"
+                   title="Learn More" target="_blank">Learn More</a>
+            </div>
+        </xpath>
+
+        <!-- Relabel the code field when using our OTP type -->
+        <xpath expr="//label[@for='totp_token']" position="replace">
+            <label class="fw-bold" for="totp_token">
+                <t t-if="user._mfa_type() == 'dbslmh_otp_mail'">Verification Code</t>
+                <t t-else="">Authentication Code</t>
+            </label>
+        </xpath>
+
+        <!-- Add explicit Resend Email / Send SMS buttons, only for our OTP type -->
+        <xpath expr="//form[input[@name='redirect']]" position="after">
+            <t t-if="user._mfa_type() == 'dbslmh_otp_mail'">
+                <t t-set="user_phone" t-value="user.sudo().partner_id.phone"/>
+
+                <div class="d-flex gap-2">
+                    <form method="POST" id="resendEmailForm" class="flex-fill">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="redirect" t-att-value="redirect"/>
+                        <input type="hidden" name="send_email" value="1"/>
+
+                        <button type="submit" class="btn btn-secondary w-100 resend-btn" data-type="email">
+                            <span>Resend Email</span>
+                            <span class="cooldown-timer" style="display:none;"> (<span class="countdown">60</span>s)</span>
+                        </button>
+                    </form>
+
+                    <form method="POST" t-if="user_phone" id="sendSmsForm" class="flex-fill">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="redirect" t-att-value="redirect"/>
+                        <input type="hidden" name="send_sms" value="1"/>
+
+                        <button type="submit" class="btn btn-primary w-100 resend-btn" data-type="sms">
+                            <span>Send OTP SMS</span>
+                            <span class="cooldown-timer" style="display:none;"> (<span class="countdown">60</span>s)</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Global Cooldown Script -->
+                <script type="text/javascript">
+                    (function() {
+                        function updateButtons() {
+                            var now = new Date().getTime();
+                            var expiry = localStorage.getItem('otp_cooldown_expiry');
+
+                            if (expiry &amp;&amp; now &lt; expiry) {
+                                var remaining = Math.ceil((expiry - now) / 1000);
+
+                                document.querySelectorAll('.resend-btn').forEach(btn => {
+                                    btn.disabled = true;
+                                    var timer = btn.querySelector('.cooldown-timer');
+                                    var count = btn.querySelector('.countdown');
+                                    if (timer) timer.style.display = 'inline';
+                                    if (count) count.textContent = remaining;
+                                });
+
+                                setTimeout(updateButtons, 1000);
+                            } else {
+                                document.querySelectorAll('.resend-btn').forEach(btn => {
+                                    btn.disabled = false;
+                                    var timer = btn.querySelector('.cooldown-timer');
+                                    if (timer) timer.style.display = 'none';
+                                });
+                                localStorage.removeItem('otp_cooldown_expiry');
+                            }
+                        }
+
+                        document.querySelectorAll('.resend-btn').forEach(btn => {
+                            btn.addEventListener('click', function(e) {
+                                var now = new Date().getTime();
+                                var expiry = now + (60 * 1000);
+                                localStorage.setItem('otp_cooldown_expiry', expiry);
+                                updateButtons();
+                            });
+                        });
+
+                        updateButtons();
+                    })();
+                </script>
+            </t>
+        </xpath>
+    </template>
+</odoo>

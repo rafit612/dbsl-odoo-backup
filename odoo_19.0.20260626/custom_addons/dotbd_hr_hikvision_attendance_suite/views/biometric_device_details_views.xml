@@ -1197,8 +1197,32 @@
                                     <li>No manual enrollment needed on the device!</li>
                                 </ol>
                                 <p class="text-muted">
-                                    <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/> 
+                                    <i class="fa fa-info-circle" title="Info circle" aria-label="Info circle"/>
                                     You can also enable auto-enrollment in Settings → Biometric Settings.
+                                </p>
+                            </div>
+                            <group string="Copy to Another Device (Beta)">
+                                <button name="%(action_hikvision_biometric_transfer_wizard)d"
+                                        string="Copy Users to Another Device"
+                                        type="action"
+                                        context="{'default_source_device_id': id}"
+                                        class="btn-secondary"
+                                        icon="fa-exchange"
+                                        invisible="connection_mode == 'push'"/>
+                            </group>
+                            <div class="alert alert-warning" role="alert" style="margin: 20px;">
+                                <h5><i class="fa fa-flask" title="Beta" aria-label="Beta"/> Copy Users to Another Device — Beta</h5>
+                                <p>
+                                    Copies each employee's <strong>user record</strong> and, if you choose,
+                                    their <strong>face photo</strong> (from Odoo's own stored photo) to another
+                                    Hikvision device. This is honestly labelled beta: the individual device
+                                    calls are verified against real hardware, but this exact batch flow across
+                                    two devices has not been run end-to-end as much as the rest of the module.
+                                </p>
+                                <p class="mb-0">
+                                    <strong>Fingerprints and RFID cards are NOT copied</strong> — re-enrol
+                                    those individually on the target device. See "Copy Users Between Devices
+                                    (Beta)" under the main Hikvision Attendance menu for the full wizard.
                                 </p>
                             </div>
                         </page>

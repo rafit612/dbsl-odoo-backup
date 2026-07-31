@@ -17,6 +17,32 @@
             <!-- Filters -->
             <div class="o_att_filters d-flex flex-wrap gap-3 align-items-end">
 
+                <div class="o_att_filter_group" t-if="state.devices.length">
+                    <span class="o_att_filter_label">Device</span>
+                    <select class="form-select o_att_select" t-on-change="onDeviceChange">
+                        <option value="">All Devices</option>
+                        <t t-foreach="state.devices" t-as="dev" t-key="dev.id">
+                            <option t-att-value="dev.id"
+                                    t-att-selected="state.device_id === dev.id">
+                                <t t-esc="dev.name"/>
+                            </option>
+                        </t>
+                    </select>
+                </div>
+
+                <div class="o_att_filter_group" t-if="state.workLocations.length">
+                    <span class="o_att_filter_label">Work Location</span>
+                    <select class="form-select o_att_select" t-on-change="onWorkLocationChange">
+                        <option value="">All Locations</option>
+                        <t t-foreach="state.workLocations" t-as="loc" t-key="loc.id">
+                            <option t-att-value="loc.id"
+                                    t-att-selected="state.work_location_id === loc.id">
+                                <t t-esc="loc.name"/>
+                            </option>
+                        </t>
+                    </select>
+                </div>
+
                 <div class="o_att_filter_group">
                     <span class="o_att_filter_label">Department</span>
                     <select class="form-select o_att_select" t-on-change="onDeptChange">
@@ -30,16 +56,35 @@
                     </select>
                 </div>
 
-                <div class="o_att_filter_group">
+                <div class="o_att_filter_group o_att_emp_combo">
                     <span class="o_att_filter_label">Employee</span>
-                    <select class="form-select o_att_select" t-on-change="onEmpChange">
-                        <option value="">All Employees</option>
-                        <t t-foreach="state.employees" t-as="emp" t-key="emp.id">
-                            <option t-att-value="emp.id"
-                                    t-att-selected="state.employee_id === emp.id"
-                                    t-esc="emp.device_id_num ? emp.name + ' [ID: ' + emp.device_id_num + ']' : emp.name"/>
-                        </t>
-                    </select>
+                    <div class="o_att_emp_combo_wrap">
+                        <input type="text"
+                               class="form-control o_att_select o_att_emp_search"
+                               t-att-value="state.empDropdownOpen ? state.empSearchText : selectedEmployeeLabel"
+                               t-on-focus="onEmpSearchFocus"
+                               t-on-input="onEmpSearchInput"
+                               t-on-blur="onEmpSearchBlur"
+                               placeholder="Search name or ID…"/>
+                        <div class="o_att_emp_combo_dropdown shadow" t-if="state.empDropdownOpen">
+                            <div class="o_att_emp_combo_item o_att_emp_combo_all"
+                                 t-on-mousedown.prevent="() => this.onEmpPick(false)">
+                                All Employees
+                            </div>
+                            <t t-foreach="filteredEmployeeOptions" t-as="emp" t-key="emp.id">
+                                <div t-attf-class="o_att_emp_combo_item {{ state.employee_id === emp.id ? 'active' : '' }}"
+                                     t-on-mousedown.prevent="() => this.onEmpPick(emp.id)">
+                                    <t t-esc="emp.name"/>
+                                    <t t-if="emp.device_id_num">
+                                        <span class="text-muted small"> [ID: <t t-esc="emp.device_id_num"/>]</span>
+                                    </t>
+                                </div>
+                            </t>
+                            <t t-if="!filteredEmployeeOptions.length">
+                                <div class="o_att_emp_combo_item text-muted">No matching employees</div>
+                            </t>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="o_att_filter_group">

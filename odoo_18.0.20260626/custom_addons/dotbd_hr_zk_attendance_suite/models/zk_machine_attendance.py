@@ -6,7 +6,9 @@
 #    Author: Rafiur Rahman Rafit
 #
 ################################################################################
-from odoo import fields, models
+import pytz
+
+from odoo import api, fields, models
 
 # ==================== ZKTeco Status Code Mappings ====================
 # These are ALL known verification method codes returned by ZKTeco devices
@@ -79,6 +81,15 @@ class ZkMachineAttendance(models.Model):
                                        help="Attendance detecting methods")
     punching_time = fields.Datetime(string='Punching Time', required=True, index=True,
                                     help="Punching time in the device")
+    punch_date = fields.Date(string='Punch Date', compute='_compute_punch_date_time',
+                              store=True, index=True,
+                              help='Local date of this punch (device/company timezone). '
+                                   'Split out of Punching Time so reports and exports can '
+                                   'have a clean date column.')
+    punch_time = fields.Char(string='Punch Time', compute='_compute_punch_date_time',
+                              store=True,
+                              help='Local time (HH:MM:SS) of this punch, split out of '
+                                   'Punching Time for readable reports/exports.')
     address_id = fields.Many2one('res.partner', string='Working Address',
                                  help="Working address of the employee")
     company_id = fields.Many2one('res.company', string='Company',
@@ -104,6 +115,35 @@ class ZkMachineAttendance(models.Model):
         ('unique_punch', 'unique(employee_id, punching_time, device_id_num)',
          'Duplicate punch detected! Same employee cannot punch at the exact same time.')
     ]
+
+    @api.depends('punching_time', 'device_id')
+    def _compute_punch_date_time(self):
+        """Split the raw UTC ``punching_time`` into a local Date + Time pair so
+        exports (e.g. the Raw Biometric Data list) don't force users to read a
+        combined datetime column. Uses the source device's own timezone when
+        known (most accurate for what the device clock actually showed), else
+        falls back to the company calendar / current user timezone."""
+        for rec in self:
+            if not rec.punching_time:
+                rec.punch_date = False
+                rec.punch_time = False
+                continue
+            tz_name = False
+            if rec.device_id:
+                try:
+                    tz_name = rec.device_id._get_device_timezone()
+                except Exception:
+                    tz_name = False
+            if not tz_name:
+                cal = rec.company_id.resource_calendar_id
+                tz_name = (cal.tz if cal else False) or self.env.user.tz or 'UTC'
+            try:
+                tz = pytz.timezone(tz_name)
+            except Exception:
+                tz = pytz.UTC
+            local_dt = pytz.utc.localize(rec.punching_time).astimezone(tz)
+            rec.punch_date = local_dt.date()
+            rec.punch_time = local_dt.strftime('%H:%M:%S')
 
     @classmethod
     def _sanitize_attendance_type(cls, raw_value):
