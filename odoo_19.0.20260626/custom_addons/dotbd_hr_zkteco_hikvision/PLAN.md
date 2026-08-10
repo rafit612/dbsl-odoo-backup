@@ -329,3 +329,137 @@ never established how many *methods* existed or how large the file was.
 5. **Justifies the combined pricing** the user wants to apply (+$20/version)
    — it is measurably more capability than either standalone module, not a
    relabeling.
+
+## Update, Phase 3 landed (2026-08-01)
+
+The ~250-method gap left open by Phase 2's rescoping is closed. Every
+same-named method between the two source files was classified by AST-diffing
+the actual source (not guessed): 36 were byte-identical, 13 differed only in
+an `ir.config_parameter` module prefix, 13 differed only in a vendor field/
+model name or wording, and only 7 were genuinely different transport code
+(pyzk/TCP vs ISAPI/HTTP) needing a real dispatcher pair. The lesson from
+Phase 2 — "actually open the file before scoping" — paid off here: what
+looked like it might need ~70 dispatcher pairs turned out to need 7, because
+most of the apparent duplication was config-key branding and field-name
+branding, not real logic divergence. See TODO.md's Phase 3 section for the
+full breakdown and verification (fresh install + a manual vendor-dispatch
+smoke test on scratch DB `zkhik_p3`).
+
+Remaining before this module is genuinely usable: the device form view
+(Phase 5 — right now every field/action here is only reachable via
+Settings > Technical), the transfer wizards (Phase 4), and the controllers
+(Phase 6). Recommend Phase 4 next, since it's the smallest remaining phase
+and the transfer wizards were explicitly called out by the user as a
+must-have feature from the very first message in this project.
+
+## Update, Phase 4 landed (2026-08-01)
+
+Both transfer wizards are in, same-vendor-only. The plan's assumption of
+"minimal new work" mostly held — both wizard `.py` files needed zero logic
+changes, only a domain addition — but testing surfaced a real gap the plan
+missed: `fields.Many2one(domain=...)` is a UI hint only, not a server-side
+guarantee, so "no cross-vendor transfer, ever" needed an actual
+`@api.constrains` on both wizards, not just the domain. Verified live via
+shell: a cross-vendor pair now raises `ValidationError` regardless of how
+the wizard record is created, not just when created through the form.
+
+The plan also assumed existing test suites to re-run (`tcp_test.py`,
+`hik_transfer_test.py`) — neither exists in either source module. Corrected
+in TODO.md.
+
+Next: Phase 5 (device form view) is now the biggest blocker to this module
+being genuinely usable — every field and action landed in Phases 2-4 is
+currently only reachable via Settings > Technical or scripted access, with
+no menu and no form. Recommend Phase 5 next.
+
+## Update, Phase 5 landed (2026-08-01)
+
+The device form/list/search/menu is in — this module is now genuinely
+clickable, not just installable. Same honest-rescoping approach as the
+model layer: identical content between the two source views became one
+shared page, genuinely different content (ADMS vs Push/ISAPI setup) became
+two vendor-gated pages, rather than forcing everything into one page with
+branches on every field.
+
+Two real correctness gaps were found and fixed while building this, not
+just planning it:
+1. `connection_mode` (one Selection field, 4 options, shared by both
+   vendors) had no server-side guard against a ZK device being set to
+   `push` or a Hikvision device to `adms` — Selection fields can't be
+   domain-filtered per record in the view the way Many2one fields can,
+   so a `@api.constrains` was added.
+2. `action_import_employees_from_device` — one of Phase 3's 7 true
+   dispatch-pair methods — was fully implemented for ZK but the original
+   ZK view never exposed a button for it (only Hikvision's did). The
+   merged Users page now offers it for both vendors.
+
+Also closed before starting this phase (user flagged it, correctly): the
+`zk.import.users.wizard` / `hikvision.import.users.wizard` preview wizards
+that `action_import_employees_from_device` creates records in existed in
+neither Phase 3 nor Phase 4's scope — they were referenced but never
+brought in. Both are now in, smoke-tested end-to-end (create wizard line →
+import → confirm the `hr.employee` record actually exists).
+
+Remaining: Phase 4's transfer wizards and Phase 5's import wizards are only
+reachable via their menu/button now — no automated test suite exists yet
+for any of it (Phase 8). Phase 6 (controllers) is the next planned phase.
+
+## Update, Phase 6 landed (2026-08-01)
+
+Controllers merged cleanly — the three true route collisions
+(`/payroll/dashboard/*`, `/attendance/main/dashboard/*`,
+`/attendance/anomaly/dashboard*`) were, once again, mostly mechanical
+(config-key repointing) with one real piece of engineering: three raw
+`FROM zk_machine_attendance` SQL queries were switched to
+`FROM daily_attendance`, reusing Phase 3's UNION view instead of writing a
+second one. The two vendor-only controllers (ADMS push, Hikvision push)
+needed nothing but an absolute-import repoint.
+
+The real finding this phase: merging the controllers required reading what
+fields they touch, which surfaced a core model — `hr.attendance`'s late
+check-in / HR review extension — that no earlier phase had actually
+ported, despite Phase 1's `late_check_in.py` depending on it. This is the
+same class of gap as Phase 1's `hr_employee.py` discovery: grepping for
+`_name =` model definitions finds new models, but misses `_inherit`
+extension files unless something downstream forces you to go looking. Now
+closed.
+
+`device_map.py` was deliberately deferred to Phase 7 rather than force-fit
+into Phase 6 — its code is genuinely vendor-agnostic already (a rarity in
+this project) and just needs the vendored Leaflet asset Phase 7 already
+plans to bring in; landing the controller without the asset would ship a
+broken page.
+
+Remaining before this module is feature-complete: Phase 7 (frontend
+assets — dashboards' JS/QWeb templates, Leaflet, device_map), Phase 8 (test
+discipline pass across everything built so far), Phase 9 (docs & pricing).
+
+## Update, Phase 7 landed (2026-08-01)
+
+Frontend assets are in and — for the first time this session — actually
+verified against a live HTTP server with a real authenticated session, not
+just a fresh install. That distinction mattered: two of this phase's real
+findings (the missing `hr.attendance` review views, the missing dashboard
+client-action records) would install cleanly and only fail the moment a
+user actually clicked a button, which a fresh-install check alone would
+never catch. Worth keeping this heavier verification step for any future
+phase that touches JS/QWeb.
+
+`device_map.py` confirmed the pattern first spotted when it was deferred
+out of Phase 6: its logic was already vendor-agnostic in both source
+copies, so it became one controller under new routes rather than staying
+split — the opposite of the "two vendor-gated pages" approach used for
+genuinely-different content elsewhere in this project. Worth remembering
+for Phase 9's remaining backlog items (daily_attendance_views.xml,
+zk_machine_attendance_views.xml, the payroll menus) — check whether each
+one is genuinely vendor-specific before assuming it needs a vendor split.
+
+Module is now functionally complete for day-to-day use: payroll, roster,
+anomaly detection, both vendors' device layer, both transfer wizards, the
+device form, both dashboards, and the attendance/device map all work
+end-to-end. Remaining phases are process, not features: Phase 8 (proper
+automated test suite — every phase so far has relied on manual smoke tests
+via `odoo shell` and curl, which caught real bugs but isn't a substitute for
+tests that run on every future change) and Phase 9 (docs, pricing, the
+`static/description/index.html` App Store listing, and a decision on what
+happens to the two standalone modules).

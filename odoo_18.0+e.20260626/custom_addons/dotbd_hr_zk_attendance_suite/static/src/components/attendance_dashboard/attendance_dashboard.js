@@ -30,6 +30,8 @@ export class AttendanceDashboard extends Component {
             employees:     [],   // filtered list shown in dropdown
 
             today: { total: 0, present: 0, absent: 0, on_leave: 0, late: 0, total_fine: 0.0, currency_symbol: '', late_enabled: false },
+            roster: { enabled: false, rostered: 0, on_shift: 0, present: 0, missing: 0, off_schedule: 0, night: 0, flexible: 0 },
+            review: { enabled: false, pending: 0 },
             days: [],
             month_name: "",
             calendar: [],
@@ -68,6 +70,8 @@ export class AttendanceDashboard extends Component {
                 employee_id:   this.state.employee_id,
             });
             this.state.today      = data.today;
+            this.state.roster     = data.roster || { enabled: false };
+            this.state.review     = data.review || { enabled: false };
             this.state.days       = data.days;
             this.state.month_name = data.month_name;
             this.state.calendar   = data.calendar;
@@ -86,6 +90,25 @@ export class AttendanceDashboard extends Component {
         if (h < 12) return "Good Morning";
         if (h < 17) return "Good Afternoon";
         return "Good Evening";
+    }
+
+    // ── Open the Roster list filtered to today ─────────────────────────────────
+    openRoster() {
+        const today = new Date();
+        const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name: _t("Today's Roster"),
+            res_model: "dotbd.roster.line",
+            views: [[false, "list"], [false, "calendar"], [false, "form"]],
+            domain: [["date", "=", iso]],
+            target: "current",
+        });
+    }
+
+    // ── Open the Missing-Punch Attendance Review page ──────────────────────────
+    openReview() {
+        this.action.doAction("dotbd_hr_zk_attendance_suite.action_hr_attendance_review");
     }
 
     get todayLabel() {

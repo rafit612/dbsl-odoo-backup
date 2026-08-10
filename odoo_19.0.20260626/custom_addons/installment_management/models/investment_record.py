@@ -668,20 +668,61 @@ class InvestmentRecord(models.Model):
         if self.sb_candidate_ids:
             return set(self.sb_candidate_ids.mapped('employee_id').ids)
         engine = self.env['mlm.commission.engine']
-        Rule = self.env['designation.commission.rule']
-        seen = set()
-        skipped = set()
-        for _level, employee in engine._get_upline(self.referrer_employee_id):
-            designation = employee.job_id
-            if not designation:
+        chain = engine._get_upline(self.referrer_employee_id)
+        _winners, skipped, _seen, _blocker = engine.resolve_designation_winners(chain, self.project_id)
+        return {employee.id for _level, employee, _designation, _blocker_emp, _reason in skipped}
+
+    def _get_skipped_designation_destination(self):
+        """Resolve where a stacked/level-gap-bridged designation's commission
+        goes when nobody occupies that rank in the actual referral chain:
+        project overrides product overrides the system-wide setting
+        (default 'employee' — the bridging employee keeps it, unchanged
+        prior behavior)."""
+        self.ensure_one()
+        project = self.project_id
+        if project and project.skipped_designation_destination != 'system':
+            return project.skipped_designation_destination
+        tmpl = self.product_id.product_tmpl_id
+        if tmpl and tmpl.skipped_designation_destination != 'system':
+            return tmpl.skipped_designation_destination
+        return self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.skipped_designation_destination', 'employee')
+
+    def _generate_sb_lines_from_designation_rules(self):
+        """Build investment.sb.line rows from the FROZEN sb_candidate_ids
+        (must already exist — call this only after
+        ``_snapshot_commission_structure()``), grouping by designation and
+        splitting each designation's configured Special Bonus rate (Year 1)
+        equally among the eligible employees of that designation on THIS
+        investment's chain. Fully replaces manual/auto SB-line picking
+        (v19.0.2.1.27) — system-computed, never edited. Idempotent: no-op
+        once sb_line_ids already exist for this record."""
+        engine = self.env['mlm.commission.engine']
+        for record in self:
+            if record.sb_line_ids or not record.sb_candidate_ids:
                 continue
-            if not Rule.find_rule(designation, self.project_id):
-                continue
-            if designation.id in seen:
-                skipped.add(employee.id)
-            else:
-                seen.add(designation.id)
-        return skipped
+            rows, unresolved = engine.generate_sb_lines(
+                record.sb_candidate_ids, record.project_id, renewal=False)
+            if rows:
+                record.sb_line_ids = [(0, 0, row) for row in rows]
+            if unresolved:
+                record._post_sb_unresolved_designation_note(unresolved)
+
+    def _post_sb_unresolved_designation_note(self, designations):
+        """Non-blocking chatter note: an SB-eligible designation had no
+        configured designation.sb.rule anywhere, so it received 0%. Mirrors
+        the module's established silent-zero-with-a-note precedent
+        (``_validate_designation_commission_resolvable``'s partial-shortfall
+        note) — but this is NEVER blocking, even in a total-zero case,
+        unlike Commission %'s hard block: Special Bonus is explicitly a
+        softer, optional pool throughout this feature."""
+        self.ensure_one()
+        self.message_post(body=_(
+            'Special Bonus: no configured rate found for these SB-eligible '
+            'designations, so they received 0%%: %(designations)s. Add a '
+            'Special Bonus rule for them (MLM Configuration → Special Bonus '
+            'Rules) if this was not intentional.'
+        ) % {'designations': ', '.join(designations.mapped('name'))})
 
     def _compute_unallocated_incharge_pool_count(self):
         for record in self:
@@ -1086,10 +1127,12 @@ class InvestmentRecord(models.Model):
             record._freeze_unsettled_routing()
             record._check_effective_royalty_configured()
             record._validate_incharge_lines()
-            record._validate_sb_lines()
+            record._validate_designation_commission_resolvable()
             record._validate_renewal_commission_structure()
             record._generate_royalty_schedule()
             record._snapshot_commission_structure()
+            record._generate_sb_lines_from_designation_rules()
+            record._validate_sb_lines()
             record._reserve_unallocated_incharge_pool()
             record._cascade_investment_sale_commission()
             record._cascade_incharge_commission()
@@ -1121,6 +1164,81 @@ class InvestmentRecord(models.Model):
                 'Investment %s uses a fixed royalty of 0.00. Set a positive Fixed '
                 'Royalty Amount before confirming.'
             ) % self.display_name)
+
+    def action_regenerate_commission_structure(self):
+        """Rebuild the frozen DESIGNATION commission for an already-confirmed
+        investment whose structure came out empty or incomplete.
+
+        Why this exists (real production need, 2026-08-06): an investment
+        confirmed while its designation rates didn't resolve for its
+        product/project froze an EMPTY structure and paid zero designation
+        commission. ``_snapshot_commission_structure`` deliberately never
+        re-runs on a record that already has rows, and the 19.0.2.1.17
+        backfill migration only runs once — so after fixing the rate
+        configuration there was no way to make those investments pay. This is
+        that way: explicit, per-record, manager-only, and only where nothing
+        has been paid yet.
+
+        Scope is deliberately narrow — ONLY the designation streams
+        (``invest_sale`` / ``invest_renewal``) and their frozen rows are
+        rebuilt. In-charge, Special Bonus and royalty are driven by their own
+        frozen lines/candidates and are left completely untouched, so this can
+        never disturb money that was calculated by a different mechanism.
+        """
+        Commission = self.env['commission.record'].sudo()
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
+            raise UserError(_('Only an Investment Manager can regenerate a commission structure.'))
+        for record in self:
+            if record.state not in ('confirmed', 'active', 'matured'):
+                raise UserError(_(
+                    'Only a confirmed/active/matured investment can have its commission '
+                    'structure regenerated (%(name)s is %(state)s).'
+                ) % {'name': record.name, 'state': record.state})
+            designation_commissions = Commission.with_context(active_test=False).search([
+                ('investment_record_id', '=', record.id),
+                ('stream_type', 'in', ('invest_sale', 'invest_renewal', 'referral')),
+            ])
+            blocked = designation_commissions.filtered(
+                lambda c: c.state == 'paid' or c.withdrawal_id or c.balance_adjustment_id)
+            if blocked:
+                raise UserError(_(
+                    'Cannot regenerate %(name)s: designation commission(s) %(refs)s are '
+                    'already paid, withdrawn or consumed by a balance adjustment. Reverse '
+                    'those financial transactions first.'
+                ) % {'name': record.name, 'refs': ', '.join(blocked.mapped('name'))})
+
+            before_count = len(designation_commissions)
+            before_total = sum(designation_commissions.mapped('commission_amount'))
+            designation_commissions.unlink()
+            record.commission_structure_ids.sudo().unlink()
+            record.invalidate_recordset(['commission_structure_ids'])
+
+            record._snapshot_commission_structure()
+            record._cascade_investment_sale_commission()
+            # Renewal years: re-distribute for every line whose year already
+            # ran (state != pending), matching how funding backfills them.
+            engine = self.env['mlm.commission.engine']
+            for line in record.renewal_line_ids.filtered(lambda l: l.state != 'pending'):
+                engine.distribute_renewal(line)
+            record._backfill_skipped_designation_remainders()
+
+            after = Commission.search([
+                ('investment_record_id', '=', record.id),
+                ('stream_type', 'in', ('invest_sale', 'invest_renewal', 'referral')),
+            ])
+            after_total = sum(after.mapped('commission_amount'))
+            record.message_post(body=_(
+                'Designation commission structure regenerated by %(user)s: %(rows)d frozen '
+                'rate row(s); designation commission records %(before_count)d (%(before_total).2f) '
+                '-> %(after_count)d (%(after_total).2f). In-charge, Special Bonus and royalty '
+                'were not touched. Review the new Pending records before approving.'
+            ) % {
+                'user': self.env.user.name,
+                'rows': len(record.commission_structure_ids),
+                'before_count': before_count, 'before_total': before_total,
+                'after_count': len(after), 'after_total': after_total,
+            })
+        return True
 
     def action_reset_to_draft(self):
         """Reset an eligible confirmed investment back to Draft so in-charge
@@ -1217,10 +1335,22 @@ class InvestmentRecord(models.Model):
                     renewal,
                     renewal.commission_record_ids.filtered(lambda c: c.state != 'cancelled'),
                 )
+                # Same reason: a renewal-year stacked/level-gap-bridged
+                # designation routed to Company/Administration/Agency
+                # creates no commission.record, so its amount is recomputed
+                # from the frozen structure now that the split exists.
+                diverted = engine._get_renewal_diverted_amounts(renewal)
+                if diverted:
+                    record._record_skipped_designation_adjustment(
+                        renewal.year_number, diverted, renewal.due_date)
             # Undistributed Special Bonus (recipients selected for < 100% of the
             # pool, or none) is retained by the company — record it now that the
             # initial split exists.
             record._backfill_sb_company_remainders()
+            # Year-1 stacked/level-gap-bridged designation commission routed
+            # to Company/Administration/Agency (Skipped Designation
+            # Destination setting) — also needs the initial split.
+            record._backfill_skipped_designation_remainders()
             # An In-charge pool reserved at confirm (no recipient selected) now
             # that funding is posted: auto-allocate the full balance to the
             # configured default destination (Company or Agency) instead of
@@ -1230,12 +1360,14 @@ class InvestmentRecord(models.Model):
             if split:
                 record.message_post(body=_(
                     'Funding receipt posted: %(move)s. Amount split recorded (%(split)s): '
-                    'Company %(company)s / Agency %(agency)s / Commission %(commission)s.'
+                    'Company %(company)s / Agency %(agency)s / Administration '
+                    '%(administration)s / Commission %(commission)s.'
                 ) % {
                     'move': move.name,
                     'split': split.name,
                     'company': split.company_amount,
                     'agency': split.agency_amount,
+                    'administration': split.administration_amount,
                     'commission': split.commission_amount,
                 })
             else:
@@ -1660,7 +1792,25 @@ class InvestmentRecord(models.Model):
                     'Configure the Unallocated In-charge Payable account before posting '
                     'funding for an investment with an unassigned in-charge pool.'
                 ))
-        main_liability = self.currency_id.round(self.amount - reserved_amount)
+        # Administration split bucket (Company + Agency + Administration +
+        # Commission + In-charge + SB = 100) is reclassified out of the main
+        # liability into its own payable account in this SAME funding entry —
+        # same treatment as the unallocated in-charge reserved_amount above.
+        percents, _source = self._get_amount_split_percents()
+        administration_percent = (percents or {}).get('administration', 0.0)
+        administration_amount = self.currency_id.round(self.amount * administration_percent / 100.0)
+        administration_account = False
+        if administration_amount:
+            administration_account = self._get_config_record(
+                'installment_management.administration_payable_account_id',
+                'account.account',
+            )
+            if not administration_account:
+                raise UserError(_(
+                    'Configure the Administration Payable account before posting '
+                    'funding for an investment with an Administration % configured.'
+                ))
+        main_liability = self.currency_id.round(self.amount - reserved_amount - administration_amount)
         ref = _('%s - Investment Funding') % self.name
         line_ids = [
             (0, 0, {
@@ -1687,6 +1837,15 @@ class InvestmentRecord(models.Model):
                 'account_id': reserved_account.id,
                 'debit': 0.0,
                 'credit': reserved_amount,
+                'partner_id': self.partner_id.id,
+                'analytic_distribution': {},
+            }))
+        if administration_amount:
+            line_ids.append((0, 0, {
+                'name': _('%s - Administration Account') % self.name,
+                'account_id': administration_account.id,
+                'debit': 0.0,
+                'credit': administration_amount,
                 'partner_id': self.partner_id.id,
                 'analytic_distribution': {},
             }))
@@ -1881,8 +2040,8 @@ class InvestmentRecord(models.Model):
         return min_amount, max_amount
 
     def _get_amount_split_percents(self):
-        """Resolve the Company/Agency/Commission/In-charge/Special-Bonus split
-        percentages.
+        """Resolve the Company/Agency/Administration/Commission/In-charge/
+        Special-Bonus split percentages.
 
         Project wins when any of its three core split percents is set;
         otherwise the product template values are used. In-charge only counts
@@ -1897,6 +2056,7 @@ class InvestmentRecord(models.Model):
             return {
                 'company': owner.split_company_percent,
                 'agency': owner.split_agency_percent,
+                'administration': owner.split_administration_percent,
                 'commission': owner.split_commission_percent,
                 'incharge': owner.incharge_percent if owner.incharge_type == 'percent' else 0.0,
                 # Special Bonus is NOT configured on product/project — it is
@@ -1937,8 +2097,8 @@ class InvestmentRecord(models.Model):
         # already excluded from the auto-filled Commission %) that pre-fills the
         # sale and can be adjusted per sale. The amount split uses the SALE SB %;
         # the company absorbs any DIFFERENCE from the config default, so the
-        # buckets still total exactly 100 (Company + Agency + Commission +
-        # In-charge + SB = 100).
+        # buckets still total exactly 100 (Company + Agency + Administration +
+        # Commission + In-charge + SB = 100).
         config_sb = self._get_config_sb_percent()
         sale_sb = self.sb_percent or 0.0
         percents['special_bonus'] = sale_sb
@@ -2042,38 +2202,28 @@ class InvestmentRecord(models.Model):
         if not self.referrer_employee_id or self.commission_structure_ids:
             return  # nothing to snapshot, or already frozen
         engine = self.env['mlm.commission.engine']
-        Rule = self.env['designation.commission.rule']
         Snap = self.env['investment.commission.structure'].sudo()
 
         rows = []
         # Nearest-per-designation rule: only the closest upline employee of
         # each designation receives normal commission. Farther employees who
-        # share a designation are SKIPPED and become the Special Bonus (SB)
-        # eligible pool, frozen below as investment.sb.candidate rows.
-        seen_designations = set()
-        blocker_by_designation = {}
-        skipped_candidates = []
-        for level, employee in engine._get_upline(self.referrer_employee_id):
-            designation = employee.job_id
-            if not designation:
-                continue
-            rule = Rule.find_rule(designation, self.project_id)
-            if not rule:
-                continue
-            if designation.id in seen_designations:
-                # A nearer same-designation employee already took this
-                # designation's single commission slot — skip for normal
-                # commission, mark eligible for Special Bonus.
-                skipped_candidates.append({
-                    'record_id': self.id,
-                    'employee_id': employee.id,
-                    'designation_id': designation.id,
-                    'cascade_level': level,
-                    'blocker_employee_id': blocker_by_designation[designation.id].id,
-                })
-                continue
-            seen_designations.add(designation.id)
-            blocker_by_designation[designation.id] = employee
+        # share a designation, OR whose own rank is more junior than the
+        # person immediately below them in this chain (rank inversion — see
+        # mlm.commission.engine.resolve_designation_winners), are SKIPPED and
+        # become the Special Bonus (SB) eligible pool, frozen below as
+        # investment.sb.candidate rows.
+        chain = engine._get_upline(self.referrer_employee_id)
+        winners, skipped, seen_designations, blocker_by_designation = (
+            engine.resolve_designation_winners(chain, self.project_id))
+        skipped_candidates = [{
+            'record_id': self.id,
+            'employee_id': employee.id,
+            'designation_id': designation.id,
+            'cascade_level': level,
+            'blocker_employee_id': blocker_employee.id,
+            'reason_type': reason_type,
+        } for level, employee, designation, blocker_employee, reason_type in skipped]
+        for level, employee, designation, rule in winners:
             codes = set(rule.commission_line_ids.mapped('payment_type_id.code'))
             # INVEST_TRAIL is a hidden legacy configuration. New rules keep
             # First Year and Next Year values on one INVEST line.
@@ -2118,6 +2268,98 @@ class InvestmentRecord(models.Model):
                                          flat_amount=line.next_flat_amount,
                                          year_number=2,
                                          repeat_from_year=True))
+        # Direct-sale designation stacking: if the referrer's own org downline
+        # includes a designation that never actually appears anywhere in THIS
+        # sale's referral chain (nobody at that rank took part — the referrer
+        # closed it personally), that designation's commission has no one to
+        # pay. Fold it onto the referrer instead of leaving it unclaimed.
+        trail_type = self.env.ref(
+            'installment_management.payment_type_investment_renewal',
+            raise_if_not_found=False,
+        )
+        # Where does a stacked/bridged designation's commission actually go?
+        # Default keeps prior behavior (the bridging employee); the admin can
+        # route it to Company/Administration/Agency instead (Settings/
+        # project/product "Skipped Designation Destination").
+        destination = self._get_skipped_designation_destination()
+
+        def _append_stack_row(employee, cascade_level, designation, line):
+            row_employee_id = employee.id if destination == 'employee' else False
+            base_row = {
+                'record_id': self.id,
+                'cascade_level': cascade_level,
+                'employee_id': row_employee_id,
+                'destination': destination,
+                'designation_id': designation.id,
+                'payment_type_id': line.payment_type_id.id,
+                'company_id': self.company_id.id,
+                'currency_id': self.currency_id.id,
+            }
+            rows.append(dict(base_row,
+                             rate_type=line.rate_type,
+                             rate=line.rate,
+                             flat_amount=line.flat_amount))
+            if line.payment_type_id.code == 'INVEST' and trail_type:
+                rows.append(dict(base_row,
+                                 payment_type_id=trail_type.id,
+                                 rate_type=line.rate_type,
+                                 rate=line.next_rate,
+                                 flat_amount=line.next_flat_amount,
+                                 year_number=2,
+                                 repeat_from_year=True))
+
+        stacked = engine._get_stackable_designation_lines(
+            self.referrer_employee_id, self.project_id, self.product_id, seen_designations)
+        for designation, line in stacked:
+            _append_stack_row(self.referrer_employee_id, 0, designation, line)
+
+        # Hierarchy-level-gap stacking: a designation that sits numerically
+        # BETWEEN two people who are directly linked (immediate manager) in
+        # this sale's actual chain, but that nobody in the chain occupies,
+        # is folded onto the senior party who bridges that gap (or routed to
+        # Company/Administration/Agency, per the setting above). See
+        # mlm.commission.engine's "HIERARCHY LEVEL-GAP STACKING" section.
+        level_by_employee = {emp.id: lvl for lvl, emp in chain}
+        level_gap_stacked = engine.get_level_gap_stacked_lines(
+            chain, seen_designations, blocker_by_designation, self.project_id, self.product_id)
+        for bridging_employee, designation, line in level_gap_stacked:
+            _append_stack_row(
+                bridging_employee, level_by_employee.get(bridging_employee.id, 0), designation, line)
+
+        # Extra Commission (v19.0.2.1.22): a personal, per-employee override
+        # independent of designation/project rules. EVERY employee in the
+        # referral chain (winners, duplicates, rank-inverted — all of them)
+        # is checked; anyone with a percentage set gets it as an ADDITIONAL
+        # commission on top of whatever else they earn. Not carved from the
+        # 100%% split — a genuine extra cost, so it's frozen as its own rows
+        # rather than folded into the stacking helpers above.
+        invest_pt = self.env.ref('installment_management.payment_type_investment_sale', raise_if_not_found=False)
+        extra_recipients = []
+        if invest_pt:
+            for level, employee in chain:
+                if not employee.extra_commission_percent:
+                    continue
+                extra_row = {
+                    'record_id': self.id,
+                    'cascade_level': level,
+                    'employee_id': employee.id,
+                    'destination': 'employee',
+                    'designation_id': employee.job_id.id,
+                    'payment_type_id': invest_pt.id,
+                    'rate_type': 'percent',
+                    'rate': employee.extra_commission_percent,
+                    'is_extra_commission': True,
+                    'company_id': self.company_id.id,
+                    'currency_id': self.currency_id.id,
+                }
+                rows.append(extra_row)
+                extra_recipients.append(employee)
+                if employee.extra_commission_scope == 'every_year' and trail_type:
+                    rows.append(dict(extra_row,
+                                     payment_type_id=trail_type.id,
+                                     year_number=2,
+                                     repeat_from_year=True))
+
         if rows:
             Snap.create(rows)
             self.message_post(body=_(
@@ -2128,6 +2370,62 @@ class InvestmentRecord(models.Model):
                 'levels': len({row['cascade_level'] for row in rows}),
             })
             self._warn_duplicate_commission_recipients(rows)
+        destination_label = {
+            'company': _('Company'), 'administration': _('Administration'), 'agency': _('Agency'),
+        }.get(destination, destination)
+        if stacked:
+            names = ', '.join(sorted({d.display_name for d, _l in stacked}))
+            if destination == 'employee':
+                self.message_post(body=_(
+                    'Direct-sale stacking: %(seller)s personally closed this sale, and their '
+                    'own downline designation(s) %(names)s never appear in the referral '
+                    'chain. That commission is folded onto %(seller)s instead of going '
+                    'unclaimed.'
+                ) % {'seller': self.referrer_employee_id.display_name, 'names': names})
+            else:
+                self.message_post(body=_(
+                    'Direct-sale stacking: %(seller)s personally closed this sale, and their '
+                    'own downline designation(s) %(names)s never appear in the referral '
+                    'chain. Per the Skipped Designation Destination setting, that commission '
+                    'is routed to %(dest)s instead of an employee.'
+                ) % {
+                    'seller': self.referrer_employee_id.display_name, 'names': names,
+                    'dest': destination_label,
+                })
+        if level_gap_stacked:
+            by_bridge = {}
+            for bridging_employee, designation, _line in level_gap_stacked:
+                by_bridge.setdefault(bridging_employee, set()).add(designation.display_name)
+            if destination == 'employee':
+                lines = [
+                    _('%(bridge)s absorbs %(names)s (hierarchy level gap in this chain)') % {
+                        'bridge': bridge.display_name, 'names': ', '.join(sorted(names)),
+                    }
+                    for bridge, names in by_bridge.items()
+                ]
+                self.message_post(body=_(
+                    'Hierarchy-level-gap stacking: nobody in this sale\'s actual referral chain '
+                    'occupies these rank(s), so their commission is folded onto whoever directly '
+                    'bridges the gap instead of going unclaimed:<br/>%s'
+                ) % '<br/>'.join(lines))
+            else:
+                all_names = sorted({n for names in by_bridge.values() for n in names})
+                self.message_post(body=_(
+                    'Hierarchy-level-gap stacking: nobody in this sale\'s actual referral chain '
+                    'occupies rank(s) %(names)s. Per the Skipped Designation Destination '
+                    'setting, that commission is routed to %(dest)s instead of an employee.'
+                ) % {'names': ', '.join(all_names), 'dest': destination_label})
+        if extra_recipients:
+            names = ', '.join(sorted(
+                '%s (%.2f%%%s)' % (
+                    e.display_name, e.extra_commission_percent,
+                    _(', every renewal year') if e.extra_commission_scope == 'every_year' else ''
+                ) for e in extra_recipients
+            ))
+            self.message_post(body=_(
+                'Extra Commission: %(names)s — personal commission override(s), paid IN '
+                'ADDITION to whatever else they earn on this sale (not part of the 100%% split).'
+            ) % {'names': names})
         # Freeze the SB-eligible skipped uplines (paid-as-sold eligibility) —
         # done even when a record already has some candidates cleared, so it is
         # idempotent per confirmation.
@@ -2170,6 +2468,112 @@ class InvestmentRecord(models.Model):
             'Verify the combined payout is intentional:<br/>%s'
         ) % '<br/>'.join(lines))
 
+    def _get_resolvable_designation_percent(self):
+        """Total Year-1 INVEST percent that will ACTUALLY resolve to a frozen
+        commission row for this investment's real product/project — winners,
+        direct-sale stacking and hierarchy-level-gap bridging combined.
+
+        This is deliberately computed the same way ``_snapshot_commission_structure``
+        does, including ``get_commission_line``'s scope resolution, so it
+        reflects what will really be paid rather than what the rules look like
+        in the abstract. Returns ``(total_percent, unresolved_designations)``
+        where ``unresolved_designations`` are winning designations whose rule
+        exists but whose commission line does NOT apply to this
+        product/project (the silent-zero-pay trap).
+        """
+        self.ensure_one()
+        engine = self.env['mlm.commission.engine']
+        chain = engine._get_upline(self.referrer_employee_id)
+        winners, _skipped, seen_designations, blocker_by_designation = (
+            engine.resolve_designation_winners(chain, self.project_id))
+        total = 0.0
+        unresolved = self.env['hr.job']
+        for _level, _employee, designation, rule in winners:
+            line = rule.get_commission_line(
+                'INVEST', product=self.product_id or None,
+                plan_project=self.project_id or None)
+            if not line:
+                line = rule.get_commission_line(
+                    'INVEST_TRAIL', product=self.product_id or None,
+                    plan_project=self.project_id or None)
+            if line and line.rate_type == 'percent':
+                total += line.rate or 0.0
+            elif not line:
+                unresolved |= designation
+        for _designation, line in engine._get_stackable_designation_lines(
+            self.referrer_employee_id, self.project_id, self.product_id, seen_designations
+        ):
+            if line.payment_type_id.code == 'INVEST' and line.rate_type == 'percent':
+                total += line.rate or 0.0
+        for _employee, _designation, line in engine.get_level_gap_stacked_lines(
+            chain, seen_designations, blocker_by_designation, self.project_id, self.product_id
+        ):
+            if line.payment_type_id.code == 'INVEST' and line.rate_type == 'percent':
+                total += line.rate or 0.0
+        return total, unresolved
+
+    def _validate_designation_commission_resolvable(self):
+        """Blocking guard: never let an investment confirm that promises a
+        Commission % pool but will silently pay NOBODY.
+
+        Real production incident (2026-08-06, found auditing the maryland2
+        database): every ``designation.commission.line`` was configured with
+        Scope = "Project" pointing at one project, but two investments were
+        created on a DIFFERENT project. ``find_rule`` still matched (the RULE
+        is global) so the designations "won" their slots, but
+        ``get_commission_line`` resolved nothing for that project — so the
+        frozen structure came out empty and those investments paid ZERO
+        designation commission, with no error and nothing on screen to
+        indicate it. Two live investments sat like that unnoticed.
+
+        A designation deliberately configured with no rate is legitimate, so
+        a partial shortfall is only a non-blocking chatter warning. Resolving
+        to ZERO while the project/product promises a positive Commission %
+        is never intentional, so that is blocked outright with the exact
+        cause named (which designations, and the Scope trap).
+        """
+        self.ensure_one()
+        percents, _source = self._get_amount_split_percents()
+        if not percents:
+            return
+        pool_percent = percents.get('commission', 0.0) or 0.0
+        if rate_compare(self.env, pool_percent, 0.0) <= 0:
+            return  # nothing promised, nothing to check
+        total, unresolved = self._get_resolvable_designation_percent()
+        if rate_compare(self.env, total, 0.0) <= 0:
+            hint = ''
+            if unresolved:
+                hint = _(
+                    ' These designations have a commission rule but no rate that applies '
+                    'to this product/project: %(names)s. The usual cause is a Commission '
+                    'Line whose Scope is set to a specific Project or Product other than '
+                    'this one — set Scope to "All Products", or add a line for this '
+                    'project.'
+                ) % {'names': ', '.join(unresolved.mapped('name'))}
+            raise UserError(_(
+                'Cannot confirm %(record)s: it promises a Commission %% of %(pool).2f%% '
+                '(%(amount).2f) but NO designation commission would actually be paid to '
+                'anyone — every rate resolves to nothing for this product/project.%(hint)s'
+            ) % {
+                'record': self.display_name,
+                'pool': pool_percent,
+                'amount': (self.amount or 0.0) * pool_percent / 100.0,
+                'hint': hint,
+            })
+        if rate_compare(self.env, total, pool_percent) < 0:
+            currency = self.currency_id
+            self.message_post(body=_(
+                'Heads-up: this investment promises a Commission %% of %(pool).2f%% but only '
+                '%(total).2f%% will actually be paid out to employees — %(gap).2f%% '
+                '(%(gap_amount).2f) has no designation to pay and stays with the company. '
+                'Check the designation rules and their Commission Line Scope if that is '
+                'not intended.'
+            ) % {
+                'pool': pool_percent, 'total': total,
+                'gap': pool_percent - total,
+                'gap_amount': currency.round((self.amount or 0.0) * (pool_percent - total) / 100.0),
+            })
+
     def _validate_renewal_commission_structure(self):
         """Ensure Year-2-onward payouts fit inside the Year-1 pools.
 
@@ -2191,14 +2595,10 @@ class InvestmentRecord(models.Model):
         )
         renewal_designation = 0.0
         engine = self.env['mlm.commission.engine']
-        Rule = self.env['designation.commission.rule']
-        for _level, employee in engine._get_upline(self.referrer_employee_id):
-            designation = employee.job_id
-            if not designation:
-                continue
-            rule = Rule.find_rule(designation, self.project_id)
-            if not rule:
-                continue
+        chain = engine._get_upline(self.referrer_employee_id)
+        winners, _skipped, seen_designations, blocker_by_designation = (
+            engine.resolve_designation_winners(chain, self.project_id))
+        for _level, _employee, _designation, rule in winners:
             line = rule.get_commission_line(
                 'INVEST', product=self.product_id or None,
                 plan_project=self.project_id or None,
@@ -2211,6 +2611,20 @@ class InvestmentRecord(models.Model):
                     plan_project=self.project_id or None,
                 )
             if line:
+                renewal_designation += line.get_renewal_amount(self.amount)
+        # Direct-sale stacking + hierarchy-level-gap stacking (see
+        # _snapshot_commission_structure) also freeze a Year-2-onward row for
+        # any missing designation — include both here so the guard below
+        # can't be bypassed by a stacked renewal rate.
+        for _designation, line in engine._get_stackable_designation_lines(
+            self.referrer_employee_id, self.project_id, self.product_id, seen_designations
+        ):
+            if line.payment_type_id.code == 'INVEST':
+                renewal_designation += line.get_renewal_amount(self.amount)
+        for _employee, _designation, line in engine.get_level_gap_stacked_lines(
+            chain, seen_designations, blocker_by_designation, self.project_id, self.product_id
+        ):
+            if line.payment_type_id.code == 'INVEST':
                 renewal_designation += line.get_renewal_amount(self.amount)
         renewal_designation = currency.round(renewal_designation)
         if renewal_designation > available_designation + currency.rounding:
@@ -2315,8 +2729,23 @@ class InvestmentRecord(models.Model):
                 due = due + relativedelta(years=1)
                 year += 1
                 guard += 1
-            if lines:
-                RenewalLine.create(lines)
+            if not lines:
+                continue
+            created_renewal_lines = RenewalLine.create(lines)
+            # v19.0.2.1.27+ investments: also freeze per-designation renewal
+            # SB rates (Year 2 onward) onto EVERY renewal line, generated
+            # once here — never regenerated later. Legacy investments (whose
+            # sb_line_ids use the old flat share_percent) keep using the flat
+            # renewal_sb_rate/sb_pool_base fields set above instead.
+            if record.sb_candidate_ids and record.sb_line_ids.filtered(lambda line: line.designation_id):
+                engine = self.env['mlm.commission.engine']
+                rows, unresolved = engine.generate_sb_lines(
+                    record.sb_candidate_ids, record.project_id, renewal=True)
+                if rows:
+                    for renewal_line in created_renewal_lines:
+                        renewal_line.sb_line_ids = [(0, 0, dict(row)) for row in rows]
+                if unresolved:
+                    record._post_sb_unresolved_designation_note(unresolved)
 
     def _distribute_all_renewal_commissions(self):
         """Owner rule: EVERY year's commission records exist from day one —
@@ -2474,7 +2903,8 @@ class InvestmentRecord(models.Model):
                     ) % {'sb': worst, 'rec': record.display_name, 'company': base_company})
             if not record.sb_line_ids:
                 continue
-            if not record.sb_percent:
+            legacy_lines = record.sb_line_ids.filtered(lambda line: not line.designation_id)
+            if legacy_lines and not record.sb_percent:
                 raise UserError(_(
                     'Investment %s has Special Bonus recipients but the Special '
                     'Bonus %% (Year 1) on the investment is 0. Enter it before confirming.'
@@ -2499,7 +2929,7 @@ class InvestmentRecord(models.Model):
         engine = self.env['mlm.commission.engine']
         Commission = self.env['commission.record']
         for record in self:
-            if not record.sb_percent or not record.sb_line_ids:
+            if not record.sb_line_ids:
                 continue
             existing = Commission.search_count([
                 ('investment_record_id', '=', record.id),
@@ -2509,25 +2939,21 @@ class InvestmentRecord(models.Model):
             if existing:
                 continue
             pool_base = record._get_sb_pool_base()
-            pool = record.currency_id.round(
-                pool_base * (record.sb_percent or 0.0) / 100.0)
-            if pool <= 0:
+            if pool_base <= 0:
                 continue
             created = engine.distribute_sb_pool(
-                pool, record.sb_line_ids, {
+                pool_base, record.sb_line_ids, {
                     'partner_id': record.partner_id.id,
                     'investment_record_id': record.id,
                     'project_id': record.project_id.id,
                     'company_id': record.company_id.id,
                     'currency_id': record.currency_id.id,
-                })
+                }, legacy_pool_percent=record.sb_percent or 0.0)
             if created:
                 record.message_post(body=_(
-                    'Special Bonus distributed (pool %(pool).2f = %(rate)s%% of '
-                    '%(base).2f) among %(count)d skipped upline(s), total %(paid).2f.'
+                    'Special Bonus distributed among %(count)d skipped upline(s), '
+                    'total %(paid).2f (base %(base).2f).'
                 ) % {
-                    'pool': pool,
-                    'rate': record.sb_percent,
                     'base': pool_base,
                     'count': len(created),
                     'paid': sum(created.mapped('commission_amount')),
@@ -2556,11 +2982,20 @@ class InvestmentRecord(models.Model):
             record._record_sb_company_remainder(
                 1, year1_pool, year1_paid,
                 record.funding_date or fields.Date.context_today(record))
-            # Renewal years
-            for renewal in record.renewal_line_ids.filtered(
-                    lambda line: line.state != 'cancelled' and line.sb_rate):
-                pool = currency.round(
-                    (renewal.sb_pool_base or 0.0) * renewal.sb_rate / 100.0)
+            # Renewal years — legacy lines carry their own flat frozen
+            # renewal.sb_rate; v19.0.2.1.27+ lines instead use the record's
+            # renewal ceiling (sb_renewal_percent) against renewal.sb_line_ids
+            # (per-designation rates), same "ceiling minus actually paid"
+            # remainder logic either way.
+            for renewal in record.renewal_line_ids.filtered(lambda line: line.state != 'cancelled'):
+                if renewal.sb_rate:
+                    pool = currency.round(
+                        (renewal.sb_pool_base or 0.0) * renewal.sb_rate / 100.0)
+                elif renewal.sb_line_ids or record.sb_renewal_percent:
+                    pool = currency.round(
+                        (renewal.sb_pool_base or 0.0) * (record.sb_renewal_percent or 0.0) / 100.0)
+                else:
+                    continue
                 paid = currency.round(sum(renewal.commission_record_ids.filtered(
                     lambda c: c.stream_type == 'special_bonus'
                     and c.state != 'cancelled').mapped('commission_amount')))
@@ -2612,6 +3047,93 @@ class InvestmentRecord(models.Model):
             'agency_amount': remainder if to_agency else 0.0,
             'unsettled_destination': destination,
             'unsettled_agency_partner_id': agency_partner.id if to_agency and agency_partner else False,
+            'note': note,
+        }
+        if existing:
+            existing.write(vals)
+        else:
+            Split.create(vals)
+        self.message_post(body=note)
+
+    def _backfill_skipped_designation_remainders(self):
+        """Record Year-1 stacked/level-gap-bridged designation commission
+        that was routed to Company/Administration/Agency (not an employee —
+        Skipped Designation Destination setting) since the initial split now
+        exists. Called at funding. Idempotent."""
+        for record in self:
+            diverted = record.commission_structure_ids.filtered(
+                lambda row: row.payment_type_id.code == 'INVEST' and not row.employee_id)
+            if not diverted:
+                continue
+            by_destination = {}
+            for row in diverted:
+                by_destination[row.destination] = (
+                    by_destination.get(row.destination, 0.0) + row.compute_amount(record.amount))
+            record._record_skipped_designation_adjustment(
+                1, by_destination, record.funding_date or fields.Date.context_today(record))
+
+    def _record_skipped_designation_adjustment(self, year_number, amounts_by_destination, due_date):
+        """Create/refresh the 'skipped_designation_adjustment' split for one
+        year: a stacked/level-gap-bridged designation's commission that was
+        routed to Company/Administration/Agency instead of an employee. No
+        journal entry — no cash moves; the destination bucket simply keeps
+        commission that would otherwise have been paid out (same rationale
+        as the renewal-year company savings / SB unsettled adjustments).
+
+        Renewal commissions are distributed at CONFIRM time (whole tenure
+        visible from day one), but this adjustment needs the 'initial'
+        amount split, which only exists after FUNDING — a no-op call at
+        confirm is expected and harmless; the funding-time backfill (see
+        _backfill_skipped_designation_remainders and the renewal-year loop
+        in action_register_funding) does the real work once it exists."""
+        self.ensure_one()
+        initial = self.env['investment.amount.split'].sudo().search([
+            ('investment_record_id', '=', self.id), ('split_type', '=', 'initial'),
+        ], limit=1)
+        if not initial:
+            return
+        currency = self.currency_id
+        company_amt = currency.round(amounts_by_destination.get('company', 0.0))
+        admin_amt = currency.round(amounts_by_destination.get('administration', 0.0))
+        agency_amt = currency.round(amounts_by_destination.get('agency', 0.0))
+        total = currency.round(company_amt + admin_amt + agency_amt)
+        Split = self.env['investment.amount.split'].sudo()
+        existing = Split.search([
+            ('investment_record_id', '=', self.id),
+            ('split_type', '=', 'skipped_designation_adjustment'),
+            ('year_number', '=', year_number),
+        ], limit=1)
+        if total <= 0:
+            if existing:
+                existing.unlink()
+            return
+        parts = []
+        if company_amt:
+            parts.append(_('Company %.2f') % company_amt)
+        if admin_amt:
+            parts.append(_('Administration %.2f') % admin_amt)
+        if agency_amt:
+            parts.append(_('Agency %.2f') % agency_amt)
+        note = _(
+            'Year %(year)s of %(rec)s: designation commission for rank(s) missing from '
+            'this sale\'s actual referral chain was routed per the Skipped Designation '
+            'Destination setting instead of an employee. No journal entry — no cash '
+            'moves; the destination bucket simply keeps commission that would otherwise '
+            'have been paid out this year: %(parts)s.'
+        ) % {'year': year_number, 'rec': self.display_name, 'parts': ', '.join(parts)}
+        vals = {
+            'investment_record_id': self.id,
+            'partner_id': self.partner_id.id,
+            'referrer_employee_id': self.referrer_employee_id.id,
+            'product_id': self.product_id.id,
+            'project_id': self.project_id.id,
+            'date': due_date or fields.Date.context_today(self),
+            'split_type': 'skipped_designation_adjustment',
+            'year_number': year_number,
+            'total_amount': self.amount,
+            'company_amount': company_amt,
+            'administration_amount': admin_amt,
+            'agency_amount': agency_amt,
             'note': note,
         }
         if existing:

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        
+        <!-- Commission Products Category -->
+        <record id="product_category_commissions" model="product.category">
+            <field name="name">Commissions</field>
+        </record>
+        
+    </data>
+</odoo>

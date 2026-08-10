@@ -507,4 +507,97 @@ class AttendanceMainDashboard(http.Controller):
             'month_name': date(year, month, 1).strftime('%B %Y'),
             'calendar': calendar_data,
             'tolerance_minutes': tolerance_minutes,
+            'roster': self._roster_kpis(today, dept_filter, employee_id, _user_tz),
+            'review': self._review_kpi(dept_filter, employee_id),
+        }
+
+    def _review_kpi(self, dept_filter, employee_id):
+        """Missing-Punch HR Review KPI: how many attendance records still need
+        review. Returns {'enabled': False} when the feature is off so the client
+        hides the card/button."""
+        ICP = request.env['ir.config_parameter'].sudo()
+        enabled = ICP.get_param(
+            'dotbd_hr_zk_attendance_suite.enable_hr_review', 'False') in ('True', '1', 'true')
+        if not enabled:
+            return {'enabled': False}
+        Att = request.env['hr.attendance'].sudo()
+        if 'dotbd_needs_review' not in Att._fields:
+            return {'enabled': False}
+        dom = [('dotbd_needs_review', '=', True)]
+        if employee_id:
+            dom.append(('employee_id', '=', int(employee_id)))
+        elif dept_filter:
+            dom.append(dept_filter)
+        return {'enabled': True, 'pending': Att.search_count(dom)}
+
+    def _roster_kpis(self, today, dept_filter, employee_id, user_tz):
+        """Today's roster KPI counts for the dashboard 'Roster' row. Returns
+        {'enabled': False} when the Roster feature is off, so the client hides
+        the whole row. Never touches payroll."""
+        ICP = request.env['ir.config_parameter'].sudo()
+        enabled = ICP.get_param(
+            'dotbd_hr_zk_attendance_suite.enable_roster', 'False') in ('True', '1', 'true')
+        if not enabled or 'dotbd.roster.line' not in request.env:
+            return {'enabled': False}
+
+        Line = request.env['dotbd.roster.line'].sudo()
+        Att = request.env['hr.attendance'].sudo()
+
+        emp_leaf = []
+        if employee_id:
+            emp_leaf = [('employee_id', '=', int(employee_id))]
+        elif dept_filter:
+            emp_leaf = [dept_filter]  # ('employee_id.department_id', '=', <id|False>)
+
+        # Local day bounds → naive UTC (matches hr.attendance.check_in storage)
+        day_start_local = user_tz.localize(datetime(today.year, today.month, today.day))
+        day_end_local = day_start_local + timedelta(days=1)
+        day_start = day_start_local.astimezone(pytz.UTC).replace(tzinfo=None)
+        day_end = day_end_local.astimezone(pytz.UTC).replace(tzinfo=None)
+        now_utc = datetime.utcnow()
+
+        # Lines dated today (the roster for today)
+        lines_today = Line.search([('date', '=', today)] + emp_leaf)
+        rostered_ids = set(lines_today.mapped('employee_id').ids)
+        rostered = len(rostered_ids)
+        night = sum(1 for l in lines_today if l.crosses_midnight)
+        flexible = sum(1 for l in lines_today if l.is_flexible)
+
+        # On shift now — check today's + yesterday's (night roll-over) fixed
+        # windows; flexible days have no window so they are not counted here.
+        on_shift = 0
+        span_lines = Line.search(
+            [('date', 'in', [today, today - timedelta(days=1)])] + emp_leaf)
+        for l in span_lines:
+            if l.is_flexible:
+                continue
+            tz = pytz.timezone(l.employee_id.tz or getattr(user_tz, 'zone', 'UTC') or 'UTC')
+            s, e = l._window_utc(tz)
+            if s <= now_utc <= e:
+                on_shift += 1
+
+        # Present vs rostered — rostered employees who have punched in today
+        present_ids = set()
+        if rostered_ids:
+            atts = Att.search([('employee_id', 'in', list(rostered_ids)),
+                               ('check_in', '>=', day_start), ('check_in', '<', day_end)])
+            present_ids = set(atts.mapped('employee_id').ids)
+        present = len(present_ids)
+        missing = rostered - present  # rostered but no punch yet
+
+        # Off-schedule — punched in today but NOT rostered for today
+        punched_today = set(Att.search(
+            [('check_in', '>=', day_start), ('check_in', '<', day_end)] + emp_leaf
+        ).mapped('employee_id').ids)
+        off_schedule = len(punched_today - rostered_ids)
+
+        return {
+            'enabled': True,
+            'rostered': rostered,
+            'on_shift': on_shift,
+            'present': present,
+            'missing': missing,
+            'off_schedule': off_schedule,
+            'night': night,
+            'flexible': flexible,
         }

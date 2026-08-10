@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Imported Drug Import Wizard Form View -->
+    <record id="view_imported_drug_import_wizard_form" model="ir.ui.view">
+        <field name="name">imported.drug.import.wizard.form</field>
+        <field name="model">imported.drug.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Imported Drugs">
+                <group>
+                    <group name="file_selection" string="File Selection">
+                        <field name="file" filename="filename"/>
+                        <field name="filename" invisible="1"/>
+                    </group>
+                    <group name="import_options" string="Import Options">
+                        <field name="update_existing"/>
+                        <field name="create_missing_importers"/>
+                        <field name="create_missing_manufacturers"/>
+                    </group>
+                </group>
+
+                <group name="progress" string="Import Progress" attrs="{'invisible': [('total_records', '=', 0)]}">
+                    <field name="total_records" readonly="1"/>
+                    <field name="processed_records" readonly="1"/>
+                    <field name="created_records" readonly="1"/>
+                    <field name="updated_records" readonly="1"/>
+                    <field name="error_records" readonly="1"/>
+                </group>
+
+                <group name="error_log" string="Error Log" attrs="{'invisible': [('error_log', '=', False)]}">
+                    <field name="error_log" nolabel="1" readonly="1"/>
+                </group>
+
+                <footer>
+                    <button name="action_import" string="Import" type="object" class="btn-primary"
+                            attrs="{'invisible': [('total_records', '>', 0)]}"/>
+                    <button name="action_view_imported_drugs" string="View Imported Drugs" type="object"
+                            class="btn-primary"
+                            attrs="{'invisible': [('total_records', '=', 0)]}"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Import Wizard Action -->
+    <record id="action_imported_drug_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Imported Drugs</field>
+        <field name="res_model">imported.drug.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{}</field>
+    </record>
+</odoo>

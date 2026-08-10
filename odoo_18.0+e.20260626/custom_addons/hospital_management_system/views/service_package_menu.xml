@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Services, Products & Packages Menu Structure
+LOCATION: hospital_management_system/views/service_package_menu.xml
+-->
+<odoo>
+    <data>
+
+        <!-- MAIN MENU: Services, Products & Packages -->
+        <menuitem id="menu_services_main"
+                  name="Offerings"
+                  sequence="15"
+                  web_icon="hospital_management_system,static/description/avante.png"/>
+
+        <!-- DIRECT SERVICE BOOKINGS APP MENU -->
+        <menuitem id="menu_root_service_bookings_app"
+                  name="Service Bookings"
+                  action="action_service_booking"
+                  sequence="3" 
+                  web_icon="hospital_management_system,static/description/avante.png"/>
+
+        <!-- SERVICES MANAGEMENT SUBMENU -->
+        <menuitem id="menu_services_management" 
+                  name="Services Management"
+                  parent="menu_services_main"
+                  sequence="10"/>
+
+        <!-- Services & Packages -->
+        <menuitem id="menu_service_packages"
+                  name="Services &amp; Packages"
+                  parent="menu_services_management"
+                  action="action_service_package"
+                  sequence="10"/>
+
+        <!-- Service Bookings -->
+        <menuitem id="menu_service_bookings"
+                  name="Service Bookings"
+                  parent="menu_services_management"  
+                  action="action_service_booking"
+                  sequence="20"/>
+
+        <!-- Session Payments Submenu -->
+        <menuitem id="menu_session_payments_parent"
+                  name="Session Payments"
+                  parent="menu_services_management"
+                  sequence="30"/>
+
+        <!-- All Session Payments -->
+        <menuitem id="menu_session_payments_all"
+                  name="All Sessions"
+                  parent="menu_session_payments_parent"
+                  action="action_session_payment"
+                  sequence="10"/>
+
+        <!-- Paid Sessions -->
+        <menuitem id="menu_session_payments_paid"
+                  name="💰 Paid Sessions"
+                  parent="menu_session_payments_parent"
+                  action="action_session_payment_paid"
+                  sequence="20"/>
+
+        <!-- Unpaid Sessions -->
+        <menuitem id="menu_session_payments_unpaid"
+                  name="❌ Unpaid Sessions"
+                  parent="menu_session_payments_parent"
+                  action="action_session_payment_unpaid"
+                  sequence="30"/>
+
+        <!-- Sessions Report -->
+        <menuitem id="menu_session_payments_report"
+                  name="📊 Sessions Report"
+                  parent="menu_session_payments_parent"
+                  action="action_session_payment_report"
+                  sequence="40"/>
+
+        <!-- REPORTS SUBMENU -->
+        <menuitem id="menu_services_reports"
+                  name="Reports &amp; Analytics"
+                  parent="menu_services_main"
+                  sequence="20"/>
+
+        <!-- Profit Analysis Report -->
+        <menuitem id="menu_profit_analysis_report"
+                  name="📊 Profit Analysis"
+                  parent="menu_services_reports"
+                  action="action_profit_analysis_report"
+                  sequence="10"/>
+
+        <!-- Services Reports (placeholder for future reports) -->
+        <menuitem id="menu_services_revenue_report"
+                  name="Revenue Report"
+                  parent="menu_services_reports"
+                  sequence="20"/>
+
+        <menuitem id="menu_services_booking_analysis"
+                  name="Booking Analysis"
+                  parent="menu_services_reports"
+                  sequence="30"/>
+
+        <menuitem id="menu_offering_report_wizard"
+                  name="Generate Report"
+                  parent="menu_services_reports"
+                  action="action_hospital_offering_report_wizard"
+                  sequence="1"/>
+
+        <!-- CONFIGURATION SUBMENU -->
+        <menuitem id="menu_services_configuration"
+                  name="Configuration"
+                  parent="menu_services_main"
+                  sequence="30"/>
+
+        <!-- Service Categories (could be added later) -->
+        <menuitem id="menu_service_categories"
+                  name="Service Categories"
+                  parent="menu_services_configuration"
+                  sequence="10"/>
+
+        <!-- City Mapping (CRM Integration) -->
+        <menuitem id="menu_hospital_city_mapping"
+                  name="City Mapping"
+                  parent="menu_services_configuration"
+                  action="crm_dashboard.action_crm_city_mapping"
+                  sequence="20"/>
+
+    </data>
+</odoo>

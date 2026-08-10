@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_crm_city_mapping_user,crm.city.mapping.user,model_crm_city_mapping,base.group_user,1,0,0,0
+access_crm_city_mapping_manager,crm.city.mapping.manager,model_crm_city_mapping,sales_team.group_sale_manager,1,1,1,1
+access_crm_city_mapping_admin,crm.city.mapping.admin,model_crm_city_mapping,base.group_system,1,1,1,1

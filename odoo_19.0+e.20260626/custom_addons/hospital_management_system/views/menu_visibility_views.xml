@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Menu Visibility List View -->
+        <record id="view_menu_visibility_list" model="ir.ui.view">
+            <field name="name">menu.visibility.list</field>
+            <field name="model">menu.visibility</field>
+            <field name="arch" type="xml">
+                <list string="Menu Visibility">
+                    <header>
+                        <button name="action_refresh_menus" type="object" string="🔄 Refresh Menus" class="btn-primary"/>
+                    </header>
+                    <field name="menu_id"/>
+                    <field name="user_id"/>
+                    <field name="is_hidden"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Menu Visibility Form View -->
+        <record id="view_menu_visibility_form" model="ir.ui.view">
+            <field name="name">menu.visibility.form</field>
+            <field name="model">menu.visibility</field>
+            <field name="arch" type="xml">
+                <form string="Menu Visibility">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="menu_id"/>
+                                <field name="user_id"/>
+                            </group>
+                            <group>
+                                <field name="is_hidden"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Menu Visibility Action -->
+        <record id="action_menu_visibility" model="ir.actions.act_window">
+            <field name="name">Menu Visibility</field>
+            <field name="res_model">menu.visibility</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create menu visibility settings
+                </p>
+                <p>
+                    Control which menus are hidden for specific users.
+                </p>
+            </field>
+        </record>
+
+        <!-- Menu Item -->
+        <menuitem
+            id="menu_visibility_main"
+            name="Menu Visibility"
+            parent="base.menu_administration"
+            action="action_menu_visibility"
+            sequence="10"/>
+
+    </data>
+</odoo>

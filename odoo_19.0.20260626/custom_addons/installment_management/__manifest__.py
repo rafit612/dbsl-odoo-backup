@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Installment EMI Management',
-    'version': '19.0.2.1.13',
+    'version': '19.0.2.1.28',
     'category': 'Sales',
     'summary': 'Installment Plans | EMI | Payment Schedules | Commission | Defaulter Tracking | Analytics Dashboard',
     'description': """
@@ -135,8 +135,10 @@
         'views/investment_royalty_rate_views.xml',
         'views/investment_views.xml',
         'views/investment_incharge_pool_views.xml',
-        # Settings view must load AFTER investment_views.xml because it
-        # references action_designation_rule (defined in investment_views.xml).
+        'views/designation_sb_rule_views.xml',
+        # Settings view must load AFTER investment_views.xml and
+        # designation_sb_rule_views.xml because it references
+        # action_designation_rule / action_designation_sb_rule.
         'views/res_config_settings_views.xml',
 
         # Load menus LAST (reference actions defined above)
@@ -147,6 +149,7 @@
         'views/investment_menu.xml',
         'views/investment_amount_split_views.xml',
         'views/incharge_views.xml',
+        'views/sb_views.xml',
         'views/commission_balance_adjustment_views.xml',
         'views/investment_royalty_withdrawal_views.xml',
         'views/investment_dashboards.xml',
@@ -174,6 +177,8 @@
         'report/commission_withdrawal_report_template.xml',
         'report/incharge_commission_report.xml',
         'report/incharge_commission_report_template.xml',
+        'report/sb_commission_report.xml',
+        'report/sb_commission_report_template.xml',
     ],
     'demo': [],
     'assets': {

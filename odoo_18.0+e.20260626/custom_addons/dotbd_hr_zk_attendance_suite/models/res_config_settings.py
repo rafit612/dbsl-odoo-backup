@@ -184,6 +184,114 @@ class ResConfigSettings(models.TransientModel):
              'module steps in and closes it using the current work schedule. '
              'Set 0 to disable the safety net and always defer to native.')
 
+    # ── Plan 2: HR review / flagging of fabricated attendance ─────────────────
+    enable_hr_review = fields.Boolean(
+        string='Enable HR Review of Auto-Closed Attendance',
+        config_parameter='dotbd_hr_zk_attendance_suite.enable_hr_review',
+        default=False,
+        help='When enabled, any attendance whose check-in or check-out the '
+             'module had to fabricate (auto-close, end-of-day, or an assumed '
+             'check-in for an orphan check-out punch) is flagged for HR review '
+             'instead of being applied silently. When disabled the module '
+             'behaves exactly as before. Payroll is never modified.')
+
+    # Feature A: soft-flag a lone auto-mode punch whose RAW device button says
+    # check-out (probably a forgotten check-in). Hint only — pairing unchanged.
+    flag_suspect_direction = fields.Boolean(
+        string='Flag Suspected Wrong-Direction Punches (Auto mode)',
+        config_parameter='dotbd_hr_zk_attendance_suite.flag_suspect_direction',
+        default=False,
+        help='Auto modes ignore the device In/Out button when pairing. With this '
+             'on, if a lone punch becomes a new check-in but the raw device '
+             'punch says "check-out", the record is soft-flagged for HR as a '
+             'suspected forgotten check-in. Requires HR Review enabled.')
+
+    # Feature B: soft-flag employees who have no work schedule so HR adds one.
+    flag_no_schedule = fields.Boolean(
+        string='Flag Employees With No Work Schedule',
+        config_parameter='dotbd_hr_zk_attendance_suite.flag_no_schedule',
+        default=False,
+        help='With this on, the first attendance of an employee who has no '
+             'Working Schedule is soft-flagged for HR to add one (one open '
+             'reminder per employee). Requires HR Review enabled.')
+
+    flag_over_max_late = fields.Boolean(
+        string='Flag Check-ins Beyond Maximum Late Time',
+        config_parameter='dotbd_hr_zk_attendance_suite.flag_over_max_late',
+        default=False,
+        help='When a check-in is later than the Maximum Late Time, no late '
+             'penalty is counted (money is never deducted for it). With this on, '
+             'the record is flagged on the Attendance Review page so HR decides: '
+             'absent, half-day, or excused. Requires HR Review enabled.')
+
+    # ── Plan 2: HR review digest email (customizable + toggleable) ────────────
+    enable_review_digest = fields.Boolean(
+        string='Send Daily Attendance-Review Digest Email',
+        config_parameter='dotbd_hr_zk_attendance_suite.enable_review_digest',
+        default=True,
+        help='When on, HR managers receive a daily email listing attendance '
+             'records still pending review. Turn off to disable the email.')
+
+    review_digest_subject = fields.Char(
+        string='Digest Email Subject',
+        config_parameter='dotbd_hr_zk_attendance_suite.review_digest_subject',
+        default='Attendance Review: {count} record(s) pending',
+        help='Subject of the digest email. Use {count} for the number of '
+             'pending records.')
+
+    review_digest_intro = fields.Char(
+        string='Digest Email Intro Text',
+        config_parameter='dotbd_hr_zk_attendance_suite.review_digest_intro',
+        default='The following attendance records need HR review.',
+        help='Intro line shown above the table in the digest email.')
+
+    # ── Plan 1/3: Roster / shift schedule ─────────────────────────────────────
+    enable_roster = fields.Boolean(
+        string='Enable Roster / Shift Scheduling',
+        config_parameter='dotbd_hr_zk_attendance_suite.enable_roster',
+        default=False,
+        help='Shows the Roster menu and makes auto-close / pairing consult each '
+             'employee\'s rostered shift (Plan 3) before the work schedule.')
+
+    roster_sync_calendar = fields.Boolean(
+        string='Sync Roster to Per-Employee Working Schedule',
+        config_parameter='dotbd_hr_zk_attendance_suite.roster_sync_calendar',
+        default=False,
+        help='When generating a roster, also build/refresh a PER-EMPLOYEE '
+             'resource.calendar named "Roster: <employee>". Never modifies '
+             'shared/company calendars.')
+
+    flag_off_schedule = fields.Boolean(
+        string='Flag Punches Far Outside the Rostered Shift',
+        config_parameter='dotbd_hr_zk_attendance_suite.flag_off_schedule',
+        default=False,
+        help='With Roster on, a check-in that lands well outside the employee\'s '
+             'rostered window (e.g. a 7 PM punch for a 09:00–17:00 shift) is '
+             'soft-flagged for HR. Requires HR Review.')
+
+    off_schedule_margin_hours = fields.Integer(
+        string='Off-Schedule Margin (Hours)',
+        config_parameter='dotbd_hr_zk_attendance_suite.off_schedule_margin_hours',
+        default=3,
+        help='How far outside the rostered window a check-in may be before it is '
+             'flagged off-schedule. Default 3 hours.')
+
+    enable_night_per_day = fields.Boolean(
+        string='Night-Shift Safe Per-Day Pairing',
+        config_parameter='dotbd_hr_zk_attendance_suite.enable_night_per_day',
+        default=False,
+        help='Fixes night shifts in the two "Per Day" attendance modes. Normally '
+             'Per-Day groups punches by the calendar day, so a 10 PM check-in and '
+             'a 5 AM check-out land on different days — the module would close the '
+             'first at 23:59 and start a second record. With this ON, Per-Day '
+             'groups by the employee\'s NIGHT shift instead, so 10 PM–5 AM becomes '
+             'ONE record closing at 05:00. The night shift is read from the '
+             'employee\'s Roster (if set) OR their fixed Working Schedule. If the '
+             'employee has neither, this does nothing for them — enable Roster and '
+             'add a shift, or assign a night Working Schedule (turn on '
+             '"Flag Employees With No Work Schedule" to be reminded). Day shifts '
+             'and the Auto/Traditional modes are unaffected (already night-safe).')
+
     # ── UI / Navigation preferences ───────────────────────────────────────────
     attendance_landing_page = fields.Selection(
         selection=[('dashboard', 'Dashboard'), ('overview', 'Overview')],

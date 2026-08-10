@@ -1,0 +1,57 @@
+<odoo>
+    <!-- Login Audit Views - Read-only for users -->
+    <record id="view_login_detail_list" model="ir.ui.view">
+        <field name="name">cs.login.audit.list</field>
+        <field name="model">cs.login.audit</field>
+        <field name="arch" type="xml">
+            <list string="Login Details" create="false" edit="false" delete="false">
+                <field name="login_time"/>
+                <field name="login_email"/>
+                <field name="ip_address"/>
+                <field name="device_type"/>
+                <field name="browser"/>
+                <field name="os"/>
+                <field name="session_id"/>
+                <field name="is_admin"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_login_detail_form" model="ir.ui.view">
+        <field name="name">cs.login.audit.form</field>
+        <field name="model">cs.login.audit</field>
+        <field name="arch" type="xml">
+            <form string="Login Detail" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="login_time" readonly="1"/>
+                        <field name="user_id" readonly="1"/>
+                        <field name="login_email" readonly="1"/>
+                        <field name="ip_address" readonly="1"/>
+                        <field name="device_type" readonly="1"/>
+                        <field name="browser" readonly="1"/>
+                        <field name="os" readonly="1"/>
+                        <field name="session_id" readonly="1"/>
+                        <field name="company_name" readonly="1"/>
+                        <field name="db_name" readonly="1"/>
+                        <field name="lang" readonly="1"/>
+                        <field name="tz" readonly="1"/>
+                        <field name="is_admin" readonly="1"/>
+                        <field name="user_agent" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Keep the working Login Audit Logs menu -->
+    <record id="action_login_detail" model="ir.actions.act_window">
+        <field name="name">Login Audit Logs</field>
+        <field name="res_model">cs.login.audit</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_login_detail" name="🔐 Login Audit Logs"
+              parent="menu_user_performance"
+              action="action_login_detail"/>
+</odoo>

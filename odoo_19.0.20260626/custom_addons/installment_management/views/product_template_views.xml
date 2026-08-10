@@ -345,21 +345,24 @@
                         <group string="Amount Split (must total 100%)">
                             <field name="split_company_percent"/>
                             <field name="split_agency_percent"/>
+                            <field name="split_administration_percent"/>
                             <field name="split_commission_percent" readonly="1"
-                                   help="Auto-filled: 100 - Company - Agency - In-charge. Set the designation commission rates to add up to this."/>
+                                   help="Auto-filled: 100 - Company - Agency - Administration - In-charge. Set the designation commission rates to add up to this."/>
                             <label for="renewal_start_value"/>
                             <div class="o_row">
                                 <field name="renewal_start_value"/>
                                 <field name="renewal_start_unit"/>
                             </div>
                             <field name="commission_deduction_percent"/>
+                            <field name="administration_deduction_percent"/>
                         </group>
                         <group>
                             <div class="text-muted" colspan="2">
                                 When an investment is funded, the amount is recorded in parts:
-                                Company / Agency / Commission (designation) / In-charge / Special Bonus.
-                                Company + Agency + Commission + In-charge + Special Bonus must total 100%
-                                (Commission auto-fills as the remainder). The Special Bonus % below pre-fills
+                                Company / Agency / Administration / Commission (designation) / In-charge /
+                                Special Bonus. Company + Agency + Administration + Commission + In-charge +
+                                Special Bonus must total 100% (Commission auto-fills as the remainder).
+                                The Special Bonus % below pre-fills
                                 onto each sale and can be adjusted there.
                                 Project-level percentages override these when set.
                             </div>
@@ -372,6 +375,21 @@
                         <span> This is informational only — it does not block saving this product.
                             Adjust the Designation Commission Rules (Commissions menu) to align them.</span>
                     </div>
+                    <group invisible="not is_investment_product or not real_estate_project_id">
+                        <group string="Designation Commission Rules Total %">
+                            <field name="designation_commission_total" readonly="1"
+                                   string="This Project (effective)"/>
+                            <field name="designation_commission_universal_total" readonly="1"
+                                   string="Universal / Global (no override)"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert"
+                         invisible="not is_investment_product or not real_estate_project_id">
+                        <i class="fa fa-info-circle" title="Info circle"/>
+                        <field name="sb_designation_status" nolabel="1" readonly="1"/>
+                        <span> This is informational only — it does not block saving this product.
+                            Adjust the Special Bonus Rules (MLM Configuration menu) to align them.</span>
+                    </div>
                     <group invisible="not is_investment_product">
                         <group string="In-charge Commission">
                             <field name="incharge_type"/>
@@ -380,6 +398,7 @@
                             <field name="renewal_incharge_percent"/>
                             <field name="split_special_bonus_percent"/>
                             <field name="renewal_special_bonus_percent"/>
+                            <field name="skipped_designation_destination"/>
                         </group>
 
                     </group>

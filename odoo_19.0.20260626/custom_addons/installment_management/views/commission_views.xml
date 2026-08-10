@@ -235,10 +235,12 @@
                         </group>
                     </group>
 
-                    <group string="Company Deduction (frozen when earned)">
+                    <group string="Agency Deduction (frozen when earned)">
                         <group>
                             <field name="deduction_percent"/>
                             <field name="deduction_amount"/>
+                            <field name="administration_deduction_percent"/>
+                            <field name="administration_deduction_amount"/>
                         </group>
                         <group>
                             <field name="net_amount" class="oe_subtotal_footer_separator"/>
@@ -288,6 +290,8 @@
                 <field name="commission_amount" sum="Total Commission"/>
                 <field name="deduction_percent" optional="hide"/>
                 <field name="deduction_amount" optional="show" sum="Total Deducted"/>
+                <field name="administration_deduction_percent" optional="hide"/>
+                <field name="administration_deduction_amount" optional="hide" sum="Total Administration Deducted"/>
                 <field name="net_amount" optional="show" sum="Total Net Payable"/>
                 <field name="funding_source" optional="hide"/>
                 <field name="active" column_invisible="1"/>

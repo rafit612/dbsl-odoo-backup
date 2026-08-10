@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Quick Medicine Installer Form View -->
+        <record id="view_pharma_medicine_quick_installer_form" model="ir.ui.view">
+            <field name="name">pharma.medicine.quick.installer.form</field>
+            <field name="model">pharma.medicine.quick.installer</field>
+            <field name="arch" type="xml">
+                <form string="Background Medicine Database Installation">
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <i class="fa fa-rocket"/> Background Installation (No Timeout)
+                            </h1>
+                        </div>
+
+                        <div class="alert alert-info" role="alert">
+                            <strong>⚡ Background Installation Process</strong>
+                            <p>
+                                This method installs the complete medicine database (35K+ records) in the background
+                                without web interface timeouts. The installation runs directly on the server.
+                            </p>
+                            <ul>
+                                <li>✅ No timeout issues</li>
+                                <li>✅ Memory optimized processing</li>
+                                <li>✅ Chunk-based installation (1000 records per chunk)</li>
+                                <li>✅ Progress logging in server logs</li>
+                                <li>✅ Automatic error recovery</li>
+                            </ul>
+                            <p><strong>Note:</strong> Monitor installation progress in the Odoo server logs.</p>
+                        </div>
+
+                        <footer>
+                            <button name="install_medicine_database" string="Start Background Installation"
+                                    type="object" class="btn-primary"/>
+                            <button string="Cancel" class="btn-secondary" special="cancel"/>
+                        </footer>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+    </data>
+</odoo>

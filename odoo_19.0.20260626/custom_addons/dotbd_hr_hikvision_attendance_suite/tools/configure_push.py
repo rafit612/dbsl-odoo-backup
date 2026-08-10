@@ -99,58 +99,35 @@ update within a few seconds.
 #
 #    Example: "192.168.1.201"
 # -----------------------------------------------------------------------------
-DEVICE_IP = "192.168.1.201"
-
-# -----------------------------------------------------------------------------
-# 2) The login you use for the device's own web page.
-#    This is the DEVICE password, not your Odoo password.
-#
-#    Careful: repeated wrong passwords will lock the device account for a few
-#    minutes.
-# -----------------------------------------------------------------------------
-DEVICE_USERNAME = "admin"
-DEVICE_PASSWORD = "CHANGE-ME"
-
-# -----------------------------------------------------------------------------
-# 3) The port the device's web page uses. Almost always 80.
-#    Use 443 only if you have switched the device itself to HTTPS.
-# -----------------------------------------------------------------------------
-DEVICE_PORT = 80
-
-# -----------------------------------------------------------------------------
-# 4) Your Odoo address -- exactly as copied from the "Listening Endpoint"
-#    field on the device form in Odoo.
-#
-#    Open Odoo -> Attendances -> Biometric Devices -> open your device ->
-#    Event Push Setup -> "Listening Endpoint". Copy the whole line.
-#
-#    Odoo.sh / cloud hosting (https, port 443):
-#        "https://mycompany.odoo.com/hikvision/event"
-#
-#    Your own server on the office network (http, port 8069):
-#        "http://192.168.1.50:8069/hikvision/event"
-#
-#    Several databases on ONE domain -- you MUST include the database name,
-#    otherwise punches can land in the wrong database:
-#        "https://myserver.com/hikvision/event/my_database"
-#
-#    On Odoo.sh each project already has its own unique address, so the short
-#    form without the database name is fine.
-#
-#    Do NOT use "localhost" or "127.0.0.1" here. The DEVICE dials this address,
-#    so it must be an address the DEVICE can reach -- not one that only works
-#    on your computer.
-# -----------------------------------------------------------------------------
-ODOO_ENDPOINT = "https://mycompany.odoo.com/hikvision/event"
-
 # =============================================================================
-#  END OF SETTINGS -- you do not need to change anything below this line
+#  Nothing below needs editing. The script asks for what it needs when it runs.
+#
+#  Any answer can also be pre-supplied as an environment variable, and that
+#  question is then skipped:
+#
+#      DEVICE_IP=192.168.1.100 DEVICE_PASSWORD=secret \
+#      ODOO_ENDPOINT=https://mycompany.odoo.com/hikvision/event/mydb \
+#      python3 configure_push.py
+#
+#  Recognised: DEVICE_IP DEVICE_PORT DEVICE_HTTPS DEVICE_USERNAME
+#              DEVICE_PASSWORD ODOO_ENDPOINT
+# =============================================================================
+
+DEVICE_IP = ""
+DEVICE_USERNAME = "admin"
+DEVICE_PASSWORD = ""
+DEVICE_PORT = 80
+DEVICE_HTTPS = False
+ODOO_ENDPOINT = ""
+
 # =============================================================================
 
 import argparse
 import json
 import re
 import socket
+import getpass
+import os
 import ssl
 import sys
 import urllib.error
@@ -195,15 +172,101 @@ def die(problem, fix):
     sys.exit(1)
 
 
+# ------------------------------------------------------------------- asking
+def ask(question, default="", env=None):
+    """One question, with an optional [default]. Enter accepts the default."""
+    preset = os.environ.get(env) if env else None
+    if preset:
+        return preset
+    prompt = "  %s [%s]: " % (question, default) if default else "  %s: " % question
+    while True:
+        try:
+            answer = input(prompt).strip()
+        except EOFError:
+            die("No answer given.", "Run this from a terminal, or set the "
+                                    "environment variables listed at the top.")
+        answer = answer or default
+        if answer:
+            return answer
+        print("      That one cannot be left empty.")
+
+
+def ask_secret(question, env=None):
+    """Like ask(), but the typing is not echoed."""
+    preset = os.environ.get(env) if env else None
+    if preset:
+        return preset
+    while True:
+        try:
+            answer = getpass.getpass("  %s: " % question)
+        except (EOFError, KeyboardInterrupt):
+            die("No password given.", "")
+        if answer:
+            return answer
+        print("      The password cannot be empty.")
+
+
+def ask_yes_no(question, default="no", env=None):
+    preset = os.environ.get(env) if env else None
+    if preset:
+        return preset.strip().lower() in ("1", "y", "yes", "true")
+    while True:
+        answer = input("  %s (yes/no) [%s]: " % (question, default)).strip().lower()
+        answer = answer or default
+        if answer in ("y", "yes"):
+            return True
+        if answer in ("n", "no"):
+            return False
+        print("      Please answer yes or no.")
+
+
+def collect_settings(need_odoo):
+    """Fill in the module-level settings by asking, unless already supplied."""
+    global DEVICE_IP, DEVICE_PORT, DEVICE_HTTPS, DEVICE_USERNAME
+    global DEVICE_PASSWORD, ODOO_ENDPOINT
+
+    print("")
+    print("  Answer the questions below. Press Enter to accept a [default].")
+    print("")
+    print("  -- The attendance device -------------------------------")
+    print("     The IP is on the device screen under Settings -> Network,")
+    print("     and on the device form in Odoo.")
+    DEVICE_IP = ask("Device IP address", env="DEVICE_IP")
+    DEVICE_PORT = int(ask("Device web port", "80", env="DEVICE_PORT"))
+    # 443 almost always means TLS, so default the answer from the port — but
+    # still ask, because a device can serve HTTPS on any port.
+    DEVICE_HTTPS = ask_yes_no("Is the device's own web page https://",
+                              "yes" if DEVICE_PORT == 443 else "no",
+                              env="DEVICE_HTTPS")
+    DEVICE_USERNAME = ask("Device username", "admin", env="DEVICE_USERNAME")
+    print("     This is the device WEB password — not a numeric communication")
+    print("     key, and not your Odoo password. It is not shown as you type.")
+    DEVICE_PASSWORD = ask_secret("Device password", env="DEVICE_PASSWORD")
+
+    if need_odoo:
+        print("")
+        print("  -- Your Odoo -------------------------------------------")
+        print("     Paste the whole address, exactly as Odoo shows it in the")
+        print('     "Listening Endpoint" field on the device form:')
+        print("         https://mycompany.odoo.com/hikvision/event/mydatabase")
+        print("         http://192.168.1.50:8069/hikvision/event/mydatabase")
+        print("     It must be an address the DEVICE can reach — never localhost.")
+        ODOO_ENDPOINT = ask("Odoo listening endpoint", env="ODOO_ENDPOINT")
+
+
 # ------------------------------------------------------------------- transport
+def device_scheme():
+    """http or https, from the explicit setting rather than from the port."""
+    return "https" if DEVICE_HTTPS else "http"
+
+
 def _opener():
     mgr = urllib.request.HTTPPasswordMgrWithDefaultRealm()
-    base = "http%s://%s:%s/" % ("s" if DEVICE_PORT == 443 else "",
-                                DEVICE_IP, DEVICE_PORT)
+    base = "%s://%s:%s/" % (device_scheme(), DEVICE_IP, DEVICE_PORT)
     mgr.add_password(None, base, DEVICE_USERNAME, DEVICE_PASSWORD)
     handlers = [urllib.request.HTTPDigestAuthHandler(mgr),
                 urllib.request.HTTPBasicAuthHandler(mgr)]
-    if DEVICE_PORT == 443:
+    if DEVICE_HTTPS:
         # The device uses a self-signed certificate; that is normal for a LAN
         # device and does not weaken anything here, because we are talking to a
         # fixed IP on the local network.
@@ -216,8 +279,7 @@ def _opener():
 
 def device_call(path, method="GET", body=None):
     """One ISAPI request. Returns the response text."""
-    scheme = "https" if DEVICE_PORT == 443 else "http"
-    url = "%s://%s:%s%s" % (scheme, DEVICE_IP, DEVICE_PORT, path)
+    url = "%s://%s:%s%s" % (device_scheme(), DEVICE_IP, DEVICE_PORT, path)
     data = body.encode("utf-8") if body else None
     req = urllib.request.Request(url, data=data, method=method)
     if body:
@@ -246,7 +308,9 @@ def device_call(path, method="GET", body=None):
             * Is this computer on the SAME network as the device?
               Try:  ping %s
             * Can you open http://%s in a browser from this computer?
-            * If the device uses HTTPS, set DEVICE_PORT = 443 above.
+            * If the device uses HTTPS, set DEVICE_HTTPS = True above
+              (and DEVICE_PORT to whatever port its web page uses,
+              usually 443).
 
             Reported error: %s
             """ % (DEVICE_IP, DEVICE_IP, exc.reason))
@@ -382,6 +446,41 @@ def show(cfg_xml, title):
 
 
 # ------------------------------------------------------------------------ main
+def report_odoo_values():
+    """Print the two values a Push-only device cannot give Odoo any other way."""
+    info_xml = device_call("/ISAPI/System/deviceInfo")
+    time_xml = device_call("/ISAPI/System/time")
+    mac = tag(info_xml, "macAddress") or "<could not read>"
+    localtime = tag(time_xml, "localTime") or ""
+    tzstring = tag(time_xml, "timeZone") or "<unknown>"
+
+    # localTime looks like 2026-07-28T00:55:39+08:00. The offset on the tail is
+    # what the device stamps on its punches, so that is the one Odoo needs.
+    offset = "<could not read>"
+    tail = localtime[-6:]
+    if len(tail) == 6 and tail[0] in "+-" and tail[3] == ":":
+        try:
+            hours, mins = int(tail[1:3]), int(tail[4:6])
+            value = hours + mins / 60.0
+            offset = "%s%g" % (tail[0], value)
+        except ValueError:
+            pass
+
+    print()
+    print("  MAC Address . . . . . %s" % mac)
+    print("      Odoo matches an incoming punch to a device by MAC first.")
+    print('      Device form -> "MAC Address" field.')
+    print()
+    print("  Device UTC Offset . . %s" % offset)
+    print("      Device clock reads : %s" % (localtime or "<unknown>"))
+    print("      Device timezone    : %s" % tzstring)
+    print('      Hikvision inverts the sign, so "CST-6:00:00" means GMT+6.')
+    print('      Device form -> "Device UTC Offset (Hours)" field.')
+    print()
+    print("  Check the clock itself is right too, not just the timezone --")
+    print("  no timezone setting can fix a device whose actual time is wrong.")
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Point a Hikvision terminal at Odoo (HTTP Listening).")
@@ -389,18 +488,19 @@ def main():
                     help="show current device setting, change nothing")
     ap.add_argument("--test", action="store_true",
                     help="only check that the Odoo address is reachable")
+    ap.add_argument("--time", action="store_true",
+                    help="read the device clock and timezone, change nothing")
     args = ap.parse_args()
 
-    print(__doc__.split("=" * 79)[0].strip()[:0] or "", end="")
     head("HIKVISION PUSH SETUP  --  Dot BD Solutions Limited")
 
-    if DEVICE_PASSWORD == "CHANGE-ME":
-        die("You have not filled in the settings yet.",
-            """
-            Open this file in a text editor and edit the SETTINGS block near
-            the top:  DEVICE_IP, DEVICE_PASSWORD and ODOO_ENDPOINT.
-            Save the file, then run the script again.
-            """)
+    # --time and --check never touch Odoo, so do not ask for its address.
+    collect_settings(need_odoo=not (args.time or args.check))
+
+    if args.time:
+        head("Device clock")
+        report_odoo_values()
+        return 0
 
     ep = parse_endpoint(ODOO_ENDPOINT)
 

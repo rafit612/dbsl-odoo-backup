@@ -1,0 +1,299 @@
+/* Scoped styles for Hospital Admin Dashboard */
+.o_hospital_dashboard {
+    background-color: #f8f9fa;
+    /* Light background for contrast */
+    padding: 20px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* --- Modern Card Design --- */
+.o_hospital_dashboard .card {
+    border: none;
+    /* Remove default border */
+    border-radius: 16px;
+    /* Smooth rounded corners */
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    /* Soft, modern shadow */
+    transition: all 0.3s ease;
+    /* Smooth hover transition */
+    overflow: hidden;
+    /* For gradient backgrounds */
+    background: #fff;
+}
+
+/* Hover Effect for Cards */
+.o_hospital_dashboard .card:hover {
+    transform: translateY(-5px);
+    /* Lift effect */
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.12);
+    /* Deeper shadow on hover */
+}
+
+/* Card Header Styling */
+.o_hospital_dashboard .card-header {
+    background-color: rgba(255, 255, 255, 0.15);
+    /* Glassmorphism effect */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 0.85rem;
+    padding: 15px 20px;
+}
+
+/* Card Body Typography */
+.o_hospital_dashboard .card-body {
+    padding: 20px;
+}
+
+.o_hospital_dashboard .card-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    /* Slightly refined size */
+    margin-bottom: 15px;
+    color: #6c757d;
+    /* Default gray for white cards */
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.o_hospital_dashboard .card-text {
+    opacity: 0.9;
+    font-weight: 500;
+}
+
+/* Modern Gradients for Cards (Overriding Bootstrap Classes) */
+/* Force white text for all colored gradient cards */
+.o_hospital_dashboard .bg-primary,
+.o_hospital_dashboard .bg-danger,
+.o_hospital_dashboard .bg-success,
+.o_hospital_dashboard .bg-info,
+.o_hospital_dashboard .bg-warning,
+.o_hospital_dashboard .bg-secondary {
+    color: #ffffff !important;
+}
+
+.o_hospital_dashboard .bg-primary *,
+.o_hospital_dashboard .bg-danger *,
+.o_hospital_dashboard .bg-success *,
+.o_hospital_dashboard .bg-info *,
+.o_hospital_dashboard .bg-warning *,
+.o_hospital_dashboard .bg-secondary * {
+    color: #ffffff !important;
+}
+
+.o_hospital_dashboard .bg-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.o_hospital_dashboard .bg-danger {
+    background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%) !important;
+}
+
+.o_hospital_dashboard .bg-success {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%) !important;
+}
+
+.o_hospital_dashboard .bg-info {
+    background: linear-gradient(135deg, #0cebeb 0%, #20e3b2 100%, #29ffc6 100%) !important;
+    /* Mintier gradient */
+}
+
+.o_hospital_dashboard .bg-warning {
+    background: linear-gradient(135deg, #f7971e 0%, #ffd200 100%) !important;
+}
+
+.o_hospital_dashboard .bg-secondary {
+    background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%) !important;
+}
+
+/* --- Modern Radio Button (Filter) Design --- */
+/* Hide default radio circles */
+.o_hospital_dashboard .o_field_radio input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+/* Style the Radio Group Container */
+.o_hospital_dashboard .o_field_radio {
+    display: inline-flex;
+    background: #e9ecef;
+    border-radius: 30px;
+    padding: 4px;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+/* Style the Labels (The visible "Buttons") */
+.o_hospital_dashboard .o_field_radio .o_radio_item {
+    margin-right: 0 !important;
+    /* Reset Odoo margin */
+}
+
+.o_hospital_dashboard .o_field_radio label {
+    display: inline-block;
+    padding: 8px 20px;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #495057;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+}
+
+/* Hover State for Labels */
+.o_hospital_dashboard .o_field_radio label:hover {
+    color: #212529;
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Checked/Active State */
+.o_hospital_dashboard .o_field_radio input[type="radio"]:checked+label {
+    background-color: #ffffff;
+    color: #764ba2;
+    /* Primary color */
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    font-weight: 600;
+    transform: scale(1.05);
+}
+
+/* --- Filter Now Button --- */
+.o_hospital_dashboard button[name="action_refresh_dashboard"] {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 15px rgba(118, 75, 162, 0.3);
+    transition: all 0.3s ease;
+    height: 40px;
+    /* Align with inputs */
+    color: white !important;
+}
+
+.o_hospital_dashboard button[name="action_refresh_dashboard"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(118, 75, 162, 0.4);
+}
+
+/* --- Date Fields Styling --- */
+.o_hospital_dashboard .o_dashboard_date_group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    padding: 8px 15px;
+    border-radius: 30px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.o_hospital_dashboard .o_date_label {
+    font-weight: 600;
+    color: #6c757d;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+}
+
+.o_hospital_dashboard .o_dashboard_date {
+    font-weight: 700 !important;
+    color: #2c3e50 !important;
+    border: none !important;
+    background: transparent !important;
+}
+
+/* Ensure inline display */
+.o_hospital_dashboard .o_dashboard_date_group .o_field_widget {
+    margin-bottom: 0;
+}
+
+/* --- Modern Navigation Tabs --- */
+.o_hospital_dashboard .nav-tabs {
+    border-bottom: none !important;
+    background: #e9ecef;
+    border-radius: 12px;
+    padding: 5px;
+    display: inline-flex;
+    margin-bottom: 25px;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.o_hospital_dashboard .nav-tabs .nav-item {
+    margin-bottom: 0;
+}
+
+.o_hospital_dashboard .nav-tabs .nav-link {
+    border: none !important;
+    border-radius: 8px;
+    color: #6c757d;
+    font-weight: 600;
+    padding: 10px 20px;
+    transition: all 0.3s ease;
+    font-size: 0.95rem;
+    margin-right: 5px;
+}
+
+.o_hospital_dashboard .nav-tabs .nav-link:hover {
+    color: #495057;
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+.o_hospital_dashboard .nav-tabs .nav-link.active {
+    background-color: #fff !important;
+    color: #764ba2 !important;
+    /* Primary Theme Color */
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    transform: scale(1.02);
+}
+
+/* --- Modern Table Styling --- */
+.o_hospital_dashboard .table-responsive {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.o_hospital_dashboard .table {
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.o_hospital_dashboard .table thead th {
+    background-color: #f1f3f5;
+    color: #495057;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 0.75rem;
+    border-bottom: none;
+    padding: 15px;
+    vertical-align: middle;
+}
+
+.o_hospital_dashboard .table tbody td {
+    padding: 15px;
+    vertical-align: middle;
+    border-bottom: 1px solid #e9ecef;
+    color: #495057;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.o_hospital_dashboard .table-striped tbody tr:nth-of-type(odd) {
+    background-color: rgba(0, 0, 0, 0.01);
+    /* Very subtle stripe */
+}
+
+.o_hospital_dashboard .table tbody tr:hover {
+    background-color: #f8f9fa;
+    transition: background-color 0.2s ease;
+}
+
+/* Remove last border */
+.o_hospital_dashboard .table tbody tr:last-child td {
+    border-bottom: none;
+}

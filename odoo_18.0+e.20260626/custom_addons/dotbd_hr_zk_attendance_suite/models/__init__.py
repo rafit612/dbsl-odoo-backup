@@ -42,3 +42,6 @@ from . import dotbd_attendance_statement
 # wrapper cannot prevent that crash on instances where hr_payroll is absent.
 from . import res_users
 from . import ir_ui_menu
+
+# Plan 1: Roster / shift schedule
+from . import dotbd_roster

@@ -1,0 +1,27 @@
+{
+    'name': "OPD",
+    'version':'19.0.1.0.1',
+    'summary': 'OPD Management',
+    'category': 'Health Care',
+    'depends':['base','web','hr','account','account_payment','sale_management','mail','contacts'],
+    'data': [
+        "data/sequences.xml",
+        "security/security.xml",    
+        "security/ir.model.access.csv", 
+        "view/opd_checkin_view.xml",
+        "view/opd_appointment_view.xml",
+        "view/opd_diagnosis_view.xml",
+        "view/res_partner.xml",  
+        "view/crm_lead_view.xml",
+        "view/product_template.xml",        
+        "view/menuitems.xml", 
+        "view/account_move_view.xml",        
+        "reports/report.xml",
+        "reports/report_tmplt_diagnosis_req.xml",
+    ],
+    'images': ['static/description/opd_logo256.png'],
+    'installable': True,
+    'application': True,
+    'auto_install': False,
+    'license':'LGPL-3'
+}

@@ -81,6 +81,7 @@ class InvestmentAmountSplit(models.Model):
         ('initial', 'Initial Split'),
         ('renewal_adjustment', 'Renewal-Year Company Adjustment'),
         ('sb_adjustment', 'Special Bonus Unsettled Adjustment'),
+        ('skipped_designation_adjustment', 'Skipped Designation Adjustment'),
     ], string='Type', default='initial', required=True, index=True,
         help='Initial Split: the funding-time Company/Agency/Commission/In-charge split. '
              'Renewal-Year Company Adjustment: in renewal years the commission and '
@@ -88,7 +89,11 @@ class InvestmentAmountSplit(models.Model):
              'recorded here as an addition to the company amount, with details in the note. '
              'Special Bonus Unsettled Adjustment: the undistributed part of the SB pool '
              '(recipients selected for less than 100%% of it) routed to the frozen '
-             'Company or Agency destination on the investment.')
+             'Company or Agency destination on the investment. Skipped Designation '
+             'Adjustment: commission for a designation rank missing from the actual '
+             'referral chain (stacked or level-gap-bridged), routed to Company/'
+             'Administration/Agency instead of an employee (per the Skipped Designation '
+             'Destination setting) — recorded as an addition to that bucket\'s amount.')
     year_number = fields.Integer(
         string='Year',
         help='Investment year for renewal-year adjustments (year 1 is the initial split).',
@@ -105,6 +110,7 @@ class InvestmentAmountSplit(models.Model):
 
     company_percent = fields.Float(string='Company %', digits='Commission Rate', readonly=True)
     agency_percent = fields.Float(string='Agency %', digits='Commission Rate', readonly=True)
+    administration_percent = fields.Float(string='Administration %', digits='Commission Rate', readonly=True)
     commission_percent = fields.Float(string='Commission %', digits='Commission Rate', readonly=True)
     incharge_percent = fields.Float(string='In-charge %', digits='Commission Rate', readonly=True)
     special_bonus_percent = fields.Float(string='Special Bonus %', digits='Commission Rate', readonly=True)
@@ -118,6 +124,12 @@ class InvestmentAmountSplit(models.Model):
         string='Agency Amount',
         currency_field='currency_id',
         readonly=True,
+    )
+    administration_amount = fields.Monetary(
+        string='Administration Amount',
+        currency_field='currency_id',
+        readonly=True,
+        help='Reclassified into the Administration Payable account at funding.',
     )
     commission_amount = fields.Monetary(
         string='Commission Amount',
@@ -202,6 +214,7 @@ class InvestmentAmountSplit(models.Model):
             return self.browse()
         currency = record.currency_id
         agency_amount = currency.round(record.amount * percents['agency'] / 100.0)
+        administration_amount = currency.round(record.amount * percents.get('administration', 0.0) / 100.0)
         commission_amount = currency.round(record.amount * percents['commission'] / 100.0)
         incharge_amount = currency.round(record.amount * percents.get('incharge', 0.0) / 100.0)
         special_bonus_amount = currency.round(record.amount * percents.get('special_bonus', 0.0) / 100.0)
@@ -209,7 +222,7 @@ class InvestmentAmountSplit(models.Model):
         # the exact investment amount. Commission and In-charge must stay
         # exact — they are promised to the designation rules / in-charge lines.
         company_amount = currency.round(
-            record.amount - agency_amount - commission_amount
+            record.amount - agency_amount - administration_amount - commission_amount
             - incharge_amount - special_bonus_amount
         )
         return self.sudo().create({
@@ -225,11 +238,13 @@ class InvestmentAmountSplit(models.Model):
             'total_amount': record.amount,
             'company_percent': percents['company'],
             'agency_percent': percents['agency'],
+            'administration_percent': percents.get('administration', 0.0),
             'commission_percent': percents['commission'],
             'incharge_percent': percents.get('incharge', 0.0),
             'special_bonus_percent': percents.get('special_bonus', 0.0),
             'company_amount': company_amount,
             'agency_amount': agency_amount,
+            'administration_amount': administration_amount,
             'commission_amount': commission_amount,
             'incharge_amount': incharge_amount,
             'special_bonus_amount': special_bonus_amount,

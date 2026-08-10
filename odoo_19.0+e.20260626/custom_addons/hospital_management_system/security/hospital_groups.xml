@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        
+        <!-- Hospital User Groups - Simple and Clean -->
+
+        <record id="privilege_hospital_user_groups" model="res.groups.privilege">
+            <field name="name">Hospital User Groups</field>
+            <field name="category_id" ref="base.module_category_human_resources"/>
+        </record>
+
+        <!-- Base Hospital User -->
+        <record id="group_hospital_user" model="res.groups">
+            <field name="name">Hospital User</field>
+            <field name="privilege_id" ref="privilege_hospital_user_groups"/>
+            <field name="comment">Basic hospital system access</field>
+        </record>
+        
+        <!-- Reception Staff -->
+        <record id="group_hospital_reception" model="res.groups">
+            <field name="name">Hospital Reception</field>
+            <field name="privilege_id" ref="privilege_hospital_user_groups"/>
+            <field name="implied_ids" eval="[(4, ref('group_hospital_user'))]"/>
+            <field name="comment">Reception staff - patient registration and appointments</field>
+        </record>
+        
+        <!-- Medical Staff -->
+        <record id="group_hospital_doctor" model="res.groups">
+            <field name="name">Hospital Doctor</field>
+            <field name="privilege_id" ref="privilege_hospital_user_groups"/>
+            <field name="implied_ids" eval="[(4, ref('group_hospital_user'))]"/>
+            <field name="comment">Medical staff - prescriptions and medical records</field>
+        </record>
+        
+        <!-- Manager -->
+        <record id="group_hospital_manager" model="res.groups">
+            <field name="name">Hospital Manager</field>
+            <field name="privilege_id" ref="privilege_hospital_user_groups"/>
+            <field name="implied_ids" eval="[(4, ref('group_hospital_reception')), (4, ref('group_hospital_doctor'))]"/>
+            <field name="comment">Hospital management - full access including financial</field>
+        </record>
+        
+    </data>
+</odoo>

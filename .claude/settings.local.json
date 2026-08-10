@@ -24,7 +24,8 @@
       "Bash(sudo -S -u postgres psql -d odoo18ee -c \"SELECT 1;\")",
       "Bash(sudo -S -u postgres psql -l)",
       "Bash(grep -v \"^$\")",
-      "Bash(sudo -S cat /etc/postgresql/18/main/pg_hba.conf)"
+      "Bash(sudo -S cat /etc/postgresql/18/main/pg_hba.conf)",
+      "Bash(/home/odoo-dbsl/Downloads/odoo/odoo_18.0.20260626/venv/bin/python -)"
     ]
   }
 }

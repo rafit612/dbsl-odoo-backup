@@ -732,6 +732,17 @@
                                         <field name="attendance_mode" widget="radio"/>
                                         <field name="duplicate_threshold"/>
                                     </group>
+                                    <!-- ── Which mode? (note) ── -->
+                                    <div class="alert alert-secondary" role="alert"
+                                         style="margin-top: 8px; font-size: 0.85em; padding: 8px 10px;">
+                                        <b><i class="fa fa-question-circle" title="Which mode" aria-label="Which mode"/> Which mode should I pick?</b>
+                                        <ul class="mb-0 ps-3 mt-1">
+                                            <li><b>Auto</b> — ignores the device In/Out button; first punch = in, next = out. Best when staff forget to press In/Out. <b>Night-shift safe.</b></li>
+                                            <li><b>Traditional</b> — uses the device In/Out button. Use only if staff reliably press the right key. <b>Night-shift safe.</b></li>
+                                            <li><b>Auto Per Day / Traditional Per Day</b> — exactly one record per day. Simple for day shifts, but a night shift (e.g. 10 PM–5 AM) is split at midnight <b>unless</b> you turn on <i>Night-Shift Safe Per-Day Pairing</i> (Settings → Roster) and give the employee a night Roster or Working Schedule.</li>
+                                        </ul>
+                                        <div class="mt-1"><b>Night workers:</b> prefer <b>Auto</b> or <b>Traditional</b> (already night-safe), or enable the night per-day option above.</div>
+                                    </div>
                                     <!-- ── Shift-Aware Auto-Close: behavior note ── -->
                                     <div class="alert alert-info" role="alert"
                                          style="margin-top: 8px; font-size: 0.85em; padding: 8px 10px;">

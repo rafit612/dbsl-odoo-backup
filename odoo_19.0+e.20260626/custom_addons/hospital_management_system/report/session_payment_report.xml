@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Session Payment Receipt Report
+LOCATION: hospital_management_system/report/session_payment_report.xml
+-->
+<odoo>
+    <data>
+        
+        <!-- Session Payment Receipt Report Action -->
+        <record id="action_report_session_payment" model="ir.actions.report">
+            <field name="name">Session Payment Receipt</field>
+            <field name="model">hospital.service.session.payment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_session_payment_template</field>
+            <field name="report_file">hospital_management_system.report_session_payment_template</field>
+            <field name="binding_model_id" ref="model_hospital_service_session_payment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Session Payment Receipt Template -->
+        <template id="report_session_payment_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="payment">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            
+                            <!-- Header -->
+                            <div class="row">
+                                <div class="col-12 text-center">
+                                    <h2>SESSION PAYMENT RECEIPT</h2>
+                                    <p class="text-muted">Receipt No: <span t-field="payment.name"/></p>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Customer Information -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <strong>Customer Information:</strong><br/>
+                                    <span t-field="payment.patient_id.name"/><br/>
+                                    <span t-if="payment.patient_id.contact_number">Mobile: <span t-field="payment.patient_id.contact_number"/><br/></span>
+                                    <span t-if="payment.patient_id.patient_id">Patient ID: <span t-field="payment.patient_id.patient_id"/><br/></span>
+                                </div>
+                                <div class="col-6">
+                                    <strong>Payment Information:</strong><br/>
+                                    Payment Date: <span t-field="payment.payment_date"/><br/>
+                                    Payment Method: <span t-field="payment.payment_method"/><br/>
+                                    Status: <span t-field="payment.session_status"/><br/>
+                                </div>
+                            </div>
+
+                            <!-- Service Information -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <strong>Service Details:</strong><br/>
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Service</th>
+                                                <th>Session</th>
+                                                <th>Provider</th>
+                                                <th>Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span t-field="payment.service_name"/></td>
+                                                <td>Session <span t-field="payment.session_number"/></td>
+                                                <td><span t-field="payment.provider_id.name"/></td>
+                                                <td><span t-field="payment.session_date"/></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Pricing Details -->
+                            <div class="row mt-4">
+                                <div class="col-8">
+                                    <!-- Session Progress Information -->
+                                    <div class="alert alert-info">
+                                        <strong>📊 Session Progress:</strong><br/>
+                                        Current Session: <strong><span t-field="payment.session_number"/> of <span t-field="payment.booking_id.sessions_included"/></strong><br/>
+                                        Sessions Completed: <strong><span t-field="payment.booking_id.sessions_completed"/></strong><br/>
+                                        Sessions Remaining: <strong><span t-field="payment.booking_id.sessions_remaining"/></strong><br/>
+                                        <div class="progress mt-2" style="height: 20px;">
+                                            <div class="progress-bar bg-success" role="progressbar" 
+                                                 t-attf-style="width: #{(payment.booking_id.sessions_completed * 100) / payment.booking_id.sessions_included if payment.booking_id.sessions_included > 0 else 0}%;">
+                                                <span t-esc="round((payment.booking_id.sessions_completed * 100) / payment.booking_id.sessions_included if payment.booking_id.sessions_included > 0 else 0)"/>% Complete
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                </div>
+                                <div class="col-4">
+                                    <table class="table table-sm table-bordered">
+                                        <tr>
+                                            <td><strong>Session Base Price:</strong></td>
+                                            <td class="text-right">৳<span t-field="payment.session_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr t-if="payment.booking_id.discount_amount > 0">
+                                            <td><strong>Code/Referral Discount:</strong></td>
+                                            <td class="text-right text-success">-৳<span t-esc="payment.booking_id.discount_amount / payment.booking_id.sessions_included" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr t-if="payment.booking_id.manual_discount_amount > 0">
+                                            <td><strong>Manual Discount:</strong></td>
+                                            <td class="text-right text-success">-৳<span t-esc="payment.booking_id.manual_discount_amount / payment.booking_id.sessions_included" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <!-- Show booking fee deduction for first session -->
+                                        <tr t-if="payment.session_number == 1 and payment.booking_id.booking_fee_paid and payment.booking_id.booking_fee > 0">
+                                            <td><strong>Booking Fee Applied:</strong></td>
+                                            <td class="text-right text-success">-৳<span t-field="payment.booking_id.booking_fee" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr class="table-success">
+                                            <td><strong>Amount Paid This Session:</strong></td>
+                                            <td class="text-right"><strong>৳<span t-field="payment.final_price" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                    </table>
+                                    
+                                    <!-- Booking fee explanation for first session -->
+                                    <div t-if="payment.session_number == 1 and payment.booking_id.booking_fee_paid and payment.booking_id.booking_fee > 0" class="alert alert-success mt-2">
+                                        <small>
+                                            <strong>ℹ️ First Session:</strong><br/>
+                                            Booking fee of ৳<span t-field="payment.booking_id.booking_fee" t-options="{'widget': 'float', 'precision': 2}"/> was deducted from this session payment.
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Booking Information -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="alert alert-info">
+                                        <strong>Booking Reference:</strong> <span t-field="payment.booking_id.name"/><br/>
+                                        <strong>Total Sessions:</strong> <span t-field="payment.booking_id.sessions_included"/><br/>
+                                        <strong>Sessions Completed:</strong> <span t-field="payment.booking_id.sessions_completed"/> / <span t-field="payment.booking_id.sessions_included"/><br/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Notes -->
+                            <div class="row mt-4" t-if="payment.session_notes">
+                                <div class="col-12">
+                                    <strong>Session Notes:</strong><br/>
+                                    <span t-field="payment.session_notes"/>
+                                </div>
+                            </div>
+
+                            <!-- Next Session -->
+                            <div class="row mt-4" t-if="payment.next_session_date">
+                                <div class="col-12">
+                                    <div class="alert alert-warning">
+                                        <strong>Next Session Scheduled:</strong> <span t-field="payment.next_session_date"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="row mt-5">
+                                <div class="col-12 text-center">
+                                    <small class="text-muted">
+                                        Thank you for choosing our services!<br/>
+                                        Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/>
+                                    </small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

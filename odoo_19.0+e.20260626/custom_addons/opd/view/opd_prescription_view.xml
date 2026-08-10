@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<odoo>
+    <!-- Doctor List -->
+    <record id="opd_appointment_view_list" model="ir.ui.view">
+        <field name="name">opd.appointment.view.list</field>
+        <field name="model">opd.appointment</field>
+        <field name="arch" type="xml">
+            <list string="Appointment List">
+                <field name="name" string="Prescription NO" />
+                <field name="client_id" string="Visitor" />
+                <field name="consultant_id" string="Consultant" />
+                <field name="checkin_date" string="Date" />
+                <field name="checkin_time" string="Time" />   
+                             
+            </list>
+        </field>
+    </record>
+    <!-- Doctor Form -->
+    <record id="opd_appointment_view_form" model="ir.ui.view">
+        <field name="name">opd.appointment.view.form</field>
+        <field name="model">opd.appointment</field>
+        <field name="arch" type="xml">
+            <form string="Appointment">
+            <!-- <button name="create_con" string="Create Contact" type="object" class="oe_highlight" />  -->
+                <sheet>
+                    <!-- <button name="%(sale.action_orders)d" string="Sales Order" type="action" class="oe_highlight" /> -->
+                    
+                    
+                    <!-- <div class="oe_title">
+                        <h1>
+                            <field name="name" />
+                        </h1>
+                    </div> -->
+                    <group>
+                        <group>
+                        <field name="name" />
+                            <field name="doctor_id"/> 
+                            <field name="client_id"/>
+                            <field name="checkin_date"/>
+                            <field name="checkin_time"/>
+                            <!-- <field name="checkinid"/> -->
+                        </group>
+                        <group>
+                            <field name="nextscheduledate"/> 
+                            <field name="follwupdate"/>
+                           
+                        </group>
+                        
+                    </group>
+                    <notebook>
+                        <page string="General" name="general">
+                            <group>
+                                <group>
+                                    <field name="history" />
+                                    <field name="advice" />
+                                    
+                                </group>
+                                
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <!-- view menu action -->
+    <record id="opd_appointment_action" model="ir.actions.act_window">
+        <field name="name">Appointment</field>
+        <field name="res_model">opd.appointment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

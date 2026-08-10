@@ -139,6 +139,94 @@ live device at `192.168.10.89` — not after the code merely compiles.
 - [x] `push_event_count` / `push_last_event` / `adms_status` telemetry
 - [x] `action_configure_push()` → `PUT httpHosts/1`; `action_check_push_config()`
       reads it back
+- [x] `action_configure_push()` now opens a **review wizard**
+      (`hikvision.push.config.wizard`) instead of writing immediately. It shows
+      every value the device will be given, all editable, plus the exact ISAPI
+      payload, ready-to-run `curl` one-liners for Linux/macOS and the Windows
+      Command Prompt, the settings block for the bundled scripts, and the
+      click-path for typing it on the device's own web page. This is the only
+      workable route on Odoo.sh, where Odoo can never dial into a NAT'd device
+      — the button used to be able to do nothing but fail there.
+- [x] **The three `tools/` scripts now ask instead of being edited (2026-08-08).**
+      Nothing is hardcoded any more: run one and it prompts for device IP,
+      port, whether the device page is https, username (default admin) and
+      password (hidden on Linux/macOS and in Python; Command Prompt cannot
+      hide it, and says so). For Odoo it asks for the **whole Listening
+      Endpoint URL** in one go and splits out protocol / host / port / path
+      itself — five separate questions were five chances to get one subtly
+      wrong. The ipaddress-vs-hostname choice is derived, never asked, because
+      nobody answers that correctly from a prompt.
+      Every answer can still be pre-supplied as an environment variable for
+      unattended runs, so the old fill-it-in-once workflow survives.
+      The `.sh` and `.py` were verified interactively against a live HTTPS
+      device; the endpoint parser was exercised across six URL shapes
+      including the four that must be refused. `.bat` is structurally checked
+      (labels, jumps, variables) but still unrun on real Windows.
+- [x] **HTTPS device support (2026-08-08, verified on live hardware).** The
+      terminals ship a self-signed certificate named `tmp_comm.cert`, which can
+      never match an IP or hostname, so every HTTPS call needs verification
+      off. The `tools/` scripts only ever spoke `http://` — new `DEVICE_HTTPS`
+      setting, plus `-k` and a diagnostic for the exact cert error. The
+      wizard's generated commands now carry `-k` for an HTTPS device, and
+      `-sS` everywhere so the XML is not buried under curl's progress meter.
+      All three read-only commands the wizard emits were run verbatim against
+      a live HTTPS unit and return correct bodies.
+- [x] **`parse_device_timezone` was not imported** on 15/16/17/19 — the
+      `device_tz_readable` compute raised `NameError` and the device form
+      would not open. The suite passed anyway because no test read the field.
+      Now covered by `test_every_computed_field_can_be_read`, which reads every
+      computed field the way opening the form does; verified it reproduces the
+      exact NameError when the import is removed again.
+- [x] That new test immediately found a second one: `_compute_push_log_count`
+      used Odoo 17+'s keyword `_read_group(groupby=, aggregates=)` on **15 and
+      16**, where that signature does not exist — same symptom, form would not
+      open. Rewritten to the `read_group(..., lazy=False)` form its sibling
+      `_compute_device_attendance_count` already used.
+- [x] Timezone behaviour pinned by three more tests: the POSIX round-trip
+      (`CST-6:00:00` is UTC+6), Sync Time writing the configured zone rather
+      than the detected one, and every `_TZ_OFFSET_MAP` entry being a genuine
+      fixed offset in both January and July.
+- [x] **Timezone override loop fixed (2026-08-08).** A Dhaka device kept ending
+      up on UTC-6 no matter what Custom Timezone said. Chain: a detected offset
+      of -6 was mapped by `_TZ_OFFSET_MAP` to `America/Chicago`, saved as
+      `device_firmware_tz`, and `_get_device_timezone()` gives that priority
+      over the user's choice — so "Sync Time" wrote the *detected* zone back to
+      the device, re-asserting the error instead of correcting it, and the
+      readback then confirmed it. Self-reinforcing.
+      Two fixes: (a) new `_configured_timezone()` — Sync Time now writes what
+      the user configured, never what was detected; detection still wins for
+      *interpreting* punches, which is the one thing it is right for.
+      (b) `_TZ_OFFSET_MAP` now uses fixed-offset `Etc/GMT±N` zones. A detected
+      offset carries no DST rule, and `America/Chicago` is UTC-6 in January but
+      UTC-5 in July, so the old map moved the device by an hour half the year.
+- [x] The POSIX sign inversion is no longer left for the reader to work out.
+      "Sync Time" now reports `Asia/Dhaka (UTC+6)` and explains that the device
+      stores it as `CST-6:00:00`; the device form gained a "Reads As" field
+      decoding the raw string, because `CST-6:00:00` reads as UTC-6 to
+      everyone and is the opposite.
+- [x] **Device clock, Push-only.** `device_tz_offset` was model-level
+      `readonly` and filled only by "Test Connection" — which never runs on a
+      Push-only device, so nothing could set it. Now editable, surfaced on the
+      device form and on a "Device clock" tab in the push wizard that shows the
+      device offset against the offset Odoo will apply, with the click-path to
+      read it off the device panel. It only affects punches that arrive with no
+      offset of their own, but for those it decides the hour they land on.
+- [x] The `.sh` and `.bat` setup scripts now print the **MAC address** and the
+      **UTC offset** after a successful run (and on their own via `--time`) —
+      the two values a Push-only device cannot supply to Odoo any other way.
+      The Python script already printed the MAC.
+- [x] The wizard's Windows / Linux / macOS terminal walkthroughs now run
+      to eight steps, not six: after writing the config they hand over
+      the `curl` calls for `System/deviceInfo` (MAC) and `System/time`
+      (clock offset), with how to read each value out of the reply and
+      which Odoo field it belongs in.
+- [x] Setup scripts in `tools/`, all three doing the same job and needing
+      nothing installed: `configure_push.bat` (Windows — double-click; curl.exe
+      ships with Windows 10 1803+), `configure_push.sh` (Linux/macOS, bash +
+      curl), `configure_push.py` (any OS with Python 3, also prints the MAC).
+      Each validates ipaddress-vs-hostname, HTTPS-to-bare-IP, localhost, path
+      length and unfilled placeholders before touching the device, and reads
+      the response *body* rather than trusting the HTTP status.
 - [x] Shared `_ingest_punch()` helper — push and ISAPI download use identical
       de-duplication and pairing logic, so they can never drift apart
 - [x] Archived (pending-approval) devices do not feed attendance
@@ -149,7 +237,21 @@ live device at `192.168.10.89` — not after the code merely compiles.
       through the new channel unprompted — 43 events → 31 punches → 16
       attendance rows, **exactly matching the Phase 3 ISAPI-download result**
       for the same window. Confirms push and polling agree perfectly.
-- [x] 114 tests passing on a clean install
+- [x] **Verification-method mapping corrected (2026-08-07).** The reference doc
+      contradicted itself — its observation table said `minor=104` is face while
+      the prose below said `minor=38` is. The code followed the prose, so
+      `_MINOR_EVENT_VERIFY_METHOD` had no entry for `104` at all: every real
+      face punch was stored as `other`, and `38` punches were mislabelled as
+      face. Fixed to `104 -> face`; `38` is now deliberately unmapped (honest
+      `other`) until the device is re-probed one credential at a time. Three
+      module tests had been failing on exactly this.
+- [x] Push log detail string moved to `_push_log_details()` on the device
+      model. `_()` resolves a language by inspecting its caller's frame for
+      `self.env`; called from the controller — an `auth='none'` route with no
+      user and no request language — it logged a full stack trace per punch.
+- [x] Face-upload wizard tests now supply their own photo instead of relying on
+      whether the Odoo version auto-fills `image_1920` (16 and below do not).
+- [x] 149 tests passing on a clean install, on 15.0 / 16.0 / 17.0 / 18.0 / 19.0
 - [ ] Retire the legacy `/iclock/*` ZK routes (deferred to Phase 7 cleanup —
       still needed for existing ZK-suite customers migrating gradually)
 

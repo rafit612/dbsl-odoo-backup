@@ -5,22 +5,29 @@ before starting anything to avoid redoing finished work.
 
 ## Waiting on owner's go-ahead (do NOT start unprompted)
 
-- [ ] **Special Bonus** (owner: "keep inactive, I will tell") — In-charge is DONE
-  (v19.0.2.0.16); Special Bonus remains inactive. `split_special_bonus_percent`
-  exists on project/product (readonly-0 in UI) and already participates in the
-  100% equation. To activate: make the field editable, build distribution logic,
-  ask owner who the payee is.
-- [ ] **Agency entity** — an agent/agency partner field on `investment.record`
-  (the 7% agency bucket currently has no payee). Consider agency payable journal
-  entry at funding, and an Agency smart button/report.
+- [x] ~~**Special Bonus** (owner: "keep inactive, I will tell")~~ — DONE.
+  Built on both sides (v19.0.2.1.3), then **Auto Special Bonus** added
+  (v19.0.2.1.15, default ON — eligible skipped uplines auto-assigned an equal
+  share, editable, never overwrites manual picks), then given dedicated
+  records + PDF/Excel report (v19.0.2.1.16). **Redesigned in v19.0.2.1.27**:
+  per-designation rate table (`designation.sb.rule`, like commission rules)
+  replaces the flat pool + manual/auto picking entirely — fully automatic,
+  equal-split-per-designation. `auto_special_bonus` REMOVED (superseded).
+  See TASKS.md/CHANGELOG.md for the full redesign.
+- [ ] **Full Agency entity** — a first-class way to manage WHO the Agency is
+  per investment/plan (own commission rules etc.), distinct from
+  `referrer_employee_id`. A MINIMAL piece already exists (Agency Payable
+  Account, Default Agency Partner setting, per-project Unsettled Amount
+  Destination override) — that's NOT this full feature. Tracked in detail as
+  PLAN.md "Next" item #17; don't duplicate scoping here, check there first.
 
 ## Ready to do (no blocker)
 
 - [ ] **Commission pool overrun warning**: when total commission.record amounts for an
   investment exceed `amount_split.commission_amount`, warn (non-blocking) on the
   investment chatter and/or a dashboard indicator.
-- [ ] **Port shell functional tests into `tests/`** (currently ad-hoc scripts; a
-  consolidated 24-scenario master script exists — see TASKS.md 2026-07-10):
+- [ ] **Port shell functional tests into `tests/`** (currently ad-hoc scripts; 11
+  shell scripts / 196 scenarios total now, see `tests/shell/README.md`):
   amount split resolution/idempotency, INVEST cascade at confirm, paid-as-sold after
   promotion, renewal schedule + repeating Year-2-onward rates + cron, balance check both directions,
   commission deduction precedence + frozen-at-earn + net withdrawal + 2-line invoice split,
@@ -33,10 +40,11 @@ before starting anything to avoid redoing finished work.
   installment plans if the owner wants parity; consider a consolidated-payout
   preview widget for duplicate recipients (chatter warning exists).
 
-- [ ] Consider porting the in-charge group-total constraint pattern
-  (`_parent_field_name` on `incharge.line.mixin`) as documented prior art if a
-  similar "sum must equal N" invariant is ever needed elsewhere (e.g. Special
-  Bonus, if it's ever activated with its own per-record split).
+- [ ] **Two pre-existing shell test failures noticed while regression-testing v19.0.2.1.24**
+  (unrelated to that fix — confirmed failing on unmodified code too): `test_followup_fixes.py`
+  — `royalty_percentage` isn't reset to the product/project value at confirm as the test expects
+  (manual write of 99 sticks instead of resolving back to 10); `test_permission_split.py` — an
+  assertion around line 135 fails (not yet diagnosed). Investigate and fix separately.
 
 ## Small cleanups
 
@@ -49,10 +57,81 @@ before starting anything to avoid redoing finished work.
 - [ ] Portal `/my/investments` pagination: `page` route param accepted but unused.
 - [ ] Consider a smart button for renewal commissions on hr.employee (like Amount Splits).
 
+## Blocked on external access (not a code task)
+
+- [ ] **Sync production server** (`161.248.188.208:8090`, `/opt/odoo19`) — out of
+  date since before v19.0.2.1.14; three confirmed partial-sync/upgrade errors so
+  far (missing `wizard/sb_report_wizard.py`; `KeyNotFoundError:
+  commission_dashboard_action` — that JS file, `static/src/js/dashboard/
+  commission_dashboard.js`, is correctly in the manifest here but evidently
+  never made it to production, or the compiled asset bundle was never
+  regenerated after syncing; and a real bug in v19.0.2.1.18 — see below — that
+  is now fixed in v19.0.2.1.20). No SSH/SFTP access configured in this
+  environment; whoever has access needs to push a FULL folder sync (every
+  file, not incrementally, and sync straight to **v19.0.2.1.23** — do not stop
+  at .18 or .19, both would hit the upgrade-blocking bug below), then retry
+  Apps → Update, then restart the Odoo service (or clear the cached asset
+  bundle `ir.attachment` records) and hard-refresh the browser so the new JS
+  bundle is actually served. See AGENTS.md gotchas #26/#27, TASKS.md
+  2026-08-03/2026-08-04 entries.
+- [x] ~~**v19.0.2.1.18 blocked the production upgrade outright**~~ — FIXED in
+  v19.0.2.1.20. Production has a manually-created "Company" job at
+  hierarchy_level 1, colliding with this module's own default "Chairman" (also
+  level 1) — the hierarchy_level uniqueness constraint from v19.0.2.1.18 fired
+  during the module's own routine data resync and blocked
+  `button_immediate_upgrade` with a ParseError, before the migration that
+  flags such duplicates ever got a chance to run. No longer an issue once
+  synced to v19.0.2.1.20 — but the underlying duplicate-level data (Chairman/
+  Company both @1, Managing Director/Board Director both @2, Executive
+  Director/Director both @3, Deputy Director/Joint Director both @4) still
+  needs fixing for the actual commission-stacking feature to work on those
+  ranks — see the next item.
+- [ ] **Fix the commission-line Scope, then repair the 2 broken investments** —
+  ROOT CAUSE FOUND 2026-08-06 by auditing the real database: all 5 commission
+  lines have Scope = "Project" -> Malibagh Green Heritage, so INV/2026/00006 and
+  INV/2026/00007 (project "test") resolve NO rate and paid ZERO designation
+  commission (4,625 each, unnoticed). Fix: set those lines' Scope to
+  "All Products" (or add lines for project "test"), THEN open each investment and
+  click **Regenerate Commission** (new in v19.0.2.1.23). Verified on the real
+  data to produce 4,250 year-1 + 11,000 renewal each, leaving in-charge/SB
+  untouched. The one-shot 19.0.2.1.17 migration can no longer help here (it
+  already ran and found nothing, because the rates genuinely didn't apply) —
+  the button is the supported route. Confirming a new investment in this state
+  is now blocked outright, so it cannot recur.
+- [ ] **Installment Plan backfill** (lower priority, only if the same symptom
+  shows up there) — the 19.0.2.1.17 migration deliberately does not cover
+  installment plans with an empty `commission_structure_ids`: plan commission
+  is generated per-payment/per-invoice over the plan's life, not one
+  point-in-time snapshot, so a safe backfill needs to replay actual payment
+  history rather than just re-running a cascade. Build only if actually
+  needed — check first whether any confirmed plan on production has this gap.
+- [ ] **Fix duplicate `hierarchy_level` job positions on production** — NOW ONE CLICK
+  (v19.0.2.1.23): Job Positions list > **Renumber Hierarchy Levels**. Verified on the
+  real database to produce exactly the approved order (1 Chairman, 2 Company,
+  3 Managing Director, 4 Board Director, 5 Executive Director, 6 Director,
+  7 Deputy Director, 8 Joint Director, 9 Assistant Director, 10 Marketing Manager).
+  NOTE (superseded by v19.0.2.1.24's nearest-claim-only fix): renumbering exposes
+  rank-inversion on Md. Rafiqul Islam (Joint Director) relative to Jushna Islam below
+  him — his Joint Director slot is now correctly bridged onto Md. Babul Hossain
+  (the nearest real winner) instead of hopping to Md. Abdul Kadir Sikder further up
+  the same chain. Md. Abdul Kadir Sikder becomes Special-Bonus-eligible instead.
+  Pool total unchanged; verified on real data, see CHANGELOG.md v19.0.2.1.24.
+- [ ] **Reconcile project Commission % vs designation rule total** — Malibagh Green
+  Heritage promises Commission % = 10.25 but the designation rules total 10.00, so
+  0.25% (250 per 100,000) goes unclaimed on every sale. Either lower the project's
+  Commission % to 10.00 or raise a designation rate by 0.25. The new partial-shortfall
+  chatter warning (v19.0.2.1.23) now surfaces this on every confirmation.
+
 ## Explicitly rejected / parked (don't do without new instruction)
 
 - Renewal (INVEST_TRAIL) rates inside the 100% balance equation — owner said the
   equation is about the sale-time split only.
-- Splitting the funding journal entry into per-bucket credits (company/agency/commission
-  liability accounts) — would double-count against the commission-expense-on-withdrawal
-  flow; revisit only together with the Agency entity work.
+- Splitting the funding journal entry into per-bucket credits for Company/Agency/
+  Commission specifically — UPDATE (2026-08-02): this was revisited and DONE for
+  the new Administration bucket only (v19.0.2.1.14, its own payable account
+  reclassified in the same funding entry, explicitly requested by the owner).
+  Company/Agency/Commission themselves still stay lumped into the single
+  Investment Liability line — extending that further to those three remains
+  parked; only do it if asked, and only together with the Agency entity work
+  above (Agency needs a real payee before a dedicated Agency journal line means
+  anything).

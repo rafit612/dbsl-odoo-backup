@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════ Special Bonus record pages ══════════ -->
+
+    <!-- Investment side -->
+    <record id="action_sb_commissions_investment" model="ir.actions.act_window">
+        <field name="name">Special Bonus (Investment)</field>
+        <field name="res_model">commission.record</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="domain">[('stream_type', '=', 'special_bonus'), ('investment_record_id', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Special Bonus records yet</p>
+            <p>Special Bonus is distributed when an investment with SB recipient lines
+               is confirmed (and every renewal year), splitting the SB pool among the
+               eligible skipped-upline recipients by their share %.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_sb_commissions_investment"
+              name="Special Bonus"
+              parent="menu_investments_root"
+              action="action_sb_commissions_investment"
+              sequence="27"/>
+
+    <!-- Installment side -->
+    <record id="action_sb_commissions_installment" model="ir.actions.act_window">
+        <field name="name">Special Bonus (Installment)</field>
+        <field name="res_model">commission.record</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="domain">[('stream_type', '=', 'special_bonus'), ('installment_plan_id', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Special Bonus records yet</p>
+            <p>Special Bonus is distributed on every payment of an installment plan
+               that has SB recipient lines, splitting the SB pool percent of the
+               payment among the eligible recipients by their share %.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_sb_commissions_installment"
+              name="Special Bonus"
+              parent="menu_commission_root"
+              action="action_sb_commissions_installment"
+              sequence="12"/>
+
+    <!-- ══════════ Download wizard (PDF / Excel, date range) ══════════ -->
+
+    <record id="view_sb_report_wizard_form" model="ir.ui.view">
+        <field name="name">sb.report.wizard.form</field>
+        <field name="model">sb.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Special Bonus Report">
+                <group>
+                    <group string="Date Range">
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="report_format" widget="radio" options="{'horizontal': true}"/>
+                    </group>
+                    <group string="Filters (optional)">
+                        <field name="source_type"/>
+                        <field name="employee_id" options="{'no_create': True}"/>
+                        <field name="project_id" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <footer>
+                    <button string="Download Report" name="action_generate" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sb_report_wizard" model="ir.actions.act_window">
+        <field name="name">Special Bonus Report</field>
+        <field name="res_model">sb.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_sb_report_investment"
+              name="Special Bonus Report"
+              parent="menu_investments_root"
+              action="action_sb_report_wizard"
+              sequence="29"/>
+
+    <menuitem id="menu_sb_report_installment"
+              name="Special Bonus Report"
+              parent="menu_commission_root"
+              action="action_sb_report_wizard"
+              sequence="13"/>
+
+</odoo>

@@ -103,6 +103,36 @@ class HrEmployee(models.Model):
         default=lambda self: self.env.company.currency_id
     )
 
+    # Extra Commission (v19.0.2.1.22) — a personal, per-employee override,
+    # independent of designation/project rules. When someone sells an
+    # investment or installment product, EVERY employee in the referral
+    # upline chain is checked (not just the ones who win normal designation
+    # commission) — anyone with a percentage set here gets that percentage
+    # of the sale amount as an ADDITIONAL commission, on top of whatever
+    # they already earn. This is a genuine additional cost, not carved from
+    # Company/Commission/etc. — the owner confirmed this deliberately can
+    # push a sale's total payout above 100% of the investment amount.
+    extra_commission_percent = fields.Float(
+        string='Extra Commission %',
+        digits='Commission Rate',
+        default=0.0,
+        help='Personal commission override, independent of designation/project '
+             'rules. When this employee is anywhere in a sale\'s referral upline '
+             'chain, they receive this percentage of the sale amount as an '
+             'ADDITIONAL commission — on top of their normal designation '
+             'commission (if any). 0 = no extra commission.',
+    )
+    extra_commission_scope = fields.Selection([
+        ('initial', 'Initial Sale Only'),
+        ('every_year', 'Every Renewal/Royalty Year'),
+    ], string='Extra Commission Applies To', default='initial',
+        help='Initial Sale Only: paid once, at the same time as the normal '
+             'Investment Sale / Booking-Down-Installment commission. Every '
+             'Renewal/Royalty Year: also repeats every renewal year for the '
+             'life of the investment (Installment Plans have no renewal concept, '
+             'so this only affects Investments).',
+    )
+
     # Related fields from Job Position for easy display
     job_hierarchy_level = fields.Integer(
         string='Job Hierarchy Level',

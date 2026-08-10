@@ -70,6 +70,91 @@
                     </setting>
                 </block>
 
+                <!-- ── Plan 2: HR Review of Auto-Closed / Flagged Attendance ── -->
+                <block title="Attendance Review (Missing Punches)" name="dotbd_hr_review_container">
+                    <setting string="Enable HR Review of Auto-Closed Attendance"
+                             help="When ON, any attendance whose check-in or check-out the module had to fabricate (auto-close, end-of-day, or an assumed check-in for a lonely check-out punch) is flagged for HR review on the Attendance → Attendance Review page, instead of being applied silently.">
+                        <field name="enable_hr_review"/>
+                        <div class="mt16" invisible="not enable_hr_review">
+                            <div class="o_setting_box">
+                                <field name="flag_suspect_direction"/>
+                                <span class="ms-2">Flag suspected wrong-direction punches (Auto mode)</span>
+                            </div>
+                            <div class="o_setting_box mt-2">
+                                <field name="flag_no_schedule"/>
+                                <span class="ms-2">Flag employees with no work schedule</span>
+                            </div>
+                            <div class="o_setting_box mt-2">
+                                <field name="flag_over_max_late"/>
+                                <span class="ms-2">Flag check-ins beyond Maximum Late Time (no penalty counted)</span>
+                            </div>
+                            <div class="text-muted mb8">
+                                Past the Maximum Late Time (Late Check-in section), no late fine is
+                                deducted. Turn this on to send such records to the Attendance Review
+                                page instead — HR then decides: absent, half-day, or excused.
+                            </div>
+                            <div class="o_setting_box mt-2">
+                                <field name="enable_review_digest"/>
+                                <span class="ms-2">Send daily digest email to HR managers</span>
+                            </div>
+                            <div class="mt-2" invisible="not enable_review_digest">
+                                <label for="review_digest_subject" class="o_form_label"/>
+                                <field name="review_digest_subject" class="w-75"/>
+                                <label for="review_digest_intro" class="o_form_label mt-1"/>
+                                <field name="review_digest_intro" class="w-75"/>
+                                <div class="text-muted" style="font-size:0.8em;">
+                                    Subject supports <code>{count}</code>. Edit these to customize the email.
+                                </div>
+                            </div>
+                            <div class="text-muted mt-2" style="font-size:0.85em;">
+                                <i class="fa fa-info-circle" title="Info" aria-label="Info"/>
+                                Review flagged records under
+                                <strong>Attendance → Attendance Review</strong>.
+                                Approve keeps the fabricated time; editing the check-in/out
+                                marks the record Corrected. Payroll is untouched.
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+
+                <!-- ── Plan 1/3: Roster / Shift Scheduling ── -->
+                <block title="Roster / Shift Scheduling" name="dotbd_roster_container">
+                    <setting string="Enable Roster / Shift Scheduling"
+                             help="Shows the Roster menu and makes auto-close and pairing consult each employee's rostered shift before the work schedule.">
+                        <field name="enable_roster"/>
+                        <div class="mt16" invisible="not enable_roster">
+                            <div class="o_setting_box">
+                                <field name="roster_sync_calendar"/>
+                                <span class="ms-2">Sync roster to a per-employee Working Schedule (never touches shared calendars)</span>
+                            </div>
+                            <div class="o_setting_box mt-2">
+                                <field name="flag_off_schedule"/>
+                                <span class="ms-2">Flag punches far outside the rostered shift (needs HR Review)</span>
+                            </div>
+                            <div class="mt-2" invisible="not flag_off_schedule">
+                                <label for="off_schedule_margin_hours" class="o_form_label"/>
+                                <field name="off_schedule_margin_hours" class="text-center" style="width:5ch;"/>
+                                <span class="ms-2">hours margin before flagging</span>
+                            </div>
+                            <div class="o_setting_box mt-2">
+                                <field name="enable_night_per_day"/>
+                                <span class="ms-2">Night-shift safe pairing for the two “Per Day” modes</span>
+                                <div class="text-muted" style="font-size:0.8em;">
+                                    Fixes 10 PM–5 AM shifts in Per-Day modes: pairs them as ONE record closing
+                                    at 05:00 instead of splitting at 23:59. Reads the night shift from the
+                                    employee's Roster or Working Schedule. (Auto / Traditional already night-safe.)
+                                </div>
+                            </div>
+                            <div class="text-muted mt-2" style="font-size:0.85em;">
+                                <i class="fa fa-info-circle" title="Info" aria-label="Info"/>
+                                Build rosters under <strong>Attendance → Roster</strong>
+                                (day-wise, weekly pattern, or rotating A/B cycles). Export to XLSX
+                                from the roster list.
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+
                 <!-- ── Native Payroll Integration ───────────────────── -->
                 <block title="Payroll Integration" name="native_payroll_container">
                     <field name="native_payroll_installed" invisible="1"/>
@@ -158,6 +243,9 @@
                     <setting string="Auto-Email Payslip to Employee on Confirm"
                              help="When a payslip is confirmed, automatically send the PDF payslip to the employee's work email.">
                         <field name="payslip_auto_email"/>
+                        <div class="text-muted mb8">When a payslip is confirmed, the PDF is emailed
+                            automatically to the employee's work email — no manual sending needed.
+                            Requires the employee to have a work email set.</div>
                     </setting>
                     <setting string="Sync Deductions to Odoo Payroll (if installed)"
                              help="Push attendance deduction totals to hr.payslip input lines when hr_payroll or hr_payroll_community is detected.">
@@ -176,6 +264,11 @@
                     </setting>
                 </block>
                 <block title="Weekend Days" name="weekend_days_container">
+                    <div class="text-muted mb8" colspan="2">
+                        Tick the days that are non-working (weekend) for your company. These days are
+                        shown as weekend on attendance sheets and are excluded from absence/late
+                        calculations. Defaults: Friday &amp; Saturday.
+                    </div>
                     <setting string="Monday"
                              help="Mark Monday as a non-working (weekend) day for your company">
                         <field name="weekend_monday"/>
@@ -211,10 +304,15 @@
                     <setting string="Salary Journal (Record ID)"
                              help="Record ID of the journal used to post salary entries. Set to 0 to disable.">
                         <field name="dotbd_salary_journal_id"/>
+                        <div class="text-muted mb8">The accounting journal used to post the salary entry
+                            when a payslip is confirmed (use a Payroll or Miscellaneous journal).
+                            Enter the record ID, or 0 to skip posting.</div>
                     </setting>
                     <setting string="Salary Expense Account (Record ID)"
                              help="Record ID of the debit account for salary expense.">
                         <field name="dotbd_salary_expense_account_id"/>
+                        <div class="text-muted mb8">The expense account debited for gross salary
+                            (e.g. 6100 – Salaries &amp; Wages). This is what shows on your Profit &amp; Loss.</div>
                     </setting>
                     <setting string="Salary Payable Account (Record ID)"
                              help="Record ID of the credit account for net salary payable.">

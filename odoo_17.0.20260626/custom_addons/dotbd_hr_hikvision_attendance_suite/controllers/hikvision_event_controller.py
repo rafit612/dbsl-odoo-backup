@@ -344,21 +344,13 @@ class HikvisionEventController(http.Controller):
             'records_new': 1 if outcome == 'new' else 0,
             'records_duplicate': 1 if outcome == 'duplicate' else 0,
             'employees_not_found': 1 if outcome == 'unmapped' else 0,
-            'details': _(
-                'Pushed punch at %(time)s for device user %(user)s '
-                '(%(name)s): %(outcome)s.\n'
-                'major=%(major)s minor=%(minor)s has_face_rect=%(face)s '
-                'verify_mode=%(verify)s'
-            ) % {
-                'time': row['punch_time'],
-                'user': row['employee_no'],
-                'name': row['name'] or '—',
-                'outcome': outcome,
-                'major': row.get('major'),
-                'minor': row.get('minor'),
-                'face': row.get('has_face_rect'),
-                'verify': row.get('verify_mode') or '—',
-            },
+            # Built on the device record, not here. `_()` resolves the language
+            # by inspecting its caller's frame for `self.env`; a controller
+            # method has no `self.env`, and a pushed event arrives on an
+            # auth='none' route with no user and no request language, so
+            # calling `_()` from this frame makes Odoo log a full stack trace
+            # ("no translation language detected") for every single punch.
+            'details': device._push_log_details(row, outcome),
         })
 
     @staticmethod

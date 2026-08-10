@@ -5,6 +5,7 @@ import logging
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError, UserError
 from odoo.tools.misc import clean_context
+
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
 
@@ -1017,20 +1018,62 @@ class InstallmentPlan(models.Model):
         if self.sb_candidate_ids:
             return set(self.sb_candidate_ids.mapped('employee_id').ids)
         engine = self.env['mlm.commission.engine']
-        Rule = self.env['designation.commission.rule']
-        seen = set()
-        skipped = set()
-        for _level, employee in engine._get_upline(self.employee_id):
-            designation = employee.job_id
-            if not designation:
+        chain = engine._get_upline(self.employee_id)
+        _winners, skipped, _seen, _blocker = engine.resolve_designation_winners(chain, self.project_id)
+        return {employee.id for _level, employee, _designation, _blocker_emp, _reason in skipped}
+
+    def _get_skipped_designation_destination(self):
+        """Resolve where a stacked/level-gap-bridged designation's commission
+        goes when nobody occupies that rank in the actual referral chain:
+        project overrides product overrides the system-wide setting
+        (default 'employee'). Plans have no upfront amount-split like
+        investments do, so anything other than 'employee' simply means the
+        commission is never created (it stays as ordinary company revenue,
+        same as it already implicitly does today) — no adjustment record."""
+        self.ensure_one()
+        project = self.project_id
+        if project and project.skipped_designation_destination != 'system':
+            return project.skipped_designation_destination
+        for line in self.product_line_ids:
+            tmpl = line.product_id.product_tmpl_id
+            if tmpl and tmpl.skipped_designation_destination != 'system':
+                return tmpl.skipped_designation_destination
+        return self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.skipped_designation_destination', 'employee')
+
+    def _generate_sb_lines_from_designation_rules(self):
+        """Build installment.plan.sb.line rows from the FROZEN
+        sb_candidate_ids (must already exist — call this only after
+        ``_snapshot_commission_structure()``), grouping by designation and
+        splitting each designation's configured Special Bonus rate equally
+        among the eligible employees of that designation on THIS plan's
+        chain. Plans have no Year-2-onward renewal concept — always uses the
+        Year-1 rate (``sb_rate``), reapplied unchanged to every future
+        payment. Fully replaces manual/auto SB-line picking (v19.0.2.1.27) —
+        system-computed, never edited. Idempotent: no-op once sb_line_ids
+        already exist."""
+        engine = self.env['mlm.commission.engine']
+        for plan in self:
+            if plan.sb_line_ids or not plan.sb_candidate_ids:
                 continue
-            if not Rule.find_rule(designation, self.project_id):
-                continue
-            if designation.id in seen:
-                skipped.add(employee.id)
-            else:
-                seen.add(designation.id)
-        return skipped
+            rows, unresolved = engine.generate_sb_lines(
+                plan.sb_candidate_ids, plan.project_id, renewal=False)
+            if rows:
+                plan.sb_line_ids = [(0, 0, row) for row in rows]
+            if unresolved:
+                plan._post_sb_unresolved_designation_note(unresolved)
+
+    def _post_sb_unresolved_designation_note(self, designations):
+        """Non-blocking chatter note: an SB-eligible designation had no
+        configured designation.sb.rule anywhere, so it received 0%. Never
+        blocking — Special Bonus is deliberately a softer, optional pool."""
+        self.ensure_one()
+        self.message_post(body=_(
+            'Special Bonus: no configured rate found for these SB-eligible '
+            'designations, so they received 0%%: %(designations)s. Add a '
+            'Special Bonus rule for them (MLM Configuration → Special Bonus '
+            'Rules) if this was not intentional.'
+        ) % {'designations': ', '.join(designations.mapped('name'))})
 
     @api.depends('employee_id', 'project_id', 'sb_candidate_ids')
     def _compute_sb_eligible_preview(self):
@@ -1051,7 +1094,8 @@ class InstallmentPlan(models.Model):
         self.ensure_one()
         if not self.sb_line_ids:
             return
-        if not self.sb_percent:
+        legacy_lines = self.sb_line_ids.filtered(lambda line: not line.designation_id)
+        if legacy_lines and not self.sb_percent:
             raise UserError(_(
                 'Plan %s has Special Bonus recipients but the Special Bonus %% is 0. '
                 'Enter it before confirming.') % self.display_name)
@@ -1070,11 +1114,10 @@ class InstallmentPlan(models.Model):
         <100 — the undistributed part stays with the company). Mirrors the
         in-charge per-payment distribution."""
         self.ensure_one()
-        if not self.sb_percent or not self.sb_line_ids or not base_amount:
+        if not self.sb_line_ids or not base_amount:
             return self.env['commission.record']
-        pool = self.currency_id.round(base_amount * self.sb_percent / 100.0)
         created = self.env['mlm.commission.engine'].distribute_sb_pool(
-            pool, self.sb_line_ids, {
+            base_amount, self.sb_line_ids, {
                 'partner_id': self.partner_id.id,
                 'installment_plan_id': self.id,
                 'sale_order_id': self.sale_order_id.id if self.sale_order_id else False,
@@ -1082,7 +1125,7 @@ class InstallmentPlan(models.Model):
                 'project_id': self.project_id.id if self.project_id else False,
                 'company_id': self.company_id.id,
                 'currency_id': self.currency_id.id,
-            })
+            }, legacy_pool_percent=self.sb_percent or 0.0)
         if created and invoice:
             created.write({'invoice_id': invoice.id})
         return created
@@ -1451,9 +1494,6 @@ class InstallmentPlan(models.Model):
         # In-charge: require lines totalling 100% and freeze the rate (paid as sold)
         self._validate_and_freeze_incharge()
 
-        # Special Bonus: recipients must be eligible skipped uplines.
-        self._validate_sb_lines()
-
         # Save paid/posted invoice links before deleting schedules
         # (deleting schedules clears invoice.installment_schedule_id via ondelete='set null')
         paid_invoice_map = {}  # {installment_number: invoice_record}
@@ -1513,6 +1553,11 @@ class InstallmentPlan(models.Model):
         # Freeze the commission cascade as it is at sale time, so later
         # promotions/transfers don't change this plan's payouts.
         self._snapshot_commission_structure()
+
+        # Special Bonus: system-generate recipient lines from the frozen
+        # sb_candidate_ids + Special Bonus Rules, then validate.
+        self._generate_sb_lines_from_designation_rules()
+        self._validate_sb_lines()
 
         # Log the company's earning for each sold product (Company tab).
         self._record_company_earnings()
@@ -2814,36 +2859,29 @@ class InstallmentPlan(models.Model):
         if not self.employee_id or self.commission_structure_ids:
             return  # nothing to snapshot, or already frozen
         engine = self.env['mlm.commission.engine']
-        Rule = self.env['designation.commission.rule']
         Snap = self.env['installment.plan.commission.structure'].sudo()
         product = self.product_line_ids[:1].product_id if self.product_line_ids else None
         plan_project = self.project_id or None
 
         rows = []
         # Nearest-per-designation rule (same as investments): only the closest
-        # upline employee of each designation is paid normal commission; farther
-        # same-designation uplines are SKIPPED and become the Special Bonus pool.
-        seen_designations = set()
-        blocker_by_designation = {}
-        skipped_candidates = []
-        for level, employee in engine._get_upline(self.employee_id):
-            designation = employee.job_id
-            if not designation:
-                continue
-            rule = Rule.find_rule(designation, self.project_id)
-            if not rule:
-                continue
-            if designation.id in seen_designations:
-                skipped_candidates.append({
-                    'plan_id': self.id,
-                    'employee_id': employee.id,
-                    'designation_id': designation.id,
-                    'cascade_level': level,
-                    'blocker_employee_id': blocker_by_designation[designation.id].id,
-                })
-                continue
-            seen_designations.add(designation.id)
-            blocker_by_designation[designation.id] = employee
+        # upline employee of each designation is paid normal commission;
+        # farther same-designation uplines, OR an upline whose own rank is
+        # more junior than the person immediately below them (rank inversion
+        # — see mlm.commission.engine.resolve_designation_winners), are
+        # SKIPPED and become the Special Bonus pool.
+        chain = engine._get_upline(self.employee_id)
+        winners, skipped, seen_designations, blocker_by_designation = (
+            engine.resolve_designation_winners(chain, self.project_id))
+        skipped_candidates = [{
+            'plan_id': self.id,
+            'employee_id': employee.id,
+            'designation_id': designation.id,
+            'cascade_level': level,
+            'blocker_employee_id': blocker_employee.id,
+            'reason_type': reason_type,
+        } for level, employee, designation, blocker_employee, reason_type in skipped]
+        for level, employee, designation, rule in winners:
             # Freeze the best-matching rate for every payment type this rule covers.
             for code in set(rule.commission_line_ids.mapped('payment_type_id.code')):
                 if not code:
@@ -2863,6 +2901,79 @@ class InstallmentPlan(models.Model):
                     'company_id': self.company_id.id,
                     'currency_id': self.currency_id.id,
                 })
+        # Direct-sale designation stacking: if the salesperson's own org
+        # downline includes a designation that never actually appears
+        # anywhere in THIS plan's referral chain (nobody at that rank took
+        # part — they closed it personally), that designation's commission
+        # has no one to pay. Fold it onto the salesperson instead of leaving
+        # it unclaimed. Same rule as the investment side.
+        def _stack_row_vals(employee, cascade_level, designation, line):
+            return {
+                'plan_id': self.id,
+                'cascade_level': cascade_level,
+                'employee_id': employee.id,
+                'designation_id': designation.id,
+                'payment_type_id': line.payment_type_id.id,
+                'rate_type': line.rate_type,
+                'rate': line.rate,
+                'flat_amount': line.flat_amount,
+                'company_id': self.company_id.id,
+                'currency_id': self.currency_id.id,
+            }
+
+        # Where does a stacked/bridged designation's commission actually go?
+        # Plans have no upfront Company/Agency/Administration split like
+        # investments do, so anything other than 'employee' means it is
+        # simply never created as a commission — it stays as ordinary
+        # company revenue automatically, no adjustment record needed.
+        destination = self._get_skipped_designation_destination()
+
+        stacked = engine._get_stackable_designation_lines(
+            self.employee_id, self.project_id, product, seen_designations)
+        if destination == 'employee':
+            for designation, line in stacked:
+                rows.append(_stack_row_vals(self.employee_id, 0, designation, line))
+
+        # Hierarchy-level-gap stacking (same rule as the investment side —
+        # see mlm.commission.engine): a designation that sits numerically
+        # between two directly-linked people in this plan's actual chain,
+        # but nobody occupies that exact link, is folded onto the senior
+        # party who bridges the gap (when routed to Employee).
+        level_by_employee = {emp.id: lvl for lvl, emp in chain}
+        level_gap_stacked = engine.get_level_gap_stacked_lines(
+            chain, seen_designations, blocker_by_designation, self.project_id, product)
+        if destination == 'employee':
+            for bridging_employee, designation, line in level_gap_stacked:
+                rows.append(_stack_row_vals(
+                    bridging_employee, level_by_employee.get(bridging_employee.id, 0), designation, line))
+
+        # Extra Commission (v19.0.2.1.22): a personal, per-employee override,
+        # independent of designation/project rules — see the investment side
+        # for the full rationale. Plans have no renewal concept, so this
+        # applies once per payment-type stream already active on this plan
+        # (whatever codes normal designation commission is using), not
+        # repeated per scope like the investment side's INVEST_TRAIL.
+        extra_recipients = []
+        used_payment_type_ids = {row['payment_type_id'] for row in rows}
+        if used_payment_type_ids:
+            for level, employee in chain:
+                if not employee.extra_commission_percent:
+                    continue
+                for payment_type_id in used_payment_type_ids:
+                    rows.append({
+                        'plan_id': self.id,
+                        'cascade_level': level,
+                        'employee_id': employee.id,
+                        'designation_id': employee.job_id.id,
+                        'payment_type_id': payment_type_id,
+                        'rate_type': 'percent',
+                        'rate': employee.extra_commission_percent,
+                        'is_extra_commission': True,
+                        'company_id': self.company_id.id,
+                        'currency_id': self.currency_id.id,
+                    })
+                extra_recipients.append(employee)
+
         if rows:
             Snap.create(rows)
             self.message_post(
@@ -2871,6 +2982,54 @@ class InstallmentPlan(models.Model):
                      % (len(rows), len({r["cascade_level"] for r in rows})),
                 subject=_('Commission Structure Snapshot'),
             )
+        if stacked:
+            names = ', '.join(sorted({d.display_name for d, _l in stacked}))
+            if destination == 'employee':
+                self.message_post(body=_(
+                    'Direct-sale stacking: %(seller)s personally closed this sale, and their '
+                    'own downline designation(s) %(names)s never appear in the referral '
+                    'chain. That commission is folded onto %(seller)s instead of going '
+                    'unclaimed.'
+                ) % {'seller': self.employee_id.display_name, 'names': names})
+            else:
+                self.message_post(body=_(
+                    'Direct-sale stacking: %(seller)s personally closed this sale, and their '
+                    'own downline designation(s) %(names)s never appear in the referral '
+                    'chain. Per the Skipped Designation Destination setting, that '
+                    'commission is not paid out — it stays as ordinary company revenue.'
+                ) % {'seller': self.employee_id.display_name, 'names': names})
+        if level_gap_stacked:
+            by_bridge = {}
+            for bridging_employee, designation, _line in level_gap_stacked:
+                by_bridge.setdefault(bridging_employee, set()).add(designation.display_name)
+            if destination == 'employee':
+                lines = [
+                    _('%(bridge)s absorbs %(names)s (hierarchy level gap in this chain)') % {
+                        'bridge': bridge.display_name, 'names': ', '.join(sorted(names)),
+                    }
+                    for bridge, names in by_bridge.items()
+                ]
+                self.message_post(body=_(
+                    'Hierarchy-level-gap stacking: nobody in this plan\'s actual referral chain '
+                    'occupies these rank(s), so their commission is folded onto whoever directly '
+                    'bridges the gap instead of going unclaimed:<br/>%s'
+                ) % '<br/>'.join(lines))
+            else:
+                all_names = sorted({n for names in by_bridge.values() for n in names})
+                self.message_post(body=_(
+                    'Hierarchy-level-gap stacking: nobody in this plan\'s actual referral chain '
+                    'occupies rank(s) %(names)s. Per the Skipped Designation Destination '
+                    'setting, that commission is not paid out — it stays as ordinary company '
+                    'revenue.'
+                ) % {'names': ', '.join(all_names)})
+        if extra_recipients:
+            names = ', '.join(sorted(
+                '%s (%.2f%%)' % (e.display_name, e.extra_commission_percent) for e in extra_recipients
+            ))
+            self.message_post(body=_(
+                'Extra Commission: %(names)s — personal commission override(s), paid IN '
+                'ADDITION to whatever else they earn on this sale.'
+            ) % {'names': names})
         if skipped_candidates and not self.sb_candidate_ids:
             self.env['installment.plan.sb.candidate'].sudo().create(skipped_candidates)
             self.message_post(body=_(

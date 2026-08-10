@@ -215,21 +215,38 @@ class ProductTemplate(models.Model):
         digits='Commission Rate',
         help='Share of the invested amount paid to the agency/agent. Project value overrides this if set.',
     )
+    split_administration_percent = fields.Float(
+        string='Administration Amount %',
+        digits='Commission Rate',
+        help='Share of the invested amount retained for Administration. Part of the '
+             '100%% split (Company + Agency + Administration + Commission + In-charge '
+             '+ SB = 100). Posted to its own Administration Payable account at '
+             'funding. Project value overrides this if set.',
+    )
     split_commission_percent = fields.Float(
         string='Commission Amount %',
         digits='Commission Rate',
         compute='_compute_split_commission_percent', store=True, readonly=False,
         help='Designation commission pool — auto-computed as the remainder '
-             '(100 - Company - Agency - In-charge - Special Bonus), recomputed '
-             'on every save regardless of how the record was edited (form, '
-             'import, script). The designation commission rates must add up to '
-             'this %. Project value overrides this if set.',
+             '(100 - Company - Agency - Administration - In-charge - Special '
+             'Bonus), recomputed on every save regardless of how the record was '
+             'edited (form, import, script). The designation commission rates '
+             'must add up to this %. Project value overrides this if set.',
     )
     designation_commission_total = fields.Float(
-        string='Designation Rules Total %', digits='Commission Rate',
+        string='Designation Rules Total % (this project)', digits='Commission Rate',
         compute='_compute_designation_commission_status',
         help='Live, informational (non-blocking) sum of every designation\'s '
-             'Investment Sale rate for this product\'s real-estate project.',
+             'Investment Sale rate AS ACTUALLY RESOLVED for this product\'s '
+             'real-estate project — a project-specific rule wins over the '
+             'global one per designation.',
+    )
+    designation_commission_universal_total = fields.Float(
+        string='Designation Rules Total % (universal/global)', digits='Commission Rate',
+        compute='_compute_designation_commission_status',
+        help='Sum of every GLOBAL (no project override) designation rule\'s '
+             'Investment Sale rate — shown alongside the project-specific total '
+             'so you can see both at a glance. Informational only.',
     )
     designation_commission_status = fields.Char(
         string='Designation Rules vs Commission %',
@@ -299,6 +316,28 @@ class ProductTemplate(models.Model):
              'each investment and is frozen at confirmation. Project value '
              'overrides this when set.',
     )
+    sb_designation_total = fields.Float(
+        string='Special Bonus Rules Total %', digits='Commission Rate',
+        compute='_compute_sb_designation_status',
+        help='Live, informational (non-blocking) sum of every designation\'s '
+             'Special Bonus rate for this product\'s real-estate project.',
+    )
+    sb_designation_status = fields.Char(
+        string='Special Bonus Rules vs Special Bonus %',
+        compute='_compute_sb_designation_status',
+        help='Informational only — does not block saving this product.',
+    )
+    skipped_designation_destination = fields.Selection([
+        ('system', 'Use System Default'),
+        ('employee', 'The Employee Who Bridges The Gap'),
+        ('company', 'Company'),
+        ('administration', 'Administration'),
+        ('agency', 'Agency'),
+    ], string='Skipped Designation Destination', default='system',
+        help='Where a stacked/level-gap-bridged designation\'s commission goes when '
+             'nobody occupies that rank in a sale\'s actual referral chain. Project '
+             'value overrides this when not "Use System Default".',
+    )
 
     # ── Renewal commission timing (project overrides this; default 1 year) ──
     renewal_start_value = fields.Integer(
@@ -311,12 +350,21 @@ class ProductTemplate(models.Model):
         ('years', 'Years'),
     ], string='Renewal Start Unit', default='years')
 
-    # ── Commission deduction override (product beats system default) ──
+    # ── Agency deduction override (product beats system default) ──
     commission_deduction_percent = fields.Float(
-        string='Company Commission Deduction %',
+        string='Agency Deduction %',
         digits='Commission Rate',
         help='Percentage the company retains from commissions earned on this product. '
              'Project value overrides this when set. Leave 0 to inherit the system default.',
+    )
+    administration_deduction_percent = fields.Float(
+        string='Administration Deduction %',
+        digits='Commission Rate',
+        help='Percentage retained for Administration from commissions earned on this '
+             'product (investment AND installment) — same mechanism as Agency '
+             'Deduction, posted to its own Administration Retention '
+             'Income account. Project value overrides this when set. Leave 0 to '
+             'inherit the system default.',
     )
 
     royalty_notes = fields.Html(string='Royalty / Investment Notes')
@@ -608,17 +656,16 @@ class ProductTemplate(models.Model):
             'context': {'default_product_tmpl_id': self.id},
         }
 
-    @api.constrains('split_company_percent', 'split_agency_percent', 'split_commission_percent',
-                    'incharge_type', 'incharge_percent', 'split_special_bonus_percent')
+    @api.constrains('split_company_percent', 'split_agency_percent', 'split_administration_percent',
+                    'split_commission_percent', 'incharge_type', 'incharge_percent',
+                    'split_special_bonus_percent')
     def _check_amount_split_percents(self):
-        """Blocking on THIS side: the five buckets must total 100. NOT blocking
-        here: whether the designation rules match Commission % — that would
-        make saving the product/project's OWN split depend on a completely
-        different screen's state, forcing a specific edit order. The
-        designation-rule-vs-Commission% match is enforced on the OTHER side
-        instead (`designation_commission_line._check_invest_rate_keeps_balance`
-        blocks saving a RULE that doesn't match); here it is only shown as an
-        informational (non-blocking) status via `designation_commission_status`."""
+        """Blocking on THIS side: the six buckets must total 100 (structurally
+        guaranteed since Commission % is a computed remainder). Whether the
+        designation rules match Commission % is NEVER blocking anywhere
+        (v19.0.2.1.28 removed that hard constraint per owner's explicit
+        instruction) — only shown as an informational status via
+        `designation_commission_status`."""
         for tmpl in self:
             tmpl._validate_split_percents(
                 tmpl.split_company_percent,
@@ -627,6 +674,7 @@ class ProductTemplate(models.Model):
                 _('product %s') % tmpl.display_name,
                 incharge=tmpl.incharge_percent if tmpl.incharge_type == 'percent' else 0.0,
                 special_bonus=tmpl.split_special_bonus_percent,
+                administration=tmpl.split_administration_percent,
             )
 
     @api.constrains('incharge_type', 'incharge_percent', 'renewal_incharge_percent', 'incharge_base_price')
@@ -647,75 +695,89 @@ class ProductTemplate(models.Model):
                     'Set a positive In-charge Base Price on product %s for the '
                     '"Above Base Price" in-charge method.') % tmpl.display_name)
 
-    def _check_commission_percent_matches_designations(self):
-        """Same balance rule as project.project: Commission % must equal the
-        sum of every designation's Investment Sale rate for this product's
-        real-estate project. Skipped when the product has no linked project —
-        designation rules can't be resolved without one.
-        """
-        self.ensure_one()
-        if not self.split_commission_percent or not self.real_estate_project_id:
-            return
-        if self.env.context.get('skip_commission_balance_check'):
-            return
-        designation_total = self.env['designation.commission.rule']._invest_percent_total_for_project(
-            self.real_estate_project_id
-        )
-        if rate_compare(self.env, designation_total, self.split_commission_percent) != 0:
-            raise ValidationError(_(
-                'Commission %% on product %(product)s is %(commission)s%%, but the designation '
-                'commission rules (Investment Sale) for its project (%(project)s) currently total '
-                '%(designation)s%%. They must be equal — adjust the Commission %% or the designation '
-                'commission rates so they match before saving.'
-            ) % {
-                'product': self.display_name,
-                'commission': self.split_commission_percent,
-                'project': self.real_estate_project_id.display_name,
-                'designation': designation_total,
-            })
-
     @api.depends('split_commission_percent', 'real_estate_project_id')
     def _compute_designation_commission_status(self):
         """Non-blocking informational status shown on the product form: how
         the designation rules currently compare to the auto-computed
-        Commission %. This is DISPLAY ONLY — saving the product never blocks
-        on this (see `_check_amount_split_percents`); the designation side is
-        what actually enforces the match when a rule is saved."""
+        Commission %. DISPLAY ONLY, always — nothing on either the product,
+        project, or the designation rule side blocks saving on this mismatch
+        (v19.0.2.1.28: the previous hard balance constraint was removed;
+        owner's explicit instruction: "don't block them, just soft warning")."""
         Rule = self.env['designation.commission.rule']
         for tmpl in self:
             if not tmpl.real_estate_project_id:
                 tmpl.designation_commission_total = 0.0
+                tmpl.designation_commission_universal_total = Rule._invest_percent_total_global()
                 tmpl.designation_commission_status = False
                 continue
             total = Rule._invest_percent_total_for_project(tmpl.real_estate_project_id)
+            universal_total = Rule._invest_percent_total_global()
             tmpl.designation_commission_total = total
+            tmpl.designation_commission_universal_total = universal_total
             diff = rate_round(tmpl.env, (tmpl.split_commission_percent or 0.0) - total)
             comparison = rate_compare(tmpl.env, diff, 0.0)
+            universal_note = _(' (universal/global rules alone total %s%%.)') % universal_total \
+                if rate_compare(tmpl.env, universal_total, total) != 0 else ''
             if comparison == 0:
                 tmpl.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, matching '
-                    'Commission %% exactly.') % {'total': total}
+                    'Commission %% exactly.%(universal)s') % {'total': total, 'universal': universal_note}
             elif comparison > 0:
                 tmpl.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, which is '
                     '%(diff)s%% BELOW Commission %% (%(commission)s%%). Add %(diff)s%% '
-                    'more across the rules for this project, or lower Commission %%.'
-                ) % {'total': total, 'diff': diff, 'commission': tmpl.split_commission_percent}
+                    'more across the rules for this project, or lower Commission %%.%(universal)s'
+                ) % {'total': total, 'diff': diff, 'commission': tmpl.split_commission_percent,
+                     'universal': universal_note}
             else:
                 tmpl.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, which is '
                     '%(diff)s%% ABOVE Commission %% (%(commission)s%%). Lower the rules '
-                    'by %(diff)s%%, or raise Company/Agency/In-charge/SB to reduce '
-                    'Commission %% further.'
-                ) % {'total': total, 'diff': -diff, 'commission': tmpl.split_commission_percent}
+                    'by %(diff)s%%, or raise Company/Agency/Administration/In-charge/SB to reduce '
+                    'Commission %% further.%(universal)s'
+                ) % {'total': total, 'diff': -diff, 'commission': tmpl.split_commission_percent,
+                     'universal': universal_note}
 
-    @api.depends('split_company_percent', 'split_agency_percent',
+    @api.depends('split_special_bonus_percent', 'real_estate_project_id')
+    def _compute_sb_designation_status(self):
+        """Non-blocking informational status: sum of every designation's
+        Special Bonus rate (designation.sb.rule) vs the flat Special Bonus %
+        ceiling. Mirrors _compute_designation_commission_status exactly —
+        display-only, never blocks saving."""
+        Rule = self.env['designation.sb.rule']
+        for tmpl in self:
+            if not tmpl.real_estate_project_id:
+                tmpl.sb_designation_total = 0.0
+                tmpl.sb_designation_status = False
+                continue
+            total = Rule._sb_percent_total_for_project(tmpl.real_estate_project_id)
+            tmpl.sb_designation_total = total
+            diff = rate_round(tmpl.env, (tmpl.split_special_bonus_percent or 0.0) - total)
+            comparison = rate_compare(tmpl.env, diff, 0.0)
+            if comparison == 0:
+                tmpl.sb_designation_status = _(
+                    'Special Bonus Rules total %(total)s%%, matching '
+                    'Special Bonus %% exactly.') % {'total': total}
+            elif comparison > 0:
+                tmpl.sb_designation_status = _(
+                    'Special Bonus Rules total %(total)s%%, which is '
+                    '%(diff)s%% BELOW Special Bonus %% (%(sb)s%%). Add %(diff)s%% '
+                    'more across the rules for this project, or lower Special Bonus %%.'
+                ) % {'total': total, 'diff': diff, 'sb': tmpl.split_special_bonus_percent}
+            else:
+                tmpl.sb_designation_status = _(
+                    'Special Bonus Rules total %(total)s%%, which is '
+                    '%(diff)s%% ABOVE Special Bonus %% (%(sb)s%%). Lower the rules '
+                    'by %(diff)s%%, or raise Special Bonus %% to match.'
+                ) % {'total': total, 'diff': -diff, 'sb': tmpl.split_special_bonus_percent}
+
+    @api.depends('split_company_percent', 'split_agency_percent', 'split_administration_percent',
                  'incharge_percent', 'incharge_type', 'split_special_bonus_percent')
     def _compute_split_commission_percent(self):
         """Commission % is the remainder of the 100% split — computed (not just
-        onchange-suggested) so the admin sets Company / Agency / In-charge /
-        Special Bonus and the total always makes 100:
-        Commission = 100 - Company - Agency - In-charge - SB.
+        onchange-suggested) so the admin sets Company / Agency / Administration /
+        In-charge / Special Bonus and the total always makes 100:
+        Commission = 100 - Company - Agency - Administration - In-charge - SB.
 
         A REAL stored compute field (not a plain field + onchange): the ORM
         recomputes it on every write/create regardless of how the record is
@@ -731,23 +793,24 @@ class ProductTemplate(models.Model):
                 continue
             inch = tmpl.incharge_percent if tmpl.incharge_type == 'percent' else 0.0
             remainder = 100.0 - (tmpl.split_company_percent or 0.0) \
-                - (tmpl.split_agency_percent or 0.0) - (inch or 0.0) \
-                - (tmpl.split_special_bonus_percent or 0.0)
+                - (tmpl.split_agency_percent or 0.0) - (tmpl.split_administration_percent or 0.0) \
+                - (inch or 0.0) - (tmpl.split_special_bonus_percent or 0.0)
             tmpl.split_commission_percent = max(0.0, rate_round(tmpl.env, remainder))
 
     @api.model
     def _validate_split_percents(self, company, agency, commission, owner_label,
-                                 incharge=0.0, special_bonus=0.0):
+                                 incharge=0.0, special_bonus=0.0, administration=0.0):
         """Shared validator: if any split percent is set, all buckets must be
         non-negative and total exactly 100:
-        Company + Agency + Commission + In-charge + Special Bonus = 100.
+        Company + Agency + Administration + Commission + In-charge + Special
+        Bonus = 100.
 
         ``incharge`` only participates for the 'percent' in-charge method —
         the 'above_base' method is charged on the premium above base price and
         lives outside the 100% equation, so callers pass 0 for it.
         """
         values = [company or 0.0, agency or 0.0, commission or 0.0,
-                  incharge or 0.0, special_bonus or 0.0]
+                  incharge or 0.0, special_bonus or 0.0, administration or 0.0]
         if not any(values[:3]):
             return
         if any(value < 0 for value in values):
@@ -755,15 +818,22 @@ class ProductTemplate(models.Model):
         total = sum(values)
         if rate_compare(self.env, total, 100.0) != 0:
             raise ValidationError(_(
-                'Company + Agency + Commission + In-charge + Special Bonus '
-                'percentages must total 100%% on %(owner)s (currently %(total)s%%).'
+                'Company + Agency + Administration + Commission + In-charge + '
+                'Special Bonus percentages must total 100%% on %(owner)s '
+                '(currently %(total)s%%).'
             ) % {'owner': owner_label, 'total': total})
 
     @api.constrains('commission_deduction_percent')
     def _check_commission_deduction_percent(self):
         for tmpl in self:
             if not (0 <= tmpl.commission_deduction_percent <= 100):
-                raise ValidationError(_('Company Commission Deduction %% on product %s must be between 0 and 100.') % tmpl.display_name)
+                raise ValidationError(_('Agency Deduction %% on product %s must be between 0 and 100.') % tmpl.display_name)
+
+    @api.constrains('administration_deduction_percent')
+    def _check_administration_deduction_percent(self):
+        for tmpl in self:
+            if not (0 <= tmpl.administration_deduction_percent <= 100):
+                raise ValidationError(_('Administration Deduction %% on product %s must be between 0 and 100.') % tmpl.display_name)
 
     def _compute_amount_split_count(self):
         for tmpl in self:

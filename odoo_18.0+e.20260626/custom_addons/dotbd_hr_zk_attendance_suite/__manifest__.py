@@ -235,7 +235,6 @@ detection, and enterprise-grade reporting capabilities.
         'wizard/attendance_download_wizard_views.xml',
         'wizard/batch_pdf_generation_wizard_views.xml',
         'wizard/zk_import_users_wizard_views.xml',
-        'wizard/dotbd_batch_biometric_transfer_views.xml',
         'views/biometric_device_details_views.xml',
         'views/biometric_device_log_views.xml',
         'views/biometric_log_cleanup_wizard_views.xml',
@@ -244,6 +243,8 @@ detection, and enterprise-grade reporting capabilities.
         'views/res_users_views.xml',
         'views/hr_leave_type_views.xml',
         'views/hr_attendance_views.xml',
+        'views/dotbd_roster_views.xml',
+        'wizard/dotbd_review_report_views.xml',
         'views/daily_attendance_views.xml',
         'views/attendance_anomaly_analysis_views.xml',
         'views/device_map_views.xml',  # Device Location Map action

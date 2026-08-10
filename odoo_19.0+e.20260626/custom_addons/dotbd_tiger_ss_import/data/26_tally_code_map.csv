@@ -1,0 +1,13 @@
+Key,Code
+bank_offset,190902
+bills_customer,490901
+bills_vendor,590901
+closing_stock,190903
+ob_counterpart,390902
+opening_stock,590902
+pnl_ac,390901
+tb_diff,190901
+grp_sales,490003
+grp_purchase,590019
+grp_ind_exp,590014
+grp_ind_inc,490002

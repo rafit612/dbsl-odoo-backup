@@ -25,6 +25,7 @@
                 <field name="total_amount"/>
                 <field name="company_amount" sum="Company"/>
                 <field name="agency_amount" sum="Agency"/>
+                <field name="administration_amount" sum="Administration" optional="show"/>
                 <field name="commission_amount" sum="Commission"/>
                 <field name="incharge_amount" sum="In-charge" optional="show"/>
                 <field name="renewal_designation_paid" sum="Renewal Designation Paid" optional="hide"/>
@@ -73,6 +74,7 @@
                             <field name="total_amount" readonly="1"/>
                             <field name="company_percent"/>
                             <field name="agency_percent"/>
+                            <field name="administration_percent"/>
                             <field name="commission_percent"/>
                             <field name="incharge_percent"/>
                             <field name="special_bonus_percent"/>
@@ -80,6 +82,7 @@
                         <group>
                             <field name="company_amount"/>
                             <field name="agency_amount"/>
+                            <field name="administration_amount"/>
                             <field name="commission_amount"/>
                             <field name="incharge_amount"/>
                             <field name="special_bonus_amount"/>
@@ -142,6 +145,7 @@
                 <field name="date" interval="month" type="col"/>
                 <field name="company_amount" type="measure"/>
                 <field name="agency_amount" type="measure"/>
+                <field name="administration_amount" type="measure"/>
                 <field name="commission_amount" type="measure"/>
                 <field name="incharge_amount" type="measure"/>
                 <field name="renewal_designation_paid" type="measure"/>

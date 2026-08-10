@@ -1,0 +1,155 @@
+# SUPERSEDED by v19.0.2.1.27 (test_sb_designation_rules.py): the entire
+# "Auto Special Bonus" toggle/mechanism this file tests (auto_special_bonus
+# field on project/product/system settings, _auto_fill_sb_lines,
+# _get_auto_special_bonus_enabled) was REMOVED — Special Bonus is now always
+# fully automatic, computed per-designation from designation.sb.rule, with
+# no manual-picking alternative left to toggle. Kept on disk (renamed
+# .superseded, not deleted) for historical reference only; do not run.
+#
+# AUTO SPECIAL BONUS (v19.0.2.1.15) — eligible skipped-upline employees are
+# auto-added as SB recipients with an equal share each (default ON), never
+# overwriting lines the admin already touched, overridable per project/
+# product. Runs on the scratch DB and rolls back at the end.
+env = env  # noqa
+
+PASS = []
+def ok(label):
+    PASS.append(label)
+    print('PASS %02d: %s' % (len(PASS), label))
+
+ICP = env['ir.config_parameter'].sudo()
+liability = env['account.account'].search([('account_type', '=', 'liability_current')], limit=1)
+ICP.set_param('installment_management.investment_liability_account_id', liability.id)
+env.user.group_ids = [(4, env.ref('installment_management.group_installment_manager').id)]
+env.user.group_ids = [(4, env.ref('installment_management.group_investment_admin').id)]
+
+invest_pt = env['installment.payment.type'].search([('code', '=', 'INVEST')], limit=1)
+
+assert env['ir.config_parameter'].sudo().get_param(
+    'installment_management.auto_special_bonus', 'True') == 'True'
+ok('system default Auto Special Bonus is ON (True)')
+
+# ── Hierarchy: director -> mkt_a -> mkt_b -> mkt_c -> referrer(SE) ──
+# Three Marketers in a row: mkt_c is nearest to referrer and takes the normal
+# commission slot; mkt_a and mkt_b are SKIPPED -> both SB-eligible (2 people,
+# equal split test).
+job_se = env['hr.job'].create({'name': 'ASB Sales Exec'})
+job_mkt = env['hr.job'].create({'name': 'ASB Marketer'})
+job_dir = env['hr.job'].create({'name': 'ASB Director'})
+director = env['hr.employee'].create({'name': 'ASB Director', 'job_id': job_dir.id, 'enable_commission': True})
+mkt_a = env['hr.employee'].create({'name': 'ASB Marketer A', 'job_id': job_mkt.id, 'enable_commission': True, 'parent_id': director.id})
+mkt_b = env['hr.employee'].create({'name': 'ASB Marketer B', 'job_id': job_mkt.id, 'enable_commission': True, 'parent_id': mkt_a.id})
+mkt_c = env['hr.employee'].create({'name': 'ASB Marketer C', 'job_id': job_mkt.id, 'enable_commission': True, 'parent_id': mkt_b.id})
+referrer = env['hr.employee'].create({'name': 'ASB Referrer', 'job_id': job_se.id, 'enable_commission': True, 'parent_id': mkt_c.id})
+partner = env['res.partner'].create({'name': 'ASB Investor'})
+
+project = env['project.project'].create({
+    'name': 'ASB Project', 'is_real_estate': True,
+    'royalty_interval_value': 1, 'royalty_interval_unit': 'years',
+    'royalty_tenure_value': 2, 'royalty_tenure_unit': 'years',
+    'royalty_type': 'percent', 'royalty_percent': 12.0,
+})
+Rule = env['designation.commission.rule']
+Rule.create({'designation_level_id': job_se.id, 'project_id': project.id,
+    'commission_line_ids': [(0, 0, {'payment_type_id': invest_pt.id, 'rate_type': 'percent', 'rate': 2.0})]})
+Rule.create({'designation_level_id': job_mkt.id, 'project_id': project.id,
+    'commission_line_ids': [(0, 0, {'payment_type_id': invest_pt.id, 'rate_type': 'percent', 'rate': 3.0})]})
+Rule.create({'designation_level_id': job_dir.id, 'project_id': project.id,
+    'commission_line_ids': [(0, 0, {'payment_type_id': invest_pt.id, 'rate_type': 'percent', 'rate': 1.0})]})
+project.write({'split_company_percent': 90.0, 'split_agency_percent': 5.0})
+
+# ═══ Scenario 1: Auto SB ON (default), 2 eligible -> equal 50/50 split ═══
+inv1 = env['investment.record'].create({
+    'partner_id': partner.id, 'project_id': project.id, 'amount': 100000.0,
+    'duration_years': 2, 'referrer_employee_id': referrer.id,
+    'sb_percent': 5.0, 'sb_renewal_percent': 5.0,
+    'royalty_type': 'percent', 'royalty_percentage': 12.0,
+    'royalty_interval_value': 1, 'royalty_interval_unit': 'years',
+    'royalty_tenure_value': 2, 'royalty_tenure_unit': 'years',
+})
+elig = inv1._get_sb_eligible_employee_ids()
+assert elig == {mkt_a.id, mkt_b.id}, elig
+ok('draft: two skipped Marketers (A, B) are SB-eligible; nearest (C) is not')
+
+assert not inv1.sb_line_ids, 'no lines yet before onchange/confirm fires'
+inv1._auto_fill_sb_lines()
+assert len(inv1.sb_line_ids) == 2
+assert set(inv1.sb_line_ids.mapped('employee_id.id')) == {mkt_a.id, mkt_b.id}
+assert abs(sum(inv1.sb_line_ids.mapped('share_percent')) - 100.0) < 0.01
+for line in inv1.sb_line_ids:
+    assert abs(line.share_percent - 50.0) < 0.01, line.share_percent
+ok('auto-fill: 2 eligible employees get an equal 50%%/50%% split summing to exactly 100%%')
+
+inv1.action_confirm()
+Comm = env['commission.record']
+sb_records = Comm.search([('investment_record_id', '=', inv1.id), ('stream_type', '=', 'special_bonus'),
+                          ('renewal_line_id', '=', False)])
+assert len(sb_records) == 2
+sb_pool = 100000.0 * 0.05
+for rec in sb_records:
+    assert abs(rec.commission_amount - sb_pool * 0.5) < 0.5, rec.commission_amount
+ok('confirmed investment: SB pool actually distributed 50/50 to both auto-filled recipients')
+
+# ═══ Scenario 2: manual override respected — auto-fill never touches existing lines ═══
+inv2 = env['investment.record'].create({
+    'partner_id': partner.id, 'project_id': project.id, 'amount': 50000.0,
+    'duration_years': 2, 'referrer_employee_id': referrer.id,
+    'sb_percent': 5.0, 'sb_renewal_percent': 5.0,
+})
+env['investment.sb.line'].create({'record_id': inv2.id, 'employee_id': mkt_a.id, 'share_percent': 70.0})
+inv2._auto_fill_sb_lines()
+assert len(inv2.sb_line_ids) == 1, 'auto-fill must never add to/touch a manually-curated line set'
+assert inv2.sb_line_ids.employee_id.id == mkt_a.id
+assert abs(inv2.sb_line_ids.share_percent - 70.0) < 0.01, 'existing share must stay untouched'
+ok('auto-fill never overwrites/adds to lines the admin already touched (manual 70%% survives)')
+
+# ═══ Scenario 3: Auto SB disabled at project level -> no auto-fill ═══
+project.write({'auto_special_bonus': 'disabled'})
+inv3 = env['investment.record'].create({
+    'partner_id': partner.id, 'project_id': project.id, 'amount': 20000.0,
+    'duration_years': 2, 'referrer_employee_id': referrer.id,
+    'sb_percent': 5.0, 'sb_renewal_percent': 5.0,
+})
+assert inv3._get_auto_special_bonus_enabled() is False
+inv3._auto_fill_sb_lines()
+assert not inv3.sb_line_ids, 'project override disabled must block auto-fill entirely'
+ok('project-level override (disabled) blocks auto-fill; falls back to old fully-manual behavior')
+project.write({'auto_special_bonus': 'system'})
+
+# ═══ Scenario 4: single eligible employee gets 100%% ═══
+# Reuse job_mkt/job_se (rules already exist for the project) with a 2-Marketer
+# chain: mkt_solo2 (nearest) takes the normal slot, mkt_solo is the lone skip.
+mkt_solo = env['hr.employee'].create({'name': 'ASB Marketer Solo', 'job_id': job_mkt.id, 'enable_commission': True})
+mkt_solo2 = env['hr.employee'].create({'name': 'ASB Marketer Solo 2', 'job_id': job_mkt.id, 'enable_commission': True, 'parent_id': mkt_solo.id})
+referrer2 = env['hr.employee'].create({'name': 'ASB Referrer 2', 'job_id': job_se.id, 'enable_commission': True, 'parent_id': mkt_solo2.id})
+inv4 = env['investment.record'].create({
+    'partner_id': partner.id, 'project_id': project.id, 'amount': 30000.0,
+    'duration_years': 2, 'referrer_employee_id': referrer2.id,
+    'sb_percent': 4.0, 'sb_renewal_percent': 4.0,
+})
+elig4 = inv4._get_sb_eligible_employee_ids()
+assert elig4 == {mkt_solo.id}, elig4
+inv4._auto_fill_sb_lines()
+assert len(inv4.sb_line_ids) == 1
+assert abs(inv4.sb_line_ids.share_percent - 100.0) < 0.01
+ok('single eligible employee gets 100%% (not partial)')
+
+# ═══ Installment plan side: same behavior ═══
+product = env['product.product'].create({'name': 'ASB Product', 'list_price': 100000.0})
+plan = env['installment.plan'].create({
+    'partner_id': partner.id, 'employee_id': referrer.id, 'project_id': project.id,
+    'product_line_ids': [(0, 0, {'product_id': product.id, 'quantity': 1, 'price_unit': 100000.0})],
+    'down_payment': 20000.0, 'installment_months': 12,
+    'sb_percent': 5.0,
+})
+elig_plan = plan._get_plan_sb_eligible_employee_ids()
+assert elig_plan == {mkt_a.id, mkt_b.id}, elig_plan
+plan._auto_fill_sb_lines()
+assert len(plan.sb_line_ids) == 2
+assert abs(sum(plan.sb_line_ids.mapped('share_percent')) - 100.0) < 0.01
+for line in plan.sb_line_ids:
+    assert abs(line.share_percent - 50.0) < 0.01
+ok('installment.plan: same equal-split auto-fill behavior as investment.record')
+
+print('\n%d/%d scenarios passed' % (len(PASS), len(PASS)))
+env.cr.rollback()

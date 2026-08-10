@@ -1,0 +1,107 @@
+<?xml version="1.0"?>
+<odoo>
+    
+    <!-- Doctor List -->
+    <record id="opd_checkin_view_list" model="ir.ui.view">
+        <field name="name">opd.checkin.view.list</field>
+        <field name="model">opd.checkin</field>
+        <field name="arch" type="xml">
+            <list string="Checkin List">
+                <field name="name" string="Token" />
+                <field name="states" string="Status" />
+                <field name="client_id" string="Visitor" />
+                <field name="consultant_id" string="Consultant" />
+                <field name="checkin_date" string="Date" />
+                <field name="checkin_time" string="Time" /> 
+                                
+            </list>
+        </field>
+    </record>
+    <!-- Doctor Form -->
+    <record id="opd_checkin_view_form" model="ir.ui.view">
+        <field name="name">opd.checkin.view.form</field>
+        <field name="model">opd.checkin</field>
+        <field name="arch" type="xml">
+            <form string="Checkin">
+            
+                <header>
+                    <group>
+                        <button name="create_appointment" string="Create Appointment" type="object" class="oe_highlight" /> 
+                    </group>
+                    
+                    <field name="states" widget="statusbar" options="{'clickable':'1'}" />
+                    
+                </header>
+                <sheet>
+                    <!-- <button name="%(sale.action_orders)d" string="Sales Order" type="action" class="oe_highlight" /> -->
+                    
+                    
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" />
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="consultant_id"/> 
+                            <field name="client_id"/>
+                            <field name="checkin_date"/>
+                            <field name="checkin_slot_id"/>
+                            <field name="checkin_time"/>
+                            <field name="refid" invisible="1"/>
+                        </group>
+                        
+                    </group>
+                    <!-- <notebook>
+                        <page string="General" name="general">
+                            <group>
+                                <group>
+                                    <field name="docaddr" />
+                                    <field name="nationality" />
+                                    <field name="passportno" />
+                                    <field name="nid" />
+                                </group>
+                                <group>
+                                    <field name="speciality" />
+                                    <field name="maritalstatus" />
+                                    <field name="spousename" />
+                                    <field name="spousemobile" />
+                                </group>
+                            </group>
+                        </page>
+                    </notebook> -->
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- list search options -->
+    <record id="view_checkin_search" model="ir.ui.view">
+            <field name="name">opd.checkin.search</field>
+            <field name="model">opd.checkin</field>
+            <field name="arch" type="xml">
+                <search string="Checkin">
+                    <field name="consultant_id" string="Consultant ID" />
+                    <field name="client_id"/>
+                    <separator/>
+                    <!-- <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/> -->
+                    <filter string="Checkin" name="checkin_filter" domain="[('states', '=', 'checkin')]"/>
+                    <filter string="In Progress" name="inprogress_filter" domain="[('states', '=', 'inprogress')]"/>
+                    <filter string="Completed" name="completed_filter" domain="[('states', '=', 'completed')]"/>
+                    <filter string="Canceled" name="canceled_filter" domain="[('states', '=', 'canceled')]"/>
+                    <group>
+                        <filter string="Checkin Date" name="group_by_checkin_date" context="{'group_by':'checkin_date', 'residual_visible':True}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+    <!-- view menu action -->
+    <record id="opd_checkin_action" model="ir.actions.act_window">
+        <field name="name">Checkin</field>
+        <field name="res_model">opd.checkin</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_checkin_filter':1}</field>
+        <!-- <field name="domain">[('states', '=', 'checkin')]</field> -->
+    </record>
+</odoo>

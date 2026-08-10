@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Manual Discount Analytics Report
+LOCATION: hospital_management_system/report/manual_discount_analytics_report.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Manual Discount Summary Report Action -->
+        <record id="action_report_manual_discount_summary" model="ir.actions.report">
+            <field name="name">Manual Discount Summary Report</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.manual_discount_summary_template</field>
+            <field name="report_file">hospital_management_system.manual_discount_summary_template</field>
+            <field name="binding_model_id" ref="model_hospital_service_booking"/>
+            <field name="binding_type">report</field>
+            <field name="print_report_name">'Manual_Discount_Summary_%s' % (datetime.datetime.now().strftime('%Y%m%d'))</field>
+        </record>
+
+        <!-- Manual Discount Summary Template -->
+        <template id="manual_discount_summary_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <h2>MANUAL DISCOUNT ANALYTICS REPORT</h2>
+                                <p class="text-muted">Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/></p>
+                            </div>
+                        </div>
+
+                        <hr/>
+
+                        <!-- Summary Statistics -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>📊 Summary Statistics</h3>
+                                <t t-set="all_manual_discounts" t-value="docs.filtered(lambda x: x.manual_discount_amount > 0)"/>
+                                <t t-set="total_manual_discount" t-value="sum(all_manual_discounts.mapped('manual_discount_amount'))"/>
+                                <t t-set="avg_manual_discount" t-value="total_manual_discount / len(all_manual_discounts) if all_manual_discounts else 0"/>
+                                <t t-set="unique_authorizers" t-value="len(all_manual_discounts.mapped('manual_discount_authorized_by'))"/>
+                                
+                                <div class="row">
+                                    <div class="col-3">
+                                        <div class="alert alert-info text-center">
+                                            <h4><span t-esc="len(all_manual_discounts)"/></h4>
+                                            <small>Total Manual Discounts</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="alert alert-warning text-center">
+                                            <h4>৳<span t-esc="total_manual_discount" t-options="{'widget': 'float', 'precision': 2}"/></h4>
+                                            <small>Total Discount Amount</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="alert alert-success text-center">
+                                            <h4>৳<span t-esc="avg_manual_discount" t-options="{'widget': 'float', 'precision': 2}"/></h4>
+                                            <small>Average Discount</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="alert alert-primary text-center">
+                                            <h4><span t-esc="unique_authorizers"/></h4>
+                                            <small>Unique Authorizers</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Manual Discounts by Authorizer -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>👨‍⚕️ Manual Discounts by Authorizer</h3>
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Authorized By</th>
+                                            <th>Count</th>
+                                            <th>Total Amount</th>
+                                            <th>Average Amount</th>
+                                            <th>Percentage of Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="all_manual_discounts.mapped('manual_discount_authorized_by')" t-as="authorizer">
+                                            <t t-set="authorizer_discounts" t-value="all_manual_discounts.filtered(lambda x: x.manual_discount_authorized_by == authorizer)"/>
+                                            <t t-set="authorizer_total" t-value="sum(authorizer_discounts.mapped('manual_discount_amount'))"/>
+                                            <t t-set="authorizer_avg" t-value="authorizer_total / len(authorizer_discounts)"/>
+                                            <t t-set="authorizer_percentage" t-value="(authorizer_total / total_manual_discount * 100) if total_manual_discount > 0 else 0"/>
+                                            <tr>
+                                                <td><strong><span t-field="authorizer.name"/></strong></td>
+                                                <td><span t-esc="len(authorizer_discounts)"/></td>
+                                                <td>৳<span t-esc="authorizer_total" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-esc="authorizer_avg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td><span t-esc="authorizer_percentage" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                    <tfoot class="table-info">
+                                        <tr>
+                                            <th>Total</th>
+                                            <th><span t-esc="len(all_manual_discounts)"/></th>
+                                            <th>৳<span t-esc="total_manual_discount" t-options="{'widget': 'float', 'precision': 2}"/></th>
+                                            <th>৳<span t-esc="avg_manual_discount" t-options="{'widget': 'float', 'precision': 2}"/></th>
+                                            <th>100.0%</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Recent Manual Discounts -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>🕒 Recent Manual Discounts (Last 30 Days)</h3>
+                                <t t-set="recent_discounts" t-value="all_manual_discounts.filtered(lambda x: x.manual_discount_date)"/>
+                                
+                                <div class="alert alert-info">
+                                    <strong>Recent Activity:</strong> <span t-esc="len(recent_discounts)"/> manual discounts in the last 30 days totaling ৳<span t-esc="sum(recent_discounts.mapped('manual_discount_amount'))" t-options="{'widget': 'float', 'precision': 2}"/>
+                                </div>
+
+                                <table class="table table-sm table-striped">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Patient</th>
+                                            <th>Service</th>
+                                            <th>Amount</th>
+                                            <th>Authorized By</th>
+                                            <th>Reason</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="recent_discounts[:20]" t-as="discount">
+                                            <tr>
+                                                <td><span t-field="discount.manual_discount_date" t-options="{'widget': 'date'}"/></td>
+                                                <td><span t-field="discount.patient_id.name"/></td>
+                                                <td><span t-field="discount.service_name"/></td>
+                                                <td>৳<span t-field="discount.manual_discount_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td><span t-field="discount.manual_discount_authorized_by.name"/></td>
+                                                <td><small><span t-field="discount.manual_discount_reason"/></small></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                                
+                                <t t-if="len(recent_discounts) > 20">
+                                    <p class="text-muted"><em>Showing latest 20 discounts. Total recent discounts: <span t-esc="len(recent_discounts)"/></em></p>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Discount Summary by Count -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>📊 Discount Distribution Analysis</h3>
+                                <t t-set="high_value_discounts" t-value="all_manual_discounts.filtered(lambda x: x.manual_discount_amount >= 5000)"/>
+                                
+                                <div class="alert alert-info">
+                                    <strong>Total Manual Discounts:</strong> <span t-esc="len(all_manual_discounts)"/> discounts totaling ৳<span t-esc="total_manual_discount" t-options="{'widget': 'float', 'precision': 2}"/>
+                                </div>
+
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Discount Range</th>
+                                            <th>Count</th>
+                                            <th>Percentage</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>High (&gt;৳5,000)</strong></td>
+                                            <td><span t-esc="len(high_value_discounts)"/></td>
+                                            <td><span t-esc="(len(high_value_discounts) / len(all_manual_discounts) * 100) if all_manual_discounts else 0" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Medium &amp; Low (&lt;৳5,000)</strong></td>
+                                            <td><span t-esc="len(all_manual_discounts) - len(high_value_discounts)"/></td>
+                                            <td><span t-esc="((len(all_manual_discounts) - len(high_value_discounts)) / len(all_manual_discounts) * 100) if all_manual_discounts else 0" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- High Value Discounts -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>💰 High Value Manual Discounts (≥৳5,000)</h3>
+                                
+                                <t t-if="high_value_discounts">
+                                    <div class="alert alert-warning">
+                                        <strong>High Value Alert:</strong> <span t-esc="len(high_value_discounts)"/> discounts ≥৳5,000 totaling ৳<span t-esc="sum(high_value_discounts.mapped('manual_discount_amount'))" t-options="{'widget': 'float', 'precision': 2}"/>
+                                    </div>
+
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Patient</th>
+                                                <th>Service</th>
+                                                <th>Original Price</th>
+                                                <th>Discount Amount</th>
+                                                <th>Final Price</th>
+                                                <th>Authorized By</th>
+                                                <th>Reason</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="high_value_discounts" t-as="discount">
+                                                <tr>
+                                                    <td><span t-field="discount.manual_discount_date" t-options="{'widget': 'date'}"/></td>
+                                                    <td><span t-field="discount.patient_id.name"/></td>
+                                                    <td><span t-field="discount.service_name"/></td>
+                                                    <td>৳<span t-field="discount.original_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                    <td class="text-danger"><strong>৳<span t-field="discount.manual_discount_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                                    <td>৳<span t-field="discount.final_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                    <td><span t-field="discount.manual_discount_authorized_by.name"/></td>
+                                                    <td><small><span t-field="discount.manual_discount_reason"/></small></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else="">
+                                    <div class="alert alert-success">
+                                        <strong>Good News:</strong> No high value discounts (≥৳5,000) found in this period.
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <hr/>
+                                <p class="text-center text-muted">
+                                    <strong>Manual Discount Analytics Report</strong><br/>
+                                    This report provides insights into manual discount patterns, authorizations, and trends.<br/>
+                                    Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/> | 
+                                    Total Records Analyzed: <span t-esc="len(all_manual_discounts)"/>
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

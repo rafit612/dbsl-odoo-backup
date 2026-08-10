@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Extend Main Form View -->
+    <record id="crm_lead_view_form_duplicate_prevention" model="ir.ui.view">
+        <field name="name">crm.lead.form.duplicate.prevention</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <!-- Add Check Button to Header -->
+            <xpath expr="//header" position="inside">
+                <button name="action_check_duplicates" string="Check Duplicates" type="object" class="oe_highlight"/>
+            </xpath>
+
+            <!-- Add Allow Duplicate Checkbox -->
+            <xpath expr="//group[@name='opportunity_partner']/field[@name='partner_id']" position="after">
+                <field name="allow_duplicate" widget="boolean_toggle"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 2. Extend Quick Create View -->
+    <record id="crm_lead_view_quick_create_duplicate_prevention" model="ir.ui.view">
+        <field name="name">crm.lead.form.quick_create.duplicate.prevention</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.quick_create_opportunity_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='phone']" position="after">
+                <field name="allow_duplicate" widget="boolean_toggle"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

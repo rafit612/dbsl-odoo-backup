@@ -660,30 +660,51 @@
                                             <tr><td><strong>Authentication</strong></td><td><code>none</code></td></tr>
                                         </table>
                                         <div class="alert alert-success mb-2 mt-2 py-2 px-3" role="alert" style="font-size:0.95em;">
-                                            <strong><i class="fa fa-terminal" title="Script" aria-label="Script"/> Easier: run the setup script</strong>
+                                            <strong><i class="fa fa-terminal" title="Script" aria-label="Script"/> Easier: run one of the setup scripts</strong>
                                             <div class="mt-1">
-                                                Rather than typing all of this into the device by hand, run
-                                                <code>tools/configure_push.py</code> (shipped with this module) from
-                                                any computer on the <strong>same network as the device</strong>.
-                                                It needs only Python 3 — no installation, no libraries.
+                                                Rather than typing all of this into the device by hand, run one of the
+                                                three scripts in this module's <code>tools/</code> folder from any
+                                                computer on the <strong>same network as the device</strong>. They all
+                                                do the same thing — pick whichever suits the computer you have:
+                                                <table class="table table-sm mb-1 mt-1" style="font-size:0.95em;">
+                                                    <tr>
+                                                        <td><code>configure_push.bat</code></td>
+                                                        <td><strong>Windows</strong> — double-click it. Nothing to
+                                                            install: Windows 10 (April 2018 update) and Windows 11
+                                                            already ship the <code>curl</code> it uses.</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><code>configure_push.sh</code></td>
+                                                        <td><strong>Linux / macOS</strong> — run
+                                                            <code>bash configure_push.sh</code>. Nothing to install.</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td><code>configure_push.py</code></td>
+                                                        <td>Any OS with <strong>Python 3</strong>. Also prints the
+                                                            device <strong>MAC address</strong> to paste into the
+                                                            field above.</td>
+                                                    </tr>
+                                                </table>
                                                 <ol class="mb-1 mt-1">
-                                                    <li>Open the file, fill in the device IP, the device password,
-                                                        and paste the <strong>Listening Endpoint</strong> from this
-                                                        page. Save.</li>
-                                                    <li>Run <code>python3 configure_push.py</code></li>
+                                                    <li>Press <strong>Configure Push on Device</strong> above and open
+                                                        the <strong>Use the script</strong> tab — it lists every answer
+                                                        the script will ask for, already filled in for this device.</li>
+                                                    <li>Run the script and answer its questions. Nothing inside the
+                                                        file needs editing.</li>
+                                                    <li><code>--check</code> reads the device without changing
+                                                        anything, <code>--test</code> only verifies the login, and
+                                                        <code>--time</code> prints the MAC address and clock offset.</li>
                                                 </ol>
-                                                It splits the address into the fields the device wants, writes the
-                                                setting, reads it back to confirm, and prints the
-                                                <strong>MAC address</strong> to paste into the field above.
-                                                Use <code>--check</code> to look without changing anything.
-                                                Every instruction is inside the file.
+                                                Every instruction is inside the file, in plain language.
                                             </div>
                                         </div>
                                         <strong><i class="fa fa-magic" title="Magic" aria-label="Magic"/> Shortcut:</strong>
-                                        if Odoo can reach the device (same LAN or VPN), just press
-                                        <strong>Configure Push on Device</strong> above and all of this is written
-                                        for you. On Odoo.sh or any cloud host it cannot reach the device, so enter
-                                        it by hand.
+                                        press <strong>Configure Push on Device</strong> above. It opens a wizard
+                                        showing every setting before anything is sent, so you can correct it, copy a
+                                        ready-made command, or read the values off the screen and type them into the
+                                        device. If Odoo can reach the device (same LAN or VPN) the wizard writes them
+                                        for you; on Odoo.sh or any cloud host it cannot, so use a script or enter them
+                                        by hand.
                                         <hr class="my-2"/>
                                         <strong><i class="fa fa-database" title="Database" aria-label="Database"/> Which URL path?</strong>
                                         <ul class="mb-1 mt-1">
@@ -846,7 +867,21 @@
                                             every punch carries that offset.
                                         </div>
                                         <field name="device_tz_raw" readonly="1"/>
-                                        <field name="device_tz_offset" readonly="1"/>
+                                        <field name="device_tz_offset"/>
+                                        <div class="text-muted mb-2" colspan="2"
+                                             invisible="device_tz_checked"
+                                             style="font-size:0.85em;">
+                                            <b>Push-only device?</b> Then <b>Test Connection</b>
+                                            never runs and nothing can detect the offset, so type
+                                            it in yourself: read the Time Zone off the device web
+                                            page under <b>System → System Settings → Time
+                                            Settings</b> and enter it as hours
+                                            (<code>GMT+06:00</code> → <code>6</code>,
+                                            <code>GMT+05:30</code> → <code>5.5</code>). The
+                                            bundled <code>tools/configure_push</code> scripts
+                                            print it for you — run one with
+                                            <code>--time</code>.
+                                        </div>
                                         <field name="device_time_drift" readonly="1"/>
                                         <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
                                             Drift is how far the device clock is from real time.
@@ -904,6 +939,15 @@
                                                invisible="time_sync_method != 'manual' or connection_mode in ('push', 'hybrid')"
                                                required="time_sync_method == 'manual' and connection_mode not in ('push', 'hybrid')"/>
                                         <field name="effective_timezone" readonly="1" string="Current Device TZ"/>
+                                        <field name="device_tz_readable" readonly="1"/>
+                                        <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                            <b>The sign looks backwards because it is.</b>
+                                            Hikvision writes timezones POSIX-style, with the sign
+                                            inverted — <code>CST-6:00:00</code> means
+                                            <b>UTC+6</b> (Dhaka), not UTC−6. <code>CST</code> is
+                                            fixed firmware text and stays the same whatever zone
+                                            you pick. <b>Reads As</b> above shows the real value.
+                                        </div>
                                         <field name="device_firmware_tz" string="Auto-Detected Firmware TZ"
                                                help="Auto-detected from ATTLOG punches. Odoo uses this TZ to convert timestamps. Clear to re-detect."/>
                                         <field name="push_device_seen_tz" readonly="1"

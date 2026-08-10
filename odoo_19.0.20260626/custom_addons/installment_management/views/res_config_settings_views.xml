@@ -337,6 +337,11 @@
                                         string="Designation Rules (MLM)"
                                         class="btn-link"
                                         icon="fa-sitemap"/>
+                                <button name="%(action_designation_sb_rule)d"
+                                        type="action"
+                                        string="Special Bonus Rules (MLM)"
+                                        class="btn-link"
+                                        icon="fa-gift"/>
                             </div>
                         </setting>
                     </block>
@@ -450,6 +455,27 @@
                                     <div class="text-muted">Receives later agency allocations from the unallocated in-charge liability.</div>
                                 </div>
                             </div>
+                            <div class="row mt16">
+                                <label string="Administration Payable" for="administration_payable_account_id" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="administration_payable_account_id" placeholder="Select liability account..."/>
+                                    <div class="text-muted">Credited with the Administration split amount at investment funding (see Amount Split on the project/product).</div>
+                                </div>
+                            </div>
+                        </setting>
+
+                        <setting id="skipped_designation_destination" string="Skipped Designation Destination"
+                                 help="Where a stacked or level-gap-bridged designation's commission goes when nobody occupies that rank in a sale's actual referral chain">
+                            <field name="skipped_designation_destination"/>
+                            <div class="text-muted">
+                                Default (unchanged behavior): the employee who bridges the gap keeps it —
+                                either the direct seller (their own downline designation is missing) or
+                                whoever directly reports to the missing rank (a hierarchy-level gap).
+                                Choosing Company/Administration/Agency instead routes that commission to
+                                the Amount Splits page (no employee payout, no journal entry — the
+                                destination simply keeps commission that would otherwise be paid out).
+                                A project or product can override this per Amount Split.
+                            </div>
                         </setting>
 
                         <setting id="unsettled_amount_destination" string="Unsettled Amount Destination"
@@ -473,8 +499,8 @@
                             </div>
                         </setting>
 
-                        <setting id="commission_deduction" string="Company Commission Deduction"
-                                 help="Percentage the company retains from every employee/upline commission before payout">
+                        <setting id="commission_deduction" string="Agency Deduction"
+                                 help="Percentage retained from every employee/upline commission before payout">
                             <div class="row mt16">
                                 <label string="Deduction %" for="commission_deduction_percent" class="col-lg-3 o_light_label"/>
                                 <div class="col-lg-9">
@@ -493,6 +519,31 @@
                                     <field name="commission_retention_income_account_id" placeholder="Select income account..."/>
                                     <div class="text-muted">
                                         Credited with the amount retained, when a withdrawal invoice is created.
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting id="administration_deduction" string="Administration Deduction"
+                                 help="Percentage retained for Administration from every employee/upline commission before payout">
+                            <div class="row mt16">
+                                <label string="Deduction %" for="administration_deduction_percent" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="administration_deduction_percent"/>
+                                    <div class="text-muted">
+                                        System-wide default. Same mechanism as Agency Deduction above —
+                                        a project or product can override this. Applies to installment AND
+                                        investment commissions alike, frozen per commission the moment it is earned.
+                                        Leave 0 to disable.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mt16">
+                                <label string="Retention Income Account" for="administration_retention_income_account_id" class="col-lg-3 o_light_label"/>
+                                <div class="col-lg-9">
+                                    <field name="administration_retention_income_account_id" placeholder="Select income account..."/>
+                                    <div class="text-muted">
+                                        Credited with the amount retained for Administration, when a withdrawal
+                                        invoice is created.
                                     </div>
                                 </div>
                             </div>

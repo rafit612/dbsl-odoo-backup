@@ -7,7 +7,12 @@ records (everything prefixed "DEMO") on the main DB.
 **Login**: admin / admin. **Menus used**: Installments, Commissions, Investments,
 Real Estate Projects, Settings → Installment Management.
 
-Last verified: 2026-07-25 on v19.0.2.1.13 (28/28 master + 27/27 special-bonus + 26/26 royalty-approval + 15/15 follow-up + 13/13 QA-fix + 13/13 balance-adjustment + 9/9 unsettled-amount-destination + 10/10 permission-split + 20/20 referral-search-and-pdf — 161 scenarios, all green).
+Last verified: 2026-08-02 on v19.0.2.1.16 (28/28 master + 27/27 special-bonus + 26/26 royalty-approval + 15/15 follow-up + 13/13 QA-fix + 13/13 balance-adjustment + 9/9 unsettled-amount-destination + 10/10 permission-split + 20/20 referral-search-and-pdf + 8/8 administration-account + 8/8 auto-special-bonus + 11/11 agency-deduction-rename-and-sb-records — 196 scenarios, all green).
+
+**Note (2026-08-03)**: the above was verified against the LOCAL `odoo19ce` dev copy, not the
+real production server (`161.248.188.208`) — that server is currently out of sync and its
+last upgrade failed (see AGENTS.md gotcha #26 / TASKS.md 2026-08-03 entry). Do not treat
+"verified" here as "live for real users" until that sync + upgrade is confirmed done.
 
 ---
 
@@ -67,12 +72,22 @@ Last verified: 2026-07-25 on v19.0.2.1.13 (28/28 master + 27/27 special-bonus + 
 
 ### 1.2 Project / Product Amount Split (the 100% equation)
 1. Real Estate Projects → open a project → Amount Split group.
-2. Set Company % + Agency % — then, in the In-charge Commission group, set
-   In-charge % and Special Bonus % (Year 1 + Renewal). Commission % is
-   **read-only and auto-fills** as the remainder:
-   `Commission = 100 - Company - Agency - In-charge - Special Bonus`.
-   - ☐ Changing any of Company/Agency/In-charge/SB recomputes Commission %
-     live and the total is always 100 (no manual math needed).
+2. Set Company % + Agency % + Administration % (v19.0.2.1.14) — then, in the
+   In-charge Commission group, set In-charge % and Special Bonus % (Year 1 +
+   Renewal). Commission % is **read-only and auto-fills** as the remainder:
+   `Commission = 100 - Company - Agency - Administration - In-charge - Special Bonus`.
+   - ☐ Changing any of Company/Agency/Administration/In-charge/SB recomputes
+     Commission % live and the total is always 100 (no manual math needed).
+   - ☐ Leaving Administration % at 0 (the default) behaves exactly as before
+     this version — no Administration line appears on the funding entry.
+   - ☐ Fund an investment with Administration % > 0 set: the funding journal
+     entry has a line crediting Administration Payable for the right amount,
+     and the Amount Split record shows Administration % / Amount.
+   - ☐ Settings → Installment Management → "Administration Deduction": set a
+     system default %, confirm a commission, check the record shows
+     Administration Deduction %/Amount and Net Payable subtracts it too. Pay
+     out a withdrawal with that commission — the invoice shows a separate
+     "Administration Retention" line next to "Company Commission Retention".
 3. Intended flow (v19.0.2.1.5): set THIS project/product's split first, THEN
    go align the designation rules to match.
    - ☐ Saving the project/product with Commission % NOT matching the
@@ -118,11 +133,18 @@ Last verified: 2026-07-25 on v19.0.2.1.13 (28/28 master + 27/27 special-bonus + 
    - ☐ Above Base Price without a positive base price is blocked.
 3. Set **Renewal In-charge % (Year 2 Onward)**. It may be equal to or lower than Year 1, and repeats unchanged until maturity. A value above the Year-1 In-charge % is blocked.
 
-### 1.4 Company Commission Deduction (service charge)
-1. Settings → Installment Management → Company Commission Deduction % (default 12.5).
+### 1.4 Agency Deduction (service charge) — renamed from "Commission Deduction" in v19.0.2.1.16
+1. Settings → Installment Management → **Agency Deduction %** (default 12.5) — same field,
+   same 12.5% behavior, just relabeled. A pre-existing installation's saved value (e.g. 12.5)
+   is untouched by the rename.
+   - ☐ The label reads "Agency Deduction", not "Commission Deduction", everywhere: Settings,
+     project/product Amount Split group, the commission record form, the withdrawal invoice
+     line ("Agency Retention (...%) - ...").
 2. Optional overrides on project/product (Amount Split group). Project > product > system.
-3. Check **Commission Retention Income** and **Commission Expense** accounts are set
-   (auto-provisioned on install; Settings shows them).
+3. Check **Agency Retention Income** and **Commission Expense** accounts are set
+   (auto-provisioned on install; Settings shows them). On an UPGRADED install, the account
+   that used to say "Commission Retention Income" now says "Agency Retention Income" —
+   ☐ same account (same ID, same historical journal entries), just renamed.
 
 ### 1.5 In-charge totals are enforced at SAVE time, not just confirm
 1. Try saving a set of in-charge lines (investment, plan, OR a project's Default
@@ -299,19 +321,29 @@ Commission % auto-fills to make Company+Agency+In-charge+SB+Commission = 100.
    - ☐ Company on the Amount Splits page is reduced by exactly the difference
      (e.g. config Company 81 → sale Company 79 for a +2% SB override).
    - ☐ Company + Agency + Commission + In-charge + SB still totals exactly 100.
-4. Add an SB recipient:
+4. Auto Special Bonus (v19.0.2.1.15, default ON): on a FRESH investment (no
+   manual SB line added yet), just set the referrer and project:
+   - ☐ The SB tab auto-fills the eligible skipped upline(s) as recipients with
+     an equal share each (e.g. 2 eligible people → 50%/50%, summing to 100%).
+   - ☐ You can still edit or delete the auto-filled lines before confirming.
+   - ☐ Once you've touched the SB lines (added/removed one), auto-fill never
+     re-adds or changes anything — your manual selection is final.
+   - ☐ Settings → Installment Management → turn Auto Special Bonus OFF (or
+     set the project override to Disabled): a fresh investment now leaves the
+     SB tab empty by default, same as before this version.
+5. Add an SB recipient manually:
    - ☐ Picking the nearer employee (who gets normal commission) is REJECTED.
    - ☐ Picking the eligible skipped upline is accepted; total share can be < 100;
      a total over 100 is rejected.
-5. Confirm:
+6. Confirm:
    - ☐ Only the NEAREST of the duplicate designation appears in normal (Sale)
      commissions — the farther one does not.
    - ☐ The skipped upline is frozen in "Eligible Skipped Uplines" with its blocker.
    - ☐ An SB commission (share % of the pool) is created, Pending, 12.5% deducted.
-6. Fund the investment:
+7. Fund the investment:
    - ☐ The undistributed part of the SB pool appears as a "Special Bonus Company
      Adjustment" row on the Amount Splits page (per year), added to Company.
-7. Post the year-1 royalty payment:
+8. Post the year-1 royalty payment:
    - ☐ The year-1 SB commission approves automatically and links to the royalty line.
    - ☐ Year-2 SB stays Pending until the year-2 royalty is posted.
    - ☐ SB cannot be approved manually before its royalty is posted.
@@ -409,6 +441,10 @@ Special Bonus %.
   filtered record pages (investment vs installment).
 - ☐ In-charge Report wizard (under both menus): date range, source filter,
   employee/project filters → PDF and Excel.
+- ☐ (v19.0.2.1.16) Investments → Special Bonus AND Commissions → Special Bonus:
+  filtered record pages (investment vs installment), same as In-charge.
+- ☐ (v19.0.2.1.16) Special Bonus Report wizard (under both menus): date range,
+  source filter, employee/project filters → PDF and Excel.
 - ☐ Smart buttons: In-charge on investment + plan forms; Amount Splits on
   product / project / employee / contact.
 

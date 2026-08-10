@@ -8,7 +8,7 @@
 import logging
 import pytz
 from datetime import datetime, timedelta
-from odoo import fields, models, api
+from odoo import fields, models, api, _
 
 _logger = logging.getLogger(__name__)
 
@@ -110,6 +110,76 @@ class HrAttendance(models.Model):
         for rec in self:
             rec.has_checkin_location = bool(rec.in_latitude and rec.in_longitude)
             rec.has_checkout_location = bool(rec.out_latitude and rec.out_longitude)
+
+    # ── Plan 2: HR review / flag / audit trail ────────────────────────────────
+    dotbd_close_type = fields.Selection([
+        ('device', 'Real Device Punch'),
+        ('auto_last_punch', 'Auto — Last Real Punch'),
+        ('auto_shift_end', 'Auto — Shift/Roster End'),
+        ('auto_eod', 'Auto — End of Day (23:59)'),
+        ('assumed_check_in', 'Assumed Check-In (was missing)'),
+        ('manual_correction', 'Manual HR Correction'),
+    ], string='Close Type', default='device', index=True, copy=False,
+       help='How the check-in/check-out on this record was determined. Anything '
+            'other than "Real Device Punch" is a value the module inferred.')
+
+    dotbd_flag_reason = fields.Selection([
+        ('missing_check_out', 'Missing Check-Out'),
+        ('missing_check_in', 'Missing Check-In'),
+        ('auto_closed', 'Auto-Closed at Shift End'),
+        ('over_max_hours', 'Exceeded Max Shift Length'),
+        ('duplicate', 'Duplicate Punch'),
+        ('no_schedule', 'No Work Schedule Found'),
+        ('suspect_direction', 'Suspected Wrong Direction'),
+        ('off_schedule', 'Off-Schedule Punch (outside roster)'),
+        ('over_max_late', 'Late Beyond Maximum (no penalty counted)'),
+    ], string='Flag Reason', index=True, copy=False,
+       help='Why this attendance was flagged for HR review.')
+
+    dotbd_needs_review = fields.Boolean(
+        string='Needs HR Review', default=False, index=True, copy=False,
+        help='True when the module fabricated a time on this record.')
+
+    dotbd_review_state = fields.Selection([
+        ('pending', 'Pending Review'),
+        ('approved', 'Approved'),
+        ('corrected', 'Corrected'),
+    ], string='Review State', index=True, copy=False)
+
+    dotbd_flag_note = fields.Char(string='Flag Note', copy=False)
+
+    dotbd_original_check_in = fields.Datetime(
+        string='Original Check-In', copy=False, readonly=True)
+    dotbd_original_check_out = fields.Datetime(
+        string='Original Check-Out', copy=False, readonly=True)
+    dotbd_reviewed_by = fields.Many2one(
+        'res.users', string='Reviewed By', copy=False, readonly=True)
+    dotbd_reviewed_on = fields.Datetime(
+        string='Reviewed On', copy=False, readonly=True)
+
+    dotbd_flag_badge = fields.Html(
+        string='Review', compute='_compute_dotbd_flag_badge', store=False)
+
+    @api.depends('dotbd_needs_review', 'dotbd_review_state', 'dotbd_flag_reason')
+    def _compute_dotbd_flag_badge(self):
+        labels = dict(self._fields['dotbd_flag_reason'].selection)
+        for rec in self:
+            if not rec.dotbd_needs_review and rec.dotbd_review_state != 'pending':
+                rec.dotbd_flag_badge = ''
+                continue
+            reason = labels.get(rec.dotbd_flag_reason, 'Review')
+            if rec.dotbd_review_state == 'approved':
+                rec.dotbd_flag_badge = (
+                    '<span style="background:#28a745;color:#fff;border-radius:8px;'
+                    'padding:2px 8px;font-size:11px;">✔ Approved</span>')
+            elif rec.dotbd_review_state == 'corrected':
+                rec.dotbd_flag_badge = (
+                    '<span style="background:#7c7cff;color:#fff;border-radius:8px;'
+                    'padding:2px 8px;font-size:11px;">✎ Corrected</span>')
+            else:
+                rec.dotbd_flag_badge = (
+                    '<span style="background:#dc3545;color:#fff;border-radius:8px;'
+                    f'padding:2px 8px;font-size:11px;">⚠ {reason}</span>')
 
     # ── Safety-net field ──────────────────────────────────────────────────────
     # Prevents JS crash from stale column_invisible="(bool(not auto_punch_out))"
@@ -334,6 +404,16 @@ class HrAttendance(models.Model):
         _user_tz = pytz.timezone(self.env.user.tz or 'UTC')
         first_map = attendance_records._first_checkin_map()
 
+        # Over-max-late HR flag (opt-in): when a check-in is later than the
+        # Maximum Late Time, NO penalty is counted — instead the record is
+        # flagged so HR decides (treat as absent, half-day, excuse, …).
+        ICP = self.env['ir.config_parameter'].sudo()
+        flag_over_max = (
+            ICP.get_param('dotbd_hr_zk_attendance_suite.enable_hr_review',
+                          'False') in ('True', 'true', '1')
+            and ICP.get_param('dotbd_hr_zk_attendance_suite.flag_over_max_late',
+                              'False') in ('True', 'true', '1'))
+
         for rec in attendance_records:
             # Skip if within tolerance
             if rec.is_within_tolerance:
@@ -341,6 +421,33 @@ class HrAttendance(models.Model):
 
             # Skip if exceeds maximum limit (considered absent instead of late)
             if max_limit > 0 and rec.late_check_in > max_limit:
+                # No penalty is counted. Optionally flag for HR review instead
+                # of disappearing silently (only flag once, never re-flag a
+                # record HR already handled).
+                if (flag_over_max and not rec.dotbd_needs_review
+                        and not rec.dotbd_review_state):
+                    # only the first check-in of the day can be flagged
+                    local_date = pytz.utc.localize(rec.check_in).astimezone(_user_tz).date()
+                    first_ci = first_map.get((rec.employee_id.id, local_date))
+                    if first_ci and abs((rec.check_in - first_ci).total_seconds()) > 60:
+                        continue
+                    rec.with_context(dotbd_sync=True).write({
+                        'dotbd_needs_review': True,
+                        'dotbd_review_state': 'pending',
+                        'dotbd_flag_reason': 'over_max_late',
+                        'dotbd_flag_note': _(
+                            'Check-in was %(late)s minutes late — beyond the '
+                            'Maximum Late Time (%(max)s min). No late penalty '
+                            'was counted. Please review: absent, half-day, or '
+                            'excused?') % {'late': rec.late_check_in,
+                                           'max': max_limit},
+                    })
+                    rec._dotbd_post_employee_note(_(
+                        'Attendance on %(date)s: check-in %(late)s min late — '
+                        'over the maximum late time. No penalty counted; '
+                        'flagged for HR review.') % {
+                            'date': rec.check_in.date(),
+                            'late': rec.late_check_in})
                 continue
 
             # Skip if this is not the first check-in of the day
@@ -382,10 +489,148 @@ class HrAttendance(models.Model):
         return records
 
     def write(self, vals):
+        """Mark a flagged record 'corrected' when HR edits its times."""
+        touching_times = 'check_in' in vals or 'check_out' in vals
+        is_correction = (
+            touching_times
+            and not self.env.context.get('dotbd_sync')
+            and not self.env.context.get('dotbd_reviewing'))
+        pending_before = self.filtered('dotbd_needs_review') if is_correction else self.browse()
         result = super().write(vals)
+        if pending_before:
+            pending_before.with_context(dotbd_reviewing=True)._dotbd_mark_reviewed('corrected')
+            for rec in pending_before:
+                rec._dotbd_post_employee_note(
+                    _("Attendance corrected by %s.") % self.env.user.name)
         if 'check_in' in vals or 'employee_id' in vals:
             self._sync_late_check_in()
         return result
+
+    # ==================== PLAN 2: HR REVIEW ACTIONS ====================
+
+    def _dotbd_mark_reviewed(self, state):
+        """Stamp the audit fields and clear the review flag."""
+        self.write({
+            'dotbd_needs_review': False,
+            'dotbd_review_state': state,
+            'dotbd_reviewed_by': self.env.user.id,
+            'dotbd_reviewed_on': fields.Datetime.now(),
+        })
+
+    def action_dotbd_approve(self):
+        """HR confirms the fabricated time is acceptable as-is. Payroll untouched."""
+        reviewable = self.filtered('dotbd_needs_review')
+        reviewable.with_context(dotbd_reviewing=True)._dotbd_mark_reviewed('approved')
+        for rec in reviewable:
+            rec._dotbd_post_employee_note(
+                _("Attendance on %s approved by %s (kept as recorded).")
+                % (rec.check_in, self.env.user.name))
+        return self._dotbd_review_notification(len(reviewable), 'approved')
+
+    def action_dotbd_reset_review(self):
+        """Re-open a record for review (undo an approve/correct)."""
+        self.with_context(dotbd_reviewing=True).write({
+            'dotbd_needs_review': True,
+            'dotbd_review_state': 'pending',
+            'dotbd_reviewed_by': False,
+            'dotbd_reviewed_on': False,
+        })
+        return True
+
+    def _dotbd_post_employee_note(self, body):
+        """Post a note on the employee's chatter (kept OFF hr.attendance)."""
+        try:
+            emp = self.employee_id
+            if emp and hasattr(emp, 'message_post'):
+                emp.sudo().message_post(body=body)
+        except Exception as e:
+            _logger.debug("dotbd flag note skipped: %s", e)
+
+    def _dotbd_review_notification(self, count, state):
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Attendance Review'),
+                'message': _('%(n)s record(s) marked %(s)s.', n=count, s=state),
+                'type': 'success' if count else 'warning',
+                'sticky': False,
+            },
+        }
+
+    def action_dotbd_open_review(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'hr.attendance',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    @api.model
+    def _cron_dotbd_review_digest(self):
+        """Daily digest: email HR managers the list of Pending-Review records."""
+        ICP = self.env['ir.config_parameter'].sudo()
+        if str(ICP.get_param(
+                'dotbd_hr_zk_attendance_suite.enable_hr_review', 'False')) \
+                not in ('True', 'true', '1', 'yes'):
+            return
+        if str(ICP.get_param(
+                'dotbd_hr_zk_attendance_suite.enable_review_digest', 'True')) \
+                not in ('True', 'true', '1', 'yes'):
+            return
+        pending = self.sudo().search([('dotbd_needs_review', '=', True)],
+                                     order='check_in desc')
+        if not pending:
+            return
+        group = (self.env.ref('hr.group_hr_manager', raise_if_not_found=False)
+                 or self.env.ref('hr_attendance.group_hr_attendance_manager',
+                                 raise_if_not_found=False))
+        if not group:
+            return
+        group_users = group.user_ids if 'user_ids' in group._fields else group.users
+        recipients = group_users.filtered(lambda u: u.email)
+        if not recipients:
+            return
+        reason_labels = dict(self._fields['dotbd_flag_reason'].selection)
+        intro = ICP.get_param(
+            'dotbd_hr_zk_attendance_suite.review_digest_intro',
+            'The following attendance records need HR review.')
+        subject_tmpl = ICP.get_param(
+            'dotbd_hr_zk_attendance_suite.review_digest_subject',
+            'Attendance Review: {count} record(s) pending')
+        try:
+            subject = subject_tmpl.format(count=len(pending))
+        except Exception:
+            subject = subject_tmpl
+        rows = ''.join(
+            '<tr>'
+            f'<td style="padding:4px 8px;border:1px solid #ddd;">{r.employee_id.name or ""}</td>'
+            f'<td style="padding:4px 8px;border:1px solid #ddd;">{r.check_in or ""}</td>'
+            f'<td style="padding:4px 8px;border:1px solid #ddd;">{r.check_out or ""}</td>'
+            f'<td style="padding:4px 8px;border:1px solid #ddd;">'
+            f'{reason_labels.get(r.dotbd_flag_reason, "")}</td></tr>'
+            for r in pending[:100])
+        body = (
+            f'<p>{intro} ({len(pending)} pending)</p>'
+            '<table style="border-collapse:collapse;font-size:13px;">'
+            '<tr>'
+            '<th style="padding:4px 8px;border:1px solid #ddd;background:#f5f5f5;">Employee</th>'
+            '<th style="padding:4px 8px;border:1px solid #ddd;background:#f5f5f5;">Check-In</th>'
+            '<th style="padding:4px 8px;border:1px solid #ddd;background:#f5f5f5;">Check-Out</th>'
+            '<th style="padding:4px 8px;border:1px solid #ddd;background:#f5f5f5;">Reason</th>'
+            f'</tr>{rows}</table>'
+            '<p style="margin-top:12px;">Open <b>Attendance → Attendance Review</b> to resolve them.</p>')
+        mail = self.env['mail.mail'].sudo().create({
+            'subject': subject,
+            'body_html': body,
+            'email_to': ','.join(recipients.mapped('email')),
+            'auto_delete': True,
+        })
+        mail.send()
+        _logger.info("Attendance review digest sent to %s HR user(s): %s pending",
+                     len(recipients), len(pending))
 
     def _first_checkin_map(self):
         """Return {(employee_id, local_date): earliest_check_in_utc} for self.

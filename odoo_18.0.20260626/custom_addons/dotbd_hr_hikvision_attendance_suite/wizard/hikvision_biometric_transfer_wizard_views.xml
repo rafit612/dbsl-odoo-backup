@@ -46,7 +46,7 @@
 
                 <div class="alert alert-danger mb-3" role="alert" invisible="not sync_face">
                     <p class="mb-0">
-                        <i class="fa fa-exclamation-triangle me-1"/>
+                        <i class="fa fa-exclamation-triangle me-1" title="Warning" role="img" aria-label="Warning"/>
                         <b>Check photos before enabling this.</b> Odoo generates a
                         placeholder avatar for every employee who never uploaded a
                         real photo, so this wizard <b>cannot tell a real photo from

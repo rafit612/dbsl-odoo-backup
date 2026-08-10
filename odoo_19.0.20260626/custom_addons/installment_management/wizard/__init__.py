@@ -14,3 +14,4 @@ from . import installment_resale_wizard
 from . import installment_transfer_wizard
 from . import investment_split_report_wizard
 from . import incharge_report_wizard
+from . import sb_report_wizard

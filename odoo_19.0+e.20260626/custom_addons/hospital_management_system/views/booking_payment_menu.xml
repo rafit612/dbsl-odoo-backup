@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Booking Payment Menu Structure
+LOCATION: hospital_management_system/views/booking_payment_menu.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Booking Payments Submenu under Services Management -->
+        <menuitem id="menu_booking_payments_parent"
+                  name="💰 Booking Payments"
+                  parent="menu_services_management"
+                  sequence="25"/>
+
+        <!-- Booking Payments Sub-Menus -->
+        <menuitem id="menu_booking_payments" 
+                  name="💳 All Booking Payments" 
+                  parent="menu_booking_payments_parent" 
+                  action="action_booking_payment" 
+                  sequence="10"/>
+
+        <menuitem id="menu_booking_payments_today" 
+                  name="📅 Today's Payments" 
+                  parent="menu_booking_payments_parent" 
+                  action="action_booking_payment_today" 
+                  sequence="20"/>
+
+        <menuitem id="menu_booking_payments_confirmed" 
+                  name="✅ Confirmed Payments" 
+                  parent="menu_booking_payments_parent" 
+                  action="action_booking_payment_confirmed" 
+                  sequence="30"/>
+
+        <menuitem id="menu_booking_payments_reports" 
+                  name="📊 Payment Reports" 
+                  parent="menu_booking_payments_parent" 
+                  action="action_booking_payment_report" 
+                  sequence="50"/>
+
+    </data>
+</odoo>

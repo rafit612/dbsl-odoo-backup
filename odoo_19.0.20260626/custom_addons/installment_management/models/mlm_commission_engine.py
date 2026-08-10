@@ -18,6 +18,8 @@ import logging
 
 from odoo import _, api, fields, models
 
+from .precision_utils import rate_round
+
 _logger = logging.getLogger(__name__)
 
 
@@ -54,6 +56,229 @@ class MlmCommissionEngine(models.AbstractModel):
     def _designation_for(self, employee):
         """Resolve an employee's designation (== Job Position)."""
         return employee.job_id or self.env['hr.job'].browse()
+
+    # ==================== NEAREST-WINS + RANK-INVERSION RESOLUTION ====================
+    # Single source of truth for "who actually wins their own designation slot
+    # in this chain" — used by SB eligibility, the frozen commission
+    # snapshot, and the renewal-pool guard, so all three always agree.
+    #
+    # Two independent reasons an upline employee is SKIPPED (never wins their
+    # own slot, becomes SB-eligible instead of normal commission):
+    #
+    # 1. Duplicate: a nearer employee already won this exact designation
+    #    (the original SB rule — two "Deputy Director"s in a row, only the
+    #    nearer one is paid normally).
+    #
+    # 2. Rank inversion (v19.0.2.1.21): this employee's OWN hierarchy_level
+    #    is more junior (a HIGHER number) than the hierarchy_level of the
+    #    person immediately below them in this chain — e.g. an "Assistant
+    #    Director" (level 9) who is the actual upline/manager of a "Deputy
+    #    Director" (level 7) team, even though by the numbers Deputy
+    #    Director should outrank Assistant Director. Their title doesn't
+    #    reflect real seniority over the person they're managing here, so
+    #    they don't win the normal commission the usual way — they become
+    #    SB-eligible instead, and their designation is freed up (never
+    #    added to ``seen_designations``) so hierarchy-level-gap bridging can
+    #    fold it onto whoever the legitimate, properly-ranked senior winner
+    #    turns out to be further down the chain. This is what makes it safe:
+    #    the money isn't paid twice — it comes out of the SEPARATE Special
+    #    Bonus pool (carved from Company) for the inverted person, while the
+    #    Commission % pool's share for that designation goes to the bridge.
+
+    def resolve_designation_winners(self, chain, project):
+        """Walk an upline ``chain`` (``[(level, employee)]``, as returned by
+        ``_get_upline``) and resolve, for every employee with an applicable
+        commission rule, whether they WIN their own designation slot or are
+        SKIPPED (SB-eligible).
+
+        Only the NEAREST occurrence of a designation in the chain ever
+        decides its fate. If that nearest occurrence wins, every farther
+        occurrence is a plain duplicate (SB-eligible). If the nearest
+        occurrence is itself skipped — duplicate or rank-inversion — the
+        designation is NOT handed off to a farther occurrence to try again;
+        every farther occurrence is skipped too (also a duplicate of the
+        nearest claimant), and the designation stays out of
+        ``seen_designations`` so hierarchy-level-gap bridging (which only
+        fires for designations nobody actually won) picks it up and folds
+        it onto the nearest real winner below it — never onto someone
+        distant up the chain who merely happens to share that title.
+
+        Returns ``(winners, skipped, seen_designations, blocker_by_designation)``:
+          - ``winners``: ``[(level, employee, designation, rule)]``, chain order
+          - ``skipped``: ``[(level, employee, designation, blocker_employee, reason_type)]``
+            — ``blocker_employee`` is the nearest same-designation claimant
+            (winner or not) when ``reason_type == 'duplicate'``, or the
+            junior report whose level triggered the inversion when
+            ``reason_type == 'rank_inversion'``
+          - ``seen_designations``: set of designation ids actually WON
+          - ``blocker_by_designation``: ``{designation_id: winning_employee}``
+        """
+        Rule = self.env['designation.commission.rule']
+        seen_designations = set()
+        blocker_by_designation = {}
+        first_claim_by_designation = {}
+        winners = []
+        skipped = []
+        prev_employee = None
+        for level, employee in chain:
+            designation = employee.job_id
+            if not designation:
+                prev_employee = employee
+                continue
+            rule = Rule.find_rule(designation, project)
+            if not rule:
+                prev_employee = employee
+                continue
+            if designation.id in first_claim_by_designation:
+                # A nearer employee already claimed this designation's fate
+                # (won it or was skipped trying) — never let a farther one
+                # take another shot at winning it.
+                skipped.append((level, employee, designation, first_claim_by_designation[designation.id], 'duplicate'))
+                prev_employee = employee
+                continue
+            inverted = bool(
+                prev_employee is not None and prev_employee.job_id
+                and designation.hierarchy_level and prev_employee.job_id.hierarchy_level
+                and designation.hierarchy_level > prev_employee.job_id.hierarchy_level
+            )
+            first_claim_by_designation[designation.id] = employee
+            if inverted:
+                skipped.append((level, employee, designation, prev_employee, 'rank_inversion'))
+            else:
+                seen_designations.add(designation.id)
+                blocker_by_designation[designation.id] = employee
+                winners.append((level, employee, designation, rule))
+            prev_employee = employee
+        return winners, skipped, seen_designations, blocker_by_designation
+
+    # ==================== DIRECT-SALE DESIGNATION STACKING ====================
+    # When someone senior personally closes a sale (instead of a junior team
+    # member under them doing it), the junior designation's slice of the
+    # Commission % pool has no one to pay in THIS particular referral chain.
+    # Rather than let it go unclaimed, it is folded onto the direct seller —
+    # they did that role's job themselves this time. Only designations that
+    # exist in the seller's own org downline AND never actually appear in
+    # this sale's referral chain qualify, so nothing already paid (or
+    # skipped for Special Bonus) is ever paid twice.
+
+    def _get_downline_designations(self, employee):
+        """Unique designations (hr.job) found anywhere in an employee's org
+        downline (all subordinates, any depth), excluding the employee's own
+        designation."""
+        if not employee:
+            return self.env['hr.job'].browse()
+        own = employee.job_id
+        designations = self.env['hr.job']
+        seen = set()
+        stack = list(employee.child_ids.ids)
+        Employee = self.env['hr.employee']
+        while stack:
+            emp_id = stack.pop()
+            if emp_id in seen:
+                continue
+            seen.add(emp_id)
+            emp = Employee.browse(emp_id)
+            if emp.job_id and emp.job_id != own:
+                designations |= emp.job_id
+            stack.extend(emp.child_ids.ids)
+        return designations
+
+    def _resolve_missing_designation_lines(self, pairs, project, product):
+        """For ``[(employee, designation)]`` pairs, resolve each designation's
+        applicable commission rule/lines for ``project``/``product``.
+        Returns ``[(employee, designation, commission_line)]`` — designations
+        with no applicable rule, or no configured line for a payment type,
+        are silently omitted (nothing to stack)."""
+        Rule = self.env['designation.commission.rule']
+        result = []
+        for employee, designation in pairs:
+            rule = Rule.find_rule(designation, project)
+            if not rule:
+                continue
+            codes = set(rule.commission_line_ids.mapped('payment_type_id.code'))
+            codes.discard('INVEST_TRAIL')
+            for code in codes:
+                if not code:
+                    continue
+                line = rule.get_commission_line(code, product=product, plan_project=project)
+                if not line:
+                    continue
+                result.append((employee, designation, line))
+        return result
+
+    def _get_stackable_designation_lines(self, direct_seller, project, product, seen_designations):
+        """Return [(designation, commission_line)] for every downline
+        designation of ``direct_seller`` that is missing from this sale's
+        actual referral chain (not in ``seen_designations``) but has an
+        applicable commission rule. Mutates ``seen_designations`` so a
+        designation is never stacked twice."""
+        if not direct_seller or not direct_seller.job_id:
+            return []
+        pairs = []
+        for designation in self._get_downline_designations(direct_seller):
+            if designation.id in seen_designations:
+                continue
+            pairs.append((direct_seller, designation))
+            seen_designations.add(designation.id)
+        resolved = self._resolve_missing_designation_lines(pairs, project, product)
+        return [(designation, line) for _employee, designation, line in resolved]
+
+    # ==================== HIERARCHY LEVEL-GAP STACKING ====================
+    # Separate from the downline stacking above: this covers gaps INSIDE the
+    # actual referral chain itself. `hr.job.hierarchy_level` ranks every
+    # designation (1 = most senior); when two people who are directly linked
+    # by parent_id (an immediate manager relationship) have a level gap
+    # bigger than 1, the rank(s) numerically between them simply have nobody
+    # occupying that exact link in THIS sale's chain — e.g. a Deputy Director
+    # (level 4) reporting straight to the Chairman (level 1), skipping
+    # whichever designations sit at level 2 and 3. Rather than let those
+    # ranks' commission go unclaimed, it is folded onto the senior party who
+    # directly bridges the gap (the Chairman here) — on top of their own
+    # normal commission. Requires hierarchy_level to resolve a skipped rank
+    # to exactly ONE designation; ambiguous (duplicate-level) or unconfigured
+    # levels are silently skipped rather than guessed (see hr_job.py's
+    # uniqueness check, which is enforced going forward but never
+    # retroactively breaks existing data).
+
+    def _get_level_gap_bridges(self, chain, seen_designations, blocker_by_designation):
+        """For each consecutive (junior, senior) pair in an upline ``chain``
+        (as returned by ``_get_upline``), if the senior party actually won
+        their own designation slot (wasn't skipped as an SB duplicate) and
+        their hierarchy_level is more than one rank above the junior party's,
+        return ``(senior_employee, designation)`` for every rank strictly
+        between them that resolves to exactly one designation. Mutates
+        ``seen_designations``."""
+        Job = self.env['hr.job']
+        result = []
+        for (_junior_pos, junior), (_senior_pos, senior) in zip(chain, chain[1:]):
+            if not senior.job_id or blocker_by_designation.get(senior.job_id.id) != senior:
+                continue  # senior wasn't actually paid their own slot — don't extend them further
+            if not junior.job_id:
+                continue
+            junior_level = junior.job_id.hierarchy_level
+            senior_level = senior.job_id.hierarchy_level
+            if not junior_level or not senior_level or senior_level >= junior_level - 1:
+                continue  # adjacent ranks (or 0 = not in the sales hierarchy) — no gap
+            for gap_level in range(senior_level + 1, junior_level):
+                candidates = Job.search([
+                    ('hierarchy_level', '=', gap_level),
+                    ('company_id', 'in', [False, senior.company_id.id]),
+                ])
+                if len(candidates) != 1:
+                    continue  # unconfigured or ambiguous (duplicate) level — don't guess
+                designation = candidates
+                if designation.id in seen_designations:
+                    continue
+                result.append((senior, designation))
+                seen_designations.add(designation.id)
+        return result
+
+    def get_level_gap_stacked_lines(self, chain, seen_designations, blocker_by_designation, project, product):
+        """Return [(bridging_employee, designation, commission_line)] for
+        every hierarchy-level gap found in ``chain`` (see
+        ``_get_level_gap_bridges``)."""
+        pairs = self._get_level_gap_bridges(chain, seen_designations, blocker_by_designation)
+        return self._resolve_missing_designation_lines(pairs, project, product)
 
     # ==================== DYNAMIC RATE RESOLUTION ====================
 
@@ -150,10 +375,13 @@ class MlmCommissionEngine(models.AbstractModel):
             lambda s: s.payment_type_id.code == payment_type_code
         ).sorted('cascade_level')
         for row in rows:
+            if not row.employee_id:
+                continue  # defensive: plan rows are never diverted (see _snapshot_commission_structure)
             amount = row.compute_amount(base_amount)
             if not amount:
                 continue
-            is_direct = (row.cascade_level == 0)
+            is_extra = row.is_extra_commission
+            is_direct = (row.cascade_level == 0) and not is_extra
             commission_rate = row.rate if row.rate_type == 'percent' else 0.0
             created |= Commission.create({
                 'employee_id': row.employee_id.id,
@@ -163,12 +391,12 @@ class MlmCommissionEngine(models.AbstractModel):
                 'installment_schedule_id': schedule.id if schedule else False,
                 'project_id': plan.project_id.id if plan.project_id else False,
                 'commission_amount': amount,
-                'commission_type': 'direct' if is_direct else 'hierarchy',
+                'commission_type': 'extra' if is_extra else ('direct' if is_direct else 'hierarchy'),
                 'commission_rate': commission_rate,
                 'base_amount': base_amount or 0.0,
                 'is_direct_sale': is_direct,
                 'hierarchy_level': row.cascade_level,
-                'stream_type': self._payment_code_to_stream(payment_type_code),
+                'stream_type': 'extra_commission' if is_extra else self._payment_code_to_stream(payment_type_code),
                 'cascade_level': row.cascade_level,
                 'designation_level': row.designation_id.id,
                 'company_id': plan.company_id.id,
@@ -215,6 +443,8 @@ class MlmCommissionEngine(models.AbstractModel):
                 lambda s: s.payment_type_id.code == payment_type_code
             ).sorted('cascade_level')
             for row in rows:
+                if not row.employee_id:
+                    continue  # diverted to Company/Administration/Agency — handled separately
                 amount = row.compute_amount(base_amount)
                 if not amount:
                     continue
@@ -227,6 +457,7 @@ class MlmCommissionEngine(models.AbstractModel):
                     rate=row.rate if row.rate_type == 'percent' else 0.0,
                     base_amount=base_amount,
                     stream=self._payment_code_to_stream(payment_type_code),
+                    is_extra=row.is_extra_commission,
                 ))
             return created
 
@@ -254,7 +485,7 @@ class MlmCommissionEngine(models.AbstractModel):
 
     def _investment_commission_vals(self, record, employee, designation, level,
                                     amount, rate, base_amount, stream,
-                                    royalty_line=False):
+                                    royalty_line=False, is_extra=False):
         return {
             'employee_id': employee.id,
             'partner_id': record.partner_id.id,
@@ -262,12 +493,12 @@ class MlmCommissionEngine(models.AbstractModel):
             'royalty_line_id': royalty_line.id if royalty_line else False,
             'project_id': record.project_id.id,
             'commission_amount': amount,
-            'commission_type': 'direct' if level == 0 else 'hierarchy',
+            'commission_type': 'extra' if is_extra else ('direct' if level == 0 else 'hierarchy'),
             'commission_rate': rate,
             'base_amount': base_amount or 0.0,
-            'is_direct_sale': level == 0,
+            'is_direct_sale': level == 0 and not is_extra,
             'hierarchy_level': level,
-            'stream_type': stream,
+            'stream_type': 'extra_commission' if is_extra else stream,
             'cascade_level': level,
             'designation_level': designation.id if designation else False,
             'company_id': record.company_id.id,
@@ -320,52 +551,147 @@ class MlmCommissionEngine(models.AbstractModel):
 
     # ==================== SPECIAL BONUS (SB) POOL ====================
 
-    def distribute_sb_pool(self, pool_amount, sb_lines, vals_base,
-                           renewal_line=None):
-        """Split a Special Bonus pool among the record's SB recipient lines.
+    def generate_sb_lines(self, candidates, project, renewal=False):
+        """Group frozen SB candidates (``investment.sb.candidate`` /
+        ``installment.plan.sb.candidate`` recordset) by designation, resolve
+        each designation's ``designation.sb.rule`` (Year-1 rate, or the
+        renewal rate when ``renewal=True``), and split that designation's
+        configured rate EQUALLY among the eligible employees of that
+        designation on THIS chain. The last member of each group absorbs the
+        rounding remainder so a group's rates always sum exactly to the
+        configured rate.
 
-        Unlike in-charge, SB shares may total LESS than 100 — each line gets
-        share% of the pool and any undistributed remainder is NOT forced onto a
-        line (the caller routes it to the company). Returns the created
-        commission records. The last DISTRIBUTED line absorbs only the rounding
-        of the distributed portion, never the deliberately-undistributed part.
+        Returns ``(rows, unresolved_designations)``:
+          - ``rows``: ``[{'employee_id', 'designation_id', 'sb_rate', 'sb_rule_id'}]``
+          - ``unresolved_designations``: ``hr.job`` recordset of SB-eligible
+            designations with no configured rule anywhere (paid 0%) — the
+            caller posts a non-blocking chatter note naming them.
+        """
+        Rule = self.env['designation.sb.rule']
+        Job = self.env['hr.job']
+        groups = {}
+        for candidate in candidates:
+            groups.setdefault(candidate.designation_id.id, []).append(candidate.employee_id.id)
+
+        rows = []
+        unresolved_ids = []
+        for designation_id, employee_ids in groups.items():
+            designation = Job.browse(designation_id)
+            rule = Rule.find_rule(designation, project)
+            total_rate = (rule.sb_renewal_rate if renewal else rule.sb_rate) if rule else 0.0
+            if not rule or not total_rate:
+                unresolved_ids.append(designation_id)
+            count = len(employee_ids)
+            if not count:
+                continue
+            # Still freeze a (zero-rate) row per employee even when
+            # unresolved — visible/auditable in the recipient list, rather
+            # than silently absent, matching the module's "never silently
+            # drop a row" convention.
+            per_rate = rate_round(self.env, total_rate / count) if total_rate else 0.0
+            running = 0.0
+            last_index = count - 1
+            for index, employee_id in enumerate(employee_ids):
+                if index == last_index:
+                    rate = rate_round(self.env, total_rate - running) if total_rate else 0.0
+                else:
+                    rate = per_rate
+                    running += rate
+                rows.append({
+                    'employee_id': employee_id,
+                    'designation_id': designation_id,
+                    'sb_rate': rate,
+                    'sb_rule_id': rule.id if rule else False,
+                })
+        return rows, Job.browse(unresolved_ids)
+
+    def distribute_sb_pool(self, base_amount, sb_lines, vals_base,
+                           renewal_line=None, legacy_pool_percent=0.0):
+        """Pay every SB recipient line, branching per line on which
+        mechanism generated it:
+
+        - NEW (``sb_rate`` set, v19.0.2.1.27+): pay ``base_amount *
+          sb_rate / 100`` directly. Each line's rate was already divided
+          among its designation group at generation time — lines from
+          different designation groups are fully independent of each other
+          (no shared pool, no ceiling to cap against).
+        - LEGACY (``share_percent`` set, pre-v19.0.2.1.27): unchanged
+          formula — a flat pool of ``base_amount * legacy_pool_percent / 100``
+          is split by each line's ``share_percent`` (shares may total up to,
+          never more than, 100; the last DISTRIBUTED line absorbs only the
+          rounding of the distributed portion). Kept byte-identical to the
+          pre-v19.0.2.1.27 behavior so already-confirmed investments and
+          in-flight installment plans keep paying exactly what they always
+          have — ``legacy_pool_percent`` must be passed by the caller
+          (``record.sb_percent`` / ``renewal_line.sb_rate`` / ``plan.sb_percent``,
+          whichever applied before).
+
+        Returns the created commission records.
         """
         Commission = self.env['commission.record']
         created = Commission
         lines = sb_lines.sorted(lambda l: (l.sequence, l.id))
-        if not lines or pool_amount <= 0:
+        if not lines or base_amount <= 0:
             return created
         currency = self.env['res.currency'].browse(vals_base.get('currency_id'))
-        total_share = sum(lines.mapped('share_percent'))
-        distributed_target = pool_amount * min(total_share, 100.0) / 100.0
-        distributed_target = currency.round(distributed_target) if currency else distributed_target
-        running = 0.0
-        last_index = len(lines) - 1
-        for index, line in enumerate(lines):
-            if index == last_index:
-                amount = currency.round(distributed_target - running) if currency \
-                    else distributed_target - running
-            else:
-                amount = currency.round(pool_amount * line.share_percent / 100.0) \
-                    if currency else pool_amount * line.share_percent / 100.0
-                running += amount
+
+        new_style = lines.filtered(lambda l: l.sb_rate)
+        legacy_style = lines.filtered(lambda l: not l.sb_rate and getattr(l, 'share_percent', 0.0))
+
+        for line in new_style:
+            amount = currency.round(base_amount * line.sb_rate / 100.0) \
+                if currency else base_amount * line.sb_rate / 100.0
             if amount <= 0:
                 continue
             vals = dict(vals_base,
                         employee_id=line.employee_id.id,
                         commission_amount=amount,
                         commission_type='sb_bonus',
-                        commission_rate=line.share_percent,
-                        base_amount=pool_amount,
+                        commission_rate=line.sb_rate,
+                        base_amount=base_amount,
                         is_direct_sale=False,
                         hierarchy_level=0,
                         cascade_level=0,
                         stream_type='special_bonus',
-                        designation_level=line.employee_id.job_id.id or False,
+                        designation_level=line.designation_id.id or line.employee_id.job_id.id or False,
                         state='pending')
             if renewal_line is not None:
                 vals['renewal_line_id'] = renewal_line.id
             created |= Commission.create(vals)
+
+        if legacy_style and legacy_pool_percent:
+            pool_amount = currency.round(base_amount * legacy_pool_percent / 100.0) \
+                if currency else base_amount * legacy_pool_percent / 100.0
+            total_share = sum(legacy_style.mapped('share_percent'))
+            distributed_target = pool_amount * min(total_share, 100.0) / 100.0
+            distributed_target = currency.round(distributed_target) if currency else distributed_target
+            running = 0.0
+            last_index = len(legacy_style) - 1
+            for index, line in enumerate(legacy_style):
+                if index == last_index:
+                    amount = currency.round(distributed_target - running) if currency \
+                        else distributed_target - running
+                else:
+                    amount = currency.round(pool_amount * line.share_percent / 100.0) \
+                        if currency else pool_amount * line.share_percent / 100.0
+                    running += amount
+                if amount <= 0:
+                    continue
+                vals = dict(vals_base,
+                            employee_id=line.employee_id.id,
+                            commission_amount=amount,
+                            commission_type='sb_bonus',
+                            commission_rate=line.share_percent,
+                            base_amount=pool_amount,
+                            is_direct_sale=False,
+                            hierarchy_level=0,
+                            cascade_level=0,
+                            stream_type='special_bonus',
+                            designation_level=line.employee_id.job_id.id or False,
+                            state='pending')
+                if renewal_line is not None:
+                    vals['renewal_line_id'] = renewal_line.id
+                created |= Commission.create(vals)
         return created
 
     def distribute_renewal(self, renewal_line):
@@ -403,6 +729,12 @@ class MlmCommissionEngine(models.AbstractModel):
             ).sorted('cascade_level')
         if snapshot_rows:
             for row in snapshot_rows:
+                if not row.employee_id:
+                    # Diverted to Company/Administration/Agency (Skipped
+                    # Designation Destination setting) — no commission.record;
+                    # amount recomputed and recorded on the Amount Splits page
+                    # via _get_renewal_diverted_amounts below.
+                    continue
                 amount = row.compute_amount(base_amount)
                 if not amount:
                     continue
@@ -415,6 +747,7 @@ class MlmCommissionEngine(models.AbstractModel):
                     rate=row.rate if row.rate_type == 'percent' else 0.0,
                     base_amount=base_amount,
                     stream='invest_renewal',
+                    is_extra=row.is_extra_commission,
                 )
                 vals['renewal_line_id'] = renewal_line.id
                 created |= Commission.create(vals)
@@ -487,16 +820,29 @@ class MlmCommissionEngine(models.AbstractModel):
                 }, renewal_line=renewal_line)
             created |= incharge_created
 
-        # Special Bonus renewal: FROZEN rate/pool base captured on the line at
-        # confirmation, split among the record's SB recipient lines. Any
-        # undistributed part of the pool stays with the company (recorded by
-        # the SB remainder backfill at funding).
+        # Special Bonus renewal — two mechanisms depending on when this
+        # investment was confirmed:
+        # LEGACY (pre-v19.0.2.1.27): a flat FROZEN rate/pool base on the
+        # renewal line, split among the investment-level sb_line_ids
+        # (share_percent, same lines reused every year). Any undistributed
+        # part of the pool stays with the company (SB remainder backfill).
         if renewal_line.sb_rate and record.sb_line_ids:
-            sb_pool = record.currency_id.round(
-                (renewal_line.sb_pool_base or 0.0) * renewal_line.sb_rate / 100.0
-            )
             sb_created = self.distribute_sb_pool(
-                sb_pool, record.sb_line_ids, {
+                renewal_line.sb_pool_base or 0.0, record.sb_line_ids, {
+                    'partner_id': record.partner_id.id,
+                    'investment_record_id': record.id,
+                    'project_id': record.project_id.id,
+                    'company_id': record.company_id.id,
+                    'currency_id': record.currency_id.id,
+                }, renewal_line=renewal_line, legacy_pool_percent=renewal_line.sb_rate)
+            created |= sb_created
+        # NEW (v19.0.2.1.27+): per-designation rates frozen onto this
+        # specific renewal line at renewal-schedule creation time (see
+        # investment.record's renewal generation) — independent per
+        # designation group, no shared pool.
+        if renewal_line.sb_line_ids:
+            sb_created = self.distribute_sb_pool(
+                renewal_line.sb_pool_base or record.amount or 0.0, renewal_line.sb_line_ids, {
                     'partner_id': record.partner_id.id,
                     'investment_record_id': record.id,
                     'project_id': record.project_id.id,
@@ -506,6 +852,10 @@ class MlmCommissionEngine(models.AbstractModel):
             created |= sb_created
 
         self._record_renewal_company_saving(renewal_line, created)
+        diverted = self._get_renewal_diverted_amounts(renewal_line)
+        if diverted:
+            record._record_skipped_designation_adjustment(
+                renewal_line.year_number, diverted, renewal_line.due_date)
 
         renewal_line.write({'state': 'due'})
         if created:
@@ -517,6 +867,37 @@ class MlmCommissionEngine(models.AbstractModel):
                 'total': sum(created.mapped('commission_amount')),
             })
         return created
+
+    def _get_renewal_diverted_amounts(self, renewal_line):
+        """Recompute a renewal year's diverted (non-employee) designation
+        amounts, grouped by destination, from the frozen structure — same
+        row resolution as distribute_renewal. Used to backfill the
+        skipped-designation adjustment at FUNDING time, since renewal
+        commissions are distributed at CONFIRM (before the 'initial' amount
+        split exists) and diverted rows create no commission.record to
+        recover the amount from later."""
+        record = renewal_line.record_id
+        base_amount = renewal_line.base_amount or record.amount
+        all_frozen_renewal_rows = record.commission_structure_ids.filtered(
+            lambda s: s.payment_type_id.code == 'INVEST_TRAIL'
+        )
+        exact_rows = all_frozen_renewal_rows.filtered(
+            lambda s: not s.repeat_from_year and s.year_number == renewal_line.year_number
+        )
+        snapshot_rows = exact_rows.sorted('cascade_level') if exact_rows else (
+            all_frozen_renewal_rows.filtered(
+                lambda s: s.repeat_from_year and s.year_number <= renewal_line.year_number
+            ).sorted('cascade_level')
+        )
+        diverted = {}
+        for row in snapshot_rows:
+            if row.employee_id:
+                continue
+            amount = row.compute_amount(base_amount)
+            if not amount:
+                continue
+            diverted[row.destination] = diverted.get(row.destination, 0.0) + amount
+        return diverted
 
     def _record_renewal_company_saving(self, renewal_line, created_commissions):
         """Renewal years may pay less than year 1 under the static

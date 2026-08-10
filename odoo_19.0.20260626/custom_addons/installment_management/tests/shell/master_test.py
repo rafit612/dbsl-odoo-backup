@@ -98,17 +98,18 @@ except ValidationError:
     env.invalidate_all()
     ok('equation guard blocks over-committed buckets (95+5+2=102, Commission clamped to 0, total 102 != 100)')
 
-# guard: the designation-rule-vs-Commission% match is now enforced ONLY on the
-# RULE side — editing a designation commission line that would desync an
-# affected project's total is still blocked (SE INVEST rate 6->7 would make
-# SE+MGR total 9, but this project's Commission % is 8).
-try:
-    with env.cr.savepoint():
-        se_invest_line.write({'rate': 7.0})
-    raise AssertionError('rule-side balance guard failed')
-except ValidationError:
-    env.invalidate_all()
-    ok('editing a DESIGNATION RULE line that would desync a project (SE 6->7, total 9 != Commission 8) is still blocked')
+# v19.0.2.1.28: the designation-rule-vs-Commission% match is NEVER blocking
+# anywhere anymore, on EITHER side (owner's explicit instruction: "remove
+# flag option... don't block them, just softwarning"). Editing a designation
+# commission line that desyncs an affected project's total now succeeds too
+# — the mismatch only shows up in the informational status, same as the
+# project-side case above.
+se_invest_line.write({'rate': 7.0})
+assert project.designation_commission_total == 9.0, project.designation_commission_total
+assert '9.0' in project.designation_commission_status and 'ABOVE' in project.designation_commission_status
+ok('editing a DESIGNATION RULE line that desyncs a project (SE 6->7, total 9 vs Commission 8) '
+   'is NEVER blocked anymore — informational status only')
+se_invest_line.write({'rate': 6.0})  # restore for the rest of the test
 
 tmpl = env['product.template'].create({
     'name': 'MT Share', 'is_investment_product': True,

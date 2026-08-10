@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_sb_commission">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <div class="oe_structure"/>
+
+                    <h2 class="text-center">Special Bonus Report</h2>
+                    <p class="text-center text-muted" t-if="date_from or date_to">
+                        <t t-if="date_from">From <span t-out="date_from"/></t>
+                        <t t-if="date_to"> To <span t-out="date_to"/></t>
+                    </p>
+
+                    <table class="table table-sm mt-4">
+                        <thead>
+                            <tr class="table-active">
+                                <th>Reference</th>
+                                <th>Date</th>
+                                <th>SB Employee</th>
+                                <th>Source</th>
+                                <th>Customer / Investor</th>
+                                <th class="text-end">Pool</th>
+                                <th class="text-end">Share</th>
+                                <th class="text-end">Gross</th>
+                                <th class="text-end">Deduction</th>
+                                <th class="text-end">Net</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="o">
+                                <td><span t-field="o.name"/></td>
+                                <td><span t-field="o.date"/></td>
+                                <td><span t-field="o.employee_id"/></td>
+                                <td>
+                                    <t t-if="o.investment_record_id"><span t-field="o.investment_record_id"/></t>
+                                    <t t-elif="o.installment_plan_id"><span t-field="o.installment_plan_id"/></t>
+                                </td>
+                                <td><span t-field="o.partner_id"/></td>
+                                <td class="text-end"><span t-field="o.base_amount"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                <td class="text-end"><t t-out="'%.2f' % o.commission_rate"/>%</td>
+                                <td class="text-end"><span t-field="o.commission_amount"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                <td class="text-end"><span t-field="o.deduction_amount"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                <td class="text-end"><span t-field="o.net_amount"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-active fw-bold">
+                                <td colspan="7">Total (<t t-out="len(docs)"/> records)</td>
+                                <td class="text-end"><span t-out="sum(docs.mapped('commission_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': docs[:1].currency_id or env.company.currency_id}"/></td>
+                                <td class="text-end"><span t-out="sum(docs.mapped('deduction_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': docs[:1].currency_id or env.company.currency_id}"/></td>
+                                <td class="text-end"><span t-out="sum(docs.mapped('net_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': docs[:1].currency_id or env.company.currency_id}"/></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="oe_structure"/>
+                </div>
+            </t>
+        </t>
+    </template>
+
+</odoo>

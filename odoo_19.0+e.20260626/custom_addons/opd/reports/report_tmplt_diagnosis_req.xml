@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_tmplt_diagnosis_req">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Diagnosis</h2>
+                        <p><img t-att-src="'/report/barcode/?barcode_type=%s&amp;value=%s&amp;width=%s&amp;height=%s'%('QR', 'Client No. '+o.name +' Name '+ str(o.client_id), 200, 200)"/></p>
+                        <p>Client No. <span t-field="o.client_id"/></p>
+                        <p>Consultant Name. <span t-field="o.consultant_id"/></p>
+
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Test Name</th><th>Note</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="prodcuts" t-value="o.mapped('product_line_ids')"/>
+                                <tr t-foreach="prodcuts" t-as="product">
+                                    <td>
+                                        <span t-field="product.product_id"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="product.note"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

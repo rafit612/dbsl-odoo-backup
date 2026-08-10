@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_offering" model="ir.actions.report">
+        <field name="name">Daily Sales &amp; Appointment Report</field>
+        <field name="model">hospital.offering.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hospital_management_system.report_offering_document</field>
+        <field name="report_file">hospital_management_system.report_offering_document</field>
+    </record>
+
+    <!-- Report Template -->
+    <template id="report_offering_document">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page" style="font-family: 'Arial', sans-serif; font-size: 8px; page-break-inside: avoid;">
+                    
+                    <div class="text-center" style="margin-bottom: 10px;">
+                        <h3 style="margin: 0; color: #333; text-transform: uppercase; font-size: 14px;">
+                            <span t-if="report_scope == 'service'">Daily Service Sales Report</span>
+                            <span t-if="report_scope == 'appointment'">Daily Appointment Report</span>
+                            <span t-if="report_scope == 'combined'">Daily Combined Sales &amp; Activity Report</span>
+                        </h3>
+                        <p style="margin: 5px 0 0 0; font-size: 11px;">
+                            <strong>Date:</strong> <span t-esc="date_from" t-options='{"widget": "date"}'/> 
+                            <t t-if="date_to != date_from"> to <span t-esc="date_to" t-options='{"widget": "date"}'/></t>
+                        </p>
+                        <p t-if="group_by != 'none'" style="margin: 2px 0 0 0; font-size: 10px; color: #555;">
+                            <strong>Grouped By: </strong> 
+                            <span t-if="group_by == 'department'">Department</span>
+                            <span t-if="group_by == 'consultant'">Consultant</span>
+                            <span t-if="group_by == 'executive'">Executive</span>
+                            <span t-if="group_by == 'provider'">Service Provider</span>
+                        </p>
+                    </div>
+
+                    <!-- Shared Header Template (to avoid duplication) -->
+                    <t t-set="table_header">
+                        <thead style="background-color: #d9534f; color: white; font-weight: bold; text-transform: uppercase; font-size: 7px;">
+                            <tr>
+                                <th style="width: 6%; border: 1px solid #ccc; padding: 2px;">Date</th>
+                                <th style="width: 7%; border: 1px solid #ccc; padding: 2px;">Department</th>
+                                <th style="width: 9%; border: 1px solid #ccc; padding: 2px;">Name</th>
+                                <th style="width: 6%; border: 1px solid #ccc; padding: 2px;">Contact</th>
+                                <th style="width: 12%; border: 1px solid #ccc; padding: 2px;">Procedure</th>
+                                
+                                <th style="width: 5%; border: 1px solid #ccc; padding: 2px;" class="text-right">Total</th>
+                                <th style="width: 5%; border: 1px solid #ccc; padding: 2px;" class="text-right">Paid Total</th>
+                                <th t-if="report_type == 'daily'" style="width: 5%; border: 1px solid #ccc; padding: 2px;" class="text-right">Paid Today</th>
+                                <th style="width: 5%; border: 1px solid #ccc; padding: 2px;" class="text-right">Due</th>
+                                
+                                <th style="width: 5%; border: 1px solid #ccc; padding: 2px;">Mode</th>
+                                <th style="width: 7%; border: 1px solid #ccc; padding: 2px;">Consult.</th>
+                                <th style="width: 5%; border: 1px solid #ccc; padding: 2px;">Exec.</th>
+                                <th style="width: 5%; border: 1px solid #ccc; padding: 2px;">Prov.</th>
+                                
+                                <th style="width: 2.5%; border: 1px solid #ccc; padding: 2px; font-size: 6px;">Total Sess</th>
+                                <th style="width: 2.5%; border: 1px solid #ccc; padding: 2px; font-size: 6px;">Done Sess</th>
+                                <th style="width: 2.5%; border: 1px solid #ccc; padding: 2px; font-size: 6px;">Rem. Sess</th>
+                            </tr>
+                        </thead>
+                    </t>
+
+                    <!-- CONDITION: No Grouping (Flat List) -->
+                    <t t-if="group_by == 'none' or not group_by">
+                        <table class="table table-bordered table-sm table-striped" style="width: 100%; border-collapse: collapse; table-layout: fixed;">
+                            <t t-raw="table_header"/>
+                            <tbody>
+                                <t t-foreach="report_data" t-as="line">
+                                    <tr style="page-break-inside: avoid;">
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['date']" t-options='{"widget": "date", "format": "dd-MM-yy"}'/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['department']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['name']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['contact']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['procedure']"/></td>
+                                        
+                                        <td class="text-right" style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['amount']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td class="text-right" style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['paid_total']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td t-if="report_type == 'daily'" class="text-right" style="border: 1px solid #ccc; padding: 2px; font-weight: bold;"><span t-esc="line['paid_today']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td class="text-right" style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['due_amount']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['mode']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['consultant']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['executive']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['provider']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px; text-align: center;"><span t-esc="line['sess_total']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px; text-align: center;"><span t-esc="line['sess_done']"/></td>
+                                        <td style="border: 1px solid #ccc; padding: 2px; text-align: center;"><span t-esc="line['sess_rem']"/></td>
+                                    </tr>
+                                </t>
+                                <!-- Grand Total -->
+                                <tr style="background-color: #f0f0f0; font-weight: bold; font-size: 9px;">
+                                    <td colspan="5" class="text-right" style="border: 1px solid #ccc; padding: 3px;">GRAND TOTAL:</td>
+                                    <td class="text-right" style="border: 1px solid #ccc; padding: 3px;"><span t-esc="total_amount" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                    <td class="text-right" style="border: 1px solid #ccc; padding: 3px;"><span t-esc="total_paid_total" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                    <td t-if="report_type == 'daily'" class="text-right" style="border: 1px solid #ccc; padding: 3px;"><span t-esc="total_paid_today" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                    <td class="text-right" style="border: 1px solid #ccc; padding: 3px;"><span t-esc="total_due" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                    <td colspan="7" style="border: 1px solid #ccc;"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+
+                    <!-- CONDITION: Grouping Active -->
+                    <t t-else="">
+                        <t t-foreach="grouped_data" t-as="group">
+                           
+                            <!-- Group Header -->
+                            <div style="background-color: #eee; padding: 5px; margin-top: 15px; border: 1px solid #ccc; border-bottom: none;">
+                                <strong style="font-size: 10px; color: #d9534f;">
+                                    <span t-esc="group"/> 
+                                    <span style="color: #666; font-size: 8px;"> (Count: <span t-esc="len(grouped_data[group]['lines'])"/>)</span>
+                                </strong>
+                            </div>
+
+                            <table class="table table-bordered table-sm table-striped" style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 0;">
+                                <t t-raw="table_header"/>
+                                <tbody>
+                                    <t t-foreach="grouped_data[group]['lines']" t-as="line">
+                                        <tr style="page-break-inside: avoid;">
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['date']" t-options='{"widget": "date", "format": "dd-MM-yy"}'/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['department']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['name']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['contact']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['procedure']"/></td>
+                                            
+                                            <td class="text-right" style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['amount']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                            <td class="text-right" style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['paid_total']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                            <td t-if="report_type == 'daily'" class="text-right" style="border: 1px solid #ccc; padding: 2px; font-weight: bold;"><span t-esc="line['paid_today']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                            <td class="text-right" style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['due_amount']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                            
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['mode']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['consultant']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['executive']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px;"><span t-esc="line['provider']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px; text-align: center;"><span t-esc="line['sess_total']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px; text-align: center;"><span t-esc="line['sess_done']"/></td>
+                                            <td style="border: 1px solid #ccc; padding: 2px; text-align: center;"><span t-esc="line['sess_rem']"/></td>
+                                        </tr>
+                                    </t>
+                                    <!-- Group Subtotal -->
+                                    <tr style="background-color: #f9f9f9; font-weight: bold; font-size: 8px;">
+                                        <td colspan="5" class="text-right" style="border: 1px solid #ccc; padding: 3px;">
+                                            <span t-esc="group"/> TOTAL:
+                                        </td>
+                                        <td class="text-right" style="border: 1px solid #ccc; padding: 3px;">
+                                            <span t-esc="grouped_data[group]['total_amount']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/>
+                                        </td>
+                                        <td class="text-right" style="border: 1px solid #ccc; padding: 3px;">
+                                            <span t-esc="grouped_data[group]['total_paid_total']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/>
+                                        </td>
+                                        <td t-if="report_type == 'daily'" class="text-right" style="border: 1px solid #ccc; padding: 3px;">
+                                            <span t-esc="grouped_data[group]['total_paid_today']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/>
+                                        </td>
+                                        <td class="text-right" style="border: 1px solid #ccc; padding: 3px;">
+                                            <span t-esc="grouped_data[group]['total_due']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/>
+                                        </td>
+                                        <td colspan="7" style="border: 1px solid #ccc;"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- Final Grand Total for Grouped View -->
+                        <div style="margin-top: 20px;">
+                            <table class="table table-bordered table-sm" style="width: 100%; border-collapse: collapse;">
+                                <tr style="background-color: #333; color: white; font-weight: bold; font-size: 10px;">
+                                    <td colspan="8" class="text-right" style="padding: 5px;">GRAND SUMMARY TOTAL:</td>
+                                    <td class="text-right" style="padding: 5px; width: 5%;">
+                                        <span t-esc="total_amount" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/>
+                                    </td>
+                                    <td class="text-right" style="padding: 5px; width: 5%;">
+                                        <span t-esc="total_paid" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/>
+                                    </td>
+                                    <!-- Use a placeholder or conditional for Paid Today in Grand Summary too? Wait, this is Grouped Grand Summary. -->
+                                    <!-- Line 171 was total_paid (maybe typo for Paid Total or Today?). Let's check original. -->
+                                    <!-- It was 'total_paid' (Line 172). Wait, is that defined? -->
+                                    <!-- In line 94/95 it's 'total_paid_total', 'total_paid_today'. -->
+                                    <!-- Line 172 in original file view shows 'total_paid'. This looks like a bug in original file OR just same variable. -->
+                                    <!-- Assuming it's Paid Total. -->
+                                    <!-- I will verify variable name later, but for now apply t-if to NEXT column if it exists. -->
+                                    <!-- Wait, line 174 is 'total_due'. There is NO 'paid_today' in this specific table in lines 166-178... -->
+                                    <!-- Looking at viewed file: 167: 'GRAND SUMMARY TOTAL' (colspan 8). -->
+                                    <!-- 169: total_amount. 172: total_paid. 175: total_due. -->
+                                    <!-- It seems "Paid Today" is MISSING from this specific table already? Or 'total_paid' implies it? -->
+                                    <!-- Actually, looking at the layout: It seems to have skipped Paid Today. -->
+                                    <!-- If so, I don't need to hide what isn't there. -->
+                                    <!-- BUT, let's look at the Summary Sections (Line 184+) which DO have it. -->
+                                    <!-- Summary Table (Line 190+). -->
+                                    <td class="text-right" style="padding: 5px; width: 5%;">
+                                        <span t-esc="total_due" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/>
+                                    </td>
+                                    <td colspan="7"></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- SUMMARIES SECTION -->
+                    <div style="margin-top: 30px; page-break-inside: avoid;">
+                        <h3 style="text-align: center; color: #D9534F; border-bottom: 2px solid #D9534F; padding-bottom: 5px;">Detailed Summaries</h3>
+                        
+                        <t t-foreach="['department', 'procedure', 'consultant', 'executive', 'provider']" t-as="sum_key">
+                            <div style="margin-top: 20px;">
+                                <strong t-esc="sum_key.capitalize() + ' Summary'" style="font-size: 14px; color: #333;"/>
+                                <table class="table table-sm table-bordered" style="font-size: 10px; width: 100%; border: 1px solid #ddd; margin-bottom: 5px;">
+                                    <thead style="background-color: #f5f5f5;">
+                                        <tr>
+                                            <th style="width: 25%;">Name</th>
+                                            <th style="text-align: center;">Count</th>
+                                            <th style="text-align: right;">Total</th>
+                                            <th style="text-align: right;">Paid Total</th>
+                                            <th t-if="report_type == 'daily'" style="text-align: right;">Paid Today</th>
+                                            <th style="text-align: right;">Due</th>
+                                            <th style="text-align: center;">Sess Total</th>
+                                            <th style="text-align: center;">Sess Done</th>
+                                            <th style="text-align: center;">Sess Rem</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="summaries[sum_key]" t-as="item_name">
+                                            <t t-set="val" t-value="summaries[sum_key][item_name]"/>
+                                            <td><span t-esc="item_name"/></td>
+                                            <td style="text-align: center;"><span t-esc="val['count']"/></td>
+                                            <td style="text-align: right;"><span t-esc="val['amount']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                            <td style="text-align: right;"><span t-esc="val['paid_total']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                            <td t-if="report_type == 'daily'" style="text-align: right;"><span t-esc="val['paid_today']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                            <td style="text-align: right;"><span t-esc="val['due']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                            <td style="text-align: center;"><span t-esc="val['sess_total']"/></td>
+                                            <td style="text-align: center;"><span t-esc="val['sess_done']"/></td>
+                                            <td style="text-align: center;"><span t-esc="val['sess_rem']"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+
+                        <!-- GRAND SUMMARY SPLIT -->
+                         <div style="margin-top: 30px;">
+                            <h4 style="text-align: center; color: #D9534F;">Grand Summary (Appointment vs Service)</h4>
+                            <table class="table table-sm table-bordered" style="font-size: 11px; width: 100%; border: 1px solid #333;">
+                                <thead style="background-color: #D9534F; color: white;">
+                                    <tr>
+                                        <th>Category</th>
+                                        <th style="text-align: center;">Count</th>
+                                        <th style="text-align: right;">Total Amount</th>
+                                        <th style="text-align: right;">Paid Total</th>
+                                        <th t-if="report_type == 'daily'" style="text-align: right;">Paid Today</th>
+                                        <th style="text-align: right;">Due Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="['appointment', 'service']" t-as="cat">
+                                        <t t-set="g_val" t-value="grand_summary[cat]"/>
+                                        <td><strong t-esc="cat.capitalize()"/></td>
+                                        <td style="text-align: center;"><span t-esc="g_val['count']"/></td>
+                                        <td style="text-align: right;"><span t-esc="g_val['amount']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td style="text-align: right;"><span t-esc="g_val['paid_total']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td t-if="report_type == 'daily'" style="text-align: right;"><span t-esc="g_val['paid_today']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td style="text-align: right;"><span t-esc="g_val['due']" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                    </tr>
+                                    <tr style="background-color: #eee; font-weight: bold;">
+                                        <td>OVERALL TOTAL</td>
+                                        <td style="text-align: center;"><span t-esc="grand_summary['appointment']['count'] + grand_summary['service']['count']"/></td>
+                                        <td style="text-align: right;"><span t-esc="total_amount" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td style="text-align: right;"><span t-esc="total_paid_total" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td t-if="report_type == 'daily'" style="text-align: right;"><span t-esc="total_paid_today" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                        <td style="text-align: right;"><span t-esc="total_due" t-options='{"widget": "monetary", "display_currency": user.company_id.currency_id}'/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

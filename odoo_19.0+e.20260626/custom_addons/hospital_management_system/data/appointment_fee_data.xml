@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- GENERIC APPOINTMENT FEE - Using product.template -->
+        <record id="service_appointment_fee_template" model="product.template">
+            <field name="name">Appointment Fee</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">other</field>
+            <field name="invoice_policy">order</field>
+            <field name="list_price">0.00</field>
+            <field name="taxes_id" eval="[(6, 0, [])]"/>
+            <field name="description">Standard appointment fee.</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<odoo>
+    <!-- Doctor List -->
+    <record id="opd_appointment_view_list" model="ir.ui.view">
+        <field name="name">opd.appointment.view.list</field>
+        <field name="model">opd.appointment</field>
+        <field name="arch" type="xml">
+            <list string="Appointment List">
+                <field name="name" string="Appoint No" />
+                <field name="client_id" string="Visitor" />
+                <field name="consultant_id" string="Consultant" />
+                <field name="checkin_date" string="Date" />
+                <field name="start_time" string="Start Time" />   
+                <field name="end_time" string="End Time" />             
+            </list>
+        </field>
+    </record>
+    <!-- Doctor Form -->
+    <record id="opd_appointment_view_form" model="ir.ui.view">
+        <field name="name">opd.appointment.view.form</field>
+        <field name="model">opd.appointment</field>
+        <field name="arch" type="xml">
+            <form string="Appointment">
+                <header>
+                <group>
+                        <!-- <button name="sendactivity_reminder" string="Send Email" type="object" class="oe_highlight" /> -->
+                        <!-- <button name="send_sms" string="Send SMS" type="object" class="oe_highlight" 
+                         invisible="states=='checkin'"/> -->
+                         <button name="action_progress" string="Start" type="object" class="oe_highlight" 
+                         invisible="states=='inprogress' or states=='completed'"/>
+                         <button name="action_completed" string="Done" type="object" class="oe_highlight" 
+                         invisible="states=='checkin' or states=='completed'"/>
+                    </group>
+                    <field name="states" widget="statusbar" options="{'clickable':'1'}" />
+                    
+                </header>            
+                <sheet>
+                    
+                    <group>
+                        <group>
+                            <field name="name" />
+                            <field name="consultant_id"/> 
+                            <field name="client_id"/>
+                            
+                            <field name="checkin_time"/>
+                            <field name="checkinid" invisible="1"/>                            
+                        </group>
+                        <group>
+                            <field name="checkin_date"/>
+                            <field name="nextscheduledate"/> 
+                            <field name="follwupdate"/>                           
+                        </group>                        
+                    </group>
+                    <notebook>
+                        <page string="General" name="general">
+                            <group>
+                                <group>
+                                    <field name="history" />
+                                    <field name="advice" />                                    
+                                </group>                                
+                            </group>
+                        </page>
+                        <page string="Prescription" name="medicine">
+                            <field name="prescription_line_ids">
+                                <list editable="bottom">                                   
+                                    <field name="product_id"/> 
+                                    <field name="doses"/>                                    
+                                    <field name="qty"/>
+                                </list>                                
+                            </field>
+                        </page>
+                    </notebook>
+                    <group>
+                    
+                </group>
+
+                <!-- Section for Follow-ups -->
+                <!-- <group>
+                    <label for="follow_up_section" string="Follow Up"/>
+                    <field name="follow_up_note" widget="text" placeholder="Enter follow-up notes..."/>
+                    <field name="activity_ids" widget="many2many_tags" domain="[('res_model','=','my.custom.model')]"/>
+                </group> -->
+
+                <!-- Optional: Add a separator for clean layout -->
+                
+               
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+    <!-- view menu action -->
+    <record id="opd_appointment_action" model="ir.actions.act_window">
+        <field name="name">Appointment</field>
+        <field name="res_model">opd.appointment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

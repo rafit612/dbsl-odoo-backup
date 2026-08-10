@@ -34,6 +34,13 @@ class InstallmentPlanCommissionStructure(models.Model):
     ], string='Rate Type', default='percent')
     rate = fields.Float(string='Rate (%)', digits='Commission Rate')
     flat_amount = fields.Monetary(string='Flat Amount', currency_field='currency_id')
+    is_extra_commission = fields.Boolean(
+        string='Extra Commission',
+        default=False,
+        help='Frozen from the employee\'s personal "Extra Commission %" (v19.0.2.1.22) '
+             'rather than a designation rule — paid IN ADDITION to whatever else this '
+             'employee earns on the sale.',
+    )
 
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company)
     currency_id = fields.Many2one(

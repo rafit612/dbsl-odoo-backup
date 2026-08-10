@@ -1,0 +1,31 @@
+Name,Timezone,Attendances / Name,Attendances / Day of Week,Attendances / Work from,Attendances / Work to
+Shift 11:00-20:00 (Friday Off),Asia/Dhaka,Monday,Monday,11.00,20.00
+,,Tuesday,Tuesday,11.00,20.00
+,,Wednesday,Wednesday,11.00,20.00
+,,Thursday,Thursday,11.00,20.00
+,,Saturday,Saturday,11.00,20.00
+,,Sunday,Sunday,11.00,20.00
+Shift 10:00-19:00 (Friday Off),Asia/Dhaka,Monday,Monday,10.00,19.00
+,,Tuesday,Tuesday,10.00,19.00
+,,Wednesday,Wednesday,10.00,19.00
+,,Thursday,Thursday,10.00,19.00
+,,Saturday,Saturday,10.00,19.00
+,,Sunday,Sunday,10.00,19.00
+Shift 09:00-18:00 (Friday Off),Asia/Dhaka,Monday,Monday,9.00,18.00
+,,Tuesday,Tuesday,9.00,18.00
+,,Wednesday,Wednesday,9.00,18.00
+,,Thursday,Thursday,9.00,18.00
+,,Saturday,Saturday,9.00,18.00
+,,Sunday,Sunday,9.00,18.00
+Shift 09:00-21:00 (Friday Off),Asia/Dhaka,Monday,Monday,9.00,21.00
+,,Tuesday,Tuesday,9.00,21.00
+,,Wednesday,Wednesday,9.00,21.00
+,,Thursday,Thursday,9.00,21.00
+,,Saturday,Saturday,9.00,21.00
+,,Sunday,Sunday,9.00,21.00
+Shift 08:00-20:00 (Friday Off),Asia/Dhaka,Monday,Monday,8.00,20.00
+,,Tuesday,Tuesday,8.00,20.00
+,,Wednesday,Wednesday,8.00,20.00
+,,Thursday,Thursday,8.00,20.00
+,,Saturday,Saturday,8.00,20.00
+,,Sunday,Sunday,8.00,20.00

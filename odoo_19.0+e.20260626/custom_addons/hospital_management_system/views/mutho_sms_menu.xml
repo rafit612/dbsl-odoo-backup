@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- SMS Management Sub-menus -->
+        
+        <menuitem id="sms_service_submenu"
+                  name="SMS Service Configuration"
+                  parent="sms_main_menu"
+                  action="action_mutho_sms_service"
+                  sequence="10"/>
+
+        <menuitem id="sms_templates_submenu"
+                  name="SMS Templates"
+                  parent="sms_main_menu"
+                  action="action_sms_templates"
+                  sequence="20"/>
+
+        <menuitem id="sms_logs_submenu"
+                  name="SMS Logs"
+                  parent="sms_main_menu"
+                  action="action_view_sms_logs"
+                  sequence="30"/>
+
+    </data>
+</odoo>

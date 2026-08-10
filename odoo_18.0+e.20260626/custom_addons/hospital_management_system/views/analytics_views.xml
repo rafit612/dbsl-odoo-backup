@@ -1,0 +1,61 @@
+<odoo>
+    <!-- Patient Registration Analytics by Division -->
+    <record id="view_patient_analytics_division" model="ir.ui.view">
+        <field name="name">hospital.patient.analytics.division</field>
+        <field name="model">hospital.patient</field>
+        <field name="arch" type="xml">
+            <pivot string="Patient Registration by Division">
+                <field name="division_id" type="row"/>
+                <field name="registration_date" type="col" interval="month"/>
+                <field name="patient_id" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Patient Registration Analytics by District -->
+    <record id="view_patient_analytics_district" model="ir.ui.view">
+        <field name="name">hospital.patient.analytics.district</field>
+        <field name="model">hospital.patient</field>
+        <field name="arch" type="xml">
+            <pivot string="Patient Registration by District">
+                <field name="district_id" type="row"/>
+                <field name="division_id" type="col"/>
+                <field name="patient_id" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Patient Registration Graph View -->
+    <record id="view_patient_analytics_graph" model="ir.ui.view">
+        <field name="name">hospital.patient.analytics.graph</field>
+        <field name="model">hospital.patient</field>
+        <field name="arch" type="xml">
+            <graph string="Patient Registration Trends">
+                <field name="registration_date" type="row" interval="month"/>
+                <field name="patient_id" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Analytics Actions -->
+    <record id="action_patient_analytics_division" model="ir.actions.act_window">
+        <field name="name">Registration by Division</field>
+        <field name="res_model">hospital.patient</field>
+        <field name="view_mode">pivot,graph</field>
+        <field name="view_id" ref="view_patient_analytics_division"/>
+    </record>
+
+    <record id="action_patient_analytics_district" model="ir.actions.act_window">
+        <field name="name">Registration by District</field>
+        <field name="res_model">hospital.patient</field>
+        <field name="view_mode">pivot,graph</field>
+        <field name="view_id" ref="view_patient_analytics_district"/>
+    </record>
+
+    <!-- Analytics Menu - COMMENTED OUT -->
+    <!-- <menuitem id="analytics_menu" name="Analytics" parent="reception" sequence="10"/>
+    <menuitem id="menu_patient_analytics_division" name="Registration by Division"
+              parent="analytics_menu" action="action_patient_analytics_division" sequence="1"/>
+    <menuitem id="menu_patient_analytics_district" name="Registration by District"
+              parent="analytics_menu" action="action_patient_analytics_district" sequence="2"/> -->
+</odoo>

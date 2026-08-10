@@ -278,16 +278,6 @@ class DesignationCommissionLine(models.Model):
                     'Next Year Rate/Amount can only be configured on Investment Sale lines.'
                 ))
 
-    @api.constrains('payment_type_id', 'rate', 'next_rate', 'rate_type', 'scope_type', 'line_project_id')
-    def _check_invest_rate_keeps_balance(self):
-        """Editing an Investment Sale (INVEST) line's rate/scope can change the
-        designation-commission total a project or product relies on for its
-        Commission % split — re-validate every project/product that depends
-        on this rule and block the change if it would break the balance.
-        """
-        rules = self.filtered(lambda l: l.payment_type_id.code == 'INVEST').mapped('rule_id')
-        rules._check_affected_projects_still_balanced()
-
     @api.constrains('royalty_duration_years')
     def _check_royalty_duration(self):
         for line in self:

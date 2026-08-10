@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Discount System Actions
+LOCATION: hospital_management_system/views/discount_system_actions.xml
+-->
+<odoo>
+    <data>
+
+        <!-- ACTIONS -->
+
+        <!-- Discount Code Actions -->
+        <record id="action_discount_codes" model="ir.actions.act_window">
+            <field name="name">Discount Codes</field>
+            <field name="res_model">hospital.discount.code</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first discount code!
+                </p>
+                <p>
+                    Set up discount codes with validity periods, usage limits, and purchase conditions.
+                </p>
+            </field>
+        </record>
+
+        <!-- Referral Code Actions -->
+        <record id="action_referral_codes" model="ir.actions.act_window">
+            <field name="name">Referral Codes</field>
+            <field name="res_model">hospital.referral.code</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first referral code!
+                </p>
+                <p>
+                    Set up referral codes with customer discounts and referrer rewards.
+                </p>
+            </field>
+        </record>
+
+        <!-- Usage History Actions -->
+        <record id="action_discount_usage_history" model="ir.actions.act_window">
+            <field name="name">Discount Usage History</field>
+            <field name="res_model">hospital.discount.usage.history</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="action_referral_reward_history" model="ir.actions.act_window">
+            <field name="name">Referral Reward History</field>
+            <field name="res_model">hospital.referral.reward.history</field>
+            <field name="view_mode">list</field>
+        </record>
+
+        <record id="action_referral_withdrawal_history" model="ir.actions.act_window">
+            <field name="name">Referral Withdrawal History</field>
+            <field name="res_model">hospital.referral.withdrawal.history</field>
+            <field name="view_mode">list</field>
+        </record>
+
+    </data>
+</odoo>

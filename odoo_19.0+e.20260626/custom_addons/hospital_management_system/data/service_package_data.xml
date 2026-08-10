@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Sample Services, Products & Packages Data
+LOCATION: hospital_management_system/data/service_package_data.xml
+-->
+<odoo>
+    <data noupdate="1">
+
+
+        <!-- HIFU TREATMENTS -->
+        <record id="service_hifu_full_face" model="product.template">
+            <field name="name">HIFU Full Face</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">facial</field>
+            <field name="sessions">1</field>
+            <field name="duration">2.0</field>
+            <field name="list_price">40000.00</field>
+            <field name="description">High-Intensity Focused Ultrasound (HIFU) treatment for comprehensive facial rejuvenation. Non-invasive skin tightening and lifting.</field>
+            <field name="included_services">• Full face HIFU treatment
+• Pre-treatment consultation  
+• Post-treatment care guidance</field>
+            <field name="terms_conditions">Single session treatment. No refund policy applies.</field>
+        </record>
+
+        <record id="service_hifu_half_face" model="product.template">
+            <field name="name">HIFU Half Face</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">facial</field>
+            <field name="sessions">1</field>
+            <field name="duration">1.5</field>
+            <field name="list_price">22000.00</field>
+            <field name="description">HIFU treatment for targeted facial areas - upper or lower face.</field>
+            <field name="included_services">• Half face HIFU treatment
+• Consultation
+• Post-treatment care</field>
+            <field name="terms_conditions">Choose upper or lower face area.</field>
+        </record>
+
+        <!-- PREMIUM SKIN TREATMENTS -->
+        <record id="service_premium_skin_glow" model="product.template">
+            <field name="name">Premium Skin Glow Package</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">skin_analysis</field>
+            <field name="sessions">3</field>
+            <field name="duration">1.5</field>
+            <field name="list_price">5000.00</field>
+            <field name="description">Complete 3-session skin glow package with advanced treatments for radiant, healthy skin. ৳5,000 per session × 3 sessions = ৳15,000 total.</field>
+            <field name="included_services">• Deep cleansing facial
+• Chemical peeling
+• Hydrating treatment
+• LED light therapy
+• Home care kit</field>
+            <field name="terms_conditions">Complete all 3 sessions within 4 months. Sessions cannot be transferred.</field>
+        </record>
+
+        <!-- BODY CONTOURING -->
+        <record id="service_fat_freezing_single" model="product.template">
+            <field name="name">Fat Freezing (Single Area)</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">body_contouring</field>
+            <field name="sessions">1</field>
+            <field name="duration">1.0</field>
+            <field name="list_price">12000.00</field>
+            <field name="description">Cryolipolysis fat freezing treatment for single target area.</field>
+            <field name="included_services">• Single area fat freezing
+• Consultation and assessment
+• Post-treatment massage</field>
+            <field name="terms_conditions">Results visible after 2-3 months. Single session per area.</field>
+        </record>
+
+        <record id="package_fat_freezing_multiple" model="product.template">
+            <field name="name">Fat Freezing Package (3 Areas)</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">body_contouring</field>
+            <field name="sessions">3</field>
+            <field name="duration">1.0</field>
+            <field name="list_price">10000.00</field>
+            <field name="description">Comprehensive fat freezing package for 3 different body areas. ৳10,000 per session × 3 sessions = ৳30,000 total.</field>
+            <field name="included_services">• Fat freezing for 3 areas
+• Full body assessment
+• Nutrition consultation
+• Progress tracking</field>
+            <field name="terms_conditions">Can be used for same area multiple times or different areas.</field>
+        </record>
+
+        <!-- LASER TREATMENTS -->
+        <record id="service_laser_hair_removal_face" model="product.template">
+            <field name="name">Laser Hair Removal - Full Face</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">hair_removal</field>
+            <field name="sessions">6</field>
+            <field name="duration">0.5</field>
+            <field name="list_price">3333.00</field>
+            <field name="description">Complete laser hair removal package for full face - 6 sessions. ৳3,333 per session × 6 sessions = ৳20,000 total.</field>
+            <field name="included_services">• 6 laser hair removal sessions
+• Pre-treatment consultation
+• Cooling gel application
+• Post-treatment care</field>
+            <field name="terms_conditions">Sessions to be spaced 4-6 weeks apart.</field>
+        </record>
+
+        <!-- BRIDAL PACKAGES -->
+        <record id="package_bridal_premium" model="product.template">
+            <field name="name">Bridal Premium Package</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">bridal</field>
+            <field name="sessions">8</field>
+            <field name="duration">2.0</field>
+            <field name="list_price">8125.00</field>
+            <field name="description">Complete bridal preparation package - 8 sessions. ৳8,125 per session × 8 sessions = ৳65,000 total.</field>
+            <field name="included_services">• Skin analysis and consultation
+• Deep cleansing facials (4 sessions)
+• Chemical peeling (2 sessions)
+• Hydrating treatments
+• Pre-wedding emergency facial
+• Home care kit</field>
+            <field name="terms_conditions">Must be completed 6 months before wedding. Package includes emergency session if needed.</field>
+        </record>
+
+        <record id="package_bridal_basic" model="product.template">
+            <field name="name">Bridal Basic Package</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">bridal</field>
+            <field name="sessions">4</field>
+            <field name="duration">1.5</field>
+            <field name="list_price">7000.00</field>
+            <field name="description">Essential bridal package - 4 sessions. ৳7,000 per session × 4 sessions = ৳28,000 total.</field>
+            <field name="included_services">• Skin consultation
+• Deep cleansing facials (3 sessions)
+• Pre-wedding glow session
+• Basic home care kit</field>
+            <field name="terms_conditions">Complete within 4 months. Ideal for brides with limited time.</field>
+        </record>
+
+        <!-- STUDENT PACKAGES -->
+        <record id="package_student_basic" model="product.template">
+            <field name="name">Student Basic Package</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">facial</field>
+            <field name="sessions">3</field>
+            <field name="duration">1.0</field>
+            <field name="list_price">2667.00</field>
+            <field name="description">Affordable student package for basic skin care - 3 sessions. ৳2,667 per session × 3 sessions = ৳8,000 total.</field>
+            <field name="included_services">• Basic facial treatment (3 sessions)
+• Skin consultation
+• Home care advice
+• Student discount applied</field>
+            <field name="terms_conditions">Valid student ID required. Complete within 3 months.</field>
+        </record>
+
+        <!-- ACNE TREATMENTS -->
+        <record id="service_acne_treatment" model="product.template">
+            <field name="name">Acne Treatment Program</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">facial</field>
+            <field name="sessions">6</field>
+            <field name="duration">1.0</field>
+            <field name="list_price">4167.00</field>
+            <field name="description">Comprehensive acne treatment program - 6 sessions. ৳4,167 per session × 6 sessions = ৳25,000 total.</field>
+            <field name="included_services">• Acne assessment and consultation
+• Deep pore cleansing (6 sessions)
+• Extraction treatments
+• Anti-acne medication guidance
+• Progress monitoring</field>
+            <field name="terms_conditions">Requires commitment to full program. Home care routine mandatory.</field>
+        </record>
+
+        <!-- CONSULTATION SERVICES -->
+        <record id="service_skin_consultation" model="product.template">
+            <field name="name">Comprehensive Skin Consultation</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">skin_analysis</field>
+            <field name="sessions">1</field>
+            <field name="duration">0.5</field>
+            <field name="list_price">2500.00</field>
+            <field name="description">Detailed skin analysis and treatment planning consultation.</field>
+            <field name="included_services">• Comprehensive skin analysis
+• Digital skin imaging
+• Personalized treatment plan
+• Home care recommendations</field>
+            <field name="terms_conditions">Consultation fee adjustable against treatment packages booked within 30 days.</field>
+        </record>
+
+        <!-- MAINTENANCE PACKAGES -->
+        <record id="package_monthly_maintenance" model="product.template">
+            <field name="name">Monthly Skin Maintenance</field>
+            <field name="categ_id" ref="hospital_management_system.product_category_services"/>
+            <field name="type">service</field>
+            <field name="is_hospital_service">True</field>
+            <field name="hospital_service_type">facial</field>
+            <field name="sessions">12</field>
+            <field name="duration">1.0</field>
+            <field name="list_price">4000.00</field>
+            <field name="description">Year-long monthly maintenance package. ৳4,000 per session × 12 sessions = ৳48,000 total.</field>
+            <field name="included_services">• Monthly facial treatments (12 sessions)
+• Quarterly skin assessment
+• Home care kit updates
+• Priority booking</field>
+            <field name="terms_conditions">One session per month. 20% savings applied compared to individual sessions.</field>
+        </record>
+
+
+
+    </data>
+</odoo>

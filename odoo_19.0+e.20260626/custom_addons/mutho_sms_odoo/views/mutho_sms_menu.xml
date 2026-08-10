@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- Main MuthoSMS Menu -->
+        <menuitem id="mutho_sms_main_menu"
+                  name="MuthoSMS"
+                  web_icon="mutho_sms_odoo,static/description/icon.png"
+                  sequence="30"/>
+
+        <!-- SMS Configuration Sub-menu -->
+        <menuitem id="sms_service_submenu"
+                  name="SMS Service"
+                  parent="mutho_sms_main_menu"
+                  action="action_mutho_sms_service"
+                  sequence="10"/>
+
+        <!-- SMS Logs Sub-menu -->
+        <menuitem id="sms_logs_submenu"
+                  name="SMS Logs"
+                  parent="mutho_sms_main_menu"
+                  action="action_view_sms_logs"
+                  sequence="30"/>
+
+        <!-- Send SMS Sub-menu -->
+        <menuitem id="send_sms_submenu"
+                  name="Send SMS"
+                  parent="mutho_sms_main_menu"
+                  action="action_sms_send_wizard"
+                  sequence="40"/>
+
+    </data>
+</odoo>

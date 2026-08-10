@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_hikvision_push_config_wizard_form" model="ir.ui.view">
+        <field name="name">hikvision.push.config.wizard.form</field>
+        <field name="model">hikvision.push.config.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Configure Event Push">
+                <div class="alert alert-info" role="status">
+                    <strong>Nothing has been sent to the device yet.</strong>
+                    These are the settings the device needs so it can push each
+                    punch to Odoo. Check them, correct anything that is wrong,
+                    then either press <em>Write to Device</em> — which only works
+                    if this Odoo server can reach the device over the network —
+                    or copy one of the commands further down and run it from a
+                    computer that can.
+                </div>
+
+                <group>
+                    <group string="Odoo — what the device will call">
+                        <field name="device_id" invisible="1"/>
+                        <field name="protocol"/>
+                        <field name="host" placeholder="192.168.1.50 or attendance.example.com"/>
+                        <field name="port" placeholder="8069"/>
+                        <field name="path" placeholder="/hikvision/event/mydatabase"/>
+                        <field name="addressing_format"/>
+                        <field name="endpoint_preview"/>
+                    </group>
+                    <group string="Device — how to reach it">
+                        <field name="device_ip"/>
+                        <field name="device_port"/>
+                        <field name="device_use_https"/>
+                        <field name="device_username"/>
+                        <field name="include_password"/>
+                    </group>
+                </group>
+
+                <div class="alert alert-warning" role="alert">
+                    <field name="warning_text" nolabel="1" readonly="1"
+                           style="white-space:pre-wrap; margin:0;"/>
+                </div>
+
+                <notebook>
+                    <page string="Windows terminal" name="cmd_windows">
+                        <div class="alert alert-secondary py-2 px-3" role="status"
+                             style="font-size:0.95em;">
+                            This does exactly what <em>Write to Device</em> does,
+                            but from a PC that can actually reach the device —
+                            the way out when Odoo is hosted in the cloud and
+                            cannot dial into your LAN. Tick
+                            <em>Put the password in the commands</em> above
+                            first, otherwise you will need to replace
+                            <code>YOUR_DEVICE_PASSWORD</code> by hand.
+                        </div>
+                        <group>
+                            <field name="steps_windows" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre-wrap; font-size:0.9em;"/>
+                            <label for="curl_windows"
+                                   string="The command for step 4"/>
+                            <field name="curl_windows" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre-wrap; font-size:0.85em;"/>
+                        </group>
+                    </page>
+
+                    <page string="Linux / macOS terminal" name="cmd_unix">
+                        <div class="alert alert-secondary py-2 px-3" role="status"
+                             style="font-size:0.95em;">
+                            Same thing from a Linux box or a Mac on the device's
+                            network. Tick <em>Put the password in the
+                            commands</em> above first, otherwise you will need
+                            to replace <code>YOUR_DEVICE_PASSWORD</code> by hand.
+                        </div>
+                        <group>
+                            <field name="steps_linux" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre-wrap; font-size:0.9em;"/>
+                            <label for="curl_unix"
+                                   string="The command for step 4"/>
+                            <field name="curl_unix" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre; font-size:0.85em;"/>
+                            <label for="steps_macos" string="On a Mac instead"/>
+                            <field name="steps_macos" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre-wrap; font-size:0.9em;"/>
+                        </group>
+                    </page>
+
+                    <page string="Use the script" name="script">
+                        <div class="text-muted" style="margin-bottom:8px;">
+                            The module ships three interchangeable setup scripts
+                            in its <code>tools/</code> folder —
+                            <code>configure_push.bat</code> for Windows,
+                            <code>configure_push.sh</code> for Linux and macOS,
+                            and <code>configure_push.py</code> if you would
+                            rather use Python. Send whichever one fits to
+                            whoever sits on the device network.
+                            <strong>There is nothing to edit inside them</strong>
+                            — they ask for what they need when they run.
+                            On Windows that means double-clicking the file; on
+                            Linux or macOS, <code>bash configure_push.sh</code>.
+                            None of them needs anything installed.
+                            Here are the answers to give:
+                        </div>
+                        <group>
+                            <field name="script_settings" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre; font-size:0.9em;"/>
+                        </group>
+                        <div class="alert alert-success py-2 px-3 mt-2" role="status"
+                             style="font-size:0.95em;">
+                            <strong>Ask them to send you back what it prints.</strong>
+                            A successful run ends with the two values Odoo cannot
+                            work out on its own for a Push-only device — the
+                            <strong>MAC Address</strong> (how a pushed punch is
+                            matched to this device) and the
+                            <strong>Device UTC Offset</strong> (see the Device
+                            clock tab). Put both on the device form. Running the
+                            script with <code>--time</code> prints just those two
+                            without changing anything.
+                        </div>
+                    </page>
+
+                    <page string="Type it on the device" name="manual">
+                        <div class="text-muted" style="margin-bottom:8px;">
+                            No script, no command line — just the device's own
+                            web page. This is the most reliable route when
+                            nothing else can reach the device.
+                        </div>
+                        <group>
+                            <field name="manual_steps" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre-wrap; font-size:0.9em;"/>
+                        </group>
+                    </page>
+
+                    <page string="Device clock" name="clock">
+                        <div class="alert alert-warning py-2 px-3" role="alert"
+                             style="font-size:0.95em;">
+                            <strong>Set this from the device's own web page.</strong>
+                            Odoo detects the device clock during
+                            <em>Test Connection</em> — which in a Push-only
+                            setup never runs, because Odoo cannot reach the
+                            device. Nothing else fills it in, so read the
+                            timezone off the device panel and type it here.
+                        </div>
+                        <group>
+                            <group string="Offset">
+                                <field name="device_tz_offset"/>
+                                <field name="odoo_utc_offset"/>
+                            </group>
+                            <group string="Last detected">
+                                <field name="device_tz_raw"/>
+                                <field name="device_tz_checked"/>
+                            </group>
+                        </group>
+                        <group>
+                            <field name="clock_steps" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre-wrap; font-size:0.9em;"/>
+                        </group>
+                    </page>
+
+                    <page string="ISAPI payload" name="payload">
+                        <div class="text-muted" style="margin-bottom:8px;">
+                            For reference and for support tickets: the exact
+                            body that gets PUT to
+                            <code>/ISAPI/Event/notification/httpHosts/1</code>.
+                        </div>
+                        <group>
+                            <field name="xml_body" nolabel="1" readonly="1"
+                                   style="font-family:monospace; white-space:pre-wrap; font-size:0.85em;"/>
+                        </group>
+                    </page>
+                </notebook>
+
+                <footer>
+                    <button name="action_apply" string="Write to Device"
+                            type="object" class="btn-primary"
+                            help="Send these settings to the device now over ISAPI.
+                                  Requires this Odoo server to be able to reach the
+                                  device IP."/>
+                    <button name="action_check" string="Read Current Settings"
+                            type="object" class="btn-secondary"
+                            help="Ask the device what it currently has configured,
+                                  without changing anything"/>
+                    <button name="action_reset_defaults" string="Reset"
+                            type="object" class="btn-secondary"
+                            help="Discard edits and re-derive from the configured Odoo URL"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

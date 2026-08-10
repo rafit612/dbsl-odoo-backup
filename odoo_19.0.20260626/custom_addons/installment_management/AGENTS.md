@@ -121,6 +121,207 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
     `investment.record`, same pattern on `installment.plan`) — a `search=`
     method IS invoked for both facets and raw domain searches, unlike
     `name_search`.
+20. **Adding a new bucket to the 100% split equation touches more files than
+    it looks like.** (v19.0.2.1.14, Administration Account.) The equation is
+    NOT centralized — it's re-derived in parallel in several places that must
+    all move together: the shared `ProductTemplate._validate_split_percents`
+    validator, BOTH `product_template.py` and `project_project.py`'s
+    `_compute_split_commission_percent` (Commission = 100 − everything else,
+    duplicated per model), `investment_record._get_amount_split_percents`'s
+    `_bucket_dict`, and `investment.amount.split._create_for_investment`'s
+    amount computation (which subtracts each bucket from Company's
+    remainder). Missing any one of these leaves Commission % silently wrong
+    on one side of the equation while looking right on the other — there is
+    no single source of truth to grep for, you have to touch all of them.
+21. **A commission-record deduction added after Company Commission Deduction
+    already existed must be threaded through every place that SPLITS a
+    commission.record, not just where it's created.** (v19.0.2.1.14,
+    Administration Deduction — same lesson would apply to any 3rd deduction
+    added later.) `create()` computing the new field is not enough:
+    `commission_withdrawal.py`'s partial-withdrawal proration and
+    `commission_balance_adjustment.py`'s partial-debit-recovery split both
+    manually prorate `deduction_amount`/`net_amount` on the split-off
+    `commission.record` piece — miss updating those and the split piece's
+    `administration_deduction_amount` stays stale (either the FULL parent
+    value, via `copy()`'s default field copy, or silently zero), breaking
+    `net_amount = commission_amount − deduction_amount −
+    administration_deduction_amount` on exactly the records that get split,
+    which are disproportionately the ones large withdrawals go through.
+22. **A commission SEARCH filter used for eligibility (like SB eligible
+    employees) doubles as a great input for an "auto-fill" feature — reuse
+    it, don't recompute it.** (v19.0.2.1.15, Auto Special Bonus.)
+    `_get_sb_eligible_employee_ids()` / `_get_plan_sb_eligible_employee_ids()`
+    already existed for validation and the live preview field; `_auto_fill_sb_lines()`
+    just calls the same method rather than re-deriving the skipped-upline
+    logic a second time. When adding an "auto" version of something that was
+    previously manual-only, check whether the manual version's *validation*
+    or *preview* code already computes exactly the set you'd auto-select —
+    it usually does, in this codebase.
+23. **An "auto-fill this list unless the user already touched it" feature
+    needs its emptiness check to run on EVERY call site that can populate the
+    list, not just the obvious one.** (v19.0.2.1.15.) `_auto_fill_sb_lines()`
+    checks `if record.sb_line_ids: continue` and is called from BOTH the
+    onchange (draft form) AND `action_confirm()` (safety net for API/import
+    paths) — if only one call site had the guard, the other would either
+    silently do nothing (onchange never ran) or clobber a manual selection
+    (confirm-time call missing the guard). Both must independently check
+    emptiness; the guard cannot live in only one caller.
+24. **Renaming a user-facing label is NOT the same as renaming a
+    `config_parameter` key or a field's Python name — never do the latter for
+    a cosmetic rename.** (v19.0.2.1.16, "Commission Deduction" →
+    "Agency Deduction".) `config_parameter` values are looked up by literal
+    string key (`installment_management.commission_deduction_percent`); if
+    the field's `config_parameter=` were renamed to match the new label, the
+    live production value saved under the OLD key would become invisible —
+    the field would silently reset to its Python default. Only change
+    `string=`/help text/error messages/view labels for a display rename;
+    leave the field name and `config_parameter=` untouched. The ONE
+    exception is an actual `account.account` record's `name` — that IS a
+    real stored value users see directly (Chart of Accounts, journal
+    entries), so a genuine rename needs an explicit migration to update the
+    existing row in place (see `migrations/19.0.2.1.16/post-migrate.py`),
+    since `hooks.py`'s account-provisioning only creates-or-keeps, it never
+    renames an account that already exists.
+25. **When a user's mid-message correction contradicts existing terminology
+    already in the same module, flag the collision and confirm rather than
+    silently complying or silently overriding.** (v19.0.2.1.16.) The owner's
+    first message said "Company Deduction"; a follow-up message mid-turn
+    corrected it to "Agency Deduction" — but this module already has an
+    unrelated, pre-existing "Agency %" / "Agency Payable Account" concept
+    (the actual agency/agent's cut of an investment), so naming the 12.5%
+    commission deduction "Agency Deduction" too creates two same-named but
+    functionally different things. Paused and asked which name was actually
+    intended, named the collision explicitly, and proceeded only after the
+    owner confirmed "Agency Deduction" with the collision risk stated
+    plainly — don't just pick the more sensible-sounding option unilaterally
+    when the user explicitly restated their instruction.
+26. **The "live" `odoo19ce` database this environment upgrades/tests against
+    is a LOCAL copy on this dev machine — it is NOT the real production
+    server.** Discovered 2026-08-03 via an RPC_ERROR pasted from the field:
+    the actual production Odoo runs at `161.248.188.208:8090` from
+    `/opt/odoo19`, a path/host that does not exist on this machine (confirmed:
+    this machine's IP is `192.168.1.113`, `/opt/odoo19` is absent here). Every
+    "deployed to live" / "verified on live" claim made by upgrading `odoo19ce`
+    on this machine only proves the LOCAL copy is correct — it does NOT mean
+    the code has reached production. Code reaches the real server through a
+    SEPARATE manual sync step (FileZilla is installed on this machine,
+    suggesting SFTP is the normal transfer method) that is outside this
+    environment and outside Claude's access (no SSH/SFTP credentials
+    configured here for that host). A sync can be partial — e.g. an updated
+    `security/ir.model.access.csv` copied without the new `.py` file it
+    references, breaking `button_immediate_upgrade` with "No matching record
+    found for external id 'model_x'" — so after ANY release that adds new
+    files (not just edits existing ones), explicitly call out the full file
+    list needed for a correct sync, don't assume "the changes" were fully
+    transferred just because the local upgrade succeeded. **Second confirmed
+    instance (2026-08-03):** `KeyNotFoundError: Cannot find key
+    "commission_dashboard_action" in the "actions" registry" — a JS client
+    action (`static/src/js/dashboard/commission_dashboard.js`) correctly
+    listed in the manifest here but missing from production's compiled asset
+    bundle. Same lesson, plus a new one: JS/static assets need the SAME
+    "was it actually synced AND was the bundle regenerated" scrutiny as
+    Python files — a file copy alone doesn't refresh Odoo's cached compiled
+    JS bundle; the service needs a restart (or the cached `ir.attachment`
+    bundle records need clearing) and the browser needs a hard refresh.
+
+27. **Any new blocking `@api.constrains` must be checked against this module's own
+    `noupdate="0"` data files before shipping.** `data/investment_data.xml` has
+    `noupdate="0"` at its root, so Odoo re-applies every field on its default records
+    (the 6 default `hr.job` designations, etc.) on EVERY module upgrade, whether or
+    not anything changed. A constraint that's perfectly safe for admin-entered data
+    can still break the upgrade if it fires during that resync and the server already
+    has unrelated data colliding with the module's own defaults. Real incident
+    (2026-08-04): `hr.job._check_hierarchy_level_unique` (v19.0.2.1.18) blocked
+    production's `button_immediate_upgrade` outright — production had a manually
+    created "Company" job at hierarchy_level 1, and the module's own "Chairman"
+    default (also level 1) got re-synced during the SAME upgrade that shipped the
+    constraint, so it was blocked by its own module's data before the companion
+    migration (which flags such duplicates) ever got a chance to run. Fixed by
+    guarding the constraint with `if not self.env.registry.ready: return` — the
+    standard idiom for "a module install/upgrade is in progress" — so it only
+    applies to live admin edits, never to data loading. **When adding a similar
+    constraint in future**, either add this guard preemptively, or explicitly
+    verify (e.g. by reproducing a duplicate via raw SQL and running a real
+    `-u installment_management` upgrade locally) that nothing in this module's own
+    `noupdate="0"` data can trip it.
+
+28. **A designation rule matching does NOT mean a commission RATE will
+    resolve — check `get_commission_line`, not just `find_rule`.**
+    `designation.commission.rule.find_rule()` matches on (designation,
+    project) and falls back to a GLOBAL rule, so it happily returns a rule for
+    any project. But the money comes from `designation.commission.line`, whose
+    `scope_type` can be 'product' / 'product_category' / 'project' / 'all' —
+    and `get_commission_line()` returns EMPTY when a line is scoped to a
+    different project/product than the sale. Real incident (2026-08-06, found
+    only by restoring the maryland2 production database): every line was
+    scoped to one project, two investments were created on another, so
+    designations "won" their slots but resolved no rate — empty frozen
+    structure, ZERO commission paid, no error, nothing on screen, on a live
+    system, unnoticed. Guarded since v19.0.2.1.23 by
+    `investment.record._validate_designation_commission_resolvable()`, which
+    blocks confirmation when the Commission % pool is positive but nothing
+    resolves. **When writing any new code that reasons about "who gets paid",
+    resolve the LINE for the actual product/project — never infer payment from
+    rule existence alone.**
+
+29. **A designation appearing twice in a chain must be decided ONCE, by its
+    nearest occurrence — never let a farther occurrence "retry".** Real
+    incident (2026-08-08): `resolve_designation_winners()` only added a
+    designation to `seen_designations` when someone actually WON it. So when
+    the nearest holder of Joint Director (Md. Rafiqul Islam) was skipped for
+    rank-inversion, a SECOND, much farther Joint Director (Md. Abdul Kadir
+    Sikder) further up the same chain won the normal commission instead —
+    even though he had nothing to do with why the nearer one was skipped.
+    The owner's correction was explicit: only the nearest occurrence of a
+    designation ever decides its fate; if it's skipped (duplicate or
+    rank-inversion), the money bridges down to the nearest real winner below
+    it (like a genuinely-missing designation already does), and EVERY
+    occurrence of that designation — near or far — becomes SB-eligible.
+    Fixed by tracking `first_claim_by_designation` (first occurrence,
+    win-or-skip) separately from `seen_designations` (win-only, used by
+    bridging). **When resolving "who wins" across a chain where the same
+    category/designation/tier can repeat, the decision belongs to the
+    nearest occurrence alone — a farther occurrence of the same key must
+    never get an independent chance to succeed where the nearer one failed.**
+
+30. **When redesigning a "frozen at confirm, paid as sold" field's meaning,
+    prefer ADDING a new field over renaming/reinterpreting the old one —
+    even if it means two field-shapes coexist for a while.** Real example
+    (v19.0.2.1.27, Special Bonus redesign): `investment.sb.line.share_percent`
+    meant "% of a shared pool" (old manual-picking mechanism). The redesign
+    needed a different concept — "% of the base amount directly" — for
+    system-computed rows. A migration that renamed the column and
+    algebraically converted every existing value was fully designed (see the
+    git history / earlier plan draft) and then REJECTED: it would have
+    changed what an in-flight installment plan (confirmed before the
+    upgrade, with payments still due after it) actually pays on its next
+    payment, since plan SB is "frozen once, re-applied every payment" — the
+    exact kind of behavior-change-for-existing-contracts this module's
+    entire "paid as sold" philosophy exists to prevent. Instead: added a new
+    `sb_rate` field alongside the untouched `share_percent`, and made
+    `mlm.commission.engine.distribute_sb_pool()` branch PER LINE on which
+    field is populated. Old rows keep using the old field and the old
+    formula, forever; new rows use the new field and formula. Zero
+    migration, zero risk to anything already confirmed. **When a rename
+    feels "cleaner," ask whether ANY already-confirmed record could still be
+    read by future code under the new meaning — if yes, add a field instead
+    of renaming one.**
+
+31. **A boolean/enum truthiness check is the wrong way to distinguish "new
+    mechanism, legitimately zero" from "old mechanism, never set."** Real bug
+    (same v19.0.2.1.27 redesign, caught by regression tests): initial code
+    classified `investment.sb.line` rows as "legacy" via `not line.sb_rate`
+    — but a genuine NEW-style row for an SB-eligible designation with no
+    configured rate anywhere is SUPPOSED to freeze at `sb_rate=0.0` (silent
+    zero, visible and auditable rather than silently absent). `0.0` and
+    "never set because this is an old row" are indistinguishable by
+    truthiness alone, so the check fired the wrong validation path. Fixed by
+    checking `not line.designation_id` instead — a field the new mechanism
+    ALWAYS sets (even at a zero rate) and the old mechanism never did.
+    **When two data-generation eras coexist on one model, distinguish them
+    by a field the NEW era always populates as a marker, never by whether a
+    value happens to be falsy — a legitimate zero must remain indistinguishable
+    from a non-zero value for every OTHER purpose.**
 
 - **Never pass `default_state` (or other `default_*`) in act_window/doAction contexts
   that open a form whose buttons cascade-create other models.** The context flows into

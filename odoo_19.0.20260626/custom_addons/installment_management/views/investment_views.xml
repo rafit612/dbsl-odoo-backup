@@ -110,6 +110,12 @@
                             groups="installment_management.group_investment_manager"
                             invisible="state != 'confirmed' or funding_status == 'posted'"
                             confirm="Unpaid commissions, the frozen commission structure and the royalty/renewal schedules of this investment will be removed so it can be reconfigured and confirmed again. Continue?"/>
+                    <button name="action_regenerate_commission_structure"
+                            string="Regenerate Commission" type="object"
+                            class="btn-secondary"
+                            groups="installment_management.group_investment_manager"
+                            invisible="state not in ('confirmed','active','matured')"
+                            confirm="This rebuilds ONLY the designation commission (Investment Sale + Renewal) from the current designation rules. In-charge, Special Bonus and royalty are not touched. Use it after fixing designation rates on an investment that paid no commission. Already-paid commissions block this. Continue?"/>
                     <button name="action_terminate" string="Terminate" type="object" invisible="state in ('draft','matured','terminated')"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,active,matured"/>
                 </header>
@@ -306,16 +312,19 @@
                         </page>
                         <page string="Special Bonus" name="special_bonus">
                             <div class="text-muted mb-2">
-                                Special Bonus (SB) pre-fills from the project/product default and can be adjusted HERE per sale.
-                                It is carved from the company amount and shared among upline employees who
-                                were SKIPPED from normal commission because a nearer employee with the SAME
-                                designation already took that designation's slot. Pick recipients from the
-                                eligible list and give each a share of the SB pool. Shares may total up to
-                                100%; any undistributed part of the pool stays with the company. SB approves
-                                with its year's royalty payment, exactly like In-charge.
+                                Special Bonus (SB) is carved from the company amount and shared among
+                                upline employees who were SKIPPED from normal commission because a
+                                nearer employee with the SAME designation already took that
+                                designation's slot. It is now fully automatic: each SB-eligible
+                                designation's configured rate (see Special Bonus Rules under MLM
+                                Configuration) is split equally among the eligible employees of that
+                                designation on this chain — nothing below is manually editable. The
+                                "Special Bonus %" fields still set the overall ceiling used in the
+                                100% split; SB approves with its year's royalty payment, exactly like
+                                In-charge.
                             </div>
                             <group>
-                                <group string="Special Bonus Rates (entered at sale)">
+                                <group string="Special Bonus Ceiling (entered at sale)">
                                     <field name="sb_percent" readonly="state != 'draft'"/>
                                     <field name="sb_renewal_percent" readonly="state != 'draft'"/>
                                 </group>
@@ -335,14 +344,13 @@
                             <field name="sb_eligible_preview_ids" readonly="1"
                                    invisible="sb_candidate_ids or not sb_eligible_preview_ids"
                                    widget="many2many_tags"/>
-                            <separator string="Special Bonus Recipients"/>
-                            <field name="sb_line_ids" readonly="state != 'draft'"
-                                   context="{'default_record_id': id}">
-                                <list editable="bottom">
-                                    <field name="sequence" widget="handle"/>
-                                    <field name="employee_id"
-                                           options="{'no_create': True, 'no_open': True}"/>
-                                    <field name="share_percent" sum="Total distributed %"/>
+                            <separator string="Special Bonus Recipients (system-computed)"/>
+                            <field name="sb_line_ids" readonly="1">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="employee_id"/>
+                                    <field name="designation_id"/>
+                                    <field name="sb_rate" sum="Total SB % distributed"/>
+                                    <field name="share_percent" optional="hide" string="Share % (legacy)"/>
                                 </list>
                             </field>
                         </page>

@@ -39,6 +39,7 @@ from . import customer_classification
 # Phase B: Multi-stream MLM commission
 from . import designation_commission_rule
 from . import designation_commission_line
+from . import designation_sb_rule  # Special Bonus rate per (designation x project)
 from . import mlm_commission_engine
 # Phase C: Promotion engine
 from . import promotion_rule

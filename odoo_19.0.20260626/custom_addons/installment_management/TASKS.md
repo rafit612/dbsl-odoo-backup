@@ -3,6 +3,754 @@
 Reverse-chronological log of delivered features/fixes with the files they touched.
 All items were verified on a scratch DB (module suite 0 failed + functional shell tests).
 
+## 2026-08-10 — Designation Commission Rules: remove hard balance block, add universal total [v19.0.2.1.28]
+
+Owner hit the hard "Commission % must equal designation rules total" block while trying to raise a
+project's Agency % and a designation's rate at the same time, and asked directly: "remove flag
+option, it is headache... instead of flag you will add a field... don't block them, just
+softwarning." Deleted the whole blocking chain (`_check_invest_rate_keeps_balance` on
+`designation.commission.line`, `_check_scope_change_keeps_balance` on
+`designation.commission.rule`, and the now-dead `_check_affected_projects_still_balanced()` /
+`_check_commission_percent_matches_designations()` methods) — the project/product side never
+blocked on this mismatch in the first place (confirmed by reading the code before touching
+anything), only the rule side did, and now neither does. Added
+`designation_commission_universal_total` (new `_invest_percent_total_global()` helper, sums
+GLOBAL-only rules) as a visible field next to the existing per-project effective total, on both
+`project.project` and `product.template` — exactly mirroring the (already non-blocking) pattern
+used for Special Bonus Rules a version earlier. Updated `master_test.py`'s scenario that had
+asserted the old hard-block behavior (it now asserts the edit succeeds and the mismatch shows only
+as an informational status). Full local suite re-verified: zero regressions.
+
+Files: `models/designation_commission_rule.py`, `models/designation_commission_line.py`,
+`models/project_project.py`, `models/product_template.py`, `views/project_project_views.xml`,
+`views/product_template_views.xml`, `tests/shell/master_test.py`.
+
+## 2026-08-10 — Special Bonus redesign: per-designation, fully automatic [v19.0.2.1.27]
+
+Owner's request (mid-frustration with the client's repeated changes, but a genuine, well-formed
+requirement): "SB will be set according to designation... total SB bonus (current SB field)...
+people on that designation will get equal split amount, if SB of that designation is 1.5 and in
+Deputy Director there are 10 people, so 1.5 percent will be split among them." Confirmed via
+clarifying questions: eligibility population is per-sale (same `sb_candidate_ids` as today, not
+company-wide), the rate table is per-project with a global fallback (like commission rules), and
+manual recipient-picking is gone entirely — fully automatic.
+
+Built: new `designation.sb.rule` model (models/designation_sb_rule.py) with `find_rule` mirroring
+`designation.commission.rule`; new `mlm.commission.engine.generate_sb_lines()` (groups frozen
+candidates by designation, splits each designation's rate equally, last member absorbs rounding);
+`distribute_sb_pool()` rewritten to branch per-line between the new absolute-rate formula and the
+untouched legacy pool/share formula (see CHANGELOG.md for the full backward-compatibility
+reasoning — deliberately additive, no migration, chosen over a designed-then-rejected
+rename-plus-data-conversion approach specifically to avoid any risk to already-confirmed or
+in-flight payouts). Non-blocking `sb_designation_total`/`sb_designation_status` badge on
+project/product mirrors the existing (also non-blocking) Commission % vs. designation-rules badge.
+Removed `auto_special_bonus` entirely (dead once manual picking no longer exists) — grepped every
+reference across models/views/settings/tests before removing.
+
+Verified: full local shell suite (23 files) — zero regressions outside files explicitly touched
+for the `auto_special_bonus` removal (`test_rank_inversion_sb.py`,
+`test_agency_deduction_rename_and_sb_records.py` both updated to reflect the new always-on
+mechanism, not because anything broke). New `tests/shell/test_sb_designation_rules.py`, 17
+scenarios. Two pre-existing unrelated failures (`test_followup_fixes.py`, `test_permission_split.py`)
+remain untouched, tracked separately in TODO.md.
+
+Files: `models/designation_sb_rule.py` (new), `models/sb_line.py` (new fields + `InvestmentRenewalSbLine`),
+`models/mlm_commission_engine.py`, `models/investment_record.py`, `models/installment_plan.py`,
+`models/investment_renewal_line.py`, `models/project_project.py`, `models/product_template.py`,
+`models/res_config_settings.py`, `views/designation_sb_rule_views.xml` (new),
+`views/investment_views.xml`, `views/installment_plan_views.xml`, `views/project_project_views.xml`,
+`views/product_template_views.xml`, `views/res_config_settings_views.xml`, `views/investment_menu.xml`,
+`security/ir.model.access.csv`.
+
+## 2026-08-08 — Nearest-claim-only rule for skipped designations [v19.0.2.1.24]
+
+Owner's explicit correction, given after seeing v19.0.2.1.23's renumbering shift Joint
+Director from Md. Rafiqul Islam to Md. Abdul Kadir Sikder: "why you change it — designation
+does not matter, that is MLM business do like this way ... but in case commission, that time
+it calculates according to that." Traced the exact mechanism on the real Md. Almas Ali chain
+(restored `maryland2` again as a throwaway `maryland2_audit` copy, dropped after each check)
+and reported back with a tree diagram. Owner's follow-up was unambiguous: "babul hossain will
+get L8 and L9" — Babul (the nearest real winner) should absorb BOTH the Joint Director and
+Assistant Director slots freed by skips further up the chain, and Abdul Kadir Sikder (a second,
+more distant Joint Director) should NOT win it just because he wasn't the one who got skipped.
+
+**Root cause**: `resolve_designation_winners()` only added a designation to `seen_designations`
+when someone actually WON it — so if the nearest holder of a designation was skipped (duplicate
+or rank-inversion), a farther holder of the SAME designation could still win it fresh, since
+nothing recorded that the designation's fate had already been decided.
+
+**Fix**: added `first_claim_by_designation` tracking — the FIRST occurrence of a designation in
+the chain decides its fate once, permanently. If skipped, every later occurrence of that same
+designation is also skipped (duplicate), and the designation stays out of `seen_designations` so
+hierarchy-level-gap bridging (already existing since v19.0.2.1.18) correctly folds it onto the
+nearest real winner below it. Verified on the real chain: Babul now gets Deputy Director (own) +
+Joint Director (bridged) + Assistant Director (bridged); Abdul Kadir Sikder moves from winner to
+Special-Bonus-eligible (6-way SB split instead of 5-way; pool total unchanged, still ৳750).
+
+Files: `models/mlm_commission_engine.py` (`resolve_designation_winners`), `models/sb_line.py`
+(duplicate-skip reason text, both investment and installment-plan sides). New regression test
+`tests/shell/test_nearest_claim_only_skip.py` (8 scenarios). Full suite re-run: 58 scenarios
+across the 5 most relevant existing test files, zero regressions. Two unrelated pre-existing
+failures noticed in `test_followup_fixes.py` (royalty_percentage reset at confirm) and
+`test_permission_split.py` — confirmed unrelated to this change (don't touch
+`resolve_designation_winners` or any designation/rank logic at all) and confirmed already
+failing on the untouched base code; not investigated further here, flagged in TODO.md.
+
+## 2026-08-06 — Real-database audit: silent-zero-commission fixed + 2 repair tools [v19.0.2.1.23]
+
+Owner supplied an actual production backup (`maryland2_2026-08-06_09-19-21.zip`) and asked to
+verify on real data whether skipped-designation commission reaches the upline / Company /
+Agency accounts and whether Extra Commission works. Restored it as a SEPARATE audit database
+(`maryland2_audit`, dropped afterwards; the owner's own databases were never touched) and
+tested against 637 real employees, 11 designations, 5 designation rules, 12 investments.
+
+**Both features verified CORRECT on real data** (real chain: Md .Almas ali (Marketing Manager)
+-> Md. Babul Hossain (Deputy Director) -> Masud Khan -> Anwar Sarif -> Kasem Sikder
+(Assistant Director) -> ... -> MUHAMMAD ALI RIMON (Director), 100,000 investment):
+- Skipped-designation destination, all four settings, totals always exactly 10,000 (the rule
+  total): employee 10,000/0/0/0 | company 8,500/1,500/0/0 | administration 8,500/0/1,500/0 |
+  agency 8,500/0/0/1,500. Kasem still receives his Special Bonus (300) in every case — that
+  is a separate pool, correctly unaffected.
+- Extra Commission: Md. Babul Hossain already had 2%/every-year configured live; he receives
+  2,000 on top of his 1,500 designation commission, repeating every renewal year, correctly
+  carrying the 12.5% Agency deduction and included in his withdrawal payout.
+- Full money trail: royalty posted -> approved -> balance 0 -> 4,375 -> withdrawal produced a
+  balanced journal (Dr Commission Expense 5,000 / Cr Agency Retention 625 / Cr Payable 4,375)
+  -> balance back to 0.
+
+**THREE REAL PROBLEMS FOUND AND FIXED (this is the code work):**
+
+1. **Silent zero commission (the serious one).** Every `designation.commission.line` in
+   production had Scope = "Project" -> Malibagh Green Heritage, but INV/2026/00006 and
+   INV/2026/00007 were created on project "test". `find_rule()` matched (the RULE is global)
+   so designations won their slots, but `get_commission_line()` resolved nothing for that
+   project — empty frozen structure, ZERO designation commission, no error, nothing on
+   screen. 4,625 promised per investment, paid to nobody, unnoticed on a live system.
+   Fixed with `_validate_designation_commission_resolvable()` (new, called from
+   `action_confirm`) + `_get_resolvable_designation_percent()`: BLOCKS confirmation when the
+   Commission % pool is positive but nothing resolves, naming the designations and the Scope
+   trap; posts a non-blocking chatter warning for a partial shortfall (a designation with no
+   rate can be legitimate). Verified: the guard fires on both real broken records.
+
+2. **No way to repair an already-confirmed zero-commission investment.**
+   `_snapshot_commission_structure()` deliberately never re-runs once rows exist, and the
+   19.0.2.1.17 backfill migration only runs once (and re-running produced nothing, because
+   the rates genuinely did not apply to that project — confirmed by simulating it). Added
+   `action_regenerate_commission_structure()` + a "Regenerate Commission" form button
+   (Investment Manager only): rebuilds ONLY invest_sale/invest_renewal rows and their frozen
+   structure, leaves in-charge/SB/royalty completely alone (own frozen lines), refuses if any
+   designation commission is already paid/withdrawn/adjustment-consumed. Verified on the real
+   records: both repaired to 4,250 year-1 + 11,000 renewal each, in-charge/SB untouched.
+
+3. **Four duplicate hierarchy-level pairs were never fixed** (Chairman/Company at 1, Managing
+   Director/Board Director at 2, Executive Director/Director at 3, Deputy Director/Joint
+   Director at 4), so levels 2-4 could never resolve for hierarchy-level-gap bridging and that
+   commission silently stayed unclaimed. Fixing them via the form is impossible — the
+   uniqueness constraint rejects the target level because it is still occupied. Added
+   `hr.job.action_renumber_hierarchy_levels()` + a "Renumber Hierarchy Levels" list-header
+   button: renumbers serially 1..N preserving rank order, level 0 untouched, in ONE set-based
+   SQL statement (a per-record loop either collides with an occupied level or needs temporary
+   levels above the max of 50 — I hit that bug myself while writing it and fixed it), then
+   re-asserts both constraints on the final state. The uniqueness error now points at the
+   tool. Verified on the real data: produced exactly the mapping the owner approved
+   (1 Chairman, 2 Company, 3 Managing Director, 4 Board Director, 5 Executive Director,
+   6 Director, 7 Deputy Director, 8 Joint Director, 9 Assistant Director, 10 Marketing Manager).
+
+**Behavioural consequence worth knowing** (re-verified after renumbering on real data): with
+correct unique levels, the rank-inversion rule (v19.0.2.1.21) evaluates differently — Joint
+Director shifted from Md. Rafiqul Islam to Md. Abdul Kadir Sikder, because Rafiqul is now
+himself rank-inverted relative to the Deputy Director immediately below him. The pool total is
+unchanged (still exactly 10,000 in all four destination modes); only WHO receives that slice
+moves. That is the owner's own rule applied to correct data, not a defect.
+
+**Also noted, config not code:** project Malibagh Green Heritage promises Commission % = 10.25
+but the designation rules total 10.00, so 0.25% (250 per 100,000) stays unclaimed on every
+sale. The new partial-shortfall warning now surfaces this on every confirmation.
+
+Files: `models/investment_record.py`, `models/hr_job.py`, `views/investment_views.xml`,
+`views/hr_job_views.xml`. New test `tests/shell/test_silent_zero_commission_fixes.py`
+(13 scenarios covering all three fixes incl. their guards). Full regression: 272
+`PASS`-labeled scenarios across 23 shell test files, 0 failures; clean upgrade on both the
+scratch DB and the real restored production database. No schema change, no migration.
+
+## 2026-08-04 — Master audit: full financial lifecycle (no code bugs found)
+
+Owner: "master check — if someone buys investment, is commission properly done; if it
+matured, is balance added to employee balance; if employee withdraws, does it hit journals —
+think as accounting and admin officer." Ran a real end-to-end scenario (not just unit checks)
+on the scratch DB: sale → funding journal → royalty-gated approval → renewal year → maturity →
+withdrawal → invoice/journal → bank payment registration, combining normal designation
+commission, in-charge, Agency/Administration deductions, and the new Extra Commission feature
+together, asserting real numbers at every stage (see `tests/shell/test_master_audit_full_lifecycle.py`,
+12/12 passed).
+
+**Findings, all correct — no bugs found in the existing pipeline:**
+- Commission generated at confirm exactly matches designation math (Seller 3000 + Manager
+  2000 + Director 2000 = the 7% pool precisely); Extra Commission adds an additional,
+  separately-tracked 1000 on top, confirmed to genuinely push total payout above the pool as
+  designed, with Agency/Administration deductions correctly frozen on it too.
+- Funding journal entry is balanced (debit = credit = the full investment amount) and
+  untouched by Extra Commission, confirming it truly sits outside the 100% split.
+- Commissions stay Pending until the relevant year's royalty payment posts, then auto-approve
+  together (normal + in-charge + Extra Commission) — royalty gating applies uniformly.
+- `employee.commission_balance` genuinely increases when a renewal year's royalty posts (not
+  just a state flip) — checked with real before/after numbers.
+- Withdrawal creation DOES produce a real `account.move` (in_receipt) with a gross commission
+  expense line and Agency/Administration retention credit lines, and correctly includes Extra
+  Commission in the same combined payout — not routed through some separate, forgotten path.
+- **One useful discovery, not a bug**: `commission.withdrawal` auto-syncs its own state to
+  'paid' the moment the linked invoice becomes operationally paid (see
+  `_sync_state_from_invoice` in `models/commission_withdrawal.py`) — calling
+  `action_mark_paid()` manually afterward is unnecessary (and errors, since the state has
+  already moved past 'approved'). Worth remembering for future scripts/automation that touch
+  withdrawals: check `state` after registering payment rather than always calling
+  `action_mark_paid()`.
+
+No code changes resulted from this audit — the existing pipeline (functions this session never
+touched) held up correctly under a combined, realistic scenario.
+
+## 2026-08-04 — Extra Commission [v19.0.2.1.22]
+
+Owner: new field on the employee form, "Extra Commission" — when someone sells an investment
+or installment product, check the upline; whichever employee(s) have a percentage set in
+Extra Commission get that percentage as commission. "I don't know why client is changing or
+giving new things, but he wants this now." Also asked for a "master check" — verify the whole
+commission→maturity→balance→withdrawal→journal pipeline like an accounting/admin officer
+(tracked separately below, not code work).
+
+**Two design points confirmed via AskUserQuestion before building** (money-affecting):
+(1) Money source — owner chose "extra, on top", explicitly NOT carved from the existing 100%
+split. This is a deliberate, real cost that can push total payout above 100% of the investment
+amount; not a reallocation like Special Bonus or the Skipped Designation Destination setting.
+(2) Scope — owner said "keep both option, user can change it or select it" — so Extra
+Commission Scope (Initial Sale Only vs Every Renewal/Royalty Year) is itself a per-employee
+selectable field, not a single fixed system behavior.
+
+**Implementation:** `hr.employee` gained `extra_commission_percent` (Float) and
+`extra_commission_scope` (Selection, default 'initial'). Every employee in the FULL referral
+upline chain is checked — deliberately NOT filtered by `resolve_designation_winners()`'s
+winner/skipped distinction, since this is a personal override orthogonal to designation dedup
+(two employees sharing a designation, or one with a rank-inversion skip, still each
+independently get their own Extra Commission if configured). Frozen at confirmation into the
+SAME `investment.commission.structure` / `installment.plan.commission.structure` tables used
+for designation rows, tagged with a new `is_extra_commission` boolean, so "paid as sold"
+applies here too. `mlm.commission.engine._investment_commission_vals()` and
+`_cascade_from_snapshot()` tag these rows with the new `commission_type='extra'` /
+`stream_type='extra_commission'` instead of direct/hierarchy. Investment side: one row for
+Year 1, plus an INVEST_TRAIL trailing row (repeat_from_year) for `scope='every_year'`
+employees, mirroring exactly how normal designation Year-2-onward rows already work.
+Installment Plan side: no renewal concept, so instead applies once per payment-type stream
+already active on the plan (Booking/Down/Installment) — same rate, same mechanism, no scope
+distinction needed there.
+
+Files: `models/hr_employee.py`, `models/investment_commission_structure.py`,
+`models/commission_structure_snapshot.py`, `models/commission_record.py`,
+`models/mlm_commission_engine.py`, `models/investment_record.py`, `models/installment_plan.py`,
+`views/hr_employee_commission_views.xml`. New test `tests/shell/test_extra_commission.py` (9
+scenarios: frozen structure shape, additive amounts confirmed to genuinely exceed the
+Commission % pool, scope=initial not repeating vs scope=every_year repeating at renewal, a
+0%% employee getting no extra row at all, and installment-plan parity). Full regression: 247
+`PASS`-labeled scenarios across 21 shell test files, 0 failures, clean upgrade. No migration —
+new fields default to 0%%/'initial', matching current behavior for every existing employee
+exactly (nobody gets Extra Commission until an admin explicitly sets a percentage). Version
+`19.0.2.1.22`.
+
+## 2026-08-04 — Rank-inversion Special Bonus [v19.0.2.1.21]
+
+Owner, from a real production investment (INV/2026/00013, referral chain Almas Ali
+(Marketing Manager) → Babul Hossain (Deputy Director) → Masud Khan (Deputy Director,
+duplicate) → Anwar Hossain Sarif (Deputy Director, duplicate) → Kasem Sikder (Assistant
+Director)): "when assistant director is above deputy director... that person will also get
+SB... because in designation his rank/level is low... and deputy director will get skipped
+designation because of missing level, 2 levels are missing."
+
+**The core insight, worked through with a live numeric example before building anything**
+(verified via `odoo shell` against a reproduction of the exact chain, not just reasoned about):
+Kasem Sikder's job title is "Assistant Director" (hierarchy_level 9) but he is the actual
+org-chart manager of several "Deputy Director" (level 7) employees — an inversion, since level
+9 should by definition be MORE JUNIOR than level 7. Two levels (Joint Director=8, Assistant
+Director=9) sit between Almas (Marketing Manager, level 10) and Babul (Deputy Director, level
+7). The v19.0.2.1.18 level-gap logic already correctly bridged Joint Director onto Babul, but
+NOT Assistant Director — because Kasem, further up that same chain, was still legitimately
+"winning" it in the ordinary nearest-wins sense (first Assistant Director in the chain).
+Verified this precisely: Babul got only DD+JD (3500), Kasem got his own AD normally (1000).
+
+Owner's fix: Kasem shouldn't win his own designation's commission the normal way, because his
+own rank doesn't actually outrank the person he manages here. Confirmed via back-and-forth
+(owner: "kasem sikder will get sb... deputy director will get skipped designation... 2 levels
+are missing") that the resolution is: Kasem becomes SB-eligible (exactly like the pre-existing
+duplicate-designation skip), which frees Assistant Director's slot for level-gap bridging onto
+Babul — giving Babul all three (DD+JD+AD = 4500) and Kasem an SB slot instead of normal
+commission. Confirmed this is financially safe (not double-paying): Special Bonus is drawn
+from a SEPARATE pool (carved from Company), not the Commission % pool, so Assistant
+Director's Commission-pool share goes to Babul exactly once, and Kasem's SB payout (if
+selected as a recipient) comes from an entirely different bucket.
+
+**Implementation:** new `mlm.commission.engine.resolve_designation_winners(chain, project)` —
+single source of truth for "who actually wins their own slot in this chain", used everywhere
+the old inline nearest-wins loop used to be duplicated separately (4 call sites across
+investment/plan × eligibility/snapshot, plus the renewal-pool guard). An employee is now
+skipped (SB-eligible) for either of two reasons: (1) duplicate — a nearer employee already won
+the same designation (unchanged, original rule), or (2) rank inversion — this employee's own
+`hierarchy_level` is numerically higher (more junior) than the `hierarchy_level` of the person
+immediately below them in the chain. `investment.sb.candidate` / `installment.plan.sb.candidate`
+gained `reason_type` (duplicate / rank_inversion) so the admin can see which applies, with a
+tailored explanation for each.
+
+Files: `models/mlm_commission_engine.py`, `models/investment_record.py`,
+`models/installment_plan.py`, `models/sb_line.py`. New test `tests/shell/test_rank_inversion_sb.py`
+(12 scenarios: draft eligibility, frozen structure shape, exact commission amounts on both
+sides matching the real chain, `reason_type` tagging for both skip reasons, Kasem acceptable
+as an SB recipient, plan-side parity, and a regression proving a normal properly-ranked chain
+triggers no false positives). Full regression: 238 `PASS`-labeled scenarios across 20 shell
+test files, 0 failures, clean upgrade. No migration — `reason_type` defaults to `'duplicate'`
+for all existing frozen candidates, which is exactly what they already were under the old
+logic. Version `19.0.2.1.21`.
+
+## 2026-08-04 — URGENT: hierarchy_level constraint blocked production upgrade [v19.0.2.1.20]
+
+Real production error, pasted directly from the field: `button_immediate_upgrade` on
+`161.248.188.208:8090` failed with `odoo.tools.convert.ParseError` at
+`data/investment_data.xml:81`, the exact `_check_hierarchy_level_unique` message I wrote for
+v19.0.2.1.18 — "Hierarchy Level 1 is already used by Company." This is a serious regression I
+introduced: I designed that constraint to "only fire on live create/write, never retroactively
+block existing data" — but missed that `data/investment_data.xml` has `noupdate="0"` at the
+root, meaning Odoo re-applies EVERY field on its 6 default designation records (Chairman,
+Managing Director, Executive Director, Deputy Director, Assistant Director, Marketing
+Manager) on **every single module upgrade**, regardless of whether anything actually changed.
+Production already had an unrelated "Company" job manually sitting at level 1 (visible in the
+owner's own screenshot from the 2026-08-03 conversation — this was a KNOWN pre-existing
+duplicate, already flagged as needing manual cleanup). The moment v19.0.2.1.18 shipped, the
+routine XML resync of "Chairman" at level 1 collided with it — and since this happens during
+`load_data`, BEFORE the v19.0.2.1.18 migration (which flags duplicates) ever gets a chance to
+run, the upgrade was blocked with no path forward. Self-inflicted: the safety feature broke
+upgrading on exactly the servers it existed to help.
+
+**Fix:** `_check_hierarchy_level_unique` now returns immediately when
+`self.env.registry.ready` is False — the standard Odoo idiom for "a module install/upgrade is
+in progress" (this flag only becomes True after every module has finished loading). Verified
+by reproducing the exact scenario locally: created a duplicate job at hierarchy_level 1 via
+raw SQL (bypassing the ORM, matching how such data predates any constraint), then ran a real
+`-u installment_management` module upgrade — failed with the identical ParseError BEFORE the
+fix, succeeded cleanly after. Confirmed live admin edits (create/write via the UI) are still
+fully blocked once `registry.ready` is True again — the constraint isn't disabled, just
+correctly scoped to when it's safe to enforce.
+
+New test `tests/shell/test_hierarchy_level_constraint_upgrade_safe.py` (4 scenarios: setup
+reproduces the collision, a write while `registry.ready = False` succeeds silently, a live
+create at the same level right after is still blocked, an unrelated live write that never
+touches `hierarchy_level`/`company_id` is unaffected). Full regression: 226 `PASS`-labeled
+scenarios across 19 shell test files, 0 failures. No schema change, no migration — pure logic
+fix. Version `19.0.2.1.20`.
+
+**Lesson for future constraints on module-owned reference data**: any new blocking
+`@api.constrains` must be checked against this module's own `noupdate="0"` data files before
+shipping — a constraint that's safe for admin-entered data can still break on the exact
+records the module ships by default if those records get re-synced on every upgrade.
+
+## 2026-08-04 — Skipped Designation Destination setting [v19.0.2.1.19]
+
+Owner: "also add settings, if admin want to add [money] of skipped designation to upper
+designation or company account or administration account or agency account if he want to."
+Direct follow-up to v19.0.2.1.17/.18 — both stacking mechanisms always folded the missing
+designation's commission onto the bridging employee with no way to route it elsewhere.
+
+**Two design points confirmed via AskUserQuestion before building** (money-affecting, worth
+confirming rather than guessing): (1) project-overrides-product-overrides-system, same pattern
+as every other split setting in this module — confirmed. (2) Installment Plans have no
+upfront Company/Agency/Administration split like Investments do (commission is generated
+per-payment, not as a point-in-time bucket split) — confirmed the simplest option: on plans,
+routing to anything but Employee just means that commission is never created (stays as
+ordinary company revenue, same as it already implicitly does), no new journal/split
+machinery invented for a side that has nothing to hook it into.
+
+**Implementation:**
+- `res.config.settings` / `project.project` / `product.template` gained
+  `skipped_designation_destination` (Employee default / Company / Administration / Agency),
+  resolved via `investment.record._get_skipped_designation_destination()` and
+  `installment.plan._get_skipped_designation_destination()` (project > product > system,
+  identical resolver pattern to `_get_auto_special_bonus_enabled`).
+- `investment.commission.structure` gained a `destination` field; `employee_id` is no longer
+  `required=True` at the field level (relaxed to a `@api.constrains` that only requires it
+  when `destination == 'employee'`) — a diverted row is frozen with `employee_id=False`,
+  `destination=<chosen>`, exactly like every other stacked/bridged row otherwise ("paid as
+  sold": the routing decision is frozen at confirmation, a later Settings change never
+  rewrites an already-confirmed investment).
+- `mlm.commission.engine.cascade_for_investment` / `distribute_renewal` / `_cascade_from_snapshot`
+  all skip creating a `commission.record` for any row with no `employee_id` (defensive on the
+  plan side, since plan rows are simply never created that way in the first place — see below).
+- New `investment.amount.split` split type `skipped_designation_adjustment`, created via
+  `investment.record._record_skipped_designation_adjustment()` — reuses the EXISTING
+  company_amount/administration_amount/agency_amount fields (same convention as the
+  pre-existing `renewal_adjustment`/`sb_adjustment` types), no new accounts, no journal entry
+  (confirmed: even the *existing* Agency/Company buckets aren't posted to dedicated accounts
+  at funding today — only Administration is; this stays consistent with that, it's a reporting
+  entry on the Amount Splits page, not new cash movement). Year 1 posts at funding
+  (`_backfill_skipped_designation_remainders`, alongside the existing SB-remainder backfill);
+  renewal years post via a new `mlm.commission.engine._get_renewal_diverted_amounts()` helper —
+  needed because, unlike the company-savings calculation (which sums ACTUAL paid commission
+  records), a diverted row creates NO commission.record to recover the amount from later, so
+  it must be recomputed from the frozen structure at the funding-time backfill.
+- Installment-plan side (`installment.plan._snapshot_commission_structure`): when destination
+  isn't Employee, the stacked/bridged row is simply never appended to the frozen structure at
+  all — no `destination` field needed on `installment.plan.commission.structure`, no
+  adjustment split (plans have none).
+- Chatter messages on confirmation now branch on the destination — naming the employee who
+  absorbs it (unchanged wording) vs. naming the bucket it was routed to instead.
+
+New test `tests/shell/test_skipped_designation_destination.py` (9 scenarios: default behavior
+unchanged, system-default company/administration routing with the correct frozen-row shape
+and funding-time split amounts, renewal-year diversion, project-override-beats-system, and
+the installment-plan "just doesn't get paid" behavior on both the frozen structure and the
+actual cascade). Full regression: 222 `PASS`-labeled scenarios across 18 shell test files
+(17 using the `ok()` harness + `test_commission_permissions.py`), 0 failures. No migration
+script — new columns get ORM defaults automatically, no existing data needs transforming
+(every existing frozen row simply becomes `destination='employee'`, matching what it already
+was in practice). Version `19.0.2.1.19`.
+
+## 2026-08-03 — Hierarchy-level-gap commission stacking [v19.0.2.1.18]
+
+Owner: "you done great... but client wants more... it's his mistake, he didn't tell me."
+A second, related-but-distinct puzzle piece: designation rules should follow `hr.job.
+hierarchy_level`, and levels need to be unique so a "level" unambiguously means one
+designation. The actual example given (Chairman Hasan / John, Deputy Director): if John
+reports DIRECTLY to Chairman (skipping whatever designations normally sit between level 1
+and level 4 — e.g. Managing Director at 2, Executive Director at 3), and John makes a sale,
+Chairman should earn his own hierarchy commission PLUS the commission for every designation
+level that's missing between them — "this same for all designations", i.e. a general rule,
+not Chairman-specific.
+
+**Distinguished from v19.0.2.1.17's stacking** (important — these are complementary, not
+duplicates): the earlier feature covers a designation missing from the seller's own org
+DOWNLINE (nobody junior participated in this sale at all). This one covers a designation
+missing from BETWEEN two people who ARE both in the actual referral chain (an org-structure
+gap in the middle of the chain, detected by hierarchy_level arithmetic, not org-subtree
+walking). Both funnel through the same `seen_designations` guard so nothing is ever double-
+counted across the two mechanisms.
+
+**Design confirmed via AskUserQuestion before building** (asked which of downline-detection
+vs. a fixed "base designation" setting the owner wanted for the earlier feature — this new
+one reuses that same "no guessing, only what's genuinely absent" philosophy): a skipped level
+only stacks when `hr.job.hierarchy_level` resolves to EXACTLY ONE designation — ambiguous
+(duplicate-level) or entirely unconfigured levels are silently left unclaimed rather than
+guessed. This is why the uniqueness constraint on `hierarchy_level` was added: without it,
+"the designation for level N" would be undefined whenever two jobs share a level (real
+production data already has 4 such pairs — Chairman/Company both @1, Managing Director/Board
+Director both @2, Executive Director/Director both @3, Deputy Director/Joint Director both
+@4 — visible in the owner's own screenshot). The constraint only fires going forward
+(create/write of the touched record) so it can never retroactively break the upgrade or
+existing data; a companion migration flags the existing duplicates with a To-Do activity
+instead of silently leaving the admin unaware.
+
+**Implementation:** `mlm.commission.engine` gained `_resolve_missing_designation_lines()`
+(shared rule/line resolution, refactored out of v19.0.2.1.17's `_get_stackable_designation_
+lines` so both mechanisms share one code path), `_get_level_gap_bridges()` (walks consecutive
+pairs in an upline `chain`, checks the senior party actually won their own slot — not a
+skipped SB duplicate — and that their hierarchy_level is more than 1 rank above the junior's,
+resolves each skipped level to a unique designation), and `get_level_gap_stacked_lines()`.
+`hr.job._check_hierarchy_level_unique` new constraint (0 exempt). Wired into both
+`investment.record._snapshot_commission_structure()` (+ Year-2-onward INVEST_TRAIL mirror,
++ `_validate_renewal_commission_structure()` updated so the guard can't be bypassed by a
+bridged renewal rate) and `installment.plan._snapshot_commission_structure()`.
+
+Files: `models/hr_job.py`, `models/mlm_commission_engine.py`, `models/investment_record.py`,
+`models/installment_plan.py`, `migrations/19.0.2.1.18/post-migrate.py`. New tests
+`tests/shell/test_hierarchy_level_gap_stacking.py` (11 scenarios: the exact Chairman/John
+example on both investment and installment-plan sides, renewal-year carry-through, three
+regressions — uniqueness constraint blocks a new duplicate, level 0 stays exempt, adjacent
+ranks never over-stack, an unconfigured gap is left unclaimed not guessed) and
+`tests/shell/test_hierarchy_level_migration_19_0_2_1_18.py` (5 scenarios: no-op when nothing
+is duplicated, flags an existing duplicate pair, level 0 never flagged, idempotent re-run).
+
+Full regression: 213 `PASS`-labeled scenarios across the 16 shell test files (15 using the
+`ok()` harness + `test_commission_permissions.py`), 0 failures. Version `19.0.2.1.18`.
+
+## 2026-08-03 — Direct-sale designation stacking [v19.0.2.1.17]
+
+Owner spotted this from a real production screenshot (INV/2026/00006, referred by Mst.
+Masuda Thakur, Deputy Director): SB correctly identified her skipped-duplicate uplines, but
+her OWN direct-sale commission was completely missing — the frozen "Commission Structure"
+tab was empty for her, her upline manager, and the next unique designation up the chain.
+
+**Root cause (not a bug in the SB logic — a real gap in the designation cascade):** SB
+eligibility only needs `designation.commission.rule.find_rule()` to return a rule ROW for a
+designation — it doesn't need that rule to actually have a configured commission LINE. So a
+designation can correctly participate in the "nearest wins, farther is SB-eligible" dedup
+while still producing zero actual commission if nobody ever set a rate for it. On the live
+server this turned out to be exactly that: no INVEST line configured for Deputy Director/
+Joint Director/Director on that project.
+
+**Follow-up request (this is the actual code change):** the owner then asked for something
+new — when the direct seller is senior to the "normal" (junior) rank that would usually make
+that kind of sale, and their own org downline includes that junior rank, but nobody at that
+rank actually took part in THIS sale's referral chain, fold that junior rank's commission
+onto the direct seller instead of leaving it unclaimed. Example: Masuda's downline is two
+Marketing Managers; neither is in her referral chain for this sale; she personally closed
+it; so she now earns her own Deputy Director rate PLUS the Marketing Manager rate on top.
+
+**Design (confirmed with the owner via AskUserQuestion before building):**
+- Base designation = whatever is actually found in the seller's own org downline (recursive,
+  deduplicated) — not a fixed configured "base rank". Simpler, no new setting needed.
+- Only designations genuinely ABSENT from the actual referral chain qualify — anything
+  already paid normally, or already skipped as an SB duplicate, is never stacked a second
+  time (financially bounded: the project's Commission % pool is already defined as the sum
+  of every designation's rate for that project, so stacking only reroutes unclaimed money,
+  never exceeds the promised total).
+- Scope: Investment Sale, Investment Renewal (Year 2+, frozen next_rate, validated against
+  the Year-1 pool), and Installment Plan direct sales (Booking/Down/Installment) — all three,
+  per the owner's explicit answer.
+
+**Implementation:** `mlm.commission.engine._get_downline_designations()` (recursive
+`child_ids` walk, own designation excluded) and `_get_stackable_designation_lines()` (filters
+out anything already in the chain's `seen_designations`, resolves the rule/line per code).
+Wired into `investment.record._snapshot_commission_structure()` (adds rows at
+`cascade_level=0` for the referrer, including the INVEST_TRAIL year-2 mirror) and
+`installment.plan._snapshot_commission_structure()` (same, no trail concept on that side).
+`investment.record._validate_renewal_commission_structure()` updated to include the stacked
+renewal amount in its Year-1-pool guard (it would otherwise under-count and let a stacked
+renewal total silently exceed the pool). New chatter message on confirm names exactly which
+designation(s) got folded in and onto whom.
+
+Files: `models/mlm_commission_engine.py`, `models/investment_record.py`,
+`models/installment_plan.py`. New test `tests/shell/test_direct_sale_designation_stacking.py`
+(10 scenarios: helper correctness incl. recursive/dedup, frozen structure shape, actual
+commission amounts sum exactly to the pool, chatter message, Year-2 renewal, two regressions
+— a base-rank seller with no downline gets nothing extra, a designation already present in
+the chain is never double-paid — and the installment-plan side).
+
+**Migration added** (`migrations/19.0.2.1.17/post-migrate.py`) after a second real
+production error surfaced (`commission_dashboard_action` KeyNotFoundError — a separate,
+already-known asset-sync symptom, see the entry below) prompted the question "does this
+release need a migration". Answer for the stacking code itself: no (no schema change). But
+a genuinely separate gap needed one: Masuda's REAL, already-confirmed investment has an
+empty frozen commission structure (the root-cause bug above), and nothing in the code ever
+re-visits a confirmed investment's structure — so fixing the missing designation rates alone
+would never retroactively pay her. Asked the owner how to backfill it (AskUserQuestion: a
+manual per-record button vs. an automatic migration vs. do nothing); owner chose automatic.
+The migration re-runs `_snapshot_commission_structure()` + the Year-1 cascade + a targeted
+renewal-designation-only backfill (in-charge/SB left untouched — they use their own frozen
+rate on the renewal line and were never affected) for every confirmed/active/matured
+investment with a referrer, an empty structure, and ZERO existing designation commission.
+Investments that already earned some designation commission are never touched; investments
+whose rates are STILL unconfigured at upgrade time are left untouched (no crash). Does NOT
+cover installment plans — their commission is generated per-payment over the plan's
+lifetime, not as one point-in-time snapshot, so a safe backfill would need to replay actual
+payment history; flagged as a manual follow-up in TODO.md if the same symptom ever appears
+there. New test `tests/shell/test_backfill_migration_19_0_2_1_17.py` (10 scenarios,
+including two regressions: an investment with existing commission is never touched, and one
+with still-unconfigured rates is safely skipped).
+
+Full regression: 197 `PASS`-labeled scenarios across the 14 shell test files (13 using the
+`ok()` harness + `test_commission_permissions.py`, a smoke/inspection script with no PASS
+counter), 0 failures. Version `19.0.2.1.17`.
+
+## 2026-08-03 — Production error #2: `commission_dashboard_action` KeyNotFoundError
+
+Same root cause as the production gap above, different symptom: the browser on
+`161.248.188.208:8090` threw `KeyNotFoundError: Cannot find key "commission_dashboard_action"
+in the "actions" registry`. That action is a JS client action registered in
+`static/src/js/dashboard/commission_dashboard.js`; the manifest correctly lists it in both
+`web.assets_backend` and `web.assets_web` on this dev copy, and the file correctly registers
+the action — confirmed nothing is wrong in the code. The only way the browser's compiled
+`web.assets_web.min.js` bundle wouldn't contain it is if that JS file was never actually
+synced to production (same partial-transfer pattern as the earlier `sb_report_wizard.py`
+error), or it's there but the compiled asset bundle cache was never regenerated after
+syncing. No code fix possible from here — needs whoever has server access to confirm the
+file is on disk, do a full folder re-sync (not partial), then restart the Odoo service (or
+delete the cached `ir.attachment` asset bundle records) and hard-refresh the browser. See
+AGENTS.md gotcha #26.
+
+## 2026-08-03 — Production deployment gap discovered [blocks nothing locally, real server pending]
+
+Every "deployed to live" entry below through v19.0.2.1.16 was verified against `odoo19ce`
+running LOCALLY on the dev machine (`192.168.1.113`, `localhost:8069`) — **not** the real
+production server. Discovered when an RPC_ERROR was
+pasted from the field: production runs at `161.248.188.208:8090` from `/opt/odoo19`, a
+completely separate host/path this environment has no access to (no SSH/SFTP credentials
+configured here). The error itself: `security/ir.model.access.csv` was synced to production
+referencing the new `sb.report.wizard` model, but `wizard/sb_report_wizard.py` (which
+defines that model) was not synced alongside it — a partial file transfer broke
+`button_immediate_upgrade`. Module upgrades are transactional, so production almost
+certainly rolled back cleanly and is still running its pre-upgrade code, not in a broken
+state — it just needs a FULL folder sync (not a partial one) of `installment_management`,
+then Apps → Update retried on that server. See AGENTS.md gotcha #26.
+
+**Action needed (outside this environment):** whoever has SFTP/SSH access to
+`161.248.188.208` needs to sync the complete current `installment_management` folder from
+this dev machine, especially every file added since the last successful production sync —
+at minimum: `wizard/sb_report_wizard.py`, `report/sb_commission_report.py` +
+`sb_commission_report.xml` + `sb_commission_report_template.xml`, `views/sb_views.xml`,
+`migrations/19.0.2.1.14/`, `migrations/19.0.2.1.16/` (no `19.0.2.1.15/` migration exists —
+that release added no accounts/journals, version bump alone was sufficient), plus the
+updated `wizard/__init__.py`, `report/__init__.py`, `security/ir.model.access.csv`,
+`__manifest__.py` (version `19.0.2.1.16`).
+
+## 2026-08-02 — Agency Deduction rename + Special Bonus dedicated records [v19.0.2.1.16]
+
+Owner request, three parts: (1) rename the 12.5% commission deduction — first said "Company
+Deduction", then corrected mid-message to "Agency Deduction"; flagged the naming collision
+with the module's existing, unrelated Agency %/Agency Payable concept and asked which one
+they actually wanted — owner confirmed Agency Deduction despite the collision risk. (2) keep
+dedicated records of all In-charge/SB/Company money, downloadable as PDF/Excel. (3) literally
+asked "is it implemented or not" — audited before building.
+
+**Audit findings** (reported, not just assumed):
+- In-charge: **already fully implemented** — `views/incharge_views.xml` had dedicated
+  "In-charge Commissions" list menus (Investment + Installment, filtered
+  `commission.record` by `stream_type='incharge'`) AND an `incharge.report.wizard`
+  (date-range, PDF/Excel) with its own menu items. Nothing to build.
+- Special Bonus: **NOT implemented** — no dedicated menu, no report wizard existed at all
+  for `stream_type='special_bonus'` records, despite SB being a fully working feature.
+- Company money: **already covered** — the Amount Splits page + `investment.split.report.wizard`
+  (PDF/Excel) already shows Company/Agency/Administration/Commission/In-charge/SB per
+  investment. No new build needed.
+
+**Rename** (`models/res_config_settings.py`, `product_template.py`, `project_project.py`,
+`commission_record.py`, `commission_withdrawal.py`, `commission_balance_adjustment.py`,
+`investment_incharge_pool.py`, `hooks.py`, `views/res_config_settings_views.xml`,
+`views/commission_views.xml`): every user-facing string — field `string=`, help text, error
+messages, the withdrawal invoice line text, the account.account's own `name` — changed from
+"Commission Deduction"/"Commission Retention Income" to "Agency Deduction"/"Agency Retention
+Income". Deliberately did NOT rename the Python field name (`commission_deduction_percent`)
+or its `config_parameter` key — renaming either would orphan the live value already saved on
+production (`installment_management.commission_deduction_percent = '12.5'`), since a
+`config_parameter` is a literal string key lookup. New migration
+`migrations/19.0.2.1.16/post-migrate.py` renames the EXISTING `account.account` row in place
+(`Commission Retention Income` → `Agency Retention Income`) so the live account isn't
+silently duplicated; `hooks.py`'s account-finder searches both names defensively.
+
+**Special Bonus dedicated records** — built to exactly mirror the existing In-charge
+pattern, file-for-file:
+- `wizard/sb_report_wizard.py` (new) — copy of `incharge_report_wizard.py` with
+  `stream_type='special_bonus'`; same date-range/source/employee/project filters, same
+  PDF-or-Excel choice. SB commission records already carry `base_amount`=pool and
+  `commission_rate`=share % (same fields In-charge uses), so the Excel columns needed no
+  redesign.
+- `report/sb_commission_report.py` + `.xml` + `_template.xml` (new) — copy of the In-charge
+  PDF report/template, relabeled.
+- `views/sb_views.xml` (new) — "Special Bonus" list menus under both Investments and
+  Commissions root menus (Investment/Installment split, same as In-charge), plus "Special
+  Bonus Report" wizard menu items in both places.
+- `security/ir.model.access.csv`: two new ACL rows for `sb.report.wizard` (installment_user,
+  investment_user), mirroring the two existing `incharge.report.wizard` rows.
+- New test `tests/shell/test_agency_deduction_rename_and_sb_records.py` (11 scenarios):
+  every renamed field's `.string` checked directly against the model's `_fields` dict
+  (not just visually reading a view); the account.account row's actual `name` verified
+  renamed; the underlying `config_parameter` key/value proven untouched; the two new SB
+  actions/menus exist and are correctly wired; a confirmed investment (Auto Special Bonus
+  producing real records) proven reportable via the new wizard in BOTH PDF and Excel.
+  Hit and worked around a pre-existing documented gotcha (AGENTS.md #11): the first PDF
+  print on a fresh DB wraps the report action in a "Configure your document layout"
+  dialog — core Odoo behavior, not specific to this feature. Full regression: 196/196
+  scenarios green across all 11 shell test files.
+
+## 2026-08-02 — Auto Special Bonus [v19.0.2.1.15]
+
+Owner request: "there is option to enable auto SB, so people who eligible will get sb, so
+they will automatically assign in sb, by default it will be true, analyze first." Analysis
+done before building (posted as a full write-up): SB was 100% manual before this — eligible
+skipped-upline employees are computed automatically (`_get_sb_eligible_employee_ids`) but
+NOTHING got distributed unless the admin manually added `sb_line_ids` rows; an empty line
+set meant the whole pool fell through to Company. Two design questions resolved before
+coding: split method for multiple eligible people = **equal share each, summing to exactly
+100% of the pool** (owner's exact words: "equal 100 percent of 2 percent or given percent");
+visibility = **pre-fill on the draft form, stays editable**, not silent-at-confirm-only.
+
+- **`models/investment_record.py` / `models/installment_plan.py`**: new
+  `_get_auto_special_bonus_enabled()` resolver (project > product > system default, same
+  precedence idiom as every other toggle in this module) and `_auto_fill_sb_lines()` —
+  computes eligible employees via the EXISTING `_get_sb_eligible_employee_ids()` /
+  `_get_plan_sb_eligible_employee_ids()` methods (no duplication), splits 100% equally
+  (`rate_round(100/N)` per line, last line absorbs the rounding remainder so the total is
+  always exactly 100.0), and is a **strict no-op the moment any `sb_line_ids` row already
+  exists** — auto-fill never adds to, removes from, or edits an admin's manual selection,
+  even a partial one. Wired into `@api.onchange('referrer_employee_id'/'employee_id',
+  'project_id')` for live draft pre-fill, AND into `action_confirm()` right before
+  `_validate_sb_lines()` as a safety net for API/import/script paths that never fire onchange.
+- **`models/project_project.py` / `models/product_template.py`**: new `auto_special_bonus`
+  Selection field (`system`/`enabled`/`disabled`, default `system`) next to the existing
+  `split_special_bonus_percent` fields — project overrides product overrides the system
+  default. **`models/res_config_settings.py`**: new `auto_special_bonus` Boolean, default
+  `True`, `config_parameter='installment_management.auto_special_bonus'`.
+- Views: Settings gained an "Auto Special Bonus" toggle; project/product forms gained the
+  override selector in the In-charge/Special Bonus group.
+- New test `tests/shell/test_auto_special_bonus.py` (8 scenarios): system default is ON;
+  a 3-Marketer-deep chain (nearest takes the normal slot, two skipped uplines both eligible)
+  auto-fills an exact 50/50 split; confirming actually distributes the SB pool 50/50 to both
+  auto-filled recipients (verified via real `commission.record` amounts, not just the line
+  percentages); a manually-added line is NEVER touched by auto-fill (the trickiest thing to
+  get right — verified the manual 70% share survives untouched); a project-level `disabled`
+  override blocks auto-fill entirely, falling back to the pre-existing fully-manual behavior;
+  a single eligible employee gets 100% (not a partial share); the installment.plan side
+  behaves identically. Full regression: 177/177 scenarios green across all 10 shell test
+  files — importantly `test_special_bonus.py` (27/27, pre-existing, written before Auto SB
+  existed) still passes unchanged, confirming manual SB line scenarios are unaffected by the
+  new default-ON behavior.
+
+## 2026-08-02 — Administration Account [v19.0.2.1.14]
+
+Owner request: add a 6th bucket to the money-split equation — "Company + Administration
+Account + Agency + Commission = 100" (alongside the existing In-charge/SB buckets already
+in that equation) — with the Administration Account having its own journal/account, and its
+percentage applying to BOTH investment and installment. Two design questions were asked and
+answered before building (posting timing = same moment as funding/payment; existing records
+= 0%, no retroactive change) and a third (how it applies to installment, which has no
+Company/Agency/Commission split concept at all) resolved to: mirror the existing Company
+Commission Deduction mechanism (a uniform % taken from commission payouts on both modules).
+
+- **Investment-side bucket** (`models/product_template.py`, `models/project_project.py`):
+  new `split_administration_percent` field, same position/pattern as `split_agency_percent`
+  (project overrides product). `_validate_split_percents` (shared static method) and both
+  models' `_compute_split_commission_percent`/`_check_amount_split_percents` updated so
+  Commission auto-computes as the remainder of all SIX buckets, and the sum-to-100 check
+  includes Administration.
+- **`models/investment_amount_split.py`**: new `administration_percent`/`administration_amount`
+  fields; `_create_for_investment` computes the amount and folds it into what Company absorbs
+  as remainder (Company + Agency + Administration + Commission + In-charge + SB = exact
+  investment amount, verified in the new test).
+- **`models/investment_record.py`**: `_get_amount_split_percents()`'s `_bucket_dict` includes
+  `administration`; `_create_funding_receipt_move` reclassifies the Administration amount out
+  of the main Investment Liability into a new Administration Payable account IN THE SAME
+  funding journal entry — same treatment already used there for the unallocated in-charge
+  pool's `reserved_amount`, just a new line/account, no new journal (posting happens at
+  funding time, per the owner's chosen timing).
+- **Commission-side deduction** (`models/commission_record.py`): new
+  `administration_deduction_percent`/`administration_deduction_amount` fields, a
+  `_resolve_administration_deduction_percent` resolver mirroring
+  `_resolve_commission_deduction_percent` exactly (project > product > system default,
+  frozen at `create()` time), `net_amount` now subtracts BOTH deductions.
+  `models/project_project.py`/`product_template.py` gained the matching
+  `administration_deduction_percent` override field; `res_config_settings.py` gained the
+  system default (0.0) + the Administration Retention Income account setting.
+- **Posting** (`models/commission_withdrawal.py`, `models/commission_balance_adjustment.py`):
+  a new "Administration Retention" invoice line (mirroring the existing "Company Commission
+  Retention" line exactly) at withdrawal payout, and a new administration-retention move line
+  at balance-adjustment debit recovery. Partial-withdrawal commission SPLITTING (proration
+  logic in both files) updated to carry `administration_deduction_amount` through
+  consistently — this was the trickiest part: a commission record split for a partial
+  withdrawal/adjustment must prorate BOTH deductions, or the split piece would silently drop
+  or double the Administration share.
+- **`hooks.py`**: two new accounts auto-provisioned on every install/upgrade — Administration
+  Payable (liability, code range 23510–23590, right after Agency Payable's 23410–23490) and
+  Administration Retention Income (income, code range 41110–41190, right after Commission
+  Retention Income's 41010–41990) — same idempotent search-then-create pattern as every other
+  account in this module. New migration `migrations/19.0.2.1.14/post-migrate.py` re-runs
+  `_run_setup(env)` so existing (live) installations get the two new accounts without losing
+  any admin-selected configuration.
+- Views: Amount Split list/form/pivot show the new percent/amount; project/product forms show
+  `split_administration_percent` next to Agency and `administration_deduction_percent` next to
+  the existing Company Commission Deduction; commission record list/form show the new deduction
+  fields; Settings gained an Administration Payable field and a full "Administration Deduction"
+  section.
+- New test `tests/shell/test_administration_account.py` (8 scenarios): both new accounts
+  auto-provisioned; system default deduction is 0; Commission % auto-computes correctly with
+  Administration in the equation; all SIX buckets sum to exactly the investment amount; the
+  funding move actually credits Administration Payable for the right amount; a project with
+  NO Administration % configured is completely unaffected (backward compatibility, explicitly
+  tested); commission.record freezes both deductions correctly and `net_amount` subtracts
+  both; an already-earned commission stays frozen after a later config change. Full
+  regression: 169/169 scenarios green across all 9 shell test files.
+
 ## 2026-07-25 — List-view search bar root-cause fix [v19.0.2.1.13]
 
 Owner asked me to read every .py/.xml file in the module and make sure the search-by-

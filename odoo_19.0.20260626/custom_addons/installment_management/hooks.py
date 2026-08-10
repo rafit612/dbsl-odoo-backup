@@ -69,6 +69,7 @@ def _setup_accounting_defaults_for_company(env):
     commission_account = _setup_commission_expense_account(env)
     _setup_commission_withdrawal_journal(env, commission_account)
     _setup_commission_retention_income_account(env)
+    _setup_administration_retention_income_account(env)
     _setup_balance_adjustment_accounting(env)
     _setup_investor_royalty_payable(env)
     _setup_investment_accounting_defaults(env)
@@ -81,6 +82,8 @@ def _setup_accounting_defaults_for_company(env):
         ICP.set_param('installment_management.unsettled_amount_destination', 'company')
     if ICP.get_param('installment_management.commission_deduction_percent') is None:
         ICP.set_param('installment_management.commission_deduction_percent', '12.5')
+    if ICP.get_param('installment_management.administration_deduction_percent') is None:
+        ICP.set_param('installment_management.administration_deduction_percent', '0.0')
 
 
 def _setup_land_uom(env):
@@ -659,12 +662,15 @@ def _setup_commission_withdrawal_journal(env, commission_account=None):
 
 
 def _setup_commission_retention_income_account(env):
-    """Auto-fill the Commission Retention Income account setting.
+    """Auto-fill the Agency Retention Income account setting.
 
-    This account is credited with the percentage the company retains from
-    every commission before payout (see commission.record.deduction_amount).
+    This account is credited with the percentage retained from every
+    commission before payout (see commission.record.deduction_amount).
     Only writes the config parameter when empty/deleted, so a user-selected
-    account is never overwritten on later upgrades.
+    account is never overwritten on later upgrades. Matches either the
+    current 'Agency Retention Income' name or the legacy 'Commission
+    Retention Income' name (pre-v19.0.2.1.16 installations are renamed by
+    that version's migration, but this search stays defensive either way).
     """
     ICP = env['ir.config_parameter'].sudo()
     Account = env['account.account']
@@ -675,7 +681,7 @@ def _setup_commission_retention_income_account(env):
     if existing_id:
         try:
             if Account.browse(int(existing_id)).exists():
-                _logger.info("Commission Retention Income account already configured; keeping existing value.")
+                _logger.info("Agency Retention Income account already configured; keeping existing value.")
                 return
         except (TypeError, ValueError):
             pass
@@ -683,7 +689,7 @@ def _setup_commission_retention_income_account(env):
     account = Account.search([
         ('active', '=', True),
         ('account_type', '=', 'income'),
-        ('name', 'ilike', 'Commission Retention'),
+        '|', ('name', 'ilike', 'Agency Retention'), ('name', 'ilike', 'Commission Retention'),
         '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id]),
     ], limit=1)
 
@@ -702,17 +708,80 @@ def _setup_commission_retention_income_account(env):
                 break
         try:
             account = Account.create({
-                'name': 'Commission Retention Income',
+                'name': 'Agency Retention Income',
                 'code': str(base_code),
                 'account_type': 'income',
                 'reconcile': False,
                 'company_ids': [(6, 0, [company.id])],
-                'note': f'Income account for the company commission deduction (Company: {company.name}). '
+                'note': f'Income account for the agency commission deduction (Company: {company.name}). '
                         'Automatically created by Installment Management module.',
             })
-            _logger.info(f"✓ Created Commission Retention Income account: {account.display_name}")
+            _logger.info(f"✓ Created Agency Retention Income account: {account.display_name}")
         except Exception as e:
-            _logger.warning(f"Could not create Commission Retention Income account: {e}")
+            _logger.warning(f"Could not create Agency Retention Income account: {e}")
+            return
+
+    ICP.set_param(key, str(account.id))
+
+
+def _setup_administration_retention_income_account(env):
+    """Auto-fill the Administration Retention Income account setting.
+
+    This account is credited with the percentage retained for Administration
+    from every commission before payout (see
+    commission.record.administration_deduction_amount) — same mechanism as
+    the Agency Retention Income account above, kept as a separate
+    account so Administration's share is visible on its own ledger line.
+    Only writes the config parameter when empty/deleted, so a user-selected
+    account is never overwritten on later upgrades.
+    """
+    ICP = env['ir.config_parameter'].sudo()
+    Account = env['account.account']
+    company = env.company
+
+    key = 'installment_management.administration_retention_income_account_id'
+    existing_id = ICP.get_param(key)
+    if existing_id:
+        try:
+            if Account.browse(int(existing_id)).exists():
+                _logger.info("Administration Retention Income account already configured; keeping existing value.")
+                return
+        except (TypeError, ValueError):
+            pass
+
+    account = Account.search([
+        ('active', '=', True),
+        ('account_type', '=', 'income'),
+        ('name', 'ilike', 'Administration Retention'),
+        '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id]),
+    ], limit=1)
+
+    if not account:
+        base_code = 41110
+        while True:
+            code_exists = Account.search([
+                ('code', '=', str(base_code)),
+                '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id]),
+            ], limit=1)
+            if not code_exists:
+                break
+            base_code += 10
+            if base_code > 41190:
+                base_code = 41110
+                break
+        try:
+            account = Account.create({
+                'name': 'Administration Retention Income',
+                'code': str(base_code),
+                'account_type': 'income',
+                'reconcile': False,
+                'company_ids': [(6, 0, [company.id])],
+                'note': f'Income account for the Administration commission deduction (Company: {company.name}). '
+                        'Automatically created by Installment Management module.',
+            })
+            _logger.info(f"✓ Created Administration Retention Income account: {account.display_name}")
+        except Exception as e:
+            _logger.warning(f"Could not create Administration Retention Income account: {e}")
             return
 
     ICP.set_param(key, str(account.id))
@@ -1038,6 +1107,8 @@ def _setup_investment_accounting_defaults(env):
         'Employee Commission Payable', 23310, 23390, 'liability_payable')
     agency_payable = _get_or_create_liability(
         'Agency Payable', 23410, 23490, 'liability_payable')
+    administration_payable = _get_or_create_liability(
+        'Administration Payable', 23510, 23590, 'liability_payable')
 
     _set_default_record(
         'installment_management.investment_receipt_journal_id',
@@ -1073,6 +1144,11 @@ def _setup_investment_accounting_defaults(env):
         'installment_management.agency_payable_account_id',
         agency_payable,
         'Agency Payable Account',
+    )
+    _set_default_record(
+        'installment_management.administration_payable_account_id',
+        administration_payable,
+        'Administration Payable Account',
     )
 
     _logger.info("Investment and royalty accounting default setup complete.")

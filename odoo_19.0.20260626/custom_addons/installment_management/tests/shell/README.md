@@ -7,6 +7,62 @@ scratch DB — each script ends with `env.cr.rollback()` so nothing persists:
     ../venv/bin/python -m odoo shell -c ../odoo.conf -d test_fresh_full --db_host /tmp \
         --log-level warn < custom_addons/installment_management/tests/shell/master_test.py
 
+`test_agency_deduction_rename_and_sb_records.py` — 11-scenario verification
+of v19.0.2.1.16 (updated for v19.0.2.1.27's SB redesign): every renamed
+field's `.string` checked directly against the model
+(`res.config.settings.commission_deduction_percent` → "Agency Deduction %",
+`commission_retention_income_account_id` → "Agency Retention Income
+Account", `commission.record.deduction_percent` → "Agency Deduction %"); the
+actual `account.account` row is renamed "Agency Retention Income"; the
+underlying `config_parameter` key/value is proven untouched by the rename;
+the new Special Bonus dedicated list actions/menus exist with the correct
+`stream_type='special_bonus'` domain and are wired to the right menu items;
+a confirmed investment (with a `designation.sb.rule` configured for the
+skipped designation, since v19.0.2.1.27 requires a rule to pay anything) is
+proven reportable through the new `sb.report.wizard` in BOTH PDF and Excel
+format. Handles the pre-existing "Configure your document layout" dialog
+gotcha (AGENTS.md #11) on a fresh DB's first PDF print.
+
+`test_auto_special_bonus.py.superseded` — RETIRED (do not run) by
+v19.0.2.1.27's Special Bonus redesign: the `auto_special_bonus` toggle it
+tested (auto-fill vs. manual picking) was removed entirely — SB is now
+always fully automatic, computed per-designation. Kept on disk renamed, not
+deleted, for historical reference only. See `test_sb_designation_rules.py`
+for the replacement coverage.
+
+`test_sb_designation_rules.py` — 17-scenario verification of v19.0.2.1.27's
+Special Bonus redesign: `designation.sb.rule.find_rule` global-fallback and
+project-override resolution (mirrors `designation.commission.rule`); the
+`(designation, project)` uniqueness constraint; a 3-person Deputy Director
+duplicate group splits its configured rate with exact last-one-absorbs-the-
+remainder rounding; a single-person Assistant Director group is distributed
+independently of the Deputy Director group (different designations never
+share one pool); every frozen line records which designation/rule it came
+from; an SB-eligible designation with NO configured rule gets 0% and posts
+exactly one non-blocking chatter note per generation pass (Year 1, plus
+each renewal year); a pre-existing manually-created (legacy `share_percent`)
+SB line is never touched by the new generator and pays via the EXACT old
+pool/share formula (byte-for-byte, proving the additive/zero-migration
+design); Year-2-onward correctly uses each designation's separate
+`sb_renewal_rate`; and — the critical regression — an installment plan's
+SECOND payment reuses the exact same frozen `sb_rate` even after the
+underlying `designation.sb.rule` was edited in between, proving "frozen
+once, applied every payment" holds. Also verifies the non-blocking
+`sb_designation_total`/`sb_designation_status` soft-warning badge never
+raises in any of the three (match/below/above) states.
+
+`test_administration_account.py` — 8-scenario verification of v19.0.2.1.14: the
+Administration Payable and Administration Retention Income accounts are
+auto-provisioned; the system-default Administration Deduction % is 0 (no
+retroactive change); Commission % auto-computes correctly with Administration
+in the 6-bucket equation; all six buckets (Company/Agency/Administration/
+Commission/In-charge/SB) sum to exactly the investment amount; the funding
+journal entry actually credits Administration Payable for the right amount; a
+project with NO Administration % configured is completely unaffected
+(explicit backward-compatibility check); `commission.record` freezes both the
+Company AND Administration deductions at earn time and `net_amount` subtracts
+both; an already-earned commission stays frozen after a later config change.
+
 `master_test.py` — 28-scenario end-to-end pass over both lifecycles (investment +
 installment), all money guards, crons, withdrawal accounting, and reports.
 Split-percent guards updated for v19.0.2.1.5 (one-way designation validation):

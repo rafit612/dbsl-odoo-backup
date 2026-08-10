@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
 
 
 class DesignationCommissionRule(models.Model):
@@ -201,11 +200,6 @@ class DesignationCommissionRule(models.Model):
             'domain': domain,
         }
 
-    @api.constrains('designation_level_id', 'project_id', 'active')
-    def _check_scope_change_keeps_balance(self):
-        for rule in self:
-            rule._check_affected_projects_still_balanced()
-
     # ── Dynamic helpers ─────────────────────────────────────────
 
     def get_commission_line(self, payment_type_code, product=None, plan_project=None):
@@ -318,36 +312,20 @@ class DesignationCommissionRule(models.Model):
                 total += line.rate or 0.0
         return total
 
-    def _check_affected_projects_still_balanced(self):
-        """Re-validate every project/product whose Commission % depends on
-        this rule, after an INVEST-relevant change to the rule or its lines.
-        Raises if any of them would now be out of balance — this is what
-        blocks a designation-rate edit from silently breaking a project's
-        promised split.
-        """
-        if self.env.context.get('skip_commission_balance_check'):
-            return
-        Project = self.env['project.project']
-        Template = self.env['product.template']
-        for rule in self:
-            if rule.project_id:
-                affected_projects = rule.project_id
-            else:
-                # Global rule: affects every real-estate project that has no
-                # project-specific override for this same designation.
-                overridden_project_ids = self.sudo().search([
-                    ('designation_level_id', '=', rule.designation_level_id.id),
-                    ('project_id', '!=', False),
-                ]).mapped('project_id').ids
-                affected_projects = Project.search([
-                    ('is_real_estate', '=', True),
-                    ('id', 'not in', overridden_project_ids),
-                ])
-            for project in affected_projects:
-                if project.split_commission_percent:
-                    project._check_commission_percent_matches_designations()
-                for tmpl in Template.search([
-                    ('real_estate_project_id', '=', project.id),
-                    ('split_commission_percent', '!=', 0),
-                ]):
-                    tmpl._check_commission_percent_matches_designations()
+    @api.model
+    def _invest_percent_total_global(self):
+        """Sum of Investment Sale (INVEST) percent rates across every GLOBAL
+        rule (``project_id`` empty) only — ignoring any project-specific
+        override. Shown alongside ``_invest_percent_total_for_project``'s
+        per-project effective total so the admin can see both "what this
+        project actually resolves to" and "what the universal/global rate
+        table alone would give," side by side. Informational only — never
+        used to block anything."""
+        Rule = self.sudo()
+        global_rules = Rule.search([('project_id', '=', False), ('active', '=', True)])
+        total = 0.0
+        for rule in global_rules:
+            line = rule.get_commission_line('INVEST')
+            if line and line.rate_type == 'percent':
+                total += line.rate or 0.0
+        return total

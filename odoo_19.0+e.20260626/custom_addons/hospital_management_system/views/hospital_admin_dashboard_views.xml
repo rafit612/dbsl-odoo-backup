@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hospital_admin_dashboard" model="ir.ui.view">
+        <field name="name">hospital.admin.dashboard.form</field>
+        <field name="model">hospital.admin.dashboard</field>
+        <field name="arch" type="xml">
+            <form string="Admin Dashboard" class="o_hospital_dashboard">
+                <header>
+                    <button name="action_refresh_dashboard" type="object" string="Refresh Data" icon="fa-refresh"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    
+                    <!-- Filter Section -->
+                    <group>
+                        <group>
+                            <button name="action_refresh_dashboard" string="Filter Now" type="object" class="btn-primary"/>
+                            <field name="filter_type" widget="radio" options="{'horizontal': true}"/>
+                        </group>
+                        <group>
+                            <div class="o_dashboard_date_group">
+                                <span class="o_date_label">From: </span>
+                                <field name="start_date" readonly="filter_type != 'custom'" class="o_dashboard_date"/>
+                                <span class="o_date_label ml-2">To: </span>
+                                <field name="end_date" readonly="filter_type != 'custom'" class="o_dashboard_date"/>
+                            </div>
+                        </group>
+                    </group>
+
+                    <!-- KPI Row 1: Financials & Main Stats -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-primary mb-3" style="max-width: 18rem;">
+                                <div class="card-header">Total Paid Amount</div>
+                                <div class="card-body">
+                                    <h2 class="card-title"><field name="total_paid_upto_today" widget="monetary"/></h2>
+                                    <p class="card-text">Total Revenue</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-danger mb-3" style="max-width: 18rem;">
+                                <div class="card-header">Total Unpaid Amount</div>
+                                <div class="card-body">
+                                    <h2 class="card-title"><field name="total_due_amount" widget="monetary"/></h2>
+                                    <p class="card-text">Collection Due</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-success mb-3" style="max-width: 18rem;">
+                                <div class="card-header">Appointments</div>
+                                <div class="card-body">
+                                    <h2 class="card-title"><field name="total_appointments_today"/></h2>
+                                    <p class="card-text">Total Appointments</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-info mb-3" style="max-width: 18rem;">
+                                <div class="card-header">New Patients</div>
+                                <div class="card-body">
+                                    <h2 class="card-title"><field name="new_patients_today"/></h2>
+                                    <p class="card-text">Registered Today</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI Row 2: Invoices & Operations -->
+                    <div class="row mb-4">
+                         <!-- Session Status -->
+                         <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-secondary mb-3" style="max-width: 18rem;">
+                                <div class="card-header">Sessions</div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <h4><field name="session_completed"/></h4>
+                                            <small>Complete</small>
+                                        </div>
+                                        <div class="col-6 border-start">
+                                            <h4><field name="session_remaining"/></h4>
+                                            <small>Remain</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Invoice Counts -->
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-success mb-3" style="max-width: 18rem;">
+                                <div class="card-header">Paid Invoices</div>
+                                <div class="card-body">
+                                    <h2 class="card-title"><field name="inv_completed_count"/></h2>
+                                    <p class="card-text">Fully Paid</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-warning mb-3" style="max-width: 18rem;">
+                                <div class="card-header">Partial Invoices</div>
+                                <div class="card-body">
+                                    <h2 class="card-title"><field name="inv_partial_count"/></h2>
+                                    <p class="card-text">Partial Payment</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-danger mb-3" style="max-width: 18rem;">
+                                <div class="card-header">Unpaid Invoices</div>
+                                <div class="card-body">
+                                    <h2 class="card-title"><field name="inv_unpaid_count"/></h2>
+                                    <p class="card-text">Pending Payment</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI Row 3: Resources -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card text-white bg-warning mb-3" style="max-width: 18rem;">
+                                <div class="card-header">Doctors</div>
+                                <div class="card-body">
+                                    <h2 class="card-title"><field name="doctor_count"/></h2>
+                                    <p class="card-text">Active Doctors</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Area -->
+                    <field name="dashboard_data" widget="hospital_dashboard_analytics"/>
+                    
+
+                    
+                    <!-- Report Data Table -->
+                    <separator string="Daily Report / Offering Report Data" class="mt-4"/>
+                    <field name="report_line_ids" readonly="1">
+                        <list limit="20" decoration-info="type == 'appointment'" decoration-success="type == 'booking'" decoration-warning="type == 'session'">
+                            <field name="date"/>
+                            <field name="type" optional="show"/>
+                            <field name="department" optional="show"/>
+                            <field name="procedure" optional="show"/>
+                            <field name="name"/>
+                            <field name="mobile" optional="hide"/>
+                            <field name="consultant" optional="show"/>
+                            <field name="executive" optional="show"/>
+                            <field name="referral" optional="hide"/>
+                            <field name="amount" sum="Total Amount"/>
+                            <field name="discount" sum="Total Discount" optional="hide"/>
+                            <field name="paid_today" sum="Paid Today" column_invisible="parent.filter_type != 'today'"/>
+                            <field name="total_paid_amount" sum="Total Paid" optional="show"/>
+                            <field name="due_amount" sum="Due"/>
+                            <field name="sessions_total" optional="show" string="Total Sessions"/>
+                            <field name="sessions_completed" optional="show" string="Complete"/>
+                            <field name="sessions_remaining" optional="show" string="Remain"/>
+                            <field name="state" optional="hide"/>
+                        </list>
+                    </field>
+
+                    <!-- Recent Patients List -->
+                    <separator string="Recent Patients (Newest First)" class="mt-4"/>
+                    <field name="recent_patient_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="patient_id"/>
+                            <field name="contact_number"/>
+                            <field name="gender"/>
+                            <field name="age"/>
+                            <field name="create_date" string="Registration Date"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hospital_admin_dashboard_open" model="ir.actions.server">
+        <field name="name">Open Admin Dashboard</field>
+        <field name="model_id" ref="model_hospital_admin_dashboard"/>
+        <field name="state">code</field>
+        <field name="code">
+action = env.ref('hospital_management_system.action_hospital_admin_dashboard_window').read()[0]
+# Create a new dashboard record
+dashboard = env['hospital.admin.dashboard'].create({})
+action['res_id'] = dashboard.id
+        </field>
+    </record>
+
+    <record id="action_hospital_admin_dashboard_window" model="ir.actions.act_window">
+        <field name="name">Admin Dashboard</field>
+        <field name="res_model">hospital.admin.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{}</field>
+    </record>
+
+    <!-- Dashboard Menu under Offerings -> Reports -->
+    <menuitem id="menu_hospital_admin_dashboard"
+              name="Admin Analytics (Dashboard)"
+              parent="hospital_management_system.menu_services_reports"
+              action="action_hospital_admin_dashboard_open"
+              groups="base.group_user"
+              sequence="0"/>
+</odoo>

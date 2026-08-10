@@ -161,6 +161,88 @@
 
         </div>
 
+        <!-- ── Roster row (only when the Roster feature is enabled) ───────────── -->
+        <t t-if="state.roster.enabled">
+            <p class="o_att_section_label mb-3">
+                <i class="fa fa-calendar-o me-1"/> Today's Roster
+            </p>
+            <div class="d-flex flex-wrap gap-3 mb-4">
+                <div class="o_att_stat_card o_att_roster_card" t-on-click="() => this.openRoster('today')">
+                    <div class="o_att_stat_icon o_icon_rostered"><i class="fa fa-calendar-check-o"/></div>
+                    <div>
+                        <div class="o_att_stat_label">Rostered Today</div>
+                        <div class="o_att_stat_value"><t t-esc="state.roster.rostered"/></div>
+                    </div>
+                </div>
+
+                <div class="o_att_stat_card">
+                    <div class="o_att_stat_icon o_icon_onshift"><i class="fa fa-user-clock"/><i class="fa fa-hourglass-half"/></div>
+                    <div>
+                        <div class="o_att_stat_label">On Shift Now</div>
+                        <div class="o_att_stat_value o_val_present"><t t-esc="state.roster.on_shift"/></div>
+                    </div>
+                </div>
+
+                <div class="o_att_stat_card">
+                    <div class="o_att_stat_icon o_icon_present"><i class="fa fa-check-circle"/></div>
+                    <div>
+                        <div class="o_att_stat_label">Present / Rostered</div>
+                        <div class="o_att_stat_value o_val_present">
+                            <t t-esc="state.roster.present"/> / <t t-esc="state.roster.rostered"/>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="o_att_stat_card">
+                    <div class="o_att_stat_icon o_icon_absent"><i class="fa fa-user-times"/><i class="fa fa-exclamation-triangle"/></div>
+                    <div>
+                        <div class="o_att_stat_label">Rostered, No Punch</div>
+                        <div class="o_att_stat_value o_val_absent"><t t-esc="state.roster.missing"/></div>
+                    </div>
+                </div>
+
+                <div class="o_att_stat_card">
+                    <div class="o_att_stat_icon o_icon_offschedule"><i class="fa fa-random"/></div>
+                    <div>
+                        <div class="o_att_stat_label">Off-Schedule</div>
+                        <div class="o_att_stat_value o_val_late"><t t-esc="state.roster.off_schedule"/></div>
+                    </div>
+                </div>
+
+                <div class="o_att_stat_card">
+                    <div class="o_att_stat_icon o_icon_night"><i class="fa fa-moon-o"/></div>
+                    <div>
+                        <div class="o_att_stat_label">Night Shifts</div>
+                        <div class="o_att_stat_value"><t t-esc="state.roster.night"/></div>
+                    </div>
+                </div>
+
+                <div class="o_att_stat_card">
+                    <div class="o_att_stat_icon o_icon_flexible"><i class="fa fa-clock-o"/></div>
+                    <div>
+                        <div class="o_att_stat_label">Flexible</div>
+                        <div class="o_att_stat_value"><t t-esc="state.roster.flexible"/></div>
+                    </div>
+                </div>
+            </div>
+        </t>
+
+        <!-- ── Missing-Punch Review (only when HR Review is enabled) ─────────── -->
+        <t t-if="state.review.enabled">
+            <div class="o_att_review_bar d-flex flex-wrap align-items-center gap-3 mb-4">
+                <div class="o_att_stat_card o_att_roster_card" t-on-click="() => this.openReview()">
+                    <div class="o_att_stat_icon o_icon_review"><i class="fa fa-exclamation-triangle"/></div>
+                    <div>
+                        <div class="o_att_stat_label">Needs Review</div>
+                        <div class="o_att_stat_value o_val_absent"><t t-esc="state.review.pending"/></div>
+                    </div>
+                </div>
+                <button class="btn btn-warning o_att_review_btn" t-on-click="() => this.openReview()">
+                    <i class="fa fa-search me-1"/> Attendance Review<t t-if="state.review.pending"> (<t t-esc="state.review.pending"/>)</t>
+                </button>
+            </div>
+        </t>
+
         <!-- ── Today status filter chips ─────────────────────────────────────── -->
         <div class="o_att_status_filters d-flex flex-wrap gap-2 mb-4">
             <button t-attf-class="o_status_chip o_chip_present {{ state.status_filter === 'present' ? 'active' : '' }}"

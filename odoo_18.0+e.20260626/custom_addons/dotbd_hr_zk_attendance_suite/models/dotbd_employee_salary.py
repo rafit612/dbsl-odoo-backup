@@ -63,23 +63,12 @@ class DotbdEmployeeSalary(models.Model):
                 rec.employee_type_mismatch = (rec.employee_type != suitable)
 
     # ── Contract / Version link ──────────────────────────────────────────
-    # Deliberately an Integer, not a Many2one. The contract model is optional:
-    # ``hr.contract`` lives in the separate hr_contract module (v18 and below)
-    # which this module does NOT depend on, and it does not exist at all in
-    # v19. Declaring a Many2one to it made Odoo log, on every registry load::
-    #
-    #     WARNING odoo.fields: Field dotbd.employee.salary.contract_id
-    #                          with unknown comodel_name 'hr.contract'
-    #
-    # Nothing traverses this relation — the only reader is
-    # ``action_view_contract``, which already hard-codes its own res_model —
-    # so holding the bare id keeps the behaviour and drops the dangling
-    # comodel. Guarded everywhere by ``_has_hr_contract()``.
-    contract_ref = fields.Integer(
-        string='Contract Reference', compute='_compute_contract_info',
-        store=False,
-        help='Database id of the linked hr.contract record, when the optional '
-             'hr_contract module is installed. 0 otherwise.')
+    import odoo
+    _is_v19 = hasattr(odoo, 'release') and int(odoo.release.version_info[0]) >= 19
+
+    contract_id = fields.Many2one(
+        'hr.version' if _is_v19 else 'hr.contract', string='Contract (v18) / Version (v19)',
+        compute='_compute_contract_info', store=False)
     contract_wage = fields.Monetary(
         string='Contract Wage',
         compute='_compute_contract_info', store=False,
@@ -142,7 +131,7 @@ class DotbdEmployeeSalary(models.Model):
         """Resolve the employee's current contract and its wage.
         basic_wage is computed directly from the active contract."""
         for rec in self:
-            rec.contract_ref = 0
+            rec.contract_id = False
             rec.contract_wage = 0.0
             rec.basic_wage = 0.0
             rec.has_active_contract = False
@@ -154,7 +143,7 @@ class DotbdEmployeeSalary(models.Model):
                     ('employee_id', '=', rec.employee_id.id),
                     ('state', '=', 'open'),
                 ], limit=1)
-                rec.contract_ref = contract.id or 0
+                rec.contract_id = contract
                 rec.contract_wage = contract.wage if contract else 0.0
                 rec.basic_wage = contract.wage if contract else 0.0
                 rec.has_active_contract = bool(contract)
@@ -293,13 +282,13 @@ class DotbdEmployeeSalary(models.Model):
     def action_view_contract(self):
         """Open the linked contract (v18) or employee form (v19)."""
         self.ensure_one()
-        if self._has_hr_contract() and self.contract_ref:
+        if self._has_hr_contract() and self.contract_id:
             return {
                 'type': 'ir.actions.act_window',
                 'name': _('Contract'),
                 'res_model': 'hr.contract',
                 'view_mode': 'form',
-                'res_id': self.contract_ref,
+                'res_id': self.contract_id.id,
             }
         elif self._has_hr_version():
             return {

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Report Action -->
+        <record id="action_report_referral_ledger" model="ir.actions.report">
+            <field name="name">Referral Ledger Statement</field>
+            <field name="model">hospital.referral.code</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_referral_ledger</field>
+            <field name="report_file">hospital_management_system.report_referral_ledger</field>
+            <field name="binding_model_id" ref="model_hospital_referral_code"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Report Template -->
+        <template id="report_referral_ledger">
+            <t t-call="web.html_container">
+                <t t-foreach="report_data" t-as="data">
+                    <t t-set="doc" t-value="data['doc']"/>
+                    <t t-set="lines" t-value="data['lines']"/>
+                    <t t-call="web.external_layout">
+                        <div class="page" style="font-size: 13px;">
+                            <!-- Header Info -->
+                            <div class="row mt-4 mb-4">
+                                <div class="col-6">
+                                    <h3>Referral Ledger Statement</h3>
+                                    <p>
+                                        <strong>Referrer:</strong> <span t-field="doc.referrer_name"/><br/>
+                                        <strong>Code:</strong> <span t-field="doc.name"/><br/>
+                                        <strong>Mobile:</strong> <span t-field="doc.referrer_mobile"/>
+                                    </p>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <p>
+                                        <strong>Date:</strong> <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/><br/>
+                                        <strong>Status:</strong> <span t-field="doc.status"/>
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <!-- Financial Summary -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <table class="table table-bordered table-sm" style="width: 50%; float: right;">
+                                        <tr>
+                                            <th class="table-light">Total Earned</th>
+                                            <td class="text-end">৳<span t-esc="'{0:,.2f}'.format(doc.total_earned)"/></td>
+                                        </tr>
+                                        <tr>
+                                            <th class="table-light">Total Withdrawn</th>
+                                            <td class="text-end">৳<span t-esc="'{0:,.2f}'.format(doc.withdrawn_amount)"/></td>
+                                        </tr>
+                                        <tr>
+                                            <th class="table-dark">Current Balance</th>
+                                            <td class="text-end fw-bold">৳<span t-esc="'{0:,.2f}'.format(doc.available_balance)"/></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Ledger Table -->
+                            <table class="table table-sm table-striped mt-4">
+                                <thead style="background-color: #f2f2f2;">
+                                    <tr>
+                                        <th style="width: 15%;">Date</th>
+                                        <th style="width: 35%;">Description</th>
+                                        <th style="width: 15%;">Ref</th>
+                                        <th style="width: 15%;" class="text-end">Debit (Withdrawal)</th>
+                                        <th style="width: 15%;" class="text-end">Credit (Reward)</th>
+                                        <th style="width: 20%;" class="text-end">Balance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="not lines">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">No transactions found.</td>
+                                        </tr>
+                                    </t>
+                                    <tr t-foreach="lines" t-as="line">
+                                        <td>
+                                            <span t-esc="line['date'].strftime('%Y-%m-%d') if line['date'] else ''"/>
+                                        </td>
+                                        <td>
+                                            <span t-esc="line['description']"/>
+                                        </td>
+                                        <td>
+                                            <span t-esc="line['ref']"/>
+                                        </td>
+                                        <td class="text-end text-danger">
+                                            <t t-if="line['debit'] > 0">
+                                                ৳<span t-esc="'{0:,.2f}'.format(line['debit'])"/>
+                                            </t>
+                                        </td>
+                                        <td class="text-end text-success">
+                                            <t t-if="line['credit'] > 0">
+                                                ৳<span t-esc="'{0:,.2f}'.format(line['credit'])"/>
+                                            </t>
+                                        </td>
+                                        <td class="text-end fw-bold">
+                                            ৳<span t-esc="'{0:,.2f}'.format(line['balance'])"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            
+                            <!-- Signature Area -->
+                            <div class="row mt-5 pt-5">
+                                <div class="col-6 text-center">
+                                    <div style="border-top: 1px solid #000; width: 60%; margin: 0 auto;"></div>
+                                    <p class="mt-2 text-muted">Authorized Signature</p>
+                                </div>
+                                <div class="col-6 text-center">
+                                    <div style="border-top: 1px solid #000; width: 60%; margin: 0 auto;"></div>
+                                    <p class="mt-2 text-muted">Referrer Signature</p>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+    </data>
+</odoo>

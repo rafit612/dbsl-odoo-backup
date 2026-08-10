@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- HT Consultant Report Template -->
+    <template id="report_ht_history_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Header Section -->
+                        <div class="text-center" style="margin-bottom: 15px; border-bottom: 2px solid #875A7B; padding-bottom: 8px;">
+                            <h1 style="color: #875A7B; font-size: 22px; margin-bottom: 3px;">HT CONSULTANT ASSESSMENT</h1>
+                            <h2 style="color: #666; font-size: 15px; margin: 0;">Patient Consultation Form</h2>
+                        </div>
+
+                        <!-- Patient Information - Horizontal Layout -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                👤 PATIENT INFORMATION
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 33%; padding: 3px;"><strong>Patient Name:</strong> <t t-esc="o.patient_id.name"/></td>
+                                    <td style="width: 33%; padding: 3px;"><strong>Patient ID:</strong> <t t-esc="o.patient_id_auto"/></td>
+                                    <td style="width: 34%; padding: 3px;"><strong>Phone:</strong> <t t-esc="o.patient_mobile"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px;"><strong>Assessment Date:</strong> <t t-esc="o.date" t-options="{'widget': 'date'}"/></td>
+                                    <td style="padding: 3px;"><strong>Assessed By:</strong> <t t-esc="o.assessed_by.name"/></td>
+                                    <td style="padding: 3px;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Consultant Information -->
+                        <div style="margin-bottom: 12px;" t-if="o.consultant">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                👨‍⚕️ HT CONSULTANT
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="padding: 3px;"><strong>Consultant:</strong> <t t-esc="o.consultant.name"/></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Medical History -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📋 MEDICAL HISTORY
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 11px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 50%; padding: 3px; vertical-align: top;"><strong>1. Family history of hair loss?</strong><br/><t t-esc="o.family_history_hair_loss or '...........................................................................'"/></td>
+                                    <td style="width: 50%; padding: 3px; vertical-align: top;"><strong>2. Is hair loss still going on?</strong><br/><t t-esc="o.hair_loss_ongoing or '...........................................................................'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px; vertical-align: top;"><strong>3. Any other hair problem?</strong><br/><t t-esc="o.other_hair_problems or '...........................................................................'"/></td>
+                                    <td style="padding: 3px; vertical-align: top;">
+                                        <strong>Hair Problems:</strong><br/>
+                                        Dandruff <t t-esc="'✓' if o.dandruff else '................'"/>
+                                        Itching <t t-esc="'✓' if o.itching else '........................'"/>
+                                        White hairs <t t-esc="'✓' if o.white_hairs else '................................'"/>
+                                        Pimples on scalp <t t-esc="'✓' if o.pimples_scalp else '.......................'"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px; vertical-align: top;"><strong>4. Any known medical problem?</strong><br/><t t-esc="o.known_medical_problems or '............................................................(High B.P./ Low B.P./ High Sugar)'"/></td>
+                                    <td style="padding: 3px; vertical-align: top;"><strong>5. Lifestyle:</strong><br/>Smoke/Tobacco: <t t-esc="o.smoking_tobacco or '...........................................................'"/><br/>Drink alcohol: <t t-esc="o.drink_alcohol or '...................................................'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px; vertical-align: top;"><strong>6. Any medical treatment done before?</strong><br/><t t-esc="o.previous_medical_treatment or '..................................................................................................'"/></td>
+                                    <td style="padding: 3px; vertical-align: top;"><strong>7. Any hair treatment at present doing?</strong><br/><t t-esc="o.current_hair_treatment or '.................................................................................................'"/></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Hair Analysis Section -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                🧴 HAIR ANALYSIS
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 20%; padding: 3px;"><strong>Hair Type:</strong> <t t-esc="dict(o._fields['hair_type'].selection).get(o.hair_type, 'Not Specified')"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Hair Color:</strong> <t t-esc="dict(o._fields['hair_color'].selection).get(o.hair_color, 'Not Specified')"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Hair Thickness:</strong> <t t-esc="dict(o._fields['hair_thickness'].selection).get(o.hair_thickness, 'Not Specified')"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Hair Density:</strong> <t t-esc="o.hair_density or 'N/A'"/> hairs/cm²</td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Hair Caliber:</strong> <t t-esc="o.hair_caliber or 'N/A'"/> microns</td>
+                                </tr>
+                            </table>
+                        </div>
+
+
+                        <!-- Donor Area Assessment -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                🎯 DONOR AREA ASSESSMENT
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 11px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 20%; padding: 3px;"><strong>Quality Of Hair</strong><br/><t t-esc="dict(o._fields['donor_hair_quality'].selection).get(o.donor_hair_quality, 'Thin/Average/Thick/White')"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Density</strong><br/><t t-esc="dict(o._fields['donor_density_grade'].selection).get(o.donor_density_grade, 'Good/Average/Weak')"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Skin Quality</strong><br/><t t-esc="dict(o._fields['donor_skin_quality'].selection).get(o.donor_skin_quality, 'Hard/Soft/Scars')"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Skin Condition</strong><br/><t t-esc="dict(o._fields['donor_skin_condition'].selection).get(o.donor_skin_condition, 'Pimple/dandruff/keloid')"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Approx. Possible Graft In 1st Ht</strong><br/><t t-esc="o.approx_graft_1st_ht or 'N/A'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px;"><strong>2nd Ht</strong><br/><t t-esc="o.approx_graft_2nd_ht or 'N/A'"/></td>
+                                    <td style="padding: 3px;"><strong>Beard Area Hair Graft Quality</strong><br/><t t-esc="dict(o._fields['beard_area_hair_graft_quality'].selection).get(o.beard_area_hair_graft_quality, 'Thin/Average/Thick/White')"/></td>
+                                    <td style="padding: 3px;"><strong>Available Grafts:</strong><br/><t t-esc="o.available_grafts or 'N/A'"/></td>
+                                    <td style="padding: 3px;"><strong>Scalp Laxity:</strong><br/><t t-esc="dict(o._fields['scalp_laxity'].selection).get(o.scalp_laxity, 'N/A')"/></td>
+                                    <td style="padding: 3px;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Baldness Assessment Section -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📊 BALDNESS ASSESSMENT
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 11px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 20%; padding: 3px;"><strong>Grade Of Baldness</strong><br/><t t-esc="o.grade_of_baldness or 'N/A'"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Totally Bald Area</strong><br/><t t-esc="o.totally_bald_area or 'N/A'"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Partially Bald Area</strong><br/><t t-esc="o.partially_bald_area or 'N/A'"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>No, Of Session Required</strong><br/><t t-esc="o.no_of_sessions_required or 'N/A'"/></td>
+                                    <td style="width: 20%; padding: 3px;"><strong>Actual Graft Requirment</strong><br/><t t-esc="o.actual_graft_requirement or 'N/A'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px;"><strong>Graft For Planning</strong><br/><t t-esc="o.graft_for_planning or 'N/A'"/></td>
+                                    <td style="padding: 3px;"><strong>Skin Quality</strong><br/><t t-esc="dict(o._fields['recipient_skin_quality'].selection).get(o.recipient_skin_quality, 'N/A')"/></td>
+                                    <td style="padding: 3px;"><strong>PRP Advised</strong><br/><t t-esc="'Yes' if o.prp_advised else 'No'"/></td>
+                                    <td style="padding: 3px;"></td>
+                                    <td style="padding: 3px;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Norwood Scale Section -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📏 NORWOOD SCALE - BALDNESS PATTERN
+                            </h3>
+                            <div style="display: flex; align-items: flex-start; gap: 20px;">
+                                <!-- Norwood Scale Image -->
+                                <div style="flex: 1; text-align: center;">
+                                    <img src="/hospital_management_system/static/src/img/Screenshot from 2025-08-11 15-49-06.png" 
+                                         style="max-width: 100%; height: auto; border: 1px solid #ddd; padding: 5px;"/>
+                                    <p style="font-size: 10px; color: #666; margin-top: 5px;">Norwood Scale Reference Chart</p>
+                                </div>
+                                <!-- Patient's Pattern -->
+                                <div style="flex: 1;">
+                                    <table class="table table-condensed" style="font-size: 12px;">
+                                        <tr>
+                                            <td style="padding: 5px;"><strong>Patient's Pattern:</strong></td>
+                                            <td style="padding: 5px; color: #875A7B; font-weight: bold;">
+                                                <t t-esc="dict(o._fields['balding_pattern'].selection).get(o.balding_pattern, 'Not Assessed')"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 5px;"><strong>Area to Cover:</strong></td>
+                                            <td style="padding: 5px;"><t t-esc="o.area_to_cover"/> cm²</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 5px;"><strong>Required Grafts:</strong></td>
+                                            <td style="padding: 5px;"><t t-esc="o.required_grafts"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 5px;"><strong>Available Grafts:</strong></td>
+                                            <td style="padding: 5px;"><t t-esc="o.available_grafts"/></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Assessment Results -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📋 ASSESSMENT RESULTS
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 33%; padding: 3px;"><strong>Feasibility:</strong> <t t-esc="dict(o._fields['feasibility'].selection).get(o.feasibility, 'N/A')"/></td>
+                                    <td style="width: 33%; padding: 3px;"><strong>Recommended Technique:</strong> <t t-esc="dict(o._fields['recommended_technique'].selection).get(o.recommended_technique, 'N/A')"/></td>
+                                    <td style="width: 34%; padding: 3px;"><strong>Sessions Required:</strong> <t t-esc="o.sessions_required or 'N/A'"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px;"><strong>Grafts per Session:</strong> <t t-esc="o.grafts_per_session or 'N/A'"/></td>
+                                    <td style="padding: 3px;"><strong>Cost Estimate:</strong> ৳<t t-esc="'{:,.2f}'.format(o.cost_estimate) if o.cost_estimate else 'N/A'"/></td>
+                                    <td style="padding: 3px;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Treatment Plan -->
+                        <div style="margin-bottom: 12px;" t-if="o.pre_surgery_instructions or o.post_surgery_care or o.expected_results">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📝 TREATMENT PLAN
+                            </h3>
+                            <t t-if="o.pre_surgery_instructions">
+                                <div style="margin-bottom: 8px;">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Pre-Surgery Instructions</h4>
+                                    <p style="border: 1px solid #ddd; padding: 6px; background: #f9f9f9; font-size: 12px;">
+                                        <t t-esc="o.pre_surgery_instructions"/>
+                                    </p>
+                                </div>
+                            </t>
+                            <t t-if="o.post_surgery_care">
+                                <div style="margin-bottom: 8px;">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Post-Surgery Care</h4>
+                                    <p style="border: 1px solid #ddd; padding: 6px; background: #f9f9f9; font-size: 12px;">
+                                        <t t-esc="o.post_surgery_care"/>
+                                    </p>
+                                </div>
+                            </t>
+                            <t t-if="o.expected_results">
+                                <div style="margin-bottom: 8px;">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Expected Results</h4>
+                                    <p style="border: 1px solid #ddd; padding: 6px; background: #f9f9f9; font-size: 12px;">
+                                        <t t-esc="o.expected_results"/>
+                                    </p>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Blood Investigation Section -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                🩸 BLOOD INVESTIGATION
+                            </h3>
+                            
+                            <table class="table table-condensed" style="font-size: 11px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 25%; padding: 3px;"><strong>1. COMPLETE BLOOD COUNT (CBC)</strong><br/><t t-esc="'✓' if o.cbc_done else ''"/></td>
+                                    <td style="width: 25%; padding: 3px;"><strong>2. RANDOM BLOOD SUGAR (RBS)</strong><br/><t t-esc="'✓' if o.rbs_done else ''"/></td>
+                                    <td style="width: 25%; padding: 3px;"><strong>3. PROTHOMBIN TIME &amp; INR</strong><br/><t t-esc="'✓' if o.pt_inr_done else ''"/></td>
+                                    <td style="width: 25%; padding: 3px;"><strong>4. C-REACTIVE PROTEIN (CRP)</strong><br/><t t-esc="'✓' if o.crp_done else ''"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px;"><strong>5. BLEEDING TIME (BT) &amp; CLOTTING TIME (CT)</strong><br/><t t-esc="'✓' if o.bt_ct_done else ''"/></td>
+                                    <td style="padding: 3px;"><strong>6. HIV &amp; HbsAg &amp; HCV (Hepatitis C)</strong><br/><t t-esc="'✓' if o.hiv_hbsag_hcv_done else ''"/></td>
+                                    <td style="padding: 3px;"><strong>7. ECG AND CHEST X-RAY</strong><br/><t t-esc="'✓' if o.ecg_chest_xray_done else ''"/></td>
+                                    <td style="padding: 3px;"><strong>8. M.D. PHYSICIAN FITNESS</strong><br/><t t-esc="'✓' if o.md_physician_fitness else ''"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px; vertical-align: top;"><strong>9. Others:</strong><br/><t t-esc="o.other_investigations or 'N/A'"/></td>
+                                    <td style="padding: 3px;"></td>
+                                    <td style="padding: 3px;"></td>
+                                    <td style="padding: 3px;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Assessment Notes and Recommendations -->
+                        <div style="margin-bottom: 12px;" t-if="o.notes or o.recommendations or o.remarks">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📋 ASSESSMENT NOTES &amp; REMARKS
+                            </h3>
+                            <t t-if="o.notes">
+                                <div style="margin-bottom: 8px;">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Clinical Notes</h4>
+                                    <p style="border: 1px solid #ddd; padding: 6px; background: #f9f9f9; font-size: 12px;">
+                                        <t t-esc="o.notes"/>
+                                    </p>
+                                </div>
+                            </t>
+                            <t t-if="o.recommendations">
+                                <div style="margin-bottom: 8px;">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Recommendations</h4>
+                                    <p style="border: 1px solid #ddd; padding: 6px; background: #f9f9f9; font-size: 12px;">
+                                        <t t-esc="o.recommendations"/>
+                                    </p>
+                                </div>
+                            </t>
+                            <t t-if="o.remarks">
+                                <div style="margin-bottom: 8px;">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Additional Remarks</h4>
+                                    <p style="border: 1px solid #ddd; padding: 6px; background: #f9f9f9; font-size: 12px;">
+                                        <t t-esc="o.remarks"/>
+                                    </p>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Planning and Patient Expectation -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📅 PLANNING &amp; EXPECTATION
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 11px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 50%; padding: 3px; vertical-align: top;">
+                                        <strong>Planning Date:</strong> <t t-esc="o.planning_date or '........................................................................................................................................................................................................................'"/>
+                                    </td>
+                                    <td style="width: 50%; padding: 3px; vertical-align: top;">
+                                        <strong>Followed By:</strong> <t t-esc="o.followed_by or '...............................................................................................................................................................................................................................'"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" style="padding: 3px; vertical-align: top;">
+                                        <strong>Patient Expectation:</strong> <t t-esc="o.patient_expectation or '........................................................................................................................................................................................................'"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" style="padding: 3px; vertical-align: top;">
+                                        <strong>Remarks:</strong><br/>
+                                        <t t-esc="o.remarks or '.........................................................................................................................................................................................................................................................................................................................................
+.........................................................................................................................................................................................................................................................................................................................................'"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Follow-up -->
+                        <div style="margin-bottom: 12px;" t-if="o.follow_up_date">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📅 FOLLOW-UP
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="padding: 3px;"><strong>Next Appointment:</strong> <t t-esc="o.follow_up_date" t-options="{'widget': 'date'}"/></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Footer -->
+                        <div style="margin-top: 10px; text-align: center; font-size: 8px; color: #666; border-top: 1px solid #ddd; padding-top: 5px;">
+                            <p>Generated on <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%B %d, %Y at %I:%M %p')"/></p>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Report Action -->
+    <record id="action_report_ht_history" model="ir.actions.report">
+        <field name="name">HT Consultant Report</field>
+        <field name="model">hospital.hair.transplant.vital</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hospital_management_system.report_ht_history_template</field>
+        <field name="report_file">hospital_management_system.report_ht_history_template</field>
+        <field name="binding_model_id" ref="hospital_management_system.model_hospital_hair_transplant_vital"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

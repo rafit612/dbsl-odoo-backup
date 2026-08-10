@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_inherit_hospital_booking" model="ir.ui.view">
+        <field name="name">sale.order.form.inherit.hospital.booking</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_service_bookings" type="object" class="oe_stat_button" icon="fa-calendar-check-o"
+                        invisible="not booking_ids">
+                    <field name="booking_ids" widget="statinfo" string="Bookings"/>
+                </button>
+                <button name="action_view_patient_details" type="object" class="oe_stat_button" icon="fa-user-md"
+                        invisible="not hospital_patient_id">
+                    <span class="o_stat_text">Patient</span>
+                </button>
+            </div>
+            <xpath expr="//header" position="inside">
+                 <button name="action_print_service_package_receipt" 
+                        string="Print Service Receipt" 
+                        type="object" 
+                        class="btn-secondary" 
+                        invisible="not booking_ids"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <label for="referral_code_input" string="Referral Code"/>
+                <div class="o_row">
+                    <field name="referral_code_input" placeholder="Enter Mobile or Referral Code"/>
+                    <button name="action_apply_referral" string="Check Referral" type="object" class="btn-primary"/>
+                    <button name="action_remove_referral" string="Remove" type="object" class="btn-secondary" invisible="not hospital_referral_code_id"/>
+                </div>
+                <field name="hospital_referral_code_id" readonly="1" invisible="not hospital_referral_code_id"/>
+                
+                <separator string="Hospital Details"/>
+                <field name="patient_id_display" readonly="1"/>
+                <field name="hospital_department"/>
+                <field name="branch_id"/>
+                <field name="service_provider_id"/>
+                <field name="cashier_id"/>
+                <field name="session_count" readonly="1"/>
+
+                <separator string="Manual Discount"/>
+                <label for="hospital_manual_discount_amount" string="Manual Discount"/>
+                <div class="o_row">
+                    <field name="hospital_manual_discount_amount" placeholder="Amount..."/>
+                    <button name="action_apply_manual_discount_so" string="Apply" type="object" class="btn-warning"/>
+                    <button name="action_remove_manual_discount_so" string="Remove" type="object" class="btn-secondary" invisible="not hospital_manual_discount_applied"/>
+                </div>
+                <field name="hospital_manual_discount_reason" placeholder="Reason for discount..."/>
+                <field name="hospital_manual_discount_authorized_by" placeholder="Authorized by..."/>
+                <field name="hospital_manual_discount_applied" invisible="1"/>
+                <div class="alert alert-success" invisible="not hospital_manual_discount_applied">
+                    Discount Applied to Booking.
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

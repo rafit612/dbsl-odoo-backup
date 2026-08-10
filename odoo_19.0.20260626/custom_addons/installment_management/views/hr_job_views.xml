@@ -53,6 +53,18 @@
                 <field name="hierarchy_level" string="Level"/>
                 <field name="enable_commission" string="Commission" widget="boolean_toggle"/>
             </xpath>
+            <!-- One-click fix for duplicate hierarchy levels: commission
+                 stacking can only resolve a level that maps to exactly one
+                 designation, and fixing duplicates one-by-one via the form
+                 is blocked by the uniqueness constraint itself. -->
+            <xpath expr="//list" position="inside">
+                <header>
+                    <button name="action_renumber_hierarchy_levels" type="object"
+                            string="Renumber Hierarchy Levels"
+                            class="btn-secondary"
+                            confirm="This renumbers every designation's Hierarchy Level serially (1, 2, 3, …) so none are duplicated, keeping their current rank order. Continue?"/>
+                </header>
+            </xpath>
         </field>
     </record>
 

@@ -119,14 +119,16 @@
                             <group string="Amount Split (overrides product; must total 100%)">
                                 <field name="split_company_percent"/>
                                 <field name="split_agency_percent"/>
+                                <field name="split_administration_percent"/>
                                 <field name="split_commission_percent" readonly="1"
-                                       help="Auto-filled: 100 - Company - Agency - In-charge. Set the designation commission rates to add up to this."/>
+                                       help="Auto-filled: 100 - Company - Agency - Administration - In-charge. Set the designation commission rates to add up to this."/>
                                 <label for="renewal_start_value"/>
                                 <div class="o_row">
                                     <field name="renewal_start_value"/>
                                     <field name="renewal_start_unit"/>
                                 </div>
                                 <field name="commission_deduction_percent"/>
+                                <field name="administration_deduction_percent"/>
                             </group>
                             <group string="Unsettled Amount Routing"
                                    groups="installment_management.group_investment_admin">
@@ -160,6 +162,20 @@
                                 Adjust the Designation Commission Rules (Commissions menu) to align them.</span>
                         </div>
                         <group invisible="not is_real_estate">
+                            <group string="Designation Commission Rules Total %">
+                                <field name="designation_commission_total" readonly="1"
+                                       string="This Project (effective)"/>
+                                <field name="designation_commission_universal_total" readonly="1"
+                                       string="Universal / Global (no override)"/>
+                            </group>
+                        </group>
+                        <div class="alert alert-info" role="alert" invisible="not is_real_estate">
+                            <i class="fa fa-info-circle" title="Info circle"/>
+                            <field name="sb_designation_status" nolabel="1" readonly="1"/>
+                            <span> This is informational only — it does not block saving this project.
+                                Adjust the Special Bonus Rules (MLM Configuration menu) to align them.</span>
+                        </div>
+                        <group invisible="not is_real_estate">
                             <group string="In-charge Commission (overrides product)">
                                 <field name="incharge_type"/>
                                 <field name="incharge_percent"/>
@@ -167,6 +183,7 @@
                                 <field name="renewal_incharge_percent"/>
                                 <field name="split_special_bonus_percent"/>
                                 <field name="renewal_special_bonus_percent"/>
+                                <field name="skipped_designation_destination"/>
                             </group>
                             <group string="Default In-charge Distribution (copied to new investments)">
                                 <field name="default_incharge_line_ids" nolabel="1" colspan="2">

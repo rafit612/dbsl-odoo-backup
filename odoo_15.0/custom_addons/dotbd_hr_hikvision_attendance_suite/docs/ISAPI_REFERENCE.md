@@ -145,6 +145,41 @@ Observed event record (non-auth, from the test unit):
  "serialNo": 1, "currentVerifyMode": "invalid", "mask": "unknown"}
 ```
 
+### HTTPS on the device — verified 2026-08-08
+
+A second live unit (same model DS-K1T320EFWX, firmware V3.9.50 build 260130,
+reached over the internet on `443`) was switched to HTTPS. Its certificate is
+self-signed with subject **`tmp_comm.cert`**, so it can never match a hostname
+or IP:
+
+```
+curl: (60) SSL: certificate subject name 'tmp_comm.cert'
+      does not match target hostname '103.107.240.76'
+```
+
+**Every ISAPI call to an HTTPS terminal needs certificate verification off** —
+`curl -k`, `requests(verify=False)`. The module's own client already does this
+(hence the `InsecureRequestWarning` in Odoo logs); the bundled `tools/` scripts
+and the push wizard's generated commands now do too, via `DEVICE_HTTPS=yes`
+and `-k` respectively.
+
+Verified over HTTPS on that unit, all returning 200 with correct bodies:
+
+| Endpoint | Result |
+| --- | --- |
+| `GET /ISAPI/System/deviceInfo` | `macAddress 04:03:12:2d:03:23` |
+| `GET /ISAPI/System/time` | `localTime 2026-08-08T17:29:22+06:00`, `timeZone CST-6:00:00` |
+| `GET /ISAPI/Event/notification/httpHosts` | live push config, `hostName` addressing to an Odoo.sh domain on 443 |
+
+> **POSIX inversion re-confirmed on hardware.** That unit is configured for
+> Dhaka and reports `timeZone CST-6:00:00` alongside `localTime ...+06:00`.
+> `CST-6:00:00` is **UTC+6**. This is now the second unit to show it, after the
+> lab unit's `CST-8:00:00` / `+08:00`.
+
+> Generated commands use `-sS`. Without it curl prints its progress meter
+> ahead of the XML, and the reply is unreadable for the person following the
+> steps.
+
 ### Authentication events — verified 2026-07-28
 
 A real punch, captured live:
@@ -183,12 +218,31 @@ method indicator — do not use it.** `cardType: 1` appears on **every** punch
 including fingerprint ones too, so it is *not* a method indicator either.
 
 **`minor` (subEventType) is the only field confirmed reliable so far:**
-- `38` → face (confirmed live)
+- `104` → face (confirmed live — every captured face punch carries `minor=104`
+  with a `FaceRect` **and** a `mask` verdict; see the raw sample above and the
+  table's first row)
 - `75` → fingerprint (confirmed live 2026-07-28 — corrected from an earlier
   guess of "fingerprint-and-card"; the test device has no card enrolled, so
   this event cannot have involved a card)
 - `1` → card (documented from device caps, **not yet live-confirmed** — no
   card enrolled on the test unit)
+- `38` → **unresolved, deliberately left unmapped.** It is common in the
+  captures, but the two accounts of it disagree and neither carries a sample
+  that settles it. What is certain is that it is *not* face: it arrives with
+  no `FaceRect` and `mask: unknown`, and the device only returns a mask
+  verdict when it actually looked at a face. The observation table above reads
+  it as fingerprint. Until someone re-probes the device with one credential at
+  a time, `_MINOR_EVENT_VERIFY_METHOD` leaves it out so it surfaces as an
+  honest `other` rather than a confident wrong label.
+
+> **Correction, 2026-08-07.** An earlier revision of this section asserted
+> `38 → face` in prose while the observation table directly above it said
+> `104 → Face recognition` and `38 → Fingerprint`. The code followed the prose,
+> so `_MINOR_EVENT_VERIFY_METHOD` had no entry for `104` at all and every real
+> face punch was being stored as `other`, while `38` punches were being
+> mislabelled as face. Three module tests had been failing on exactly this
+> since before the contradiction was noticed. The table and the captured
+> samples are authoritative; the prose was wrong.
 
 Card and PIN punches are **not yet characterised**: the enrolled test user has
 `numOfCard: 0` and no `password`, so those credentials cannot be presented.
@@ -432,6 +486,27 @@ Verified capabilities:
   </EventList>
 </SubscribeEventCap>
 ```
+
+### Addressing format: `<ipAddress>` vs `<hostName>` — verified 2026-08-06
+
+`addressingFormatType` is **not** cosmetic. The device stores the address in a
+different element depending on it, and rejects a mismatch:
+
+| addressingFormatType | element to send |
+| --- | --- |
+| `ipaddress` | `<ipAddress>192.168.1.50</ipAddress>` |
+| `hostname`  | `<hostName>mycompany.odoo.com</hostName>` |
+
+Sending a domain inside `<ipAddress>` fails with:
+
+```
+statusCode=6  subStatusCode=badXmlContent  errorMsg=ipAddress
+```
+
+and the device then stores an **empty host**, so a read-back shows
+`https://:443/hikvision/event`. Seen live on a DS-K1T320EFWX pointed at an
+Odoo.sh domain. Any cloud-hosted Odoo is reached by domain, so
+`action_configure_push` picks the element from the host shape.
 
 ### Configuring it — verified 2026-07-28
 

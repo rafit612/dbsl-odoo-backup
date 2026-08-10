@@ -89,6 +89,7 @@ class CommissionRecord(models.Model):
         ('hierarchy', 'Hierarchical Commission'),
         ('incharge', 'In-Charge Commission'),
         ('sb_bonus', 'SB Bonus'),
+        ('extra', 'Extra Commission'),
         ('product', 'Product-Based Commission'),
         ('category', 'Category-Based Commission'),
         ('group', 'Group Commission'),
@@ -122,29 +123,44 @@ class CommissionRecord(models.Model):
         required=True,
         currency_field='currency_id',
         tracking=True,
-        help='Actual commission earned (GROSS, before the company deduction).'
+        help='Actual commission earned (GROSS, before the agency deduction).'
     )
 
-    # Company deduction — frozen at the moment this commission is earned
+    # Agency deduction — frozen at the moment this commission is earned
     # (project > product > system default, resolved once at create time).
     # A later config change never touches already-earned commissions.
     deduction_percent = fields.Float(
-        string='Company Deduction %',
+        string='Agency Deduction %',
         digits='Commission Rate',
         readonly=True,
-        help='Percentage the company retains from this commission, frozen when it was earned.',
+        help='Percentage retained from this commission, frozen when it was earned.',
     )
     deduction_amount = fields.Monetary(
-        string='Company Deduction',
+        string='Agency Deduction',
         currency_field='currency_id',
         readonly=True,
         help='commission_amount × deduction_percent / 100, frozen when earned.',
+    )
+    administration_deduction_percent = fields.Float(
+        string='Administration Deduction %',
+        digits='Commission Rate',
+        readonly=True,
+        help='Percentage retained for Administration from this commission, frozen '
+             'when it was earned (project > product > system default, same '
+             'mechanism as the Agency Deduction above).',
+    )
+    administration_deduction_amount = fields.Monetary(
+        string='Administration Deduction',
+        currency_field='currency_id',
+        readonly=True,
+        help='commission_amount × administration_deduction_percent / 100, frozen when earned.',
     )
     net_amount = fields.Monetary(
         string='Net Payable',
         currency_field='currency_id',
         readonly=True,
-        help='commission_amount − deduction_amount. This is what the employee/upline actually receives.',
+        help='commission_amount − deduction_amount − administration_deduction_amount. '
+             'This is what the employee/upline actually receives.',
     )
 
     # Calculation Details
@@ -245,6 +261,7 @@ class CommissionRecord(models.Model):
         ('invest_renewal', 'Renewal (Investment)'),
         ('incharge', 'In-charge'),
         ('special_bonus', 'Special Bonus (SB)'),
+        ('extra_commission', 'Extra Commission'),
         ('royalty', 'Royalty (Investor)'),
         ('legacy', 'Legacy / Single-rate'),
     ], string='Stream', default='legacy', index=True,
@@ -317,7 +334,7 @@ class CommissionRecord(models.Model):
 
     @api.model
     def _resolve_commission_deduction_percent(self, project=None, product_tmpl=None):
-        """Company retention percent: project overrides product overrides the
+        """Agency retention percent: project overrides product overrides the
         system-wide default (Settings > Installment Management)."""
         if project and project.commission_deduction_percent:
             return project.commission_deduction_percent
@@ -327,30 +344,49 @@ class CommissionRecord(models.Model):
             'installment_management.commission_deduction_percent', '12.5'
         ) or 0.0)
 
-    # Rounding policy (QA BUG_015): the company deduction is rounded PER
+    @api.model
+    def _resolve_administration_deduction_percent(self, project=None, product_tmpl=None):
+        """Administration retention percent: project overrides product overrides
+        the system-wide default. Same resolution order as the Company
+        deduction above, and independent of it — both are taken from the same
+        gross commission_amount, not stacked on each other."""
+        if project and project.administration_deduction_percent:
+            return project.administration_deduction_percent
+        if product_tmpl and product_tmpl.administration_deduction_percent:
+            return product_tmpl.administration_deduction_percent
+        return float(self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.administration_deduction_percent', '0.0'
+        ) or 0.0)
+
+    # Rounding policy (QA BUG_015): the agency deduction is rounded PER
     # COMMISSION RECORD (currency rounding on each record's gross), because
     # every record is a separately payable amount to a specific employee.
     # Summed deductions can therefore differ from "12.5% of the summed gross"
     # by a few cents — same behaviour as per-line tax rounding on invoices.
+    # The Administration deduction follows the identical per-record policy.
     def _recompute_deduction_amounts(self):
-        """Recompute deduction_amount/net_amount from the CURRENT commission_amount
-        using the FROZEN deduction_percent — used when commission_amount is
-        adjusted after creation (e.g. splitting for a partial withdrawal).
-        The percent itself is never re-resolved; it stays what it was when earned.
+        """Recompute deduction_amount/administration_deduction_amount/net_amount
+        from the CURRENT commission_amount using the FROZEN deduction percents —
+        used when commission_amount is adjusted after creation (e.g. splitting
+        for a partial withdrawal). The percents themselves are never
+        re-resolved; they stay what they were when earned.
         """
         for record in self:
             currency = record.currency_id
             deduction = currency.round(record.commission_amount * (record.deduction_percent or 0.0) / 100.0)
+            admin_deduction = currency.round(
+                record.commission_amount * (record.administration_deduction_percent or 0.0) / 100.0)
             record.write({
                 'deduction_amount': deduction,
-                'net_amount': currency.round(record.commission_amount - deduction),
+                'administration_deduction_amount': admin_deduction,
+                'net_amount': currency.round(record.commission_amount - deduction - admin_deduction),
             })
 
     @api.model_create_multi
     def create(self, vals_list):
         """Override create to generate sequence numbers and freeze the company
-        commission deduction (project > product > system default) at the
-        moment the commission is earned."""
+        commission + Administration deductions (project > product > system
+        default) at the moment the commission is earned."""
         Project = self.env['project.project']
         Investment = self.env['investment.record']
         Plan = self.env['installment.plan']
@@ -372,12 +408,16 @@ class CommissionRecord(models.Model):
                     project = project or plan.project_id
 
                 percent = self._resolve_commission_deduction_percent(project, product_tmpl)
+                admin_percent = self._resolve_administration_deduction_percent(project, product_tmpl)
                 commission_amount = vals.get('commission_amount') or 0.0
                 currency = self.env['res.currency'].browse(vals.get('currency_id')) or self.env.company.currency_id
                 deduction = currency.round(commission_amount * percent / 100.0) if currency else commission_amount * percent / 100.0
+                admin_deduction = currency.round(commission_amount * admin_percent / 100.0) if currency else commission_amount * admin_percent / 100.0
                 vals['deduction_percent'] = percent
                 vals['deduction_amount'] = deduction
-                vals['net_amount'] = commission_amount - deduction
+                vals['administration_deduction_percent'] = admin_percent
+                vals['administration_deduction_amount'] = admin_deduction
+                vals['net_amount'] = commission_amount - deduction - admin_deduction
 
         records = super(CommissionRecord, self).create(vals_list)
         records.filtered(lambda rec: rec.state in ('approved', 'paid'))._check_related_royalty_payment_confirmed()

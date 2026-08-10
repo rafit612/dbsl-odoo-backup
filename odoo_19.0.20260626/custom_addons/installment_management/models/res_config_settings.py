@@ -272,6 +272,25 @@ class ResConfigSettings(models.TransientModel):
         help='Liability used when an unallocated in-charge pool is later assigned to the agency.'
     )
 
+    # ── Skipped Designation Destination (v19.0.2.1.19) ──
+    # When direct-sale stacking (v19.0.2.1.17) or hierarchy-level-gap
+    # stacking (v19.0.2.1.18) finds a designation's commission with no
+    # employee to pay in this sale's actual chain, this decides who gets it:
+    # the employee who bridges the gap (default, unchanged prior behavior),
+    # or routed to Company/Administration/Agency instead. Project/product
+    # can override this system default.
+    skipped_designation_destination = fields.Selection([
+        ('employee', 'The Employee Who Bridges The Gap'),
+        ('company', 'Company'),
+        ('administration', 'Administration'),
+        ('agency', 'Agency'),
+    ], string='Skipped Designation Destination', default='employee',
+        config_parameter='installment_management.skipped_designation_destination',
+        help='When a designation\'s commission has nobody to pay in a sale\'s actual '
+             'referral chain (stacked or level-gap-bridged — see the TASKS.md '
+             '19.0.2.1.17/.18 entries), route it here instead of the employee who '
+             'bridges the gap. A project or product can override this system default.')
+
     # ── Unsettled amount routing (v19.0.2.1.5) ──
     # Where leftover pool money goes automatically, by default: Special Bonus
     # shares nobody was assigned (recipients' shares total < 100%), and the
@@ -305,7 +324,7 @@ class ResConfigSettings(models.TransientModel):
     # Project overrides product overrides this. Frozen per commission.record
     # at the moment it is earned; later changes here never touch past commissions.
     commission_deduction_percent = fields.Float(
-        string='Company Commission Deduction %',
+        string='Agency Deduction %',
         digits='Commission Rate',
         config_parameter='installment_management.commission_deduction_percent',
         default=12.5,
@@ -316,11 +335,46 @@ class ResConfigSettings(models.TransientModel):
     )
     commission_retention_income_account_id = fields.Many2one(
         'account.account',
-        string='Commission Retention Income Account',
+        string='Agency Retention Income Account',
         domain="[('account_type', '=', 'income'), ('active', '=', True)]",
         config_parameter='installment_management.commission_retention_income_account_id',
         help='Income account credited with the amount the company retains from '
              'employee/upline commissions at withdrawal payout.'
+    )
+
+    # ── Administration Account (v19.0.2.1.14) ──
+    # Two independent mechanisms, both project/product overridable:
+    # 1) split_administration_percent — a bucket in the investment funding split
+    #    (Company + Agency + Administration + Commission + In-charge + SB = 100),
+    #    reclassified into its own payable account at funding.
+    # 2) administration_deduction_percent — a commission-payout deduction that
+    #    applies uniformly to installment AND investment commissions, same
+    #    mechanism as Agency Deduction, posted to its own retention
+    #    income account at withdrawal payout.
+    administration_payable_account_id = fields.Many2one(
+        'account.account',
+        string='Administration Payable Account',
+        domain="[('account_type', 'in', ('liability_payable', 'liability_current')), ('active', '=', True)]",
+        config_parameter='installment_management.administration_payable_account_id',
+        help='Liability credited with the Administration split amount at investment funding.'
+    )
+    administration_deduction_percent = fields.Float(
+        string='Administration Deduction %',
+        digits='Commission Rate',
+        config_parameter='installment_management.administration_deduction_percent',
+        default=0.0,
+        help='Percentage retained for Administration from every commission before '
+             'payout, same mechanism as Agency Deduction (applies to '
+             'installment and investment commissions alike). A project or product '
+             'can override this system default. Leave 0 to disable.'
+    )
+    administration_retention_income_account_id = fields.Many2one(
+        'account.account',
+        string='Administration Retention Income Account',
+        domain="[('account_type', '=', 'income'), ('active', '=', True)]",
+        config_parameter='installment_management.administration_retention_income_account_id',
+        help='Income account credited with the Administration Deduction amount at '
+             'commission withdrawal payout.'
     )
 
     # ── Employee balance adjustments (loans / purchases / bonuses / penalties) ──

@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'Hikvision Biometric HR Attendance Suite and Payroll',
-    'version': '16.0.2.1.11',
+    'version': '16.0.2.1.22',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with Hikvision Biometric Integration, "
@@ -122,6 +122,7 @@ Support
         'wizard/hikvision_import_users_wizard_views.xml',
         'wizard/hikvision_card_enroll_wizard_views.xml',
         'wizard/hikvision_face_upload_wizard_views.xml',
+        'wizard/hikvision_push_config_wizard_views.xml',
         'wizard/attendance_download_wizard_views.xml',
         'wizard/batch_pdf_generation_wizard_views.xml',
         'views/biometric_device_details_views.xml',

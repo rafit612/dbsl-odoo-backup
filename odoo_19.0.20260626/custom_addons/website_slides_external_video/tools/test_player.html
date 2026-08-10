@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>External Video — HLS Test Player</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0; padding: 24px; background: #1a1a1a; color: #eee;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    h1 { margin: 0 0 16px; font-size: 18px; font-weight: 500; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input, select, button {
+        font: inherit; padding: 8px 12px; border-radius: 4px; border: 1px solid #444;
+        background: #2a2a2a; color: #eee;
+    }
+    input { flex: 1; }
+    button { cursor: pointer; background: #0d6efd; border-color: #0d6efd; }
+    button:hover { background: #0b5ed7; }
+    .player-wrap {
+        position: relative; width: 100%; max-width: 1100px; margin: 16px auto;
+        background: #000; aspect-ratio: 16/9; overflow: hidden; border-radius: 6px;
+    }
+    video { width: 100%; height: 100%; display: block; }
+    .watermark {
+        position: absolute; pointer-events: none; user-select: none;
+        font-size: 14px; font-weight: 500; color: #fff;
+        text-shadow: 0 0 4px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.7);
+        background: rgba(0,0,0,.15); padding: 2px 8px; border-radius: 3px;
+        opacity: .35; transition: top 1.2s ease, left 1.2s ease, opacity 1.2s ease;
+        z-index: 10; white-space: nowrap;
+    }
+    .info {
+        font-size: 12px; color: #aaa; margin-top: 8px;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .quality { margin-top: 12px; }
+    .quality button {
+        background: #2a2a2a; border-color: #555; margin-right: 6px;
+        font-size: 12px; padding: 4px 10px;
+    }
+    .quality button.active { background: #0d6efd; border-color: #0d6efd; }
+
+    details.guide {
+        max-width: 1100px; margin: 24px auto 0;
+        background: #222; border: 1px solid #333; border-radius: 6px;
+        padding: 12px 18px;
+    }
+    details.guide summary {
+        cursor: pointer; font-size: 14px; font-weight: 500; color: #ddd;
+        padding: 4px 0;
+    }
+    details.guide[open] summary { margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 12px; }
+    details.guide h3 { margin: 16px 0 6px; font-size: 13px; color: #f0c674; font-weight: 600; }
+    details.guide h3:first-of-type { margin-top: 0; }
+    details.guide p { margin: 6px 0; font-size: 13px; line-height: 1.5; color: #ccc; }
+    details.guide pre {
+        background: #111; border: 1px solid #333; border-radius: 4px;
+        padding: 10px 12px; overflow-x: auto; font-size: 12px;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        color: #c5e1a5; margin: 6px 0;
+    }
+    details.guide code { color: #f0c674; font-family: ui-monospace, monospace; font-size: 12px; }
+    details.guide ul { margin: 6px 0; padding-left: 22px; font-size: 13px; line-height: 1.6; color: #ccc; }
+    details.guide a { color: #6ab7ff; }
+</style>
+</head>
+<body>
+    <h1>HLS / MP4 Test Player — verify your file server before plugging into Odoo</h1>
+
+    <div class="row">
+        <input id="url" type="text" placeholder="https://your-server/videos/lecture1/master.m3u8 or .mp4"
+               value=""/>
+        <select id="kind">
+            <option value="hls">HLS (.m3u8)</option>
+            <option value="mp4">Direct (.mp4 / .webm)</option>
+        </select>
+        <input id="watermark" type="text" placeholder="Watermark text (e.g. student@example.com)"
+               style="max-width: 260px;" value="student@example.com"/>
+        <button onclick="loadVideo()">Load</button>
+    </div>
+
+    <div class="player-wrap" id="wrapper">
+        <video id="video" controls controlsList="nodownload noplaybackrate"
+               disablePictureInPicture oncontextmenu="return false;" playsinline></video>
+        <div class="watermark" id="wm"></div>
+    </div>
+
+    <div class="quality" id="quality"></div>
+    <div class="info" id="info">Paste a URL above and click Load.</div>
+
+    <details class="guide">
+        <summary>📦 How to prepare videos with FFmpeg (HLS multi-bitrate)</summary>
+
+        <h3>1. Install FFmpeg</h3>
+        <p>On the machine where your source <code>.mp4</code> files live (your file server, your laptop — anywhere):</p>
+        <pre># Ubuntu / Debian
+sudo apt update &amp;&amp; sudo apt install -y ffmpeg
+
+# macOS
+brew install ffmpeg
+
+# Windows
+# Download static build from https://www.gyan.dev/ffmpeg/builds/ and add to PATH
+
+# Verify
+ffmpeg -version</pre>
+
+        <h3>2. Encode one source MP4 into 3 quality levels (one-liner)</h3>
+        <p>Replace <code>input.mp4</code> with your file. Output goes into <code>./hls/input/</code>.</p>
+<pre>ffmpeg -y -i input.mp4 \
+  -filter_complex "[0:v]split=3[v1][v2][v3]; \
+    [v1]scale=w=640:h=360:force_original_aspect_ratio=decrease[v1out]; \
+    [v2]scale=w=1280:h=720:force_original_aspect_ratio=decrease[v2out]; \
+    [v3]scale=w=1920:h=1080:force_original_aspect_ratio=decrease[v3out]" \
+  -map "[v1out]" -c:v:0 libx264 -preset veryfast -crf 22 -b:v:0 800k  -maxrate:v:0 856k  -bufsize:v:0 1200k \
+  -map "[v2out]" -c:v:1 libx264 -preset veryfast -crf 22 -b:v:1 2500k -maxrate:v:1 2675k -bufsize:v:1 3750k \
+  -map "[v3out]" -c:v:2 libx264 -preset veryfast -crf 22 -b:v:2 5000k -maxrate:v:2 5350k -bufsize:v:2 7500k \
+  -map a:0 -c:a:0 aac -b:a:0 96k  -ac 2 \
+  -map a:0 -c:a:1 aac -b:a:1 128k -ac 2 \
+  -map a:0 -c:a:2 aac -b:a:2 192k -ac 2 \
+  -g 48 -keyint_min 48 -sc_threshold 0 \
+  -f hls -hls_time 6 -hls_playlist_type vod \
+  -hls_segment_filename "hls/input/v%v/segment_%03d.ts" \
+  -master_pl_name master.m3u8 \
+  -var_stream_map "v:0,a:0 v:1,a:1 v:2,a:2" \
+  "hls/input/v%v/index.m3u8"</pre>
+
+        <p>Or use the bundled script (does the same thing):</p>
+<pre>./encode_hls.sh input.mp4
+# produces ./hls/input/master.m3u8 + v0/ v1/ v2/ folders</pre>
+
+        <h3>3. What you get</h3>
+<pre>hls/input/
+├── master.m3u8          ← give this URL to Odoo
+├── v0/index.m3u8 + segment_NNN.ts   ← 360p  ~  800 kbps
+├── v1/index.m3u8 + segment_NNN.ts   ← 720p  ~ 2500 kbps
+└── v2/index.m3u8 + segment_NNN.ts   ← 1080p ~ 5000 kbps</pre>
+
+        <h3>4. Upload + serve</h3>
+        <p>Upload the whole <code>hls/input/</code> folder to your file server. Make sure the server sends these headers:</p>
+        <ul>
+            <li><code>Access-Control-Allow-Origin: &lt;your-odoo-domain&gt;</code> — required, otherwise hls.js fails silently with a CORS error.</li>
+            <li><code>Content-Type: application/vnd.apple.mpegurl</code> for <code>.m3u8</code> files.</li>
+            <li><code>Content-Type: video/mp2t</code> for <code>.ts</code> segments.</li>
+        </ul>
+        <p>Most web servers (nginx, apache, aaPanel) auto-detect these MIME types. Test by pasting the master URL above and clicking <strong>Load</strong> — if you see "Loaded HLS — 3 quality level(s) detected", you're good.</p>
+
+        <h3>5. Use in Odoo</h3>
+        <p>In any e-Learning slide → set Category = <em>Video</em> → leave YouTube blank → paste the <code>master.m3u8</code> URL into <strong>External Video URL</strong> → choose <strong>HLS Stream</strong>.</p>
+
+        <h3>Bitrate / quality tuning cheat sheet</h3>
+        <ul>
+            <li><code>-crf 22</code> = quality (lower = better, larger files). 18 = visually lossless, 28 = noticeable artefacts.</li>
+            <li><code>-preset veryfast</code> = encode speed. Slower = smaller files. Try <code>medium</code> for production, <code>ultrafast</code> for quick tests.</li>
+            <li><code>-hls_time 6</code> = segment length in seconds. 6s is a good balance; 2s = faster quality switching but more requests.</li>
+            <li>Bandwidth targets shown above (800k / 2500k / 5000k) are tuned for typical Bangladesh internet. Lower if your audience has weak connections.</li>
+        </ul>
+
+        <h3>Encoding a single MP4 (no HLS)</h3>
+        <p>If you don't want adaptive bitrate and just want one playable file:</p>
+<pre>ffmpeg -i input.mov -c:v libx264 -preset medium -crf 23 -c:a aac -b:a 128k -movflags +faststart output.mp4</pre>
+        <p>The <code>+faststart</code> flag puts the metadata at the front so the video starts playing before fully downloaded.</p>
+    </details>
+
+<script>
+let hls = null;
+let wmTimer = null;
+
+function $(id) { return document.getElementById(id); }
+
+function startWatermark(text) {
+    const wm = $("wm");
+    wm.textContent = text || "Confidential";
+    if (wmTimer) clearTimeout(wmTimer);
+    function reposition() {
+        wm.style.top = (Math.floor(Math.random() * 80) + 5) + "%";
+        wm.style.left = (Math.floor(Math.random() * 70) + 5) + "%";
+        wm.style.opacity = (0.25 + Math.random() * 0.25).toFixed(2);
+    }
+    reposition();
+    function tick() {
+        reposition();
+        wmTimer = setTimeout(tick, 3000 + Math.floor(Math.random() * 5000));
+    }
+    wmTimer = setTimeout(tick, 3000);
+}
+
+function setInfo(msg, isError) {
+    $("info").textContent = msg;
+    $("info").style.color = isError ? "#ff7b7b" : "#aaa";
+}
+
+function renderQualityButtons() {
+    const box = $("quality");
+    box.innerHTML = "";
+    if (!hls || !hls.levels || hls.levels.length === 0) return;
+    const auto = document.createElement("button");
+    auto.textContent = "Auto";
+    auto.classList.add("active");
+    auto.onclick = () => {
+        hls.currentLevel = -1;
+        document.querySelectorAll("#quality button").forEach(b => b.classList.remove("active"));
+        auto.classList.add("active");
+    };
+    box.appendChild(auto);
+    hls.levels.forEach((lvl, i) => {
+        const btn = document.createElement("button");
+        const kbps = Math.round(lvl.bitrate / 1000);
+        btn.textContent = `${lvl.height}p (${kbps} kbps)`;
+        btn.onclick = () => {
+            hls.currentLevel = i;
+            document.querySelectorAll("#quality button").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+        };
+        box.appendChild(btn);
+    });
+}
+
+function loadVideo() {
+    const url = $("url").value.trim();
+    const kind = $("kind").value;
+    const wmText = $("watermark").value.trim() || "Confidential";
+    const video = $("video");
+    if (!url) { setInfo("Please paste a URL first.", true); return; }
+
+    if (hls) { hls.destroy(); hls = null; }
+    video.removeAttribute("src");
+    $("quality").innerHTML = "";
+
+    startWatermark(wmText);
+
+    if (kind === "hls" && window.Hls && window.Hls.isSupported()) {
+        hls = new Hls({ capLevelToPlayerSize: true });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, function () {
+            setInfo(`Loaded HLS — ${hls.levels.length} quality level(s) detected.`);
+            renderQualityButtons();
+            video.play().catch(() => {});
+        });
+        hls.on(Hls.Events.LEVEL_SWITCHED, function (_, data) {
+            const lvl = hls.levels[data.level];
+            if (lvl) setInfo(`Now playing at ${lvl.height}p (${Math.round(lvl.bitrate/1000)} kbps)`);
+        });
+        hls.on(Hls.Events.ERROR, function (_, data) {
+            setInfo(`HLS error: ${data.type} / ${data.details}` + (data.fatal ? " (fatal)" : ""), true);
+        });
+    } else {
+        video.src = url;
+        video.addEventListener("loadedmetadata", () => {
+            setInfo(`Loaded direct file — ${Math.round(video.duration)}s, ${video.videoWidth}x${video.videoHeight}`);
+        }, { once: true });
+        video.addEventListener("error", () => {
+            setInfo("Failed to load. Check URL, CORS headers, and protocol (http vs https).", true);
+        }, { once: true });
+        video.play().catch(() => {});
+    }
+}
+</script>
+</body>
+</html>

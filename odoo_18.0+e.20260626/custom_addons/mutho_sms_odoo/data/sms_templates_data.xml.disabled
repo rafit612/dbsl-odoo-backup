@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Default SMS Templates -->
+
+        <!-- Appointment Confirmation Template -->
+        <record id="sms_template_appointment_confirmation" model="mutho.sms.template">
+            <field name="name">Appointment Confirmation</field>
+            <field name="template_type">appointment_confirmation</field>
+            <field name="is_active">True</field>
+            <field name="message_template">Dear {customer_name}, your appointment has been confirmed for {date} at {time}. Please arrive 15 minutes early. For any queries, contact {company_name}. Thank you!</field>
+        </record>
+
+        <!-- Appointment Reminder Template -->
+        <record id="sms_template_appointment_reminder" model="mutho.sms.template">
+            <field name="name">Appointment Reminder</field>
+            <field name="template_type">appointment_reminder</field>
+            <field name="is_active">True</field>
+            <field name="message_template">Reminder: You have an appointment tomorrow at {time} with {company_name}. Please confirm your attendance by replying YES. Contact us if you need to reschedule.</field>
+        </record>
+
+        <!-- Payment Confirmation Template -->
+        <record id="sms_template_payment_confirmation" model="mutho.sms.template">
+            <field name="name">Payment Confirmation</field>
+            <field name="template_type">payment_confirmation</field>
+            <field name="is_active">True</field>
+            <field name="message_template">Dear {customer_name}, your payment of ৳{amount} has been received successfully. Reference: {reference}. Thank you for choosing {company_name}!</field>
+        </record>
+
+        <!-- Order Confirmation Template -->
+        <record id="sms_template_order_confirmation" model="mutho.sms.template">
+            <field name="name">Order Confirmation</field>
+            <field name="template_type">order_confirmation</field>
+            <field name="is_active">True</field>
+            <field name="message_template">Dear {customer_name}, your order #{order_number} has been confirmed for ৳{amount}. We will process it shortly. Track your order status with {company_name}.</field>
+        </record>
+
+        <!-- Delivery Notification Template -->
+        <record id="sms_template_delivery_notification" model="mutho.sms.template">
+            <field name="name">Delivery Notification</field>
+            <field name="template_type">delivery_notification</field>
+            <field name="is_active">True</field>
+            <field name="message_template">Good news {customer_name}! Your order #{order_number} is out for delivery and will reach you today. Please keep your phone handy. {company_name}</field>
+        </record>
+
+        <!-- Welcome Message Template -->
+        <record id="sms_template_welcome_message" model="mutho.sms.template">
+            <field name="name">Welcome Message</field>
+            <field name="template_type">welcome_message</field>
+            <field name="is_active">True</field>
+            <field name="message_template">Welcome to {company_name}, {customer_name}! Thank you for joining us. We're excited to serve you. For support, contact us at {company_phone}.</field>
+        </record>
+
+        <!-- Promotional Template -->
+        <record id="sms_template_promotional" model="mutho.sms.template">
+            <field name="name">Promotional Message</field>
+            <field name="template_type">promotional</field>
+            <field name="is_active">True</field>
+            <field name="message_template">🎉 Special offer for you, {customer_name}! Get 20% off on all services this week. Visit {company_name} or call {company_phone} to avail. Limited time offer!</field>
+        </record>
+
+        <!-- Custom Template Example -->
+        <record id="sms_template_custom_example" model="mutho.sms.template">
+            <field name="name">Custom Template Example</field>
+            <field name="template_type">custom</field>
+            <field name="is_active">True</field>
+            <field name="message_template">Hello {customer_name}, this is a custom message from {company_name}. You can customize this template as needed for your specific requirements.</field>
+        </record>
+
+    </data>
+</odoo>

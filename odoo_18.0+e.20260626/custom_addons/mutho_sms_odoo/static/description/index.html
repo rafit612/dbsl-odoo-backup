@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MuthoSMS Integration for Odoo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container-fluid" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 0;">
+
+        <!-- Header -->
+        <div class="text-center py-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <img src="icon.png" alt="MuthoSMS Logo" class="img-fluid mb-4 bg-white p-4 rounded-3" style="max-width: 300px;">
+            <h1 class="display-3 fw-bold text-dark mb-3">MuthoSMS Integration for Odoo</h1>
+            <p class="lead text-dark mb-4">Complete SMS Gateway Integration for Bangladesh</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <span class="badge bg-success text-dark fs-6 px-3 py-2">Odoo 18.0</span>
+                <span class="badge bg-success text-dark fs-6 px-3 py-2">Production Ready</span>
+                <span class="badge bg-success text-dark fs-6 px-3 py-2">MuthoSMS API</span>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="bg-white">
+            <div class="container py-5">
+
+                <!-- Banner -->
+                <div class="mb-5">
+                    <img src="banner.png" alt="MuthoSMS Banner" class="img-fluid rounded-3 shadow">
+                </div>
+
+                <!-- Overview -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">📱 Overview</h2>
+                    <p class="fs-5 lh-lg">
+                        A comprehensive SMS integration module that provides seamless MuthoSMS API connectivity
+                        for Odoo applications. This module enables businesses to send SMS notifications, marketing
+                        campaigns, and automated communications directly from their Odoo system using Bangladesh's
+                        trusted MuthoSMS gateway.
+                    </p>
+
+                    <div class="alert alert-info border-start border-4 border-info my-4">
+                        <h3 class="alert-heading text-info">🚀 What Makes This Module Special?</h3>
+                        <p class="mb-0">
+                            MuthoSMS is built for Bangladeshi SMS sending (<a href="https://muthosms.com/" target="_blank" class="text-info text-decoration-none fw-bold">muthosms.com</a>).
+                            Unlike traditional Odoo SMS providers that rely on expensive international gateways,
+                            this module integrates directly with MuthoSMS - Bangladesh's premium SMS service provider.
+                            It automatically intercepts all Odoo SMS traffic and routes it through MuthoSMS,
+                            providing cost-effective, reliable SMS delivery with local number support.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Quick Start -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">🚀 Quick Start Guide</h2>
+                    <div class="card border-success border-2">
+                        <div class="card-body bg-light">
+                            <h3 class="card-title text-success">Simple 5-Step Setup</h3>
+                            <ol class="list-group list-group-numbered list-group-flush">
+                                <li class="list-group-item bg-transparent fs-5 fw-semibold">1️⃣ Install the Module</li>
+                                <li class="list-group-item bg-transparent fs-5 fw-semibold">2️⃣ Register on MuthoSMS Website</li>
+                                <li class="list-group-item bg-transparent fs-5 fw-semibold">3️⃣ Purchase Subscription / Transfer Balance to API</li>
+                                <li class="list-group-item bg-transparent fs-5 fw-semibold">4️⃣ Add JWT Token in Odoo</li>
+                                <li class="list-group-item bg-transparent fs-5 fw-semibold">5️⃣ Activate Service — All Set!</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning border-start border-4 border-warning mt-4">
+                        <h4 class="alert-heading text-warning-emphasis">💰 Registration Offer</h4>
+                        <p class="mb-1"><strong>Register your account with Only BDT 100</strong></p>
+                        <p class="mb-0 text-success fw-bold">You will get BDT 100 Balance - It's very simple!</p>
+                    </div>
+                </div>
+
+                <!-- Key Features -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">✨ Key Features</h2>
+                    <div class="row g-4">
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">🔌</div>
+                                    <h3 class="card-title h5 text-primary">Seamless Integration</h3>
+                                    <p class="card-text text-muted">Automatically intercepts all Odoo SMS traffic and routes through MuthoSMS API without modifying core Odoo code.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">🔐</div>
+                                    <h3 class="card-title h5 text-primary">JWT Authentication</h3>
+                                    <p class="card-text text-muted">Secure JWT token-based authentication with MuthoSMS API for enterprise-grade security.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">💰</div>
+                                    <h3 class="card-title h5 text-primary">Cost Tracking</h3>
+                                    <p class="card-text text-muted">Real-time SMS cost calculation with GSM-7 and Unicode encoding detection. Track spending with detailed analytics.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">📊</div>
+                                    <h3 class="card-title h5 text-primary">Balance Monitoring</h3>
+                                    <p class="card-text text-muted">Live account balance monitoring with low balance warnings to prevent service disruption.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">📝</div>
+                                    <h3 class="card-title h5 text-primary">Template Support</h3>
+                                    <p class="card-text text-muted">Full support for Odoo's built-in SMS templates (sms.template) with dynamic variable replacement.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">📈</div>
+                                    <h3 class="card-title h5 text-primary">Detailed Logging</h3>
+                                    <p class="card-text text-muted">Comprehensive SMS logs with delivery status, API responses, and cost breakdown for each message.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">🌐</div>
+                                    <h3 class="card-title h5 text-primary">Bulk SMS Support</h3>
+                                    <p class="card-text text-muted">Send bulk SMS campaigns efficiently with batch processing and automatic number formatting.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">🎭</div>
+                                    <h3 class="card-title h5 text-primary">SMS Masking</h3>
+                                    <p class="card-text text-muted">Professional branded SMS with custom sender ID/masking for business communications.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <div class="fs-1 mb-3">🔧</div>
+                                    <h3 class="card-title h5 text-primary">Easy Configuration</h3>
+                                    <p class="card-text text-muted">Simple setup wizard with test SMS functionality and IP whitelisting validation tools.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Screenshots -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">📸 Module Features</h2>
+                    <div class="row g-3">
+                        <div class="col-12"><img src="2.jpg" alt="Feature 1" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="3.jpg" alt="Feature 2" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="4.jpg" alt="Feature 3" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="5.jpg" alt="Feature 4" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="6.jpg" alt="Feature 5" class="img-fluid rounded shadow-sm"></div>
+                    </div>
+                </div>
+
+                <!-- Detailed Screenshots -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">🖥️ Screenshots</h2>
+                    <div class="row g-3">
+                        <div class="col-12"><img src="screenshots/7.png" alt="Screenshot 1" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/8.png" alt="Screenshot 2" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/9.png" alt="Screenshot 3" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/10.png" alt="Screenshot 4" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/11.png" alt="Screenshot 5" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/12.png" alt="Screenshot 6" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/13.png" alt="Screenshot 7" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/14.png" alt="Screenshot 8" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/15.png" alt="Screenshot 9" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/16.png" alt="Screenshot 10" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/17.png" alt="Screenshot 11" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/18.png" alt="Screenshot 12" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/19.png" alt="Screenshot 13" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/20.png" alt="Screenshot 14" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/21.png" alt="Screenshot 15" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/22.png" alt="Screenshot 16" class="img-fluid rounded shadow-sm"></div>
+                        <div class="col-12"><img src="screenshots/23.png" alt="Screenshot 17" class="img-fluid rounded shadow-sm"></div>
+                    </div>
+                </div>
+
+                <!-- Support -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">🆘 Need Help?</h2>
+                    <div class="card border-success border-2">
+                        <div class="card-body bg-light text-center">
+                            <h3 class="card-title text-success h4">Get Support from DOT BD SOLUTIONS</h3>
+                            <p class="card-text fs-5 my-4">
+                                Need assistance with IP whitelisting or have any questions? Visit our website and use our chatbot to register a support ticket!
+                            </p>
+                            <a href="https://www.dotbdsolutions.com" target="_blank" class="btn btn-success btn-lg px-5 py-3 mb-3">Visit Our Website</a>
+                            <p class="text-muted mb-4">Website: www.dotbdsolutions.com</p>
+                            <div class="row g-3 mt-3">
+                                <div class="col-sm-6 col-lg-3"><p class="text-success fw-semibold mb-0">✓ IP Whitelist Assistance</p></div>
+                                <div class="col-sm-6 col-lg-3"><p class="text-success fw-semibold mb-0">✓ 24/7 Chatbot Support</p></div>
+                                <div class="col-sm-6 col-lg-3"><p class="text-success fw-semibold mb-0">✓ Quick Ticket Registration</p></div>
+                                <div class="col-sm-6 col-lg-3"><p class="text-success fw-semibold mb-0">✓ Expert Technical Support</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Business Benefits -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">💼 Business Benefits</h2>
+                    <ul class="list-unstyled">
+                        <li class="mb-3 fs-6"><span class="text-success fw-bold fs-4 me-2">✓</span> Reduce manual communication efforts with automated SMS workflows</li>
+                        <li class="mb-3 fs-6"><span class="text-success fw-bold fs-4 me-2">✓</span> Improve customer engagement through timely SMS notifications</li>
+                        <li class="mb-3 fs-6"><span class="text-success fw-bold fs-4 me-2">✓</span> Professional branded SMS communications with custom sender ID</li>
+                        <li class="mb-3 fs-6"><span class="text-success fw-bold fs-4 me-2">✓</span> Cost-effective bulk messaging for marketing campaigns</li>
+                        <li class="mb-3 fs-6"><span class="text-success fw-bold fs-4 me-2">✓</span> Real-time delivery tracking and comprehensive analytics</li>
+                        <li class="mb-3 fs-6"><span class="text-success fw-bold fs-4 me-2">✓</span> Seamless integration with existing Odoo workflows (CRM, Sales, etc.)</li>
+                        <li class="mb-3 fs-6"><span class="text-success fw-bold fs-4 me-2">✓</span> Local Bangladesh number support with competitive pricing</li>
+                        <li class="mb-3 fs-6"><span class="text-success fw-bold fs-4 me-2">✓</span> Multi-language support (English & Bangla/Unicode)</li>
+                    </ul>
+                </div>
+
+                <!-- Configuration -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">⚙️ Configuration</h2>
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h3 class="card-title">Quick Setup (3 Minutes)</h3>
+                            <ol class="list-group list-group-numbered list-group-flush">
+                                <li class="list-group-item">Navigate to <strong>MuthoSMS → SMS Service</strong></li>
+                                <li class="list-group-item">Create a new service configuration or edit the existing one</li>
+                                <li class="list-group-item">Enter your <strong>MuthoSMS JWT Token</strong> from your MuthoSMS dashboard</li>
+                                <li class="list-group-item">Set your <strong>Test Mobile Number</strong> (format: 8801XXXXXXXXX)</li>
+                                <li class="list-group-item">Configure SMS rates: BDT 0.38 (Non-Masking) or BDT 0.51 (Masking) per segment</li>
+                                <li class="list-group-item">Enable <strong>SMS Masking</strong> and enter your approved mask name (optional)</li>
+                                <li class="list-group-item">Set <strong>Low Balance Warning</strong> threshold (e.g., 50 BDT)</li>
+                                <li class="list-group-item">Click <strong>🔐 Validate Token</strong> to verify your credentials</li>
+                                <li class="list-group-item">Click <strong>🧪 Test SMS</strong> to send a test message</li>
+                                <li class="list-group-item">Activate the service by checking <strong>Is Active</strong></li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <h4 class="alert-heading">⚠️ Prerequisites</h4>
+                        <ul class="mb-0">
+                            <li>Active MuthoSMS account with API access</li>
+                            <li>JWT token from MuthoSMS dashboard</li>
+                            <li>Server IP whitelisted in MuthoSMS account</li>
+                            <li>This module is <strong>FREE</strong> but requires subscription from MuthoSMS for sending SMS</li>
+                            <li>Masking available but some criteria and documents are needed</li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <h4 class="alert-heading">📦 Required Python Library</h4>
+                        <p><strong>Important:</strong> This module requires the <code class="bg-light px-2 py-1 text-danger">phonenumbers</code> Python library for proper international phone number validation and formatting.</p>
+                        <h5 class="mt-3">Installation Command:</h5>
+                        <div class="bg-dark text-success p-3 rounded font-monospace">pip install phonenumbers</div>
+                        <h5 class="mt-3">Or using pip3:</h5>
+                        <div class="bg-dark text-success p-3 rounded font-monospace">pip3 install phonenumbers</div>
+                        <h5 class="mt-3">Verify Installation:</h5>
+                        <div class="bg-dark text-success p-3 rounded font-monospace">python3 -c "import phonenumbers; print('✅ phonenumbers installed successfully')"</div>
+                    </div>
+                </div>
+
+                <!-- SMS Pricing -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">📊 SMS Pricing Information</h2>
+                    <div class="row g-4">
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <h3 class="card-title text-primary">🔤 English/GSM-7 (Non-Masking)</h3>
+                                    <p class="mb-2"><strong>160 characters</strong> per segment</p>
+                                    <p class="fs-4 text-success fw-bold">BDT 0.38 per segment</p>
+                                    <p class="text-muted mb-0">Multi-segment: ~153 chars/segment</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary">
+                                <div class="card-body">
+                                    <h3 class="card-title text-primary">🌐 Bangla/Unicode (Non-Masking)</h3>
+                                    <p class="mb-2"><strong>70 characters</strong> per segment</p>
+                                    <p class="fs-4 text-success fw-bold">BDT 0.38 per segment</p>
+                                    <p class="text-muted mb-0">Multi-segment: ~67 chars/segment</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border-start border-4 border-primary" style="border-color: #9c27b0 !important;">
+                                <div class="card-body">
+                                    <h3 class="card-title" style="color: #9c27b0;">🎭 Masking SMS</h3>
+                                    <p class="mb-2"><strong>Same character limits</strong></p>
+                                    <p class="fs-4 fw-bold" style="color: #9c27b0;">BDT 0.51 per segment</p>
+                                    <p class="text-muted mb-0">Professional branded SMS</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning mt-4">
+                        <h4 class="alert-heading">💡 Cost Optimization Tips</h4>
+                        <ul class="mb-0">
+                            <li>Keep messages under 160 characters (English) or 70 characters (Bangla) to avoid multi-segment charges</li>
+                            <li>Avoid emojis and special characters if not necessary (they force Unicode mode)</li>
+                            <li>Use SMS templates to standardize message length</li>
+                            <li>Monitor the "Estimated Cost" field in the send wizard before sending</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- CAUTION -->
+                <div class="mb-5">
+                    <h2 class="border-bottom border-3 border-primary pb-3 mb-4 text-primary">⚠️ Important Regulations & Policies</h2>
+                    <div class="alert alert-danger border-2">
+                        <h4 class="alert-heading">CAUTION - BTRC Regulations:</h4>
+                        <ul class="mb-0">
+                            <li class="text-danger fw-semibold">As per BTRC regulation, all marketing notifications and promotional messages MUST BE broadcasted from <strong>7:00 AM to 10:00 PM</strong>.</li>
+                            <li>DOT BD SOLUTIONS never shares any Client Database or Personal Information like Name, Contact Number etc. with Merchant or Person.</li>
+                            <li class="text-danger fw-semibold">DOT BD SOLUTIONS recommends you to send all Marketing and Promotional Campaigns in <strong>Bengali as per BTRC Policy</strong>.</li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="bg-dark text-white text-center py-4">
+            <p class="fs-5 mb-2"><strong>MuthoSMS Integration for Odoo v19.0</strong></p>
+            <p class="mb-2">Developed for seamless SMS communication in Odoo | License: LGPL-3</p>
+            <p class="mb-2">Developer Rafiur Rahman Rafit | DOT BD SOLUTIONS LIMITED</p>
+            <p class="mb-0">For MuthoSMS account setup and API access, visit <a href="https://muthosms.com" target="_blank" class="text-white text-decoration-none">muthosms.com</a></p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

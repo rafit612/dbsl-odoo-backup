@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<odoo>
+    <record id="product_template_oopd_form_view" model="ir.ui.view">
+        <field name="name">product.template.opd.form.view</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            
+           
+            <xpath expr="//field[@name='categ_id']" position="before">
+                <field name="disc_pct"/>
+            </xpath>
+                
+                       
+        </field>
+    </record>
+</odoo>

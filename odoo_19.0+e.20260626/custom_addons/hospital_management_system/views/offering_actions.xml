@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_hospital_offering" model="ir.actions.server">
+        <field name="name">Offerings</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="state">code</field>
+        <field name="code">
+# Get the configured category ID
+category_id = int(env['ir.config_parameter'].sudo().get_param('hospital.hospital_product_category_id', 0))
+
+# Prepare the action
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Offerings',
+    'res_model': 'product.template',
+    'view_mode': 'kanban,list,form',
+    'domain': [('categ_id', 'child_of', category_id)] if category_id else [],
+    'context': {'default_categ_id': category_id, 'default_type': 'service'},
+    'target': 'current',
+}
+        </field>
+    </record>
+</odoo>

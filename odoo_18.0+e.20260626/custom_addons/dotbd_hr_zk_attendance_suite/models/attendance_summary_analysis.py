@@ -81,34 +81,6 @@ class AttendanceSummaryAnalysis(models.Model):
         """
         self._cr.execute(query)
 
-    @staticmethod
-    def _float_to_time(value, default=time(23, 59)):
-        """Convert an Odoo float hour to ``datetime.time``.
-
-        ``resource.calendar.attendance`` stores ``hour_from`` / ``hour_to`` as
-        floats on a 0.0-24.0 scale, so a shift that ends at midnight is
-        **24.0**. Feeding that straight into ``time()`` raises::
-
-            ValueError: hour must be in 0..23
-
-        which took down the whole attendance sheet for any company with a shift
-        ending at midnight. Rounding is done on total minutes rather than
-        hour-then-minute, so binary float error (17.999999 -> 17:59 instead of
-        18:00) and a 60-minute carry cannot produce an invalid time either.
-        """
-        try:
-            value = float(value)
-        except (TypeError, ValueError):
-            return default
-        if value != value:              # NaN
-            return default
-        if value < 0:
-            return time(0, 0)
-        total_minutes = int(round(value * 60))
-        if total_minutes >= 24 * 60:    # midnight / end-of-day
-            return time(23, 59, 59)
-        return time(total_minutes // 60, total_minutes % 60)
-
     def _get_utc_datetime_range(self, date):
         """
         Convert a local date to UTC datetime range for proper comparison.
@@ -231,11 +203,11 @@ class AttendanceSummaryAnalysis(models.Model):
                 expected_hours = sum(
                     (line.hour_to - line.hour_from) for line in attendance_lines
                 )
-                expected_start_time = self._float_to_time(
-                    min(line.hour_from for line in attendance_lines),
-                    default=time(0, 0))
-                expected_end_time = self._float_to_time(
-                    max(line.hour_to for line in attendance_lines))
+                expected_start_time = min(line.hour_from for line in attendance_lines)
+                expected_end_float = max(line.hour_to for line in attendance_lines)
+                _eh = int(expected_end_float)
+                _em = int((expected_end_float - _eh) * 60)
+                expected_end_time = time(_eh, _em)
 
         # Check for Public Holidays (company-wide time off)
         # Search by company instead of strict calendar match because public holidays
@@ -358,10 +330,9 @@ class AttendanceSummaryAnalysis(models.Model):
         cal_tz = pytz.timezone(cal_tz_name)
 
         if isinstance(expected_start_time, float):
-            # Same 24.0 hazard as hour_to -- route it through the same helper
-            # rather than doing the int()/int() split by hand.
-            expected_time_obj = self._float_to_time(expected_start_time,
-                                                    default=time(0, 0))
+            _sh = int(expected_start_time)
+            _sm = int((expected_start_time - _sh) * 60)
+            expected_time_obj = time(_sh, _sm)
         else:
             expected_time_obj = expected_start_time
 

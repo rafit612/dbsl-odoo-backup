@@ -76,6 +76,15 @@ class InvestmentRenewalLine(models.Model):
         currency_field='currency_id',
         help='Amount the SB percent applies to, FROZEN at confirmation (full amount).',
     )
+    sb_line_ids = fields.One2many(
+        'investment.renewal.sb.line', 'renewal_line_id',
+        string='Special Bonus Recipients',
+        help='v19.0.2.1.27+: per-designation Special Bonus rates frozen for '
+             'THIS renewal year, generated once at renewal-schedule creation. '
+             'Legacy investments (confirmed before this) use the flat '
+             '"Special Bonus %%" field above against the investment-level SB '
+             'recipient list instead — this stays empty for those.',
+    )
     state = fields.Selection([
         ('pending', 'Upcoming'),
         ('due', 'Distributed'),

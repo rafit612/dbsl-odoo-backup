@@ -75,17 +75,43 @@ Support
         'views/biometric_log_cleanup_wizard_views.xml',
         # Contract wizard
         'views/dotbd_contract_wizard_views.xml',
+        # Phase 4 — device-to-device transfer wizards (same-vendor-only)
+        'wizard/biometric_transfer_wizard_views.xml',
+        'wizard/hikvision_biometric_transfer_wizard_views.xml',
+        # Phase 3/4 gap, closed 2026-08-01 — import-employees-from-device
+        # preview wizards (used by action_import_employees_from_device)
+        'wizard/zk_import_users_wizard_views.xml',
+        'wizard/hikvision_import_users_wizard_views.xml',
+        # Phase 5 — device form/list/search/actions/menu. Must load AFTER
+        # both transfer wizard view files above: it references
+        # action_biometric_transfer_wizard / action_hikvision_biometric_transfer_wizard
+        # by external ID (menuitem action= and a %(xmlid)d button), and
+        # defines menu_biometric_device_root, which
+        # views/biometric_device_log_views.xml (below) now needs too.
+        'views/biometric_device_details_views.xml',
+        'views/biometric_device_log_views.xml',
+        # Phase 6/7 gap, closed 2026-08-01 — hr.attendance review UI (list/
+        # search/form additions, "Open Attendance"/"Attendance Review" menus,
+        # server actions) for the models/hr_attendance.py brought in during
+        # Phase 6. Needed by the attendance dashboard's "Review" button.
+        'views/hr_attendance_views.xml',
+        # Phase 7 — dashboard client actions + menu, and the device/attendance
+        # map (merged into one controller under new vendor-neutral routes —
+        # see controllers/device_map.py's own docstring for why).
+        'views/attendance_main_dashboard_views.xml',
+        'views/dotbd_payroll_dashboard_views.xml',
+        'views/templates/device_map_template.xml',
         # NOTE: still deliberately NOT brought in — these need a MENU that
-        # only exists once the device form view lands (Phase 5) or the
-        # payroll menus land (blocked on their own dependencies, see below):
+        # only exists once the payroll menus land (blocked on their own
+        # dependencies, see below):
         # - views/attendance_report_wizard_views.xml (parent
-        #   "biometric_device_details_menu")
-        # - views/biometric_device_log_views.xml (parent
-        #   "menu_biometric_device_root")
+        #   "biometric_device_details_menu" — a ZK-only menu id that no
+        #   longer exists in this module's Phase 5 menu structure; needs
+        #   re-pointing to menu_biometric_device_root before it can land)
         # - views/dotbd_attendance_statement_views.xml (parent
         #   "menu_dotbd_payroll_payslips", in the deferred payroll menus file)
-        # All three models ARE imported and installed now (Phase 2 unblocked
-        # them) — just not menu-reachable yet.
+        # Both models ARE imported and installed now — just not
+        # menu-reachable yet.
         #
         # Payroll — Phase 1: salary templates + assignments
         'data/dotbd_payroll_data.xml',
@@ -114,6 +140,23 @@ Support
         # see TODO.md). These payroll models are installed and usable via
         # Settings > Technical for now; menus land once their dependencies do.
     ],
+
+    # Phase 7 — frontend assets. One copy each of the attendance/payroll
+    # dashboard OWL components (rescoped t-name/template to this module),
+    # list_view_scroll_fix.css, and the vendored Leaflet lib for the device
+    # map — all copied unchanged except the module-qualified t-name/template
+    # strings (2 lines each in the dashboard .js/.xml files).
+    'assets': {
+        'web.assets_backend': [
+            'dotbd_hr_zkteco_hikvision/static/src/css/list_view_scroll_fix.css',
+            'dotbd_hr_zkteco_hikvision/static/src/components/attendance_dashboard/attendance_dashboard.scss',
+            'dotbd_hr_zkteco_hikvision/static/src/components/attendance_dashboard/attendance_dashboard.xml',
+            'dotbd_hr_zkteco_hikvision/static/src/components/attendance_dashboard/attendance_dashboard.js',
+            'dotbd_hr_zkteco_hikvision/static/src/components/payroll_dashboard/payroll_dashboard.scss',
+            'dotbd_hr_zkteco_hikvision/static/src/components/payroll_dashboard/payroll_dashboard.xml',
+            'dotbd_hr_zkteco_hikvision/static/src/components/payroll_dashboard/payroll_dashboard.js',
+        ],
+    },
 
     'post_init_hook': 'post_init_hook',
     'pre_init_hook': 'pre_init_hook',

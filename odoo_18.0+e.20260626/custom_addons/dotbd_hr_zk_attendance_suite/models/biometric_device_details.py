@@ -471,6 +471,7 @@ class BiometricDeviceDetails(models.Model):
         ('auto_per_day', 'Auto Per Day (First Punch = In, Last Punch = Out)'),
         ('traditional_per_day', 'Traditional Per Day (One Check-in & One Check-out Per Day)'),
     ], string='Attendance Mode', default='traditional', required=True,
+       tracking=True,  # audit: mode changes are logged in chatter (who / when)
        help='Traditional: Uses punch type from device (0=Check-in, 1=Check-out)\n'
             'Auto: Automatically determines Check-in/Check-out based on last attendance, '
             'ignores device punch type. Prevents HR mistakes.\n'
@@ -2971,6 +2972,478 @@ class BiometricDeviceDetails(models.Model):
 
         return bool(duplicate)
 
+    # ==================== PLAN 2: HR REVIEW / FLAGGING HELPERS ====================
+
+    def _is_hr_review_enabled(self):
+        val = self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_zk_attendance_suite.enable_hr_review', default='False')
+        return str(val) in ('True', 'true', '1', 'yes')
+
+    def _flag_attendance(self, record, close_type, reason, note=None):
+        """Mark an attendance record as HR-reviewable (Plan 2)."""
+        if not record or not record.exists():
+            return
+        vals = {'dotbd_close_type': close_type}
+        if self._is_hr_review_enabled() and reason:
+            vals.update({
+                'dotbd_flag_reason': reason,
+                'dotbd_needs_review': True,
+                'dotbd_review_state': 'pending',
+                'dotbd_flag_note': note or '',
+            })
+            if not record.dotbd_original_check_in:
+                vals['dotbd_original_check_in'] = record.check_in
+            if not record.dotbd_original_check_out:
+                vals['dotbd_original_check_out'] = record.check_out
+        record.with_context(dotbd_sync=True).write(vals)
+        if self._is_hr_review_enabled() and reason:
+            try:
+                record._dotbd_post_employee_note(note or _(
+                    "Attendance flagged for HR review (%s).") % reason)
+            except Exception as e:
+                _logger.debug("Flag note skipped: %s", e)
+
+    # ── Feature A: auto-mode wrong-direction hint ────────────────────────────
+    def _is_suspect_direction_enabled(self):
+        val = self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_zk_attendance_suite.flag_suspect_direction', default='False')
+        return str(val) in ('True', 'true', '1', 'yes')
+
+    def _raw_punch_type_at(self, employee, atten_time):
+        """Return the RAW device punch_type ('0'=in, '1'=out, ...) logged for
+        ``employee`` at ``atten_time``, or None. Soft-flag hint only."""
+        if isinstance(atten_time, str):
+            atten_dt = fields.Datetime.from_string(atten_time)
+        else:
+            atten_dt = atten_time
+        if atten_dt.tzinfo is not None:
+            atten_dt = atten_dt.astimezone(pytz.UTC).replace(tzinfo=None)
+        punch = self.env['zk.machine.attendance'].sudo().search([
+            ('employee_id', '=', employee.id),
+            ('punching_time', '=', atten_dt),
+        ], order='id desc', limit=1)
+        return punch.punch_type if punch else None
+
+    def _maybe_flag_suspect_direction(self, record, employee, atten_time):
+        """If enabled and the raw device punch says check-out while we recorded a
+        check-in, soft-flag the record (Feature A). Hint only — no re-pairing."""
+        if not record or not self._is_suspect_direction_enabled():
+            return
+        if self._raw_punch_type_at(employee, atten_time) == '1':
+            self._flag_attendance(
+                record, record.dotbd_close_type or 'device', 'suspect_direction',
+                _("Recorded as check-in, but the device button said check-out — "
+                  "possibly a forgotten check-in. Please verify."))
+
+    # ── Feature B: no-schedule soft flag ─────────────────────────────────────
+    def _is_no_schedule_flag_enabled(self):
+        val = self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_zk_attendance_suite.flag_no_schedule', default='False')
+        return str(val) in ('True', 'true', '1', 'yes')
+
+    def _employee_has_own_schedule(self, employee):
+        """True if the employee has a PERSONALLY-assigned working schedule
+        (not just the company default fallback)."""
+        version = (getattr(employee, 'current_version_id', False)
+                   or getattr(employee, 'version_id', False))
+        if version and getattr(version, 'resource_calendar_id', False):
+            return True
+        if getattr(employee, 'resource_calendar_id', False):
+            return True
+        return False
+
+    def _maybe_flag_no_schedule(self, record, employee):
+        """Soft-flag when an employee has no personally-assigned work schedule so
+        HR adds one (Feature B). One open reminder per employee (deduped)."""
+        if not record or not self._is_no_schedule_flag_enabled():
+            return
+        if self._employee_has_own_schedule(employee):
+            return
+        existing = self.env['hr.attendance'].sudo().search([
+            ('employee_id', '=', employee.id),
+            ('dotbd_flag_reason', '=', 'no_schedule'),
+            ('dotbd_needs_review', '=', True),
+        ], limit=1)
+        if existing:
+            return
+        self._flag_attendance(
+            record, record.dotbd_close_type or 'device', 'no_schedule',
+            _("%s has no Working Schedule. Shift boundaries are being guessed — "
+              "please assign a schedule.") % employee.name)
+
+    # ── Plan 1/3: Roster ─────────────────────────────────────────────────────
+    def _is_roster_enabled(self):
+        val = self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_zk_attendance_suite.enable_roster', default='False')
+        return str(val) in ('True', 'true', '1', 'yes')
+
+    def _roster_tz(self, employee):
+        name = (getattr(employee, 'tz', False)
+                or (employee.company_id.resource_calendar_id.tz
+                    if employee.company_id and employee.company_id.resource_calendar_id else False)
+                or (self and self._get_device_timezone())
+                or 'UTC')
+        try:
+            return pytz.timezone(name)
+        except Exception:
+            return pytz.UTC
+
+    def _get_roster_window(self, employee, check_in_utc):
+        """Return (start_utc, end_utc) naive UTC of the rostered shift containing
+        ``check_in_utc`` for ``employee``, or None. Checks our roster first, then
+        Enterprise ``planning.slot`` if installed. No-op when roster disabled."""
+        if not self._is_roster_enabled():
+            return None
+        if check_in_utc.tzinfo is not None:
+            check_in_utc = check_in_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+        tz = self._roster_tz(employee)
+        # 1) our roster
+        if 'dotbd.roster.line' in self.env:
+            win = self.env['dotbd.roster.line']._find_for_checkin(employee, check_in_utc, tz)
+            if win:
+                return win
+        # 2) Enterprise Planning
+        if 'planning.slot' in self.env:
+            try:
+                lo = check_in_utc - datetime.timedelta(hours=18)
+                hi = check_in_utc + datetime.timedelta(hours=18)
+                slot = self.env['planning.slot'].sudo().search([
+                    ('employee_id', '=', employee.id),
+                    ('start_datetime', '<=', check_in_utc),
+                    ('end_datetime', '>=', check_in_utc),
+                ], limit=1) or self.env['planning.slot'].sudo().search([
+                    ('employee_id', '=', employee.id),
+                    ('start_datetime', '>=', lo), ('start_datetime', '<=', hi),
+                ], order='start_datetime', limit=1)
+                if slot and slot.start_datetime and slot.end_datetime:
+                    s = slot.start_datetime
+                    e = slot.end_datetime
+                    if s.tzinfo is not None:
+                        s = s.astimezone(pytz.UTC).replace(tzinfo=None)
+                    if e.tzinfo is not None:
+                        e = e.astimezone(pytz.UTC).replace(tzinfo=None)
+                    return s, e
+            except Exception as ex:
+                _logger.debug("planning.slot lookup skipped: %s", ex)
+        return None
+
+    def _is_off_schedule_flag_enabled(self):
+        val = self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_zk_attendance_suite.flag_off_schedule', default='False')
+        return str(val) in ('True', 'true', '1', 'yes')
+
+    def _maybe_flag_off_schedule(self, record, employee, atten_time):
+        """Soft-flag a check-in that lands well outside the rostered window."""
+        if not record or not self._is_off_schedule_flag_enabled():
+            return
+        if not self._is_roster_enabled():
+            return
+        ci = atten_time
+        if isinstance(ci, str):
+            ci = fields.Datetime.from_string(ci)
+        if ci.tzinfo is not None:
+            ci = ci.astimezone(pytz.UTC).replace(tzinfo=None)
+        window = self._get_roster_window(employee, ci)
+        if not window:
+            return  # no roster that day -> nothing to compare against
+        start, end = window
+        margin = datetime.timedelta(hours=int(self.env['ir.config_parameter'].sudo()
+                                    .get_param('dotbd_hr_zk_attendance_suite.off_schedule_margin_hours',
+                                               default=3) or 3))
+        if ci < (start - margin) or ci > (end + margin):
+            self._flag_attendance(
+                record, record.dotbd_close_type or 'device', 'off_schedule',
+                _("Check-in %s is outside the rostered shift %s–%s. Please verify.")
+                % (ci, start, end))
+
+    @api.model
+    def _sync_roster_calendars(self, employees):
+        """Plan 1: build/refresh a PER-EMPLOYEE resource.calendar from the roster.
+        Never touches shared/company calendars. Best-effort weekly snapshot: each
+        weekday uses the most recent rostered shift for that weekday."""
+        Cal = self.env['resource.calendar'].sudo()
+        Line = self.env['dotbd.roster.line'].sudo()
+        for emp in employees:
+            lines = Line.search([('employee_id', '=', emp.id)], order='date desc', limit=60)
+            if not lines:
+                continue
+            per_wd = {}
+            for ln in lines:
+                wd = ln.date.weekday()
+                per_wd.setdefault(wd, ln)  # first seen = most recent (desc order)
+            cal_name = 'Roster: %s' % (emp.name or emp.id)
+            cal = Cal.search([('name', '=', cal_name)], limit=1)
+            att_vals = []
+            flex_days = []  # (weekday, total_hours) for flexible rostered days
+            for wd, ln in sorted(per_wd.items()):
+                # Flexible shift: no fixed clock line — record its target hours so
+                # a flexible calendar can be built (where the version supports it).
+                if getattr(ln, 'is_flexible', False) or (
+                        ln.shift_template_id and ln.shift_template_id.is_flexible):
+                    flex_days.append((wd, ln.flex_hours or (
+                        ln.shift_template_id.flex_hours if ln.shift_template_id else 0.0)))
+                    continue
+                tpl = ln.shift_template_id
+                shift_name = (tpl.name if tpl else False) or _('Roster')
+                fh, th = ln.hour_from, ln.hour_to
+                if ln.crosses_midnight:
+                    # Night shift: stitch evening (…→24:00 on this weekday) plus
+                    # the morning tail (00:00→end on the next weekday) so the
+                    # Working Schedule shows the true span instead of splitting.
+                    next_wd = (wd + 1) % 7
+                    att_vals.append((0, 0, {
+                        'name': shift_name, 'dayofweek': str(wd),
+                        'hour_from': fh, 'hour_to': 24.0,
+                        'day_period': 'afternoon',
+                    }))
+                    if th > 0.0:
+                        att_vals.append((0, 0, {
+                            'name': shift_name, 'dayofweek': str(next_wd),
+                            'hour_from': 0.0, 'hour_to': th,
+                            'day_period': 'morning',
+                        }))
+                else:
+                    att_vals.append((0, 0, {
+                        'name': shift_name, 'dayofweek': str(wd),
+                        'hour_from': fh, 'hour_to': th,
+                        'day_period': 'morning' if fh < 13.0 else 'afternoon',
+                    }))
+            vals = {'name': cal_name, 'tz': (emp.tz or 'UTC')}
+            cal_fields = Cal._fields
+            if att_vals:
+                # At least one fixed shift → a normal (fixed) calendar. Flexible
+                # days simply carry no clock line (they have no fixed time).
+                vals['attendance_ids'] = [(5, 0, 0)] + att_vals
+                if 'flexible_hours' in cal_fields:
+                    vals['flexible_hours'] = False
+            elif flex_days:
+                # Purely flexible worker → a flexible calendar with the average
+                # target hours/day, where the Odoo version supports it. On older
+                # versions (no flexible_hours field) we leave the schedule alone.
+                if 'flexible_hours' not in cal_fields:
+                    continue
+                avg = sum(h for _wd, h in flex_days) / max(1, len(flex_days))
+                vals['flexible_hours'] = True
+                vals['attendance_ids'] = [(5, 0, 0)]
+                if 'hours_per_day' in cal_fields:
+                    vals['hours_per_day'] = round(avg, 2)
+                if 'full_time_required_hours' in cal_fields:
+                    vals['full_time_required_hours'] = round(avg * len(flex_days), 2)
+            else:
+                # Nothing to sync.
+                continue
+            if cal:
+                cal.write(vals)
+            else:
+                cal = Cal.create(dict(vals, company_id=emp.company_id.id))
+            # assign to employee (per-employee, safe)
+            try:
+                emp.sudo().resource_calendar_id = cal.id
+            except Exception as ex:
+                _logger.debug("roster calendar assign skipped for %s: %s", emp.name, ex)
+
+    # ── Night-shift-safe Per-Day pairing ─────────────────────────────────────
+    def _is_night_per_day_enabled(self):
+        val = self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_zk_attendance_suite.enable_night_per_day', default='False')
+        return str(val) in ('True', 'true', '1', 'yes')
+
+    def _get_definite_shift_window(self, employee, check_in_utc):
+        """Return (start_utc, end_utc) of a DEFINITE shift for ``check_in_utc`` —
+        from the ROSTER (if enabled) or a fixed WORKING SCHEDULE. Returns None
+        for flexible / no-schedule employees (so we never guess a night shift
+        from the max-hours fallback). Naive UTC."""
+        dt = check_in_utc
+        if isinstance(dt, str):
+            dt = fields.Datetime.from_string(dt)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(pytz.UTC).replace(tzinfo=None)
+        # 1) roster / planning
+        win = self._get_roster_window(employee, dt)
+        if win:
+            return win
+        # 2) fixed working schedule (skip flexible / empty calendars)
+        cal = self._get_employee_resource_calendar(employee)
+        is_flexible = bool(cal and (
+            getattr(cal, 'flexible_hours', False)
+            or getattr(cal, 'flexible', False)
+            or not cal.attendance_ids))
+        if cal and not is_flexible:
+            # night shift is stored as two lines (…–24:00 + 00:00–…); stitch them
+            night = self._calendar_night_window(employee, dt, cal)
+            if night:
+                return night
+            return self._get_employee_shift_window(employee, dt)
+        return None
+
+    def _calendar_night_window(self, employee, ref_utc, cal):
+        """If the fixed calendar defines a night shift (an evening line ending at
+        midnight plus a next-day early-morning line), return the stitched
+        (start_utc, end_utc) window that contains ``ref_utc`` — checking the
+        ref's local day and the previous day. Else None. Naive UTC."""
+        tzname = cal.tz or (employee.tz if employee else False) or 'UTC'
+        try:
+            tz = pytz.timezone(tzname)
+        except Exception:
+            tz = pytz.UTC
+
+        def _hm(v):
+            h = int(v)
+            m = int(round((v - h) * 60))
+            if m == 60:
+                h, m = h + 1, 0
+            return min(h, 23), m
+
+        ref_local = pytz.UTC.localize(ref_utc).astimezone(tz)
+        for delta in (0, -1):
+            shift_date = ref_local.date() + datetime.timedelta(days=delta)
+            wd = str(shift_date.weekday())
+            next_wd = str((shift_date.weekday() + 1) % 7)
+            eve = [l for l in cal.attendance_ids if l.dayofweek == wd and l.hour_to >= 23.99]
+            morn = [l for l in cal.attendance_ids if l.dayofweek == next_wd and l.hour_from < 12.0]
+            if not eve or not morn:
+                continue
+            sh, sm = _hm(min(eve, key=lambda l: l.hour_from).hour_from)
+            eh, em = _hm(max(morn, key=lambda l: l.hour_to).hour_to)
+            start_local = tz.localize(datetime.datetime.combine(shift_date, datetime.time(sh, sm)))
+            end_local = tz.localize(datetime.datetime.combine(
+                shift_date + datetime.timedelta(days=1), datetime.time(eh, em)))
+            start_utc = start_local.astimezone(pytz.UTC).replace(tzinfo=None)
+            end_utc = end_local.astimezone(pytz.UTC).replace(tzinfo=None)
+            if start_utc <= ref_utc <= end_utc:
+                return start_utc, end_utc
+        return None
+
+    def _close_open_before(self, employee, cutoff_utc, hr_att_sudo):
+        """Shift-aware close of any open records that started before ``cutoff_utc``
+        (used instead of the 23:59 sweeper when night-per-day grouping applies)."""
+        opens = hr_att_sudo.search([
+            ('employee_id', '=', employee.id),
+            ('check_out', '=', False),
+            ('check_in', '<', cutoff_utc),
+        ], order='check_in asc')
+        for rec in opens:
+            self._close_open_record_at_shift_end(rec, employee)
+
+    def _perday_group_boundaries(self, employee, atten_time, hr_att_sudo):
+        """Return (start_utc, end_utc) used by Per-Day modes to find the record a
+        punch belongs to. When night-per-day is on and the employee has a roster
+        OR fixed working schedule with a shift that CROSSES MIDNIGHT, group by
+        that shift window (so 10 PM–5 AM is one record). Otherwise fall back to
+        the calendar day. Runs the appropriate stale-close first."""
+        day_start_utc, day_end_utc, _local_tz = self._get_day_boundaries_utc(atten_time)
+        if self._is_night_per_day_enabled():
+            atten_dt = atten_time
+            if isinstance(atten_dt, str):
+                atten_dt = fields.Datetime.from_string(atten_dt)
+            if atten_dt.tzinfo is not None:
+                atten_dt = atten_dt.astimezone(pytz.UTC).replace(tzinfo=None)
+            grace = datetime.timedelta(hours=max(self._get_auto_close_offset(), 1))
+            # (a) does this punch belong to an open night shift already in progress?
+            open_rec = hr_att_sudo.search([
+                ('employee_id', '=', employee.id), ('check_out', '=', False),
+            ], order='check_in desc', limit=1)
+            if open_rec and open_rec.check_in:
+                ci = open_rec.check_in
+                if isinstance(ci, str):
+                    ci = fields.Datetime.from_string(ci)
+                win = self._get_definite_shift_window(employee, ci)
+                if win and win[1].date() != win[0].date() and win[0] <= atten_dt <= win[1] + grace:
+                    self._close_open_before(employee, win[0], hr_att_sudo)
+                    return win[0], win[1]
+            # (b) does this punch START a night shift?
+            win2 = self._get_definite_shift_window(employee, atten_dt)
+            if win2 and win2[1].date() != win2[0].date():
+                self._close_open_before(employee, win2[0], hr_att_sudo)
+                return win2[0], win2[1]
+        self._auto_close_stale_per_day(employee, day_start_utc, hr_att_sudo)
+        return day_start_utc, day_end_utc
+
+    def _find_last_real_punch(self, employee, after_utc, before_utc):
+        """Return the latest RAW device punch time strictly after ``after_utc``
+        and at/before ``before_utc`` (naive UTC), or None."""
+        if isinstance(after_utc, str):
+            after_utc = fields.Datetime.from_string(after_utc)
+        if isinstance(before_utc, str):
+            before_utc = fields.Datetime.from_string(before_utc)
+        if after_utc.tzinfo is not None:
+            after_utc = after_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+        if before_utc.tzinfo is not None:
+            before_utc = before_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+        if before_utc <= after_utc:
+            return None
+        punch = self.env['zk.machine.attendance'].sudo().search([
+            ('employee_id', '=', employee.id),
+            ('punching_time', '>', after_utc),
+            ('punching_time', '<=', before_utc),
+        ], order='punching_time desc', limit=1)
+        return punch.punching_time if punch else None
+
+    def _guess_check_in_for_orphan_checkout(self, employee, checkout_utc):
+        """Placeholder check-in (naive UTC) for a check-out with no check-in."""
+        if isinstance(checkout_utc, str):
+            checkout_utc = fields.Datetime.from_string(checkout_utc)
+        if checkout_utc.tzinfo is not None:
+            checkout_utc = checkout_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+        default_hours = int(self.env['ir.config_parameter'].sudo().get_param(
+            'dotbd_hr_zk_attendance_suite.default_shift_hours', default=8)) or 8
+        fallback = checkout_utc - datetime.timedelta(hours=default_hours)
+
+        # Plan 3: prefer the rostered shift start when available.
+        roster_window = self._get_roster_window(employee, checkout_utc)
+        if roster_window and roster_window[0] < checkout_utc:
+            return roster_window[0]
+
+        calendar = self._get_employee_resource_calendar(employee)
+        is_flexible = bool(calendar and (
+            getattr(calendar, 'flexible_hours', False)
+            or getattr(calendar, 'flexible', False)
+            or not calendar.attendance_ids))
+        if not calendar or is_flexible:
+            return fallback
+        cal_tz_name = calendar.tz or (employee.tz if employee else False) or 'UTC'
+        try:
+            local_tz = pytz.timezone(cal_tz_name)
+        except pytz.UnknownTimeZoneError:
+            local_tz = pytz.UTC
+        checkout_local = pytz.UTC.localize(checkout_utc).astimezone(local_tz)
+        weekday = str(checkout_local.weekday())
+        day_lines = [s for s in calendar.attendance_ids if s.dayofweek == weekday]
+        if not day_lines:
+            return fallback
+        start_hour_float = min(day_lines, key=lambda s: s.hour_from).hour_from
+        start_h = int(start_hour_float)
+        start_m = int(round((start_hour_float - start_h) * 60))
+        start_local = local_tz.localize(datetime.datetime.combine(
+            checkout_local.date(), datetime.time(start_h % 24, start_m)))
+        start_utc = start_local.astimezone(pytz.UTC).replace(tzinfo=None)
+        if start_utc >= checkout_utc:
+            return fallback
+        return start_utc
+
+    def _create_orphan_checkout_record(self, employee, checkout_time, hr_att_sudo):
+        """Create a flagged attendance for a check-out punch with no check-in."""
+        if not self._is_hr_review_enabled():
+            return False
+        if isinstance(checkout_time, str):
+            checkout_dt = fields.Datetime.from_string(checkout_time)
+        else:
+            checkout_dt = checkout_time
+        placeholder_in = self._guess_check_in_for_orphan_checkout(employee, checkout_dt)
+        rec = hr_att_sudo.with_context(dotbd_sync=True).create({
+            'employee_id': employee.id,
+            'check_in': placeholder_in,
+            'check_out': checkout_dt,
+        })
+        self._flag_attendance(
+            rec, 'assumed_check_in', 'missing_check_in',
+            _("Check-out %s had no check-in punch. Check-in guessed as %s — "
+              "please confirm or correct.") % (checkout_dt, placeholder_in))
+        _logger.warning(
+            "Orphan check-out for %s: created flagged record (in=%s, out=%s)",
+            employee.name, placeholder_in, checkout_dt)
+        return rec
+
     def _process_traditional_attendance(self, employee, atten_time, punch_type, hr_attendance):
         """Process attendance in traditional mode (uses device punch type).
 
@@ -3003,6 +3476,8 @@ class BiometricDeviceDetails(models.Model):
                     'check_in': atten_time
                 })
                 _logger.info(f"Traditional mode: Check-in created for {employee.name}")
+                self._maybe_flag_no_schedule(new_rec, employee)
+                self._maybe_flag_off_schedule(new_rec, employee, atten_time)
                 return new_rec
         elif punch_type == 1:  # check-out from device
             # Always pick the most recent open record — avoids being stuck when
@@ -3023,6 +3498,15 @@ class BiometricDeviceDetails(models.Model):
                     open_record.write({'check_out': atten_time})
                     _logger.info(f"Traditional mode: Check-out added for {employee.name}")
                     return open_record
+            else:
+                # Scenario B: check-out with no open check-in — flag for HR.
+                orphan = self._create_orphan_checkout_record(
+                    employee, atten_time, hr_att_sudo)
+                if orphan:
+                    return orphan
+                _logger.warning(
+                    f"Traditional mode: check-out with no open check-in for "
+                    f"{employee.name} — dropped (HR review disabled)")
 
     def _process_auto_attendance(self, employee, atten_time, hr_attendance):
         """Process attendance in auto mode (ignores device punch type,
@@ -3058,6 +3542,9 @@ class BiometricDeviceDetails(models.Model):
                 'check_in': atten_time
             })
             _logger.info(f"Auto mode: Check-in created for {employee.name} at {atten_time}")
+            self._maybe_flag_suspect_direction(new_rec, employee, atten_time)
+            self._maybe_flag_no_schedule(new_rec, employee)
+            self._maybe_flag_off_schedule(new_rec, employee, atten_time)
             return new_rec
 
         # Open record still exists — it belongs to the same shift (otherwise
@@ -3155,6 +3642,11 @@ class BiometricDeviceDetails(models.Model):
             check_in_utc = fields.Datetime.from_string(check_in_utc)
         if check_in_utc.tzinfo is not None:
             check_in_utc = check_in_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+
+        # Plan 3 Tier 0: rostered shift wins (and Enterprise Planning)
+        roster_window = self._get_roster_window(employee, check_in_utc)
+        if roster_window:
+            return roster_window
 
         calendar = self._get_employee_resource_calendar(employee)
 
@@ -3306,18 +3798,38 @@ class BiometricDeviceDetails(models.Model):
         _shift_start, shift_end_utc = self._get_employee_shift_window(
             employee, check_in_utc)
         offset = datetime.timedelta(hours=self._get_auto_close_offset())
-        check_out_utc = shift_end_utc + offset
+        fabricated_check_out = shift_end_utc + offset
+
+        # ── Plan 2 / Phase 2: prefer a REAL device punch over a fabricated time.
+        grace = datetime.timedelta(hours=max(self._get_auto_close_offset(), 1))
+        real_punch = self._find_last_real_punch(
+            employee, check_in_utc, shift_end_utc + grace)
+        if real_punch and real_punch > check_in_utc:
+            check_out_utc = real_punch
+            close_type = 'auto_last_punch'
+            reason = None
+            note = None
+        else:
+            check_out_utc = fabricated_check_out
+            close_type = 'auto_shift_end'
+            reason = 'missing_check_out'
+            note = _(
+                "Auto-closed at shift end %s (no check-out punch found). "
+                "Original check-in %s.") % (check_out_utc, check_in_utc)
 
         # Guard: must be strictly after check_in (Odoo SQL constraint).
         min_check_out = check_in_utc + datetime.timedelta(seconds=1)
         if check_out_utc < min_check_out:
             check_out_utc = min_check_out
 
-        open_record.sudo().write({'check_out': check_out_utc})
+        rec = open_record.sudo()
+        rec.with_context(dotbd_sync=True).write({'check_out': check_out_utc})
+        self._flag_attendance(rec, close_type, reason, note)
         _logger.warning(
-            "Shift-aware auto-close: %s check-in %s -> auto check-out %s "
-            "(shift_end=%s, offset=%sh)",
-            employee.name, check_in_utc, check_out_utc, shift_end_utc, offset)
+            "Shift-aware auto-close: %s check-in %s -> check-out %s "
+            "(type=%s, shift_end=%s, offset=%sh)",
+            employee.name, check_in_utc, check_out_utc, close_type,
+            shift_end_utc, offset)
         return True
 
     def _auto_close_stale_shift(self, employee, now_utc, hr_att_sudo):
@@ -3379,19 +3891,35 @@ class BiometricDeviceDetails(models.Model):
             # Close at 23:59:59 of the check-in's local date
             # rec.check_in is a naive UTC datetime (Odoo convention)
             checkin_naive = rec.check_in
-            
+
             # CRITICAL FIX: checkin_naive is already UTC (naive), don't localize it again!
-            # Just treat it as UTC directly for conversion to local timezone
             checkin_aware_utc = pytz.UTC.localize(checkin_naive)
             checkin_local = checkin_aware_utc.astimezone(local_tz)
-            
+
             eod_local = local_tz.localize(
                 datetime.datetime.combine(checkin_local.date(), datetime.time(23, 59, 59)))
             eod_utc = eod_local.astimezone(pytz.UTC).replace(tzinfo=None)
-            rec.write({'check_out': eod_utc})
+
+            # ── Plan 2 / Phase 2: prefer a REAL punch on that day over 23:59.
+            real_punch = self._find_last_real_punch(employee, checkin_naive, eod_utc)
+            if real_punch and real_punch > checkin_naive:
+                check_out_utc = real_punch
+                close_type = 'auto_last_punch'
+                reason = None
+                note = None
+            else:
+                check_out_utc = eod_utc
+                close_type = 'auto_eod'
+                reason = 'missing_check_out'
+                note = _(
+                    "Auto-closed at end of day %s (no check-out punch found). "
+                    "Original check-in %s.") % (eod_utc, checkin_naive)
+
+            rec.with_context(dotbd_sync=True).write({'check_out': check_out_utc})
+            self._flag_attendance(rec, close_type, reason, note)
             _logger.warning(
                 f"Per-Day mode: Auto-closed stale attendance for {employee.name} "
-                f"(check-in: {rec.check_in}, auto check-out: {eod_utc})")
+                f"(check-in: {rec.check_in}, check-out: {check_out_utc}, type: {close_type})")
 
     def _process_auto_per_day_attendance(self, employee, atten_time, hr_attendance):
         """Auto Per Day: first punch of the day = check-in,
@@ -3399,16 +3927,14 @@ class BiometricDeviceDetails(models.Model):
         Result: one hr.attendance per employee per day."""
         hr_att_sudo = hr_attendance.sudo()
 
-        day_start_utc, day_end_utc, local_tz = self._get_day_boundaries_utc(atten_time)
+        # Night-safe grouping: shift window (crosses midnight) or calendar day.
+        win_start, win_end = self._perday_group_boundaries(employee, atten_time, hr_att_sudo)
 
-        # Auto-close any open attendance from previous days
-        self._auto_close_stale_per_day(employee, day_start_utc, hr_att_sudo)
-
-        # Find today's attendance for this employee
+        # Find the record this punch belongs to (within the grouping window)
         today_att = hr_att_sudo.search([
             ('employee_id', '=', employee.id),
-            ('check_in', '>=', day_start_utc),
-            ('check_in', '<=', day_end_utc),
+            ('check_in', '>=', win_start),
+            ('check_in', '<=', win_end),
         ], order='check_in asc', limit=1)
 
         if not today_att:
@@ -3418,6 +3944,9 @@ class BiometricDeviceDetails(models.Model):
                 'check_in': atten_time,
             })
             _logger.info(f"Auto Per Day: Check-in created for {employee.name} at {atten_time}")
+            self._maybe_flag_suspect_direction(new_rec, employee, atten_time)
+            self._maybe_flag_no_schedule(new_rec, employee)
+            self._maybe_flag_off_schedule(new_rec, employee, atten_time)
             return new_rec
         else:
             # Subsequent punch -> update check-out (last punch wins)
@@ -3442,16 +3971,14 @@ class BiometricDeviceDetails(models.Model):
         and one check-out per employee per day."""
         hr_att_sudo = hr_attendance.sudo()
 
-        day_start_utc, day_end_utc, local_tz = self._get_day_boundaries_utc(atten_time)
+        # Night-safe grouping: shift window (crosses midnight) or calendar day.
+        win_start, win_end = self._perday_group_boundaries(employee, atten_time, hr_att_sudo)
 
-        # Auto-close any open attendance from previous days
-        self._auto_close_stale_per_day(employee, day_start_utc, hr_att_sudo)
-
-        # Find today's attendance
+        # Find the record this punch belongs to (within the grouping window)
         today_att = hr_att_sudo.search([
             ('employee_id', '=', employee.id),
-            ('check_in', '>=', day_start_utc),
-            ('check_in', '<=', day_end_utc),
+            ('check_in', '>=', win_start),
+            ('check_in', '<=', win_end),
         ], order='check_in asc', limit=1)
 
         if punch_type == 0:  # check-in from device
@@ -3461,6 +3988,8 @@ class BiometricDeviceDetails(models.Model):
                     'check_in': atten_time,
                 })
                 _logger.info(f"Traditional Per Day: Check-in created for {employee.name}")
+                self._maybe_flag_no_schedule(new_rec, employee)
+                self._maybe_flag_off_schedule(new_rec, employee, atten_time)
                 return new_rec
             else:
                 _logger.info(
@@ -3488,6 +4017,11 @@ class BiometricDeviceDetails(models.Model):
                     f"Traditional Per Day: Check-out already recorded for {employee.name} today - skipping")
                 return today_att
             else:
+                # Scenario B: check-out with no check-in today — flag for HR.
+                orphan = self._create_orphan_checkout_record(
+                    employee, atten_time, hr_att_sudo)
+                if orphan:
+                    return orphan
                 _logger.warning(
                     f"Traditional Per Day: No check-in today for {employee.name} - cannot add check-out")
 
@@ -4148,13 +4682,6 @@ class BiometricDeviceDetails(models.Model):
                             atten_time_dt = utc_dt
                             atten_time_str = fields.Datetime.to_string(utc_dt)
 
-                            # Naive-UTC key for the in-memory duplicate sets.
-                            # Defined here (before the mapped/unmapped branch) so
-                            # the auto-create-employee path can also reference it —
-                            # otherwise an unmapped device user raises
-                            # UnboundLocalError: 'naive_utc'.
-                            naive_utc = utc_dt.replace(tzinfo=None) if utc_dt.tzinfo else utc_dt
-
                             uid_match = user_map.get(each.user_id)
                             if not uid_match:
                                 employees_not_found += 1
@@ -4166,6 +4693,7 @@ class BiometricDeviceDetails(models.Model):
 
                             if get_user_id:
                                 # In-memory exact duplicate check
+                                naive_utc = utc_dt.replace(tzinfo=None) if utc_dt.tzinfo else utc_dt
                                 if (each.user_id, naive_utc) in _punch_exact:
                                     records_duplicate += 1
                                     continue

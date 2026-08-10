@@ -1,0 +1,103 @@
+External ID,Name,Internal Reference,Product Category/External ID,Unit,Sales Price,Tracking,Track Inventory,Product Type
+dotbd_import.product_ss_304_k1_0,SS Sheet 304 Mirror 1.0 mm (4F),SS-304-K1.0,dotbd_import.categ_ss_sheet_304_4f_mirror_1_0_mm,kg,370,lot,True,consu
+dotbd_import.product_ss_304_k1_2,SS Sheet 304 Mirror 1.20 mm (4F),SS-304-K1.2,dotbd_import.categ_ss_sheet_304_4f_mirror_1_20_mm,kg,370,lot,True,consu
+dotbd_import.product_ss_304_k1_5,SS Sheet 304 Mirror 1.15 mm (4F),SS-304-K1.5,dotbd_import.categ_ss_sheet_304_4f_mirror_1_15_mm,kg,370,lot,True,consu
+dotbd_import.product_ss_304_k2_0,SS Sheet 304 Mirror 2.0 mm (4F),SS-304-K2.0,dotbd_import.categ_ss_sheet_304_4f_mirror_2_0_mm,kg,370,lot,True,consu
+dotbd_import.product_ss_304_t1_0_bong_,SS Sheet 304 Matt 1.0 mm (4F),SS-304-T1.0 (Bong),dotbd_import.categ_ss_sheet_304_4f_matt_1_0_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_3m_k0_6_c_arf_,SS Sheet 201 Mirror 0.6 mm (3F),SS-3M-K0.6 (C Arf),dotbd_import.categ_ss_sheet_201_3f_mirror_0_6_mm,kg,255,lot,True,consu
+dotbd_import.product_ss_bm_1_0,SS Sheet 201 Both Mirror 1.0 mm (4F),SS-BM 1.0,dotbd_import.categ_ss_sheet_201_4f_both_mirror_1_0_mm,kg,270,lot,True,consu
+dotbd_import.product_ss_bm_1_2,SS Sheet 201 Both Mirror 1.2 mm (4F),SS-BM 1.2,dotbd_import.categ_ss_sheet_201_4f_both_mirror_1_2_mm,kg,270,lot,True,consu
+dotbd_import.product_ss_bm_1_8,SS Sheet 201 Both Mirror 1.8 mm (4F),SS-BM-1.8,dotbd_import.categ_ss_sheet_201_4f_both_mirror_1_8_mm,kg,270,lot,True,consu
+dotbd_import.product_ss_bm_1_8_2,SS Sheet 201 Both Mirror 3.0 mm (4F),SS-BM-1.8-REVIEW2,dotbd_import.categ_ss_sheet_201_4f_both_mirror_3_0_mm,kg,270,lot,True,consu
+dotbd_import.product_ss_201_c0_8_4f,SS Sheet 201 Checker 0.8 mm (4F),SS-201-C0.8-4F,dotbd_import.categ_ss_sheet_201_4f_checker_0_8_mm,kg,245,lot,True,consu
+dotbd_import.product_ss_201_c1_0_4f,SS Sheet 201 Checker 1.0 mm (4F),SS-201-C1.0-4F,dotbd_import.categ_ss_sheet_201_4f_checker_1_0_mm,kg,245,lot,True,consu
+dotbd_import.product_ss_201_c1_2_4f,SS Sheet 201 Checker 1.2 mm (4F),SS-201-C1.2-4F,dotbd_import.categ_ss_sheet_201_4f_checker_1_2_mm,kg,245,lot,True,consu
+dotbd_import.product_ss_201_c1_5_4f,SS Sheet 201 Checker 1.5 mm (4F),SS-201-C1.5-4F,dotbd_import.categ_ss_sheet_201_4f_checker_1_5_mm,kg,245,lot,True,consu
+dotbd_import.product_ss_201_c2_0_4f,SS Sheet 201 Checker 2.0 mm (4F),SS-201-C2.0-4F,dotbd_import.categ_ss_sheet_201_4f_checker_2_0_mm,kg,245,lot,True,consu
+dotbd_import.product_ss_201_c3_0_4f,SS Sheet 201 Checker 3.0 mm (4F),SS-201-C3.0-4F,dotbd_import.categ_ss_sheet_201_4f_checker_3_0_mm,kg,245,lot,True,consu
+dotbd_import.product_ss_201_gd0_4_4f,SS Sheet 201 Golden 0.4 mm (4F),SS-201-GD0.4-4F,dotbd_import.categ_ss_sheet_201_4f_golden_0_4_mm,kg,320,lot,True,consu
+dotbd_import.product_ss_201_gd0_5_4f,SS Sheet 201 Golden 0.5 mm (4F),SS-201-GD0.5-4F,dotbd_import.categ_ss_sheet_201_4f_golden_0_5_mm,kg,290,lot,True,consu
+dotbd_import.product_ss_201_gd0_6_4f,SS Sheet 201 Golden 0.6 mm (4F),SS-201-GD0.6-4F,dotbd_import.categ_ss_sheet_201_4f_golden_0_6_mm,kg,290,lot,True,consu
+dotbd_import.product_ss_201_gd0_7_4f,SS Sheet 201 Golden 0.7 mm (4F),SS-201-GD0.7-4F,dotbd_import.categ_ss_sheet_201_4f_golden_0_7_mm,kg,275,lot,True,consu
+dotbd_import.product_ss_201_gd1_0_4f,SS Sheet 201 Golden 1.0 mm (4F),SS-201-GD1.0-4F,dotbd_import.categ_ss_sheet_201_4f_golden_1_0_mm,kg,265,lot,True,consu
+dotbd_import.product_ss_201_gd1_2_4f,SS Sheet 201 Golden 1.2 mm (4F),SS-201-GD1.2-4F,dotbd_import.categ_ss_sheet_201_4f_golden_1_2_mm,kg,265,lot,True,consu
+dotbd_import.product_ss_201_gd2_0_4f,SS Sheet 201 Golden 2.0 mm (4F),SS-201-GD2.0-4F,dotbd_import.categ_ss_sheet_201_4f_golden_2_0_mm,kg,265,lot,True,consu
+dotbd_import.product_ss_201_hl0_5_4f,SS Sheet 201 Hair Line 0.5 mm (4F),SS-201-HL0.5-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_0_5_mm,kg,240,lot,True,consu
+dotbd_import.product_ss_201_hl0_6_4f,SS Sheet 201 Hair Line 0.6 mm (4F),SS-201-HL0.6-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_0_6_mm,kg,235,lot,True,consu
+dotbd_import.product_ss_201_hl0_7_4f,SS Sheet 201 Hair Line 0.7 mm (4F),SS-201-HL0.7-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_0_7_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_hl0_8_4f,SS Sheet 201 Hair Line 0.8 mm (4F),SS-201-HL0.8-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_0_8_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_hl1_0_4f,SS Sheet 201 Hair Line 1.0 mm (4F),SS-201-HL1.0-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_1_0_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_hl1_2_4f,SS Sheet 201 Hair Line 1.2 mm (4F),SS-201-HL1.2-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_1_2_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_hl1_5_4f,SS Sheet 201 Hair Line 1.5 mm (4F),SS-201-HL1.5-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_1_5_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_hl2_0_4f,SS Sheet 201 Hair Line 2.0 mm (4F),SS-201-HL2.0-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_2_0_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_k0_3_4f,SS Sheet 201 Mirror 0.3 mm (4F),SS-201-K0.3-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_3_mm,kg,270,lot,True,consu
+dotbd_import.product_ss_201_k0_4_4f,SS Sheet 201 Mirror 0.4 mm (4F),SS-201-K0.4-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_4_mm,kg,260,lot,True,consu
+dotbd_import.product_ss_201_k0_5_4f,SS Sheet 201 Mirror 0.5 mm (4F),SS-201-K0.5-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_5_mm,kg,240,lot,True,consu
+dotbd_import.product_ss_201_k0_6_4f,SS Sheet 201 Mirror 0.6 mm (4F),SS-201-K0.6-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_6_mm,kg,235,lot,True,consu
+dotbd_import.product_ss_201_k0_7_4f,SS Sheet 201 Mirror 0.7 mm (4F),SS-201-K0.7-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_7_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_k0_8_4f,SS Sheet 201 Mirror 0.8 mm (4F),SS-201-K0.8-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_8_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k0_85_4f,SS Sheet 201 Mirror 0.85 mm (4F),SS-201-K0.85-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_85_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k0_9_4f,SS Sheet 201 Mirror 0.9 mm (4F),SS-201-K0.9-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_9_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k0_95_4f,SS Sheet 201 Mirror 0.95 mm (4F),SS-201-K0.95-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_95_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_0_4f,SS Sheet 201 Mirror 1.0 mm (4F),SS-201-K1.0-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_0_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_1_4f,SS Sheet 201 Mirror 1.1 mm (4F),SS-201-K1.1-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_1_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_2_4f,SS Sheet 201 Mirror 1.2 mm (4F),SS-201-K1.2-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_2_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_3_4f,SS Sheet 201 Mirror 1.3 mm (4F),SS-201-K1.3-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_3_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_4_4f,SS Sheet 201 Mirror 1.4 mm (4F),SS-201-K1.4-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_4_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_5_4f,SS Sheet 201 Mirror 1.5 mm (4F),SS-201-K1.5-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_5_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_6_4f,SS Sheet 201 Mirror 1.6 mm (4F),SS-201-K1.6-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_6_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_7_4f,SS Sheet 201 Mirror 1.7 mm (4F),SS-201-K1.7-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_7_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_8_4f,SS Sheet 201 Mirror 1.8 mm (4F),SS-201-K1.8-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_8_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k2_0_4f,SS Sheet 201 Mirror 2.0 mm (4F),SS-201-K2.0-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_2_0_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k2_5_4f,SS Sheet 201 Mirror 2.5 mm (4F),SS-201-K2.5-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_2_5_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k2_8_4f,SS Sheet 201 Mirror 2.8 mm (4F),SS-201-K2.8-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_2_8_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k3_0_4f,SS Sheet 201 Mirror 3.0 mm (4F),SS-201-K3.0-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_3_0_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_t0_5_4f,SS Sheet 201 Matt 0.5 mm (4F),SS-201-T0.5-4F,dotbd_import.categ_ss_sheet_201_4f_matt_0_5_mm,kg,225,lot,True,consu
+dotbd_import.product_ss_201_t0_7_4f,SS Sheet 201 Matt 0.7 mm (4F),SS-201-T0.7-4F,dotbd_import.categ_ss_sheet_201_4f_matt_0_7_mm,kg,215,lot,True,consu
+dotbd_import.product_ss_201_t0_8_4f,SS Sheet 201 Matt 0.8 mm (4F),SS-201-T0.8-4F,dotbd_import.categ_ss_sheet_201_4f_matt_0_8_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t1_0_4f,SS Sheet 201 Matt 1.0 mm (4F),SS-201-T1.0-4F,dotbd_import.categ_ss_sheet_201_4f_matt_1_0_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t1_2_4f,SS Sheet 201 Matt 1.2 mm (4F),SS-201-T1.2-4F,dotbd_import.categ_ss_sheet_201_4f_matt_1_2_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t1_5_4f,SS Sheet 201 Matt 1.5 mm (4F),SS-201-T1.5-4F,dotbd_import.categ_ss_sheet_201_4f_matt_1_5_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t1_8_4f,SS Sheet 201 Matt 1.8 mm (4F),SS-201-T1.8-4F,dotbd_import.categ_ss_sheet_201_4f_matt_1_8_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t2_0_4f,SS Sheet 201 Matt 2.0 mm (4F),SS-201-T2.0-4F,dotbd_import.categ_ss_sheet_201_4f_matt_2_0_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t2_5_4f,SS Sheet 201 Matt 2.5 mm (4F),SS-201-T2.5-4F,dotbd_import.categ_ss_sheet_201_4f_matt_2_5_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t2_8_4f,SS Sheet 201 Matt 2.8 mm (4F),SS-201-T2.8-4F,dotbd_import.categ_ss_sheet_201_4f_matt_2_8_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t3_0_4f,SS Sheet 201 Matt 3.0 mm (4F),SS-201-T3.0-4F,dotbd_import.categ_ss_sheet_201_4f_matt_3_0_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t3_5_4f,SS Sheet 201 Matt 3.5 mm (4F),SS-201-T3.5-4F,dotbd_import.categ_ss_sheet_201_4f_matt_3_5_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t4_0_4f,SS Sheet 201 Matt 4.0 mm (4F),SS-201-T4.0-4F,dotbd_import.categ_ss_sheet_201_4f_matt_4_0_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t4_5_4f,SS Sheet 201 Matt 4.5 mm (4F),SS-201-T4.5-4F,dotbd_import.categ_ss_sheet_201_4f_matt_4_5_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t5_0_4f,SS Sheet 201 Matt 5.0 mm (4F),SS-201-T5.0-4F,dotbd_import.categ_ss_sheet_201_4f_matt_5_0_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t6_0_4f,SS Sheet 201 Matt 6.0 mm (4F),SS-201-T6.0-4F,dotbd_import.categ_ss_sheet_201_4f_matt_6_0_mm,kg,210,lot,True,consu
+dotbd_import.product_ss_304_c3_0_4f,SS Sheet 304 Checker 3.0 mm (4F),SS-304-C3.0-4F,dotbd_import.categ_ss_sheet_304_4f_checker_3_0_mm,kg,380,lot,True,consu
+dotbd_import.product_ss_304_hl1_2_4f,SS Sheet 304 Hair Line 1.2 mm (4F),SS-304-HL1.2-4F,dotbd_import.categ_ss_sheet_304_4f_hair_line_1_2_mm,kg,380,lot,True,consu
+dotbd_import.product_ss_304_k2_3_4f,SS Sheet 304 Mirror 2.3 mm (4F),SS-304-K2.3-4F,dotbd_import.categ_ss_sheet_304_4f_mirror_2_3_mm,kg,370,lot,True,consu
+dotbd_import.product_ss_304_k1_5_4f,SS Sheet 304 Mirror 1.5 mm (4F),SS-304-K1.5-4F,dotbd_import.categ_ss_sheet_304_4f_mirror_1_5_mm,kg,370,lot,True,consu
+dotbd_import.product_ss_304_k3_0_4f,SS Sheet 304 Mirror 3.0 mm (4F),SS-304-K3.0-4F,dotbd_import.categ_ss_sheet_304_4f_mirror_3_0_mm,kg,370,lot,True,consu
+dotbd_import.product_ss_304_t0_7_4f,SS Sheet 304 Matt 0.7 mm (4F),SS-304-T0.7-4F,dotbd_import.categ_ss_sheet_304_4f_matt_0_7_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t10_00_4f,SS Sheet 304 Matt 10.00 mm (4F),SS-304-T10.00-4F,dotbd_import.categ_ss_sheet_304_4f_matt_10_00_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t4_0_4f,SS Sheet 304 Matt 4.0 mm (4F),SS-304-T4.0-4F,dotbd_import.categ_ss_sheet_304_4f_matt_4_0_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t5_0_4f,SS Sheet 304 Matt 5.0 mm (4F),SS-304-T5.0-4F,dotbd_import.categ_ss_sheet_304_4f_matt_5_0_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t10_00_5f,SS Sheet 304 Matt 10.00 mm (5F),SS-304-T10.00-5F,dotbd_import.categ_ss_sheet_304_5f_matt_10_00_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t2_5_5f,SS Sheet 304 Matt 2.5 mm (5F),SS-304-T2.5-5F,dotbd_import.categ_ss_sheet_304_5f_matt_2_5_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t3_0_5f,SS Sheet 304 Matt 3.0 mm (5F),SS-304-T3.0-5F,dotbd_import.categ_ss_sheet_304_5f_matt_3_0_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t4_0_5f,SS Sheet 304 Matt 4.0 mm (5F),SS-304-T4.0-5F,dotbd_import.categ_ss_sheet_304_5f_matt_4_0_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t5_0_5f,SS Sheet 304 Matt 5.0 mm (5F),SS-304-T5.0-5F,dotbd_import.categ_ss_sheet_304_5f_matt_5_0_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t6_0_5f,SS Sheet 304 Matt 6.0 mm (5F),SS-304-T6.0-5F,dotbd_import.categ_ss_sheet_304_5f_matt_6_0_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_304_t8_0_5f,SS Sheet 304 Matt 8.0 mm (5F),SS-304-T8.0-5F,dotbd_import.categ_ss_sheet_304_5f_matt_8_0_mm,kg,360,lot,True,consu
+dotbd_import.product_ss_201_k0_9_5f,SS Sheet 201 Mirror 0.9 mm (5F),SS-201-K0.9-5F,dotbd_import.categ_ss_sheet_201_5f_mirror_0_9_mm,kg,275,lot,True,consu
+dotbd_import.product_ss_201_k1_0_5f,SS Sheet 201 Mirror 1.0 mm (5F),SS-201-K1.0-5F,dotbd_import.categ_ss_sheet_201_5f_mirror_1_0_mm,kg,275,lot,True,consu
+dotbd_import.product_ss_201_k1_2_5f,SS Sheet 201 Mirror 1.2 mm (5F),SS-201-K1.2-5F,dotbd_import.categ_ss_sheet_201_5f_mirror_1_2_mm,kg,275,lot,True,consu
+dotbd_import.product_ss_201_k1_5_5f,SS Sheet 201 Mirror 1.5 mm (5F),SS-201-K1.5-5F,dotbd_import.categ_ss_sheet_201_5f_mirror_1_5_mm,kg,275,lot,True,consu
+dotbd_import.product_ss_201_k2_0_5f,SS Sheet 201 Mirror 2.0 mm (5F),SS-201-K2.0-5F,dotbd_import.categ_ss_sheet_201_5f_mirror_2_0_mm,kg,275,lot,True,consu
+dotbd_import.product_ss_201_k3_0_5f,SS Sheet 201 Mirror 3.0 mm (5F),SS-201-K3.0-5F,dotbd_import.categ_ss_sheet_201_5f_mirror_3_0_mm,kg,275,lot,True,consu
+dotbd_import.product_ss_201_c2_5_4f,SS Sheet 201 Checker 2.5 mm (4F),SS-201-C2.5-4F,dotbd_import.categ_ss_sheet_201_4f_checker_2_5_mm,kg,240,lot,True,consu
+dotbd_import.product_ss_201_c5_0_4f,SS Sheet 201 Checker 5.0 mm (4F),SS-201-C5.0-4F,dotbd_import.categ_ss_sheet_201_4f_checker_5_0_mm,kg,240,lot,True,consu
+dotbd_import.product_ss_201_gd1_4f,SS Sheet 201 Golden 1 mm (4F),SS-201-GD1-4F,dotbd_import.categ_ss_sheet_201_4f_golden_1_mm,kg,265,lot,True,consu
+dotbd_import.product_ss_201_hl0_9_4f,SS Sheet 201 Hair Line 0.9 mm (4F),SS-201-HL0.9-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_0_9_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_hl2_4f,SS Sheet 201 Hair Line 2 mm (4F),SS-201-HL2-4F,dotbd_import.categ_ss_sheet_201_4f_hair_line_2_mm,kg,220,lot,True,consu
+dotbd_import.product_ss_201_k0_75_4f,SS Sheet 201 Mirror 0.75 mm (4F),SS-201-K0.75-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_0_75_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_k1_4f,SS Sheet 201 Mirror 1 mm (4F),SS-201-K1-4F,dotbd_import.categ_ss_sheet_201_4f_mirror_1_mm,kg,218,lot,True,consu
+dotbd_import.product_ss_201_t10_00_4f,SS Sheet 201 Matt 10.00 mm (4F),SS-201-T10.00-4F,dotbd_import.categ_ss_sheet_201_4f_matt_10_00_mm,kg,215,lot,True,consu
+dotbd_import.product_ss_201_t12_00_4f,SS Sheet 201 Matt 12.00 mm (4F),SS-201-T12.00-4F,dotbd_import.categ_ss_sheet_201_4f_matt_12_00_mm,kg,215,lot,True,consu
+dotbd_import.product_ss_201_tna_4f_36,SS Sheet 201 Matt  (4F 36),SS-201-TNA-4F 36,dotbd_import.categ_ss_sheet_201_4f_36_matt_n_a,kg,210,lot,True,consu
+dotbd_import.product_ss_201_t1_4_4f,SS Sheet 201 Matt 1.4 mm (4F),SS-201-T1.4-4F,dotbd_import.categ_ss_sheet_201_4f_matt_1_4_mm,kg,210,lot,True,consu

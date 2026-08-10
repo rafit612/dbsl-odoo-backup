@@ -1,0 +1,10 @@
+id,name,model_id/id,group_id/id,perm_read,perm_write,perm_create,perm_unlink
+access_opd_checkin,access_opd_checkin,model_opd_checkin,base.group_user,1,1,1,1
+access_opd_appointment,access_opd_appointment,model_opd_appointment,group_opd_doctor,1,1,1,1
+access_opd_appointment_prescrip,access_opd_appointment,model_opd_prescription_line,group_opd_doctor,1,1,1,1
+access_opd_diagnosis_req,access_opd_diagnosis_req,model_opd_diagnosis_req,group_opd_doctor,1,1,1,1
+access_opd_diagnosis_line,access_opd_diagnosis_line,model_opd_diagnosis_line,group_opd_doctor,1,1,1,1
+access_opd_area_user,access_opd_area_user,model_opd_area,base.group_user,1,1,1,1
+access_opd_area_doc,access_opd_area_doc,model_opd_area,group_opd_doctor,1,1,1,0
+access_opd_leadsource_doc,access_opd_source_doc,model_opd_leadsource,group_opd_doctor,1,1,1,0
+access_opd_checkin_slot,access_opd_checkin_slot,model_opd_checkin_slot,group_opd_doctor,1,1,1,0

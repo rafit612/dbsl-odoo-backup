@@ -11,21 +11,34 @@ Every investment amount splits into exactly 100%:
 
 ```
 Investment Amount (100%)
-├── Company Amount  %   (e.g. 81) — company keeps (absorbs rounding remainder)
-├── Agency Amount   %   (e.g. 6)  — agent/agency cut
-├── In-charge       %   (e.g. 1)  — pool split among per-record in-charge lines
-│                                    (shares must total exactly 100%); only the
-│                                    'percent' method is in this equation — the
-│                                    'above_base' method lives on the premium
-│                                    above base price, outside the 100%
-├── Special Bonus   %   (e.g. 1)  — DEFAULT on product/project (v19.0.2.1.3);
-│                                    pre-fills each sale, editable per sale;
-│                                    pool split among selected skipped
-│                                    same-designation uplines, remainder to company
-└── Commission      %   (auto = 100 - above) — SHOULD equal Σ designation INVEST
+├── Company Amount        %   (e.g. 76) — company keeps (absorbs rounding remainder)
+├── Agency Amount         %   (e.g. 6)  — agent/agency cut
+├── Administration Amount %   (e.g. 3)  — Administration cut (v19.0.2.1.14);
+│                                          posted to its own Administration
+│                                          Payable account at funding, same
+│                                          moment as the funding entry
+├── In-charge             %   (e.g. 1)  — pool split among per-record in-charge lines
+│                                          (shares must total exactly 100%); only the
+│                                          'percent' method is in this equation — the
+│                                          'above_base' method lives on the premium
+│                                          above base price, outside the 100%
+├── Special Bonus         %   (e.g. 1)  — DEFAULT on product/project (v19.0.2.1.3);
+│                                          pre-fills each sale, editable per sale;
+│                                          pool split among selected skipped
+│                                          same-designation uplines, remainder to company
+└── Commission            %   (auto = 100 - above) — SHOULD equal Σ designation INVEST
                                      rates; AUTO-FILLED as the remainder,
                                      read-only in the form
 ```
+
+Separately, a uniform **Administration Deduction %** (v19.0.2.1.14) applies to commission
+PAYOUTS on both installment and investment — same mechanism, same resolution order (project
+> product > system default), same frozen-at-earn-time behavior as the pre-existing Company
+Commission Deduction, posted to its own Administration Retention Income account. This is NOT
+part of the 100% split above — it is a second, independent deduction taken from the
+Commission bucket's eventual payout, the same way Company Commission Deduction already is.
+Both new Administration mechanisms default to 0% everywhere; no existing funded investment or
+already-earned commission was retroactively changed.
 
 Percentages live on **product**, **project overrides** if set. Commission % is
 computed, not entered. Validation is blocking only on THIS side's own 100%
@@ -177,6 +190,136 @@ Separately from the 100% split:
    the release that actually delivers mobile/email/Agent-ID search from list
    browsing. See TASKS.md and AGENTS.md gotcha #19 for the ORM detail.
 
+22. **Administration Account (2026-08-02, v19.0.2.1.14).** New 6th bucket in
+   the investment funding split (Company + Agency + Administration +
+   Commission + In-charge + SB = 100), posted to its own Administration
+   Payable account at funding time (same funding journal entry, new line —
+   no separate journal, matching the existing reclassification pattern).
+   Plus a separate, uniform Administration Deduction % on commission
+   payouts (installment AND investment alike), mirroring the pre-existing
+   Company Commission Deduction exactly. Both default to 0% — no existing
+   funded investment or already-earned commission changed value. See
+   TASKS.md for full detail, including the partial-withdrawal-split
+   proration fix this required.
+23. **Auto Special Bonus (2026-08-02, v19.0.2.1.15).** SB recipients are no
+   longer required to be hand-picked one by one: when Auto Special Bonus is
+   on (system default ON, project/product overridable), every eligible
+   skipped-upline employee is auto-added as an SB recipient with an equal
+   share, summing to exactly 100% of the pool. Pre-fills live on the draft
+   form (editable), with a confirm-time safety net for non-UI paths. Never
+   touches a line set the admin has already edited — manual curation always
+   wins over auto-fill. Applies identically on both investment.record and
+   installment.plan. See TASKS.md for the equal-split rounding detail and
+   the regression proof that pre-existing manual-SB test scenarios are
+   unaffected.
+24. **Agency Deduction rename + Special Bonus dedicated records (2026-08-02,
+   v19.0.2.1.16).** The 12.5% commission deduction is now labeled "Agency
+   Deduction" everywhere in the UI (was "Commission Deduction") — display
+   only, field name and config_parameter key unchanged, live account renamed
+   in place via migration. Audited "is In-charge/SB/Company money kept in a
+   dedicated menu with PDF/Excel download" per an owner question: In-charge
+   was already fully implemented; Company money was already covered by the
+   Amount Splits page; Special Bonus was the one gap — built to exactly
+   mirror the In-charge pattern (dedicated list menus + a PDF/Excel
+   date-range wizard). See TASKS.md for the audit detail and why the
+   underlying field/config_parameter names were deliberately NOT renamed
+   (would orphan the live production value).
+
+25. **Direct-sale designation stacking (2026-08-03, v19.0.2.1.17).** Owner
+   spotted from a real production screenshot that a Deputy Director who
+   personally closed a sale (instead of a junior team member under her doing
+   it) earned NOTHING — the frozen commission structure was empty for her
+   and her upline, even though Special Bonus correctly identified her
+   skipped-duplicate uplines. Root cause: SB eligibility only needs a
+   `designation.commission.rule` ROW to exist for a designation; it doesn't
+   need that rule to have an actual commission LINE configured — so a
+   designation can pass the SB dedup while paying nobody. Separately, the
+   owner then asked for a real feature: when the direct seller's own org
+   downline (recursive, deduplicated) includes a designation that never
+   actually appears in this specific sale's referral chain, fold that
+   designation's rate onto the direct seller instead of letting it go
+   unclaimed. Financially bounded — the project's Commission % pool is
+   already the sum of every designation's rate for that project, so this
+   only reroutes unclaimed money, never inflates the total. Applies to
+   Investment Sale, Investment Renewal (Year 2+), and Installment Plan
+   direct sales. See TASKS.md 2026-08-03 entry for the full design
+   discussion and implementation.
+
+26. **Hierarchy-level-gap commission stacking (2026-08-03, v19.0.2.1.18).**
+   A second, complementary puzzle piece the owner had not mentioned before:
+   `hr.job.hierarchy_level` now must be unique per designation (0 exempt),
+   and when two people directly linked by `parent_id` in a sale's actual
+   referral chain have a level gap bigger than 1, the rank(s) skipped
+   between them are folded onto the senior party who bridges the gap — on
+   top of their own commission. Real example: a Deputy Director (level 4)
+   reporting straight to the Chairman (level 1) skips whichever
+   designations sit at levels 2 and 3; the Chairman now earns his own rate
+   plus both skipped levels'. Distinct from item 25's downline-stacking
+   (that one covers ranks missing BELOW the whole chain; this one covers
+   ranks missing BETWEEN two people who are both already in the chain) —
+   both share the same `seen_designations` guard so nothing double-counts.
+   Only resolves a skipped level when it maps to exactly ONE designation;
+   ambiguous/unconfigured levels are left unclaimed, never guessed — real
+   production data already has 4 duplicate-level pairs, flagged (not
+   auto-fixed) by the companion migration via a To-Do activity. See
+   TASKS.md 2026-08-03 entry for the full design and implementation.
+
+27. **Skipped Designation Destination setting (2026-08-04, v19.0.2.1.19).**
+   Direct follow-up to items 25/26: both stacking mechanisms always folded a
+   missing designation's commission onto the bridging employee with no
+   alternative. New setting (project > product > system, same override
+   pattern as everywhere else) lets the admin route it to Company/
+   Administration/Agency instead. On Investments this posts a new
+   `skipped_designation_adjustment` amount-split entry (reusing the existing
+   company/administration/agency amount fields, no new accounts, no journal
+   entry — same "no cash moves" rationale as the renewal-year company
+   savings and SB unsettled adjustments already in place). On Installment
+   Plans (no upfront split to route into) it simply means the commission is
+   never created — stays as ordinary company revenue, same as it already
+   implicitly does. Default is unchanged prior behavior (the bridging
+   employee). See TASKS.md 2026-08-04 entry for the full design
+   (confirmed via AskUserQuestion) and implementation.
+
+28. **Rank-inversion Special Bonus (2026-08-04, v19.0.2.1.21).** From a real
+   production chain: an "Assistant Director" who is the actual org-chart
+   manager of several "Deputy Director"s, even though by hierarchy_level
+   Assistant Director is numerically more junior. Their own title doesn't
+   reflect real seniority over who they manage here, so they no longer win
+   their own designation's commission normally — they become Special-Bonus-
+   eligible instead (a second reason to skip, alongside the original
+   duplicate-designation rule), freeing their designation for
+   hierarchy-level-gap bridging (item 26) onto the properly-ranked winner
+   further down the chain. Safe because SB is paid from the SEPARATE pool
+   carved from Company, not the Commission % pool — nothing is paid twice.
+   New shared `mlm.commission.engine.resolve_designation_winners()` is now
+   the single source of truth for nearest-wins dedup, replacing 4 separately
+   duplicated inline implementations. See TASKS.md 2026-08-04 entry.
+
+29. **Extra Commission (2026-08-04, v19.0.2.1.22).** New per-employee field
+   ("Extra Commission %" + scope) — independent of designation/project
+   rules entirely. Every employee in a sale's referral upline is checked;
+   anyone with a percentage set gets it as ADDITIONAL commission, on top of
+   whatever else they earn. Confirmed via AskUserQuestion: this is a
+   genuine extra cost, NOT carved from the 100% split (unlike SB/Skipped
+   Designation Destination) — total payout can exceed 100% of the
+   investment amount by design. Scope (Initial Sale Only / Every
+   Renewal-Royalty Year) is itself a per-employee choice. Frozen at
+   confirmation ("paid as sold") like everything else. See TASKS.md
+   2026-08-04 entry.
+
+30. **Silent-zero-commission guard + 2 repair tools (2026-08-06,
+   v19.0.2.1.23).** Found by restoring the real maryland2 production
+   database: a designation rule matching does NOT mean a commission RATE
+   resolves — every commission LINE was scoped to one project while two
+   investments were on another, so designations "won" their slots but paid
+   nothing, silently, on a live system. Confirmation is now BLOCKED when the
+   Commission % pool is positive but nothing resolves (partial shortfall
+   warns instead). Added "Regenerate Commission" (repair an already-confirmed
+   investment after fixing rates; designation streams only, refuses if
+   anything is paid) and "Renumber Hierarchy Levels" (fix duplicate levels
+   serially in one pass — production had 4 duplicate pairs blocking
+   hierarchy-level-gap bridging). See TASKS.md 2026-08-06 entry.
+
 ### Next (owner will trigger; do NOT build unopposed)
 17. **Full Agency entity** — a first-class way to manage WHO the Agency is per
    investment/plan (not just a single global default), with its own commission
@@ -191,6 +334,16 @@ Separately from the 100% split:
    with duplicate designations (2× Joint Director, 2× Board Director) paid
    11,200 designation commission against an 11,000 bucket — the rule-sum
    validation counts each designation once, the cascade pays each PERSON.
+
+### Outstanding — blocked on someone with server access (not a code task)
+- **Production sync gap (2026-08-03)**: the real production server
+  (`161.248.188.208:8090`, `/opt/odoo19`) is running an out-of-date, partially
+  synced copy of `installment_management` — its last upgrade attempt failed
+  (missing `wizard/sb_report_wizard.py`). Every version through `19.0.2.1.16`
+  needs a full folder sync there before it's actually live for real users.
+  See TASKS.md's 2026-08-03 entry and AGENTS.md gotcha #26. This is NOT
+  something this environment can fix directly — no SSH/SFTP access to that
+  host is configured here.
 
 ### Later / known debt
 - Multi-currency journal entries (currently refused by `_check_company_currency`).

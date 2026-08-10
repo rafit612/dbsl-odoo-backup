@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_designation_sb_rule_list" model="ir.ui.view">
+        <field name="name">designation.sb.rule.list</field>
+        <field name="model">designation.sb.rule</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="designation_level_id"/>
+                <field name="project_id"/>
+                <field name="sb_rate"/>
+                <field name="sb_renewal_rate"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_designation_sb_rule_form" model="ir.ui.view">
+        <field name="name">designation.sb.rule.form</field>
+        <field name="model">designation.sb.rule</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Scope">
+                            <field name="designation_level_id"/>
+                            <field name="project_id"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Special Bonus Rates">
+                            <field name="sb_rate"/>
+                            <field name="sb_renewal_rate"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        This is the designation's TOTAL Special Bonus percent — split
+                        equally among however many SB-eligible employees of this
+                        designation exist on a given sale's referral chain, not a
+                        per-person rate. Leave Project blank to apply this rate
+                        globally to every project without its own override.
+                    </div>
+                    <notebook>
+                        <page string="Notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_designation_sb_rule_search" model="ir.ui.view">
+        <field name="name">designation.sb.rule.search</field>
+        <field name="model">designation.sb.rule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="designation_level_id"/>
+                <field name="project_id"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Designation" name="group_designation" context="{'group_by': 'designation_level_id'}"/>
+                    <filter string="Project" name="group_project" context="{'group_by': 'project_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_designation_sb_rule" model="ir.actions.act_window">
+        <field name="name">Special Bonus Rules</field>
+        <field name="res_model">designation.sb.rule</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_action">
+                Configure how much Special Bonus each designation earns
+            </p>
+            <p>
+                For a given project (or globally, if left blank), set each designation's
+                Special Bonus percent. When an employee of that designation is skipped
+                from normal commission on a sale, this rate is split equally among every
+                eligible employee of that same designation on that sale's chain.
+            </p>
+        </field>
+    </record>
+
+</odoo>

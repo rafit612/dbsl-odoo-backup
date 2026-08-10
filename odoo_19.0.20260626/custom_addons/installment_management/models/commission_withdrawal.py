@@ -66,10 +66,10 @@ class CommissionWithdrawal(models.Model):
              'The withdrawal bill carries a matching Employee Balance Clearing line.',
     )
     total_commission_deducted = fields.Monetary(
-        string='Total Company Deduction',
+        string='Total Agency Deduction',
         compute='_compute_commission_summary',
         currency_field='currency_id',
-        help='Total the company retains from this employee\'s unwithdrawn approved commissions.'
+        help='Total retained from this employee\'s unwithdrawn approved commissions.'
     )
 
     # Withdrawal Amount
@@ -423,11 +423,14 @@ class CommissionWithdrawal(models.Model):
                 split_gross_amount = currency.round(commission.commission_amount * ratio)
                 split_base_amount = currency.round(commission.base_amount * ratio) if commission.base_amount else commission.base_amount
                 split_deduction_amount = currency.round(commission.deduction_amount * ratio)
+                split_admin_deduction_amount = currency.round(commission.administration_deduction_amount * ratio)
                 payout_commission = commission.copy(default={
                     'commission_amount': split_gross_amount,
                     'base_amount': split_base_amount,
                     'deduction_percent': commission.deduction_percent,
                     'deduction_amount': split_deduction_amount,
+                    'administration_deduction_percent': commission.administration_deduction_percent,
+                    'administration_deduction_amount': split_admin_deduction_amount,
                     'net_amount': remaining_amount,
                     'withdrawal_id': record.id,
                     'state': 'approved',
@@ -441,6 +444,7 @@ class CommissionWithdrawal(models.Model):
                     'commission_amount': commission.commission_amount - split_gross_amount,
                     'base_amount': commission.base_amount - split_base_amount if commission.base_amount else commission.base_amount,
                     'deduction_amount': commission.deduction_amount - split_deduction_amount,
+                    'administration_deduction_amount': commission.administration_deduction_amount - split_admin_deduction_amount,
                     'net_amount': commission.net_amount - remaining_amount,
                 })
                 total_assigned += payout_commission.net_amount
@@ -621,6 +625,7 @@ class CommissionWithdrawal(models.Model):
         pool_gross = sum(pool_records.mapped('commission_amount'))
         gross_total = normal_gross + pool_gross
         deduction_total = sum(self.commission_record_ids.mapped('deduction_amount'))
+        admin_deduction_total = sum(self.commission_record_ids.mapped('administration_deduction_amount'))
         if not gross_total and not self.credit_payout_amount:
             # No linked commission records yet (e.g. legacy withdrawal created
             # before commission.record linkage) — fall back to the requested
@@ -679,15 +684,33 @@ class CommissionWithdrawal(models.Model):
             )
             if not retention_account:
                 raise UserError(_(
-                    'Configure the Commission Retention Income account before creating a withdrawal '
+                    'Configure the Agency Retention Income account before creating a withdrawal '
                     'invoice with a company deduction (Settings > Installment Management).'
                 ))
             avg_percent = (deduction_total / gross_total * 100.0) if gross_total else 0.0
             invoice_line_ids.append((0, 0, {
-                'name': _('Company Commission Retention (%.2f%%) - %s') % (avg_percent, self.name),
+                'name': _('Agency Retention (%.2f%%) - %s') % (avg_percent, self.name),
                 'quantity': 1,
                 'price_unit': -deduction_total,
                 'account_id': retention_account.id,
+            }))
+
+        if admin_deduction_total:
+            admin_retention_account = self._get_config_account(
+                'installment_management.administration_retention_income_account_id',
+            )
+            if not admin_retention_account:
+                raise UserError(_(
+                    'Configure the Administration Retention Income account before creating a '
+                    'withdrawal invoice with an Administration deduction '
+                    '(Settings > Installment Management).'
+                ))
+            admin_avg_percent = (admin_deduction_total / gross_total * 100.0) if gross_total else 0.0
+            invoice_line_ids.append((0, 0, {
+                'name': _('Administration Retention (%.2f%%) - %s') % (admin_avg_percent, self.name),
+                'quantity': 1,
+                'price_unit': -admin_deduction_total,
+                'account_id': admin_retention_account.id,
             }))
 
         invoice_vals = {

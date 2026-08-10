@@ -52,6 +52,10 @@
               parent="menu_mlm_root"
               action="action_designation_rule"
               sequence="10"/>
+    <menuitem id="menu_designation_sb_rules"
+              parent="menu_mlm_root"
+              action="action_designation_sb_rule"
+              sequence="15"/>
     <menuitem id="menu_promotion_rules"
               parent="menu_mlm_root"
               action="action_promotion_rule"

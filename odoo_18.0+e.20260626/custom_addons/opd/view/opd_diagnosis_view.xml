@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<odoo>
+    <!-- Doctor List -->
+    <record id="opd_diagnosis_view_list" model="ir.ui.view">
+        <field name="name">opd.diagnosis.view.list</field>
+        <field name="model">opd.diagnosis.req</field>
+        <field name="arch" type="xml">
+            <list string="Diagnosis List">
+                <field name="name" string="Diagnosis No" />
+                <field name="client_id" string="Visitor" />
+                <field name="consultant_id" string="Consultant" />
+                <field name="dignosis_date" string="Date" />
+                             
+            </list>
+        </field>
+    </record>
+    <!-- Doctor Form -->
+    <record id="opd_diagnosis_view_form" model="ir.ui.view">
+        <field name="name">opd.diagnosis.view.form</field>
+        <field name="model">opd.diagnosis.req</field>
+        <field name="arch" type="xml">
+            <form string="Diagnosis">
+                <header>
+                    <button name="print_report_req" string="Print" type="object" class="oe_highlight" />
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" />
+                        </h1>
+                    </div>                    
+                    <group>
+                        <group>                            
+                            <field name="consultant_id"/> 
+                            <field name="client_id"/>
+                            <field name="dignosis_date"/>
+                            <field name="age"/>                            
+                        </group>                                   
+                    </group>
+                    <notebook>
+                        <page string="Diagnosis Test" name="diagnosistest">
+                            <field name="product_line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>                                    
+                                    <field name="note"/>                                    
+                                    
+                                </list>                                
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <!-- view menu action -->
+    <record id="opd_diagnosis_action" model="ir.actions.act_window">
+        <field name="name">Diagnosis</field>
+        <field name="res_model">opd.diagnosis.req</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

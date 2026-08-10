@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+FILE: views/crm_integration_views.xml
+LOCATION: hospital_management_system/views/crm_integration_views.xml
+-->
+<odoo>
+    <data>
+        <!-- Add Smart Buttons to CRM Lead/Opportunity Form -->
+        <record id="view_crm_lead_form_avante_buttons" model="ir.ui.view">
+            <field name="name">crm.lead.form.avante.buttons</field>
+            <field name="model">crm.lead</field>
+            <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+            <field name="arch" type="xml">
+                <div name="button_box" position="inside">
+
+                    <!-- Patient Registration Button -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_create_patient" icon="fa-user-plus"
+                            invisible="patient_id">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_text">Create</span>
+                            <span class="o_stat_text">Patient</span>
+                        </div>
+                    </button>
+
+                    <!-- View Patient Button (if patient exists) -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_patient" icon="fa-user"
+                            invisible="not patient_id">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_text">View</span>
+                            <span class="o_stat_text">Patient</span>
+                        </div>
+                    </button>
+
+                    <!-- Appointments Button -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_appointments" icon="fa-calendar-check"
+                            invisible="not patient_id">
+                        <field string="Appointments" name="appointment_count" widget="statinfo"/>
+                    </button>
+
+                    <!-- Medical History Button -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_medical_history" icon="fa-file-medical"
+                            invisible="not patient_id">
+                        <field string="Medical Prescription" name="medical_history_count" widget="statinfo"/>
+                    </button>
+
+
+                    <!-- HT Consultant Button -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_hair_assessments" icon="fa-cut"
+                            invisible="not patient_id">
+                        <field string="HT Consultant" name="hair_assessment_count" widget="statinfo"/>
+                    </button>
+
+                    <!-- Fee Paid Button -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_fees" icon="fa-money"
+                            invisible="not patient_id">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_value">
+                                ৳ <field name="fee_total_count" widget="float" options="{'precision': 2}"/>
+                            </span>
+                            <span class="o_stat_text">Fee Paid</span>
+                        </div>
+                    </button>
+
+                    <!-- Service Bookings Button -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_service_bookings" icon="fa-calendar-plus-o"
+                            invisible="not patient_id">
+                        <field string="Service Bookings" name="service_booking_count" widget="statinfo"/>
+                    </button>
+
+                    <!-- Surgery Schedule Button -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_surgery_schedules" icon="fa-scissors"
+                            invisible="not patient_id">
+                        <field string="Surgery Schedule" name="surgery_schedule_count" widget="statinfo"/>
+                    </button>
+
+                    <!-- Session Payments Button - Red if unpaid sessions exist -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_unpaid_sessions" icon="fa-credit-card"
+                            invisible="not patient_id or not has_unpaid_sessions"
+                            style="background-color: #dc3545 !important; color: white !important; border-color: #dc3545 !important;">
+                        <div class="o_field_widget o_stat_info" style="color: white !important;">
+                            <span class="o_stat_value" style="color: white !important;">
+                                <field name="unpaid_sessions_count" style="color: white !important;"/>
+                            </span>
+                            <span class="o_stat_text" style="color: white !important;">Unpaid Sessions</span>
+                        </div>
+                    </button>
+                    
+                    <!-- Normal Session Payments Button - when no unpaid sessions -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_session_payments" icon="fa-credit-card"
+                            invisible="not patient_id or has_unpaid_sessions">
+                        <field string="Session Payments" name="session_payment_count" widget="statinfo"/>
+                    </button>
+
+                    <!-- Missed Appointments Button - Red styling -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_missed_appointments" icon="fa-exclamation-triangle"
+                            invisible="not patient_id or not has_missed_appointments"
+                            style="background-color: #dc3545 !important; color: white !important; border-color: #dc3545 !important;">
+                        <div class="o_field_widget o_stat_info" style="color: white !important;">
+                            <span class="o_stat_value" style="color: white !important;">
+                                <field name="missed_appointments_count" style="color: white !important;"/>
+                            </span>
+                            <span class="o_stat_text" style="color: white !important;">Missed Appointments</span>
+                        </div>
+                    </button>
+
+                    <!-- Missed Sessions Button - Red styling -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_missed_sessions" icon="fa-clock-o"
+                            invisible="not patient_id or not has_missed_sessions"
+                            style="background-color: #dc3545 !important; color: white !important; border-color: #dc3545 !important;">
+                        <div class="o_field_widget o_stat_info" style="color: white !important;">
+                            <span class="o_stat_value" style="color: white !important;">
+                                <field name="missed_sessions_count" style="color: white !important;"/>
+                            </span>
+                            <span class="o_stat_text" style="color: white !important;">Missed Sessions</span>
+                        </div>
+                    </button>
+
+                    <!-- Create Service Booking Button -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_create_service_booking" icon="fa-plus-square-o"
+                            invisible="not patient_id">
+                        <div class="o_stat_info">
+                            <span class="o_stat_text">Create Service Booking</span>
+                        </div>
+                    </button>
+
+
+                    <!-- Hair Transplant Assessment Button (for HT leads) -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_ht_assessment" icon="fa-cut"
+                            invisible="service_type != 'ht'">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_text">HT</span>
+                            <span class="o_stat_text">Assessment</span>
+                        </div>
+                    </button>
+
+                    <!-- Skin Treatment Assessment Button (for skin leads) -->
+                    <button class="oe_stat_button" type="object"
+                            name="action_view_skin_assessment" icon="fa-spa"
+                            invisible="service_type != 'skin'">
+                        <div class="o_field_widget o_stat_info">
+                            <span class="o_stat_text">Skin</span>
+                            <span class="o_stat_text">Assessment</span>
+                        </div>
+                    </button>
+
+                </div>
+
+                <!-- Add fields to track related records -->
+                <field name="mobile" position="after">
+                    <field name="patient_id" invisible="1"/>
+                    <field name="service_type" invisible="1"/>
+                    <field name="appointment_count" invisible="1"/>
+                    <field name="medical_history_count" invisible="1"/>
+                    <field name="hair_assessment_count" invisible="1"/>
+                    <field name="fee_total_count" invisible="1"/>
+                    <field name="service_booking_count" invisible="1"/>
+                    <field name="session_payment_count" invisible="1"/>
+                    <field name="missed_appointments_count" invisible="1"/>
+                    <field name="unpaid_sessions_count" invisible="1"/>
+                    <field name="missed_sessions_count" invisible="1"/>
+                    <field name="has_missed_appointments" invisible="1"/>
+                    <field name="has_unpaid_sessions" invisible="1"/>
+                    <field name="has_missed_sessions" invisible="1"/>
+                </field>
+            </field>
+        </record>
+
+        <!-- Add Service Type field to CRM form -->
+        <record id="view_crm_lead_form_service_fields" model="ir.ui.view">
+            <field name="name">crm.lead.form.service.fields</field>
+            <field name="model">crm.lead</field>
+            <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+            <field name="arch" type="xml">
+                <field name="partner_name" position="after">
+                    <field name="service_type" placeholder="Service interested in"/>
+                    <field name="service_name" placeholder="Specific service"/>
+                </field>
+            </field>
+        </record>
+
+        <!-- Extend Address Section with Bangladesh Location Fields -->
+        <record id="view_crm_lead_form_extended_address" model="ir.ui.view">
+            <field name="name">crm.lead.form.extended.address</field>
+            <field name="model">crm.lead</field>
+            <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+            <field name="arch" type="xml">
+                <!-- Add Bangladesh location fields before existing address fields -->
+                <field name="street" position="before">
+                    <group string="🇧🇩 Bangladesh Location" col="3">
+                        <field name="bangladesh_division_id" 
+                               placeholder="Select Division" 
+                               required="0"
+                               help="Select the division where patient is located"/>
+                        <field name="bangladesh_district_id" 
+                               placeholder="Select District/City" 
+                               domain="[('division_id', '=', bangladesh_division_id)]"
+                               options="{'no_create': True, 'no_create_edit': True}"
+                               help="District or City within the selected division"/>
+                        <field name="bangladesh_thana_id" 
+                               placeholder="Select Thana/Upazila"
+                               domain="[('district_id', '=', bangladesh_district_id)]" 
+                               options="{'no_create': True, 'no_create_edit': True}"
+                               help="Thana or Upazila within the selected district"/>
+                    </group>
+                </field>
+                
+                <!-- Add detailed address field after street2 -->
+                <field name="street2" position="after">
+                    <field name="detailed_address" 
+                           placeholder="House/Flat No., Road No./Name, Area/Block" 
+                           help="Specific address details: House number, road, area, etc."/>
+                </field>
+                
+                <!-- Add address preview after country -->
+                <field name="country_id" position="after">
+                    <group string="📋 Address Preview" col="1">
+                        <div class="alert alert-info" style="margin: 10px 0;" 
+                             invisible="not bangladesh_division_id and not detailed_address and not street">
+                            <strong>📍 Complete Address:</strong><br/>
+                            <span invisible="not detailed_address">
+                                <field name="detailed_address" readonly="1" nolabel="1"/><br/>
+                            </span>
+                            <span invisible="not street">
+                                <field name="street" readonly="1" nolabel="1"/><br/>
+                            </span>
+                            <span invisible="not street2">
+                                <field name="street2" readonly="1" nolabel="1"/><br/>
+                            </span>
+                            <span invisible="not bangladesh_thana_id">
+                                <field name="bangladesh_thana_id" readonly="1" nolabel="1"/>,
+                            </span>
+                            <span invisible="not bangladesh_district_id">
+                                <field name="bangladesh_district_id" readonly="1" nolabel="1"/>,
+                            </span>
+                            <span invisible="not bangladesh_division_id">
+                                <field name="bangladesh_division_id" readonly="1" nolabel="1"/>
+                            </span>
+                            <span invisible="not city and bangladesh_division_id">
+                                <br/><field name="city" readonly="1" nolabel="1"/>
+                            </span>
+                        </div>
+                        
+                        <div class="alert alert-warning" style="margin: 10px 0;" 
+                             invisible="bangladesh_division_id or detailed_address or street">
+                            <strong>⚠️ Address Information Missing</strong><br/>
+                            Please fill out address fields for accurate patient location tracking.
+                        </div>
+                    </group>
+                </field>
+            </field>
+        </record>
+
+        <!-- Add Patient Information Fields -->
+        <record id="view_crm_lead_form_patient_info" model="ir.ui.view">
+            <field name="name">crm.lead.form.patient.info</field>
+            <field name="model">crm.lead</field>
+            <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+            <field name="arch" type="xml">
+                <!-- Add patient information in a new page -->
+                <notebook position="inside">
+                    <page string="👤 Patient Information" groups="base.group_user">
+                        <group>
+                            <group string="Personal Information">
+                                <field name="patient_gender" placeholder="Select gender"/>
+                                <field name="patient_age" placeholder="Age (e.g., 25 years, 30)"/>
+                                <field name="patient_occupation" placeholder="Select occupation/category"
+                                       options="{'no_create': True, 'no_create_edit': True}"
+                                       help="Patient's occupation or professional category"/>
+                            </group>
+                            <group string="Linked Patient Record">
+                                <field name="patient_id" readonly="1"/>
+                            </group>
+                        </group>
+                        
+                        <group string="📋 Notes">
+                            <div class="alert alert-info" role="alert" style="margin: 10px 0;">
+                                <strong>💡 Usage Tips:</strong>
+                                <ul style="margin-bottom: 0;">
+                                    <li>Fill out location information for accurate address</li>
+                                    <li>Add patient details for better medical records</li>
+                                    <li>Use "Create Patient" button to convert to patient record</li>
+                                    <li>All this information will be transferred to patient registration</li>
+                                </ul>
+                            </div>
+                        </group>
+                    </page>
+                </notebook>
+            </field>
+        </record>
+    </data>
+</odoo>

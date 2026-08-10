@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Product Sales Analytics Report
+LOCATION: hospital_management_system/report/product_sales_analytics_report.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Product Sales Analytics Report Action -->
+        <record id="action_report_product_sales_analytics" model="ir.actions.report">
+            <field name="name">Product Sales Analytics Report</field>
+            <field name="model">commission.product.analytics</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.product_sales_analytics_template</field>
+            <field name="report_file">hospital_management_system.product_sales_analytics_template</field>
+            <field name="binding_model_id" ref="model_commission_product_analytics"/>
+            <field name="binding_type">report</field>
+            <field name="print_report_name">'Product_Sales_Analytics_%s' % (datetime.datetime.now().strftime('%Y%m%d'))</field>
+        </record>
+
+        <!-- Product Sales Analytics Template -->
+        <template id="product_sales_analytics_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <h2>📊 PRODUCT SALES ANALYTICS REPORT</h2>
+                                <p class="text-muted">Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/> | Currency: BDT (৳)</p>
+                            </div>
+                        </div>
+
+                        <hr/>
+
+                        <!-- Executive Summary -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>📈 Sales Performance Summary</h3>
+                                <t t-set="total_sales_count" t-value="sum(docs.mapped('total_sales'))"/>
+                                <t t-set="total_quantity" t-value="sum(docs.mapped('total_quantity'))"/>
+                                <t t-set="total_revenue" t-value="sum(docs.mapped('total_amount'))"/>
+                                <t t-set="total_profit" t-value="sum(docs.mapped('total_commission'))"/>
+                                <t t-set="unique_products" t-value="len(docs.mapped('product_id'))"/>
+                                
+                                <div class="row">
+                                    <div class="col-2-4">
+                                        <div class="alert alert-primary text-center">
+                                            <h4><span t-esc="unique_products"/></h4>
+                                            <small>Products Sold</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2-4">
+                                        <div class="alert alert-info text-center">
+                                            <h4><span t-esc="total_sales_count"/></h4>
+                                            <small>Total Sales</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2-4">
+                                        <div class="alert alert-success text-center">
+                                            <h4><span t-esc="total_quantity" t-options="{'widget': 'float', 'precision': 0}"/></h4>
+                                            <small>Units Sold</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2-4">
+                                        <div class="alert alert-warning text-center">
+                                            <h4>৳<span t-esc="total_revenue" t-options="{'widget': 'float', 'precision': 2}"/></h4>
+                                            <small>Total Revenue</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2-4">
+                                        <div class="alert alert-secondary text-center">
+                                            <h4>৳<span t-esc="total_profit" t-options="{'widget': 'float', 'precision': 2}"/></h4>
+                                            <small>Total Commission</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Top Performing Products -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>🏆 Top Performing Products by Revenue</h3>
+                                <t t-set="top_revenue_products" t-value="docs.sorted(lambda x: x.total_amount, reverse=True)[:10]"/>
+                                
+                                <table class="table table-sm table-striped">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Rank</th>
+                                            <th>Product</th>
+                                            <th>Category</th>
+                                            <th>Sales Count</th>
+                                            <th>Quantity Sold</th>
+                                            <th>Revenue</th>
+                                            <th>Commission</th>
+                                            <th>Avg Price</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="top_revenue_products" t-as="product">
+                                            <tr>
+                                                <td><strong><span t-esc="product_index + 1"/></strong></td>
+                                                <td><strong><span t-field="product.product_name"/></strong></td>
+                                                <td><span t-field="product.product_category_id.name"/></td>
+                                                <td><span t-field="product.total_sales"/></td>
+                                                <td><span t-field="product.total_quantity" t-options="{'widget': 'float', 'precision': 0}"/></td>
+                                                <td class="text-success">৳<span t-field="product.total_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-field="product.total_commission" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-field="product.avg_unit_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Category Analysis -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>📦 Sales by Product Category</h3>
+                                <t t-set="category_data" t-value="{}"/>
+                                <t t-foreach="docs" t-as="product">
+                                    <t t-set="category" t-value="product.product_category_id.name or 'Uncategorized'"/>
+                                    <t t-set="existing_data" t-value="category_data.get(category, {'sales': 0, 'quantity': 0, 'revenue': 0, 'commission': 0, 'products': 0})"/>
+                                    <t t-set="updated_data" t-value="{
+                                        'sales': existing_data['sales'] + product.total_sales,
+                                        'quantity': existing_data['quantity'] + product.total_quantity,
+                                        'revenue': existing_data['revenue'] + product.total_amount,
+                                        'commission': existing_data['commission'] + product.total_commission,
+                                        'products': existing_data['products'] + 1
+                                    }"/>
+                                    <t t-set="category_data" t-value="category_data.update({category: updated_data}) or category_data"/>
+                                </t>
+                                
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Category</th>
+                                            <th>Products</th>
+                                            <th>Sales</th>
+                                            <th>Quantity</th>
+                                            <th>Revenue</th>
+                                            <th>Commission</th>
+                                            <th>Avg Revenue/Product</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="sorted(category_data.items(), key=lambda x: x[1]['revenue'], reverse=True)" t-as="category_item">
+                                            <t t-set="category_name" t-value="category_item[0]"/>
+                                            <t t-set="data" t-value="category_item[1]"/>
+                                            <tr>
+                                                <td><strong><span t-esc="category_name"/></strong></td>
+                                                <td><span t-esc="data['products']"/></td>
+                                                <td><span t-esc="data['sales']"/></td>
+                                                <td><span t-esc="data['quantity']" t-options="{'widget': 'float', 'precision': 0}"/></td>
+                                                <td class="text-success">৳<span t-esc="data['revenue']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-esc="data['commission']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-esc="data['revenue'] / data['products'] if data['products'] > 0 else 0" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                    <tfoot class="table-info">
+                                        <tr>
+                                            <th>Total</th>
+                                            <th><span t-esc="unique_products"/></th>
+                                            <th><span t-esc="total_sales_count"/></th>
+                                            <th><span t-esc="total_quantity" t-options="{'widget': 'float', 'precision': 0}"/></th>
+                                            <th>৳<span t-esc="total_revenue" t-options="{'widget': 'float', 'precision': 2}"/></th>
+                                            <th>৳<span t-esc="total_profit" t-options="{'widget': 'float', 'precision': 2}"/></th>
+                                            <th>৳<span t-esc="total_revenue / unique_products if unique_products > 0 else 0" t-options="{'widget': 'float', 'precision': 2}"/></th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Payment Method Analysis -->
+                        <div class="row mt-4">
+                            <div class="col-6">
+                                <h3>💳 Payment Methods</h3>
+                                <t t-set="payment_data" t-value="{}"/>
+                                <t t-foreach="docs" t-as="product">
+                                    <t t-set="method" t-value="product.payment_method or 'Unknown'"/>
+                                    <t t-set="existing_data" t-value="payment_data.get(method, {'count': 0, 'amount': 0})"/>
+                                    <t t-set="updated_data" t-value="{'count': existing_data['count'] + product.total_sales, 'amount': existing_data['amount'] + product.total_amount}"/>
+                                    <t t-set="payment_data" t-value="payment_data.update({method: updated_data}) or payment_data"/>
+                                </t>
+                                
+                                <table class="table table-sm table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Method</th>
+                                            <th>Sales</th>
+                                            <th>Amount</th>
+                                            <th>%</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="sorted(payment_data.items(), key=lambda x: x[1]['amount'], reverse=True)" t-as="payment_item">
+                                            <t t-set="method_name" t-value="payment_item[0]"/>
+                                            <t t-set="method_data" t-value="payment_item[1]"/>
+                                            <tr>
+                                                <td><span t-esc="method_name.title()"/></td>
+                                                <td><span t-esc="method_data['count']"/></td>
+                                                <td>৳<span t-esc="method_data['amount']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td><span t-esc="(method_data['amount'] / total_revenue * 100) if total_revenue > 0 else 0" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <h3>📊 Performance Metrics</h3>
+                                <div class="alert alert-info">
+                                    <h5>Key Insights</h5>
+                                    <ul>
+                                        <li><strong>Average Sale Value:</strong> ৳<span t-esc="total_revenue / total_sales_count if total_sales_count > 0 else 0" t-options="{'widget': 'float', 'precision': 2}"/></li>
+                                        <li><strong>Average Units per Sale:</strong> <span t-esc="total_quantity / total_sales_count if total_sales_count > 0 else 0" t-options="{'widget': 'float', 'precision': 1}"/></li>
+                                        <li><strong>Average Commission per Sale:</strong> ৳<span t-esc="total_profit / total_sales_count if total_sales_count > 0 else 0" t-options="{'widget': 'float', 'precision': 2}"/></li>
+                                        <li><strong>Commission Rate:</strong> <span t-esc="(total_profit / total_revenue * 100) if total_revenue > 0 else 0" t-options="{'widget': 'float', 'precision': 1}"/>%</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Monthly Sales Trend -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>📅 Monthly Sales Trend</h3>
+                                <t t-set="monthly_data" t-value="{}"/>
+                                <t t-foreach="docs" t-as="product">
+                                    <t t-set="month_key" t-value="product.sale_month or 'Unknown'"/>
+                                    <t t-set="existing_data" t-value="monthly_data.get(month_key, {'sales': 0, 'quantity': 0, 'revenue': 0, 'commission': 0})"/>
+                                    <t t-set="updated_data" t-value="{
+                                        'sales': existing_data['sales'] + product.total_sales,
+                                        'quantity': existing_data['quantity'] + product.total_quantity,
+                                        'revenue': existing_data['revenue'] + product.total_amount,
+                                        'commission': existing_data['commission'] + product.total_commission
+                                    }"/>
+                                    <t t-set="monthly_data" t-value="monthly_data.update({month_key: updated_data}) or monthly_data"/>
+                                </t>
+                                
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Month</th>
+                                            <th>Sales</th>
+                                            <th>Quantity</th>
+                                            <th>Revenue</th>
+                                            <th>Commission</th>
+                                            <th>Avg Sale Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="sorted(monthly_data.keys(), reverse=True)" t-as="month">
+                                            <t t-set="data" t-value="monthly_data[month]"/>
+                                            <tr>
+                                                <td><strong><span t-esc="month"/></strong></td>
+                                                <td><span t-esc="data['sales']"/></td>
+                                                <td><span t-esc="data['quantity']" t-options="{'widget': 'float', 'precision': 0}"/></td>
+                                                <td class="text-success">৳<span t-esc="data['revenue']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-esc="data['commission']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-esc="data['revenue'] / data['sales'] if data['sales'] > 0 else 0" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Salesperson Performance -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>👨‍💼 Salesperson Performance</h3>
+                                <t t-set="salesperson_data" t-value="{}"/>
+                                <t t-foreach="docs" t-as="product">
+                                    <t t-set="person" t-value="product.sale_person.name if product.sale_person else 'Unknown'"/>
+                                    <t t-set="existing_data" t-value="salesperson_data.get(person, {'sales': 0, 'quantity': 0, 'revenue': 0, 'commission': 0})"/>
+                                    <t t-set="updated_data" t-value="{
+                                        'sales': existing_data['sales'] + product.total_sales,
+                                        'quantity': existing_data['quantity'] + product.total_quantity,
+                                        'revenue': existing_data['revenue'] + product.total_amount,
+                                        'commission': existing_data['commission'] + product.total_commission
+                                    }"/>
+                                    <t t-set="salesperson_data" t-value="salesperson_data.update({person: updated_data}) or salesperson_data"/>
+                                </t>
+                                
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Salesperson</th>
+                                            <th>Sales</th>
+                                            <th>Quantity</th>
+                                            <th>Revenue</th>
+                                            <th>Commission</th>
+                                            <th>Avg per Sale</th>
+                                            <th>Performance %</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="sorted(salesperson_data.items(), key=lambda x: x[1]['revenue'], reverse=True)" t-as="person_item">
+                                            <t t-set="person_name" t-value="person_item[0]"/>
+                                            <t t-set="data" t-value="person_item[1]"/>
+                                            <t t-set="performance_pct" t-value="(data['revenue'] / total_revenue * 100) if total_revenue > 0 else 0"/>
+                                            <tr>
+                                                <td><strong><span t-esc="person_name"/></strong></td>
+                                                <td><span t-esc="data['sales']"/></td>
+                                                <td><span t-esc="data['quantity']" t-options="{'widget': 'float', 'precision': 0}"/></td>
+                                                <td class="text-success">৳<span t-esc="data['revenue']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-esc="data['commission']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td>৳<span t-esc="data['revenue'] / data['sales'] if data['sales'] > 0 else 0" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td><span t-esc="performance_pct" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <hr/>
+                                <p class="text-center text-muted">
+                                    <strong>Product Sales Analytics Report</strong><br/>
+                                    Comprehensive analysis of product sales performance, trends, and insights<br/>
+                                    Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/> | 
+                                    Products Analyzed: <span t-esc="unique_products"/> | Currency: BDT (৳)
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

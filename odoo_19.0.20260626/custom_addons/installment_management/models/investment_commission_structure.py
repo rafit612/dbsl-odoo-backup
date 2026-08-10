@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class InvestmentCommissionStructure(models.Model):
@@ -13,6 +14,14 @@ class InvestmentCommissionStructure(models.Model):
     so promoting or transferring an employee never changes the payout of an
     investment that was already sold ("paid as sold") — same behaviour as
     installment.plan.commission.structure on the installment side.
+
+    A row's ``employee_id`` is empty when ``destination`` isn't 'employee' —
+    a stacked (v19.0.2.1.17) or level-gap-bridged (v19.0.2.1.18) designation
+    whose money the admin routed to Company/Administration/Agency instead of
+    an employee (Settings/project/product "Skipped Designation Destination").
+    Those rows are never turned into a commission.record; their amount is
+    recorded on the Amount Splits page instead (see
+    investment.record._record_skipped_designation_adjustment).
     """
     _name = 'investment.commission.structure'
     _description = 'Investment Commission Structure (frozen at sale)'
@@ -25,7 +34,20 @@ class InvestmentCommissionStructure(models.Model):
     cascade_level = fields.Integer(
         string='Level', help='0 = salesperson, 1 = their manager, 2 = manager-of-manager, …',
     )
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
+    employee_id = fields.Many2one(
+        'hr.employee', string='Employee',
+        help='Empty when Destination is not Employee — the money was routed to '
+             'Company/Administration/Agency instead.',
+    )
+    destination = fields.Selection([
+        ('employee', 'Employee'),
+        ('company', 'Company'),
+        ('administration', 'Administration'),
+        ('agency', 'Agency'),
+    ], string='Destination', default='employee', required=True,
+        help='Who/what this row\'s commission is paid to. Only a stacked or '
+             'level-gap-bridged row (missing from the actual referral chain) can '
+             'be routed to something other than Employee.')
     designation_id = fields.Many2one('hr.job', string='Designation (at sale)')
     payment_type_id = fields.Many2one(
         'installment.payment.type', string='Payment Type', required=True,
@@ -50,11 +72,25 @@ class InvestmentCommissionStructure(models.Model):
              'until the investment matures. Kept separate from legacy exact-year rows '
              'so old confirmed contracts preserve their original paid-as-sold schedule.',
     )
+    is_extra_commission = fields.Boolean(
+        string='Extra Commission',
+        default=False,
+        help='Frozen from the employee\'s personal "Extra Commission %" (v19.0.2.1.22) '
+             'rather than a designation rule — paid IN ADDITION to whatever else this '
+             'employee earns on the sale, not carved from the 100%% split.',
+    )
 
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company)
     currency_id = fields.Many2one(
         'res.currency', default=lambda self: self.env.company.currency_id,
     )
+
+    @api.constrains('employee_id', 'destination')
+    def _check_employee_required_for_employee_destination(self):
+        for row in self:
+            if row.destination == 'employee' and not row.employee_id:
+                raise ValidationError(_(
+                    'A commission structure row destined for an Employee must have one set.'))
 
     def compute_amount(self, base_amount):
         """Frozen commission amount for a given base amount."""

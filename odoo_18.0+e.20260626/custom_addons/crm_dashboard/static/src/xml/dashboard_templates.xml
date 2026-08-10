@@ -1,0 +1,484 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="CrmDashboard" owl="1">
+        <div class="crm-dashboard p-4">
+            <div class="container-fluid">
+                <!-- Header -->
+                <div class="row mb-4 align-items-center">
+                    <div class="col-6">
+                        <h1>Avante Aesthetic CRM Dashboard</h1>
+                        <h3>-----by DBSL</h3>
+                    </div>
+                    <div class="col-6 text-end">
+                        <div class="d-inline-flex align-items-center gap-2">
+                            <!-- Custom Date Pickers (Visible only when 'custom' is selected) -->
+                            <t t-if="state.period == 'custom'">
+                                <input type="date" class="form-control" t-model="state.customStartDate" t-on-change="onChangePeriod"/>
+                                <span class="text-muted">to</span>
+                                <input type="date" class="form-control" t-model="state.customEndDate" t-on-change="onChangePeriod"/>
+                            </t>
+                            
+                            <select class="form-select w-auto" t-model="state.period" t-on-change="onChangePeriod">
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                                <option value="quarter">This Quarter</option>
+                                <option value="year">This Year</option>
+                                <option value="custom">Custom</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Script Loader for amCharts -->
+                <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+                <script src="https://cdn.amcharts.com/lib/5/map.js"></script>
+                <script src="https://cdn.amcharts.com/lib/5/geodata/bangladeshHigh.js"></script>
+                <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+
+                <!-- Loading -->
+                <div t-if="state.isLoading" class="text-center py-5">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+
+                <!-- Dashboard Content -->
+                <div t-else="">
+                    <!-- Leads by Stage -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h3>Leads by Stage</h3>
+                        </div>
+                        <t t-foreach="getObjectEntries(state.leads_by_stage)" t-as="stage" t-key="stage[0]">
+                            <div class="col-md-2 mb-3">
+                                <div class="card text-center h-100 cursor-pointer" t-on-click="() => onClickLeads(stage[0])">
+                                    <div class="card-body">
+                                        <h6 class="card-title" t-esc="stage[0]"/>
+                                        <h2 class="text-primary" t-esc="stage[1]"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+
+                    <!-- Leads by Salesperson Section -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h3>Leads by Salesperson</h3>
+                        </div>
+                        <t t-foreach="state.leads_by_salesperson" t-as="salesperson" t-key="salesperson.id">
+                            <div class="col-md-3 mb-3">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title text-truncate" t-esc="salesperson.name"/>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <div class="text-muted small">Total Leads</div>
+                                                <h3 class="text-primary mb-0" t-esc="salesperson.leads_count"/>
+                                            </div>
+                                            <div class="text-end">
+                                                <div class="text-muted small">Opportunities</div>
+                                                <h4 class="text-info mb-0" t-esc="salesperson.opportunities_count"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-if="!state.leads_by_salesperson.length">
+                            <div class="col-12">
+                                <div class="alert alert-info">No salesperson data available</div>
+                            </div>
+                        </t>
+                    </div>
+
+
+                    <!-- NEW: Map & Leads Funnel Section -->
+                    <div class="row mb-4">
+                        <!-- Left: Leads by Stage Chart -->
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads Funnel</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container" style="position: relative; height:300px; width:100%">
+                                        <canvas id="leadsByStageChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Map -->
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads by City (Map)</h5>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div id="chartdiv" style="width: 100%; height: 350px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Marketing Breakdown Section -->
+                    <div class="row mb-4">
+                        <!-- Source (Pie) -->
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads by Source</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container" style="position: relative; height:250px; width:100%">
+                                        <canvas id="leadsBySourceChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                         <!-- Medium (Doughnut) -->
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads by Medium</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container" style="position: relative; height:250px; width:100%">
+                                        <canvas id="leadsByMediumChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                         <!-- Campaign (Bar) -->
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads by Campaign</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container" style="position: relative; height:250px; width:100%">
+                                        <canvas id="leadsByCampaignChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Operational Stats Section -->
+                     <div class="row mb-4">
+                        <!-- Activities (Bar) -->
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="mb-0">CRM Activities</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container" style="position: relative; height:300px; width:100%">
+                                        <canvas id="activitiesChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                         <!-- Top Cities (Horizontal Bar) -->
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Top 10 Cities</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container" style="position: relative; height:300px; width:100%">
+                                        <canvas id="leadsByCityChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                
+                    <!-- Leads by City Cards (Detail) -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h3>Leads by City (Detail)</h3>
+                        </div>
+                        <t t-foreach="getObjectEntries(state.leads_by_city)" t-as="city" t-key="city[0]">
+                            <div class="col-md-2 mb-3">
+                                <div class="card text-center h-100">
+                                    <div class="card-body">
+                                        <h6 class="card-title" t-esc="city[0]"/>
+                                        <h2 class="text-success" t-esc="city[1]"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+
+                    <!-- Activities -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h3>CRM Activities</h3>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card text-center cursor-pointer" t-on-click="() => onClickActivities('appointment')">
+                                <div class="card-body">
+                                    <i class="fa fa-calendar fa-2x text-info mb-2"/>
+                                    <h5>Appointments</h5>
+                                    <h2 class="text-info" t-esc="state.activities.appointments"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card text-center cursor-pointer" t-on-click="() => onClickActivities('call')">
+                                <div class="card-body">
+                                    <i class="fa fa-phone fa-2x text-success mb-2"/>
+                                    <h5>Calls</h5>
+                                    <h2 class="text-success" t-esc="state.activities.calls"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                        <div class="col-md-3">
+                            <div class="card text-center cursor-pointer" t-on-click="onClickFollowupActivities">
+                                <div class="card-body">
+                                    <i class="fa fa-clock-o fa-2x text-warning mb-2"/>
+                                    <h5>Follow-up Activities</h5>
+                                    <h2 class="text-warning" t-esc="state.total_followup_activities"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center cursor-pointer" t-on-click="onClickHairTransplantLeads">
+                                <div class="card-body">
+                                    <i class="fa fa-user-md fa-2x text-purple mb-2"/>
+                                    <h5>Hair Transplant</h5>
+                                    <h2 class="text-purple" t-esc="state.total_hair_transplant"/>
+                                </div>
+                            </div>
+                        </div>
+
+
+                    <!-- Revenue Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card text-center cursor-pointer" t-on-click="onClickRevenue">
+                                <div class="card-body">
+                                    <i class="fa fa-dollar fa-2x text-success mb-2"/>
+                                    <h5>Total Revenue</h5>
+                                    <h2 class="text-success" t-esc="formatCurrency(state.total_revenue)"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <i class="fa fa-times-circle fa-2x text-danger mb-2"/>
+                                    <h5>Lost Opportunities</h5>
+                                    <h2 class="text-danger" t-esc="state.lost_opportunities"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lead Analysis Tables -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads by Campaign</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-sm">
+                                        <tbody>
+                                            <t t-foreach="getObjectEntries(state.leads_by_campaign).slice(0, 5)" t-as="item" t-key="item[0]">
+                                                <tr>
+                                                    <td t-esc="item[0]"/>
+                                                    <td class="text-end fw-bold" t-esc="item[1]"/>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads by Medium</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-sm">
+                                        <tbody>
+                                            <t t-foreach="getObjectEntries(state.leads_by_medium).slice(0, 5)" t-as="item" t-key="item[0]">
+                                                <tr>
+                                                    <td t-esc="item[0]"/>
+                                                    <td class="text-end fw-bold" t-esc="item[1]"/>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads by Source</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-sm">
+                                        <tbody>
+                                            <t t-foreach="getObjectEntries(state.leads_by_source).slice(0, 5)" t-as="item" t-key="item[0]">
+                                                <tr>
+                                                    <td t-esc="item[0]"/>
+                                                    <td class="text-end fw-bold" t-esc="item[1]"/>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Leads by City</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-sm">
+                                        <tbody>
+                                            <t t-foreach="getObjectEntries(state.leads_by_city).slice(0, 5)" t-as="item" t-key="item[0]">
+                                                <tr>
+                                                    <td t-esc="item[0]"/>
+                                                    <td class="text-end fw-bold" t-esc="item[1]"/>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Revenue Tables -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Top Salesperson Revenue</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Salesperson</th>
+                                                <th class="text-end">Revenue</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-if="state.revenue_by_salesperson.length">
+                                                <t t-foreach="state.revenue_by_salesperson" t-as="sp" t-key="sp.id">
+                                                    <tr>
+                                                        <td t-esc="sp.name"/>
+                                                        <td class="text-end" t-esc="formatCurrency(sp.revenue)"/>
+                                                    </tr>
+                                                </t>
+                                            </t>
+                                            <t t-else="">
+                                                <tr>
+                                                    <td colspan="2" class="text-center text-muted">No data available</td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Top Countries</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Country</th>
+                                                <th class="text-end">Revenue</th>
+                                                <th class="text-end">Count</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-if="state.top_countries.length">
+                                                <t t-foreach="state.top_countries" t-as="country" t-key="country.name">
+                                                    <tr>
+                                                        <td t-esc="country.name"/>
+                                                        <td class="text-end" t-esc="formatCurrency(country.revenue)"/>
+                                                        <td class="text-end" t-esc="country.count"/>
+                                                    </tr>
+                                                </t>
+                                            </t>
+                                            <t t-else="">
+                                                <tr>
+                                                    <td colspan="3" class="text-center text-muted">No data available</td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activities -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Recent Activities</h5>
+                                </div>
+                                <div class="card-body">
+                                    <t t-if="state.recent_activities.length">
+                                        <div class="list-group">
+                                            <t t-foreach="state.recent_activities" t-as="activity" t-key="activity.id">
+                                                <div class="list-group-item">
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="bg-primary text-white rounded p-2 me-3">
+                                                            <div class="fw-bold" t-esc="activity.day"/>
+                                                            <small t-esc="activity.month"/>
+                                                        </div>
+                                                        <div>
+                                                            <div class="fw-bold" t-esc="activity.name"/>
+                                                            <small class="text-muted">
+                                                                <span t-esc="activity.type"/> -
+                                                                <span t-esc="activity.summary"/> -
+                                                                Sales Rep: <span t-esc="activity.rep"/>
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <p class="text-center text-muted mb-0">No recent activities</p>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .crm-dashboard .cursor-pointer {
+                cursor: pointer;
+            }
+            .crm-dashboard .cursor-pointer:hover {
+                box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+                transform: translateY(-2px);
+                transition: all 0.3s ease;
+            }
+        </style>
+    </t>
+</templates>

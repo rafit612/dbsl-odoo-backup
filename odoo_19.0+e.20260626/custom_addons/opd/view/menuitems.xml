@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<odoo>
+    <menuitem 
+        id="opd_root_menu"
+        name="OPD"
+    />
+    <!-- sales menu -->
+    <!-- <menuitem 
+        id="opd_sales_sub_root_menu"
+        name="Sales"
+        parent="opd_doctor_root_menu"
+    />
+    <menuitem 
+        id="opd_sales_order_child_menu"
+        action="sale.action_orders"
+        name="Sales Order"        
+        parent="opd_sales_sub_root_menu"
+    /> -->
+    <!-- OPD Master data menu -->
+    
+    <!-- OPD operation menu -->
+    <menuitem 
+        id="opd_operation_sub_root_menu"
+        name="Operation"
+        parent="opd_root_menu"
+    />
+    <menuitem 
+        id="opd_checkin_child_menu"
+        action="opd_checkin_action"
+        name="Checkin"        
+        parent="opd_operation_sub_root_menu"
+    />
+    <menuitem 
+        id="opd_apointment_child_menu"
+        action="opd_appointment_action"
+        name="Appointment"        
+        parent="opd_operation_sub_root_menu"
+    />
+    <menuitem 
+        id="opd_dignosis_child_menu"
+        action="opd_diagnosis_action"
+        name="Diagnosis Request"        
+        parent="opd_operation_sub_root_menu"
+    />
+</odoo>

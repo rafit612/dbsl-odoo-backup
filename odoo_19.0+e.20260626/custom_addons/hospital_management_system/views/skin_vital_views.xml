@@ -1,0 +1,395 @@
+<!-- views/skin_vital_views.xml - ENHANCED WITH MOBILE SEARCH -->
+<odoo>
+    <data>
+        <!-- Enhanced Skin Vital Form View with Mobile Search -->
+        <record id="view_skin_vital_form_enhanced" model="ir.ui.view">
+            <field name="name">hospital.skin.vital.form.enhanced</field>
+            <field name="model">hospital.skin.vital</field>
+            <field name="arch" type="xml">
+                <form string="Aesthetic History">
+                    <sheet>
+                        <!-- Smart Buttons -->
+                        <div class="oe_button_box" name="button_box">
+                            <button class="oe_stat_button" type="object" name="action_view_images" icon="fa-image" invisible="not id">
+                                <field string="Images" name="image_count" widget="statinfo"/>
+                            </button>
+                        </div>
+                        
+                        <!-- ENHANCED: Patient Search Tips Section (Same as Appointments) -->
+                        <div class="alert alert-info" role="alert" style="margin-bottom: 20px;">
+                            <h4>💡 <strong>Patient Search Tips:</strong></h4>
+                            <ul style="margin-bottom: 0;">
+                                <li><strong>Search by Name:</strong> Type "John" or "Maria"</li>
+                                <li><strong>Search by Mobile:</strong> Type "01712345678" or "0171"</li>
+                                <li><strong>Search by Patient ID:</strong> Type "PAT0001"</li>
+                                <li><strong>Combined Search:</strong> Type "John 0171" to find John with mobile containing 0171</li>
+                            </ul>
+                        </div>
+
+                        <group>
+                            <group string="Patient Information">
+                                <!-- ENHANCED: Better patient field with search help -->
+                                <field name="patient_id"
+                                       placeholder="🔍 Type patient name, mobile number, or ID to search..."
+                                       options="{'no_create': False, 'no_create_edit': True, 'limit': 20}"
+                                       context="{'search_default_name': True}"/>
+
+                                <!-- Auto-filled fields that show immediately after patient selection -->
+                                <field name="patient_id_auto" readonly="1" string="Patient ID"/>
+                                <field name="patient_mobile" readonly="1" string="Mobile/Phone"/>
+                            </group>
+
+                            <group string="Assessment Information">
+                                <field name="date"/>
+                                <field name="assessed_by" options="{'no_create': True}"/>
+                            </group>
+                        </group>
+
+                        <!-- ENHANCED: Patient Quick Info (shown when patient is selected) -->
+                        <div class="alert alert-success" role="alert"
+                             invisible="not patient_id"
+                             style="margin-top: 20px;">
+                            <h4>✅ <strong>Patient Selected:</strong></h4>
+                            <div style="display: flex; gap: 30px; margin-top: 10px;">
+                                <div>
+                                    <strong>📋 ID:</strong> <field name="patient_id_auto" readonly="1" nolabel="1"/>
+                                </div>
+                                <div>
+                                    <strong>📱 Mobile:</strong> <field name="patient_mobile" readonly="1" nolabel="1"/>
+                                </div>
+                                <div>
+                                    <strong>ℹ️ Info:</strong> Click patient name above to view full details
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Help message if patient not found -->
+                        <div class="alert alert-warning" role="alert"
+                             invisible="patient_id"
+                             style="margin-top: 20px;">
+                            <h4>🔍 <strong>Can't find the patient?</strong></h4>
+                            <p>If you can't find the patient:</p>
+                            <ul>
+                                <li>Double-check the mobile number or name spelling</li>
+                                <li>The patient might not be registered yet - click "Create and Edit" in the dropdown</li>
+                                <li>Contact reception to verify patient information</li>
+                            </ul>
+                        </div>
+
+                        <!-- Comprehensive Aesthetic History Assessment -->
+                        <notebook>
+                            <!-- Tab 1: Basic Assessment -->
+                            <page string="🔍 Basic Assessment">
+                                <group>
+                                    <group string="Basic Skin Information">
+                                        <field name="skin_type"/>
+                                        <field name="skin_condition"/>
+                                        <field name="skin_concerns"/>
+                                    </group>
+                                    <group string="Assessment Details">
+                                        <field name="treatment_plan" placeholder="Enter treatment recommendations..."/>
+                                        <field name="remarks" placeholder="Additional notes and observations..."/>
+                                    </group>
+                                </group>
+                            </page>
+
+                            <!-- Tab 2: Skin Concerns & Goals -->
+                            <page string="🎯 Skin Concerns &amp; Goals">
+                                <group>
+                                    <field name="skin_improvement_goals" 
+                                           placeholder="If there was something you could change or improve about your skin, what would it be?"
+                                           nolabel="1"/>
+                                </group>
+                            </page>
+
+                            <!-- Tab 3: Skin History -->
+                            <page string="📋 Skin History">
+                                <group string="Please check any of the following that apply to you:">
+                                    <group>
+                                        <field name="skin_history_dry"/>
+                                        <field name="skin_history_oily"/> 
+                                        <field name="skin_history_combination"/>
+                                        <field name="skin_history_discoloration"/>
+                                        <field name="skin_history_acne_scarring"/>
+                                        <field name="skin_history_uneven_texture"/>
+                                    </group>
+                                    <group>
+                                        <field name="skin_history_fine_lines"/>
+                                        <field name="skin_history_enlarged_pores"/>
+                                        <field name="skin_history_sun_damage"/>
+                                        <field name="skin_history_rosacea"/>
+                                        <field name="skin_history_acne_breakouts"/>
+                                        <field name="skin_history_dark_circles"/>
+                                    </group>
+                                </group>
+                                <group string="Other Skin History">
+                                    <field name="skin_history_other" placeholder="Specify other skin concerns..." nolabel="1"/>
+                                </group>
+                            </page>
+
+                            <!-- Tab 4: Medical Information -->
+                            <page string="🏥 Medical Information">
+                                <group string="Please check any of the following that apply to you:">
+                                    <group>
+                                        <field name="medical_pregnant"/>
+                                        <field name="medical_nursing"/>
+                                        <field name="medical_skin_allergies"/>
+                                        <field name="medical_diabetes"/>
+                                        <field name="medical_high_blood_pressure"/>
+                                        <field name="medical_heart_disease"/>
+                                    </group>
+                                    <group>
+                                        <field name="medical_autoimmune"/>
+                                        <field name="medical_enlarged_pores"/>
+                                        <field name="medical_sun_damage"/>
+                                        <field name="medical_rosacea"/>
+                                        <field name="medical_epilepsy"/>
+                                        <field name="medical_asthma"/>
+                                    </group>
+                                </group>
+
+                                <group string="Detailed Medical Information">
+                                    <field name="medical_allergies_detail" 
+                                           placeholder="Allergies to Specific Ingredients or Products"/>
+                                    <field name="medical_recent_surgeries" 
+                                           placeholder="Recent Facial Surgeries or Treatments"/>
+                                    <field name="medical_other_concerns" 
+                                           placeholder="Other Medical Concerns"/>
+                                </group>
+                            </page>
+
+                            <!-- Tab 5: Skin Care History -->
+                            <page string="🧴 Skin Care History">
+                                <group string="Current Skincare Routine">
+                                    <group string="Morning Routine">
+                                        <field name="skincare_morning_step1" placeholder="Step 1"/>
+                                        <field name="skincare_morning_step2" placeholder="Step 2"/>
+                                        <field name="skincare_morning_step3" placeholder="Step 3"/>
+                                        <field name="skincare_morning_step4" placeholder="Step 4"/>
+                                        <field name="skincare_morning_step5" placeholder="Step 5"/>
+                                    </group>
+                                    <group string="Evening Routine">
+                                        <field name="skincare_evening_step1" placeholder="Step 1"/>
+                                        <field name="skincare_evening_step2" placeholder="Step 2"/>
+                                        <field name="skincare_evening_step3" placeholder="Step 3"/>
+                                        <field name="skincare_evening_step4" placeholder="Step 4"/>
+                                        <field name="skincare_evening_step5" placeholder="Step 5"/>
+                                    </group>
+                                </group>
+
+                                <group string="Previous Treatments">
+                                    <field name="previous_treatments" 
+                                           placeholder="Have you ever, or are you currently receiving skin treatments? If yes, please tell us about your treatments"/>
+                                    <field name="last_treatment_date"/>
+                                </group>
+                            </page>
+
+                            <!-- Tab 6: Emergency Contact -->
+                            <page string="🚨 Emergency Contact">
+                                <group>
+                                    <group string="Emergency Contact Information">
+                                        <field name="emergency_contact_name" placeholder="Full Name"/>
+                                        <field name="emergency_contact_phone" placeholder="Phone Number"/>
+                                        <field name="emergency_contact_relationship" placeholder="Relationship"/>
+                                    </group>
+                                </group>
+                            </page>
+
+                            <!-- Tab: Services & Pricing -->
+                            <page string="💰 Services &amp; Pricing">
+                                <group string="Services Offered">
+                                    <group>
+                                        <field name="service_facial_treatment"/>
+                                        <field name="service_chemical_peel"/>
+                                        <field name="service_microdermabrasion"/>
+                                        <field name="service_laser_therapy"/>
+                                        <field name="service_botox"/>
+                                        <field name="service_dermal_fillers"/>
+                                    </group>
+                                    <group>
+                                        <field name="service_acne_treatment"/>
+                                        <field name="service_anti_aging"/>
+                                        <field name="service_skin_rejuvenation"/>
+                                        <field name="service_pigmentation_treatment"/>
+                                        <field name="service_scar_treatment"/>
+                                    </group>
+                                </group>
+                                
+                                <group string="Other Services">
+                                    <field name="service_other" placeholder="Describe other services offered..."/>
+                                </group>
+                                
+                                <group string="Pricing Information">
+                                    <group>
+                                        <field name="consultation_fee"/>
+                                        <field name="treatment_cost"/>
+                                        <field name="package_deal"/>
+                                    </group>
+                                    <group>
+                                        <field name="discount_percentage"/>
+                                        <field name="final_price" readonly="1"/>
+                                        <field name="payment_terms"/>
+                                    </group>
+                                </group>
+                                
+                                <group string="Service Notes">
+                                    <field name="service_notes" placeholder="Additional service notes, terms and conditions..."/>
+                                </group>
+                            </page>
+                            
+                            <!-- NEW: Images Gallery Tab -->
+                            <page string="📷 Assessment Images" invisible="not id">
+                                <div class="row">
+                                    <div class="col-12">
+                                        <div class="alert alert-info">
+                                            <h4>📷 Image Gallery</h4>
+                                            <p>Add multiple images for this skin assessment. Images can be categorized as Before, During, After treatment, or Assessment photos.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <field name="image_ids">
+                                    <kanban>
+                                        <field name="id"/>
+                                        <field name="name"/>
+                                        <field name="image"/>
+                                        <field name="image_type"/>
+                                        <field name="date_taken"/>
+                                        <templates>
+                                            <t t-name="kanban-box">
+                                                <div class="oe_kanban_card" style="width: 200px; height: 250px; margin: 5px; border: 1px solid #ddd; border-radius: 6px; overflow: hidden;">
+                                                    <div class="o_kanban_image" style="height: 150px; overflow: hidden; position: relative;">
+                                                        <img t-att-src="kanban_image('hospital.skin.vital.image', 'image', record.id.raw_value)"
+                                                             style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" 
+                                                             alt="Assessment Image"
+                                                             title="Click to open image details"/>
+                                                        <div class="image-overlay" style="position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.7); color: white; padding: 1px 4px; border-radius: 2px; font-size: 9px;">
+                                                            <i class="fa fa-eye"/> View
+                                                        </div>
+                                                    </div>
+                                                    <div class="oe_kanban_details" style="padding: 8px; background: #f8f9fa;">
+                                                        <strong style="font-size: 12px;"><field name="name"/></strong><br/>
+                                                        <span class="badge badge-info" style="font-size: 10px; margin: 2px 0;"><field name="image_type"/></span><br/>
+                                                        <small class="text-muted" style="font-size: 10px;"><i class="fa fa-clock-o"/> <field name="date_taken"/></small>
+                                                        <div class="mt-1" style="text-align: center;">
+                                                            <button type="object" name="action_view_image" class="btn btn-xs btn-primary mr-1" style="font-size: 10px; padding: 2px 6px;">
+                                                               <i class="fa fa-eye"/> View
+                                                            </button>
+                                                            <button type="object" name="action_download_image" class="btn btn-xs btn-secondary" style="font-size: 10px; padding: 2px 6px;">
+                                                               <i class="fa fa-download"/> Download
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </templates>
+                                    </kanban>
+                                </field>
+                            </page>
+                        </notebook>
+
+                        <!-- Action Buttons -->
+                        <div class="oe_button_box" name="buttons" style="margin-top: 20px; text-align: center;">
+                            <button name="action_save_skin_vital" type="object" string="💾 Save"
+                                    class="btn-primary"
+                                    style="margin-right: 10px; padding: 10px 20px; font-size: 16px;"/>
+                            <button name="action_print_aesthetic_history" type="object" string="🖨️ Print History"
+                                    class="btn-info"
+                                    style="margin-right: 10px; padding: 10px 20px; font-size: 16px;"
+                                    invisible="not id"/>
+                            <button name="action_go_back" type="object" string="📋 Back to List"
+                                    class="btn-secondary"
+                                    style="padding: 10px 20px; font-size: 16px;"/>
+                        </div>
+                    </sheet>
+                    
+                    <!-- Chatter -->
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Enhanced Skin Vital List View -->
+        <record id="view_skin_vital_list_enhanced" model="ir.ui.view">
+            <field name="name">hospital.skin.vital.list.enhanced</field>
+            <field name="model">hospital.skin.vital</field>
+            <field name="arch" type="xml">
+                <list string="Aesthetic History" create="1" edit="1" delete="1">
+                    <field name="date"/>
+                    <field name="patient_id"/>
+                    <field name="patient_mobile" string="📱 Mobile"/>
+                    <field name="patient_id_auto" string="Patient ID"/>
+                    <field name="skin_type"/>
+                    <field name="skin_condition"/>
+                    <field name="assessed_by"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Search View for better filtering -->
+        <record id="view_skin_vital_search" model="ir.ui.view">
+            <field name="name">hospital.skin.vital.search</field>
+            <field name="model">hospital.skin.vital</field>
+            <field name="arch" type="xml">
+                <search string="Search Aesthetic History">
+                    <field name="patient_id" string="Patient"
+                           filter_domain="['|', '|', ('patient_id.name', 'ilike', self), ('patient_id.contact_number', 'ilike', self), ('patient_id.patient_id', 'ilike', self)]"/>
+                    <field name="date"/>
+                    <field name="assessed_by"/>
+                    <field name="skin_type"/>
+                    <field name="skin_condition"/>
+
+                    <group>
+                        <filter string="Patient" name="group_patient" domain="[]" context="{'group_by': 'patient_id'}"/>
+                        <filter string="Assessment Date" name="group_date" domain="[]" context="{'group_by': 'date'}"/>
+                        <filter string="Assessed By" name="group_assessor" domain="[]" context="{'group_by': 'assessed_by'}"/>
+                        <filter string="Skin Type" name="group_skin_type" domain="[]" context="{'group_by': 'skin_type'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action for Skin Vitals -->
+        <record id="action_skin_vital_enhanced" model="ir.actions.act_window">
+            <field name="name">Aesthetic History</field>
+            <field name="res_model">hospital.skin.vital</field>
+            <field name="view_mode">list,form</field>
+            <field name="view_id" ref="view_skin_vital_list_enhanced"/>
+            <field name="search_view_id" ref="view_skin_vital_search"/>
+            <field name="context">{'create': True}</field>
+            <field name="help" type="html">
+                <p class="oe_view_nocontent_create">
+                    Click to create a new skin vital assessment.
+                </p>
+                <p>
+                    Record and track patient skin assessments, conditions, and treatment plans.
+                    Use the search bar to quickly find patients by name, mobile number, or patient ID.
+                </p>
+            </field>
+        </record>
+
+        <!-- ============ MISSING ACTION FIX ============ -->
+        <!-- Simple Action for Menu Reference (this is what was missing) -->
+        <record id="action_skin_vital" model="ir.actions.act_window">
+            <field name="name">Aesthetic History</field>
+            <field name="res_model">hospital.skin.vital</field>
+            <field name="view_mode">list,form</field>
+            <field name="view_id" ref="view_skin_vital_list_enhanced"/>
+            <field name="search_view_id" ref="view_skin_vital_search"/>
+            <field name="context">{'create': True}</field>
+            <field name="help" type="html">
+                <p class="oe_view_nocontent_create">
+                    Click to create a new skin vital assessment.
+                </p>
+                <p>
+                    Record and track patient skin assessments, conditions, and treatment plans.
+                    Use the search bar to quickly find patients by name, mobile number, or patient ID.
+                </p>
+            </field>
+        </record>
+
+        <!-- Menu Item for Aesthetic History -->
+        <menuitem id="menu_skin_vital" name="Aesthetic History" parent="reception" action="action_skin_vital" sequence="5"/>
+
+    </data>
+</odoo>

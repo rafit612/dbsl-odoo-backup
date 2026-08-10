@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<odoo>
+     <!-- Client List -->
+    <record id="opd_clients_view_kaban" model="ir.ui.view">
+        <field name="name">opd.clients.view.kanban</field>
+        <field name="model">opd.clients</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside>
+                            <field name="image" widget="image" alt="Avatar"/>
+                        </aside>
+                        <main class="ms-2">
+                            <field class="fw-bold fs-5" name="name"/>
+                            <field class="text-muted" name="client_id"/>
+                         </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <!-- Client Form -->
+    <!-- Client List -->
+    <record id="opd_clients_view_list" model="ir.ui.view">
+        <field name="name">opd.clients.view.list</field>
+        <field name="model">opd.clients</field>
+        <field name="arch" type="xml">
+            <list string="Doctor List">
+                <field name="client_id" string="Client ID" />
+                <field name="name" string="Client Name" /> 
+                <field name="clientmobile" string="Mobile" />
+                <field name="doct_id" string="Doctor" />                 
+            </list>
+        </field>
+    </record>
+    <!-- Client Form -->
+    <record id="opd_clients_view_form" model="ir.ui.view">
+        <field name="name">opd.clients.view.form</field>
+        <field name="model">opd.clients</field>
+        <field name="arch" type="xml">
+            <form string="Client">
+                <header>
+                    <div class="oe_button_box">
+                    <button name="%(opd_appointment_action)d" type="action" 
+                            string="Lines" icon="fa-list" 
+                            class="oe_stat_button">
+                        <field name="appointment_count" widget="statinfo" 
+                               string=" Appointments" icon="fa-cogs" 
+                               class="oe_stat_button"/>
+                               
+                    </button>
+                    </div>
+                </header>
+                <sheet>
+                    <div>
+                    <group><button name="create_invoice" string="Create Invoice" type="object" class="oe_highlight" />
+                    <button name="create_checkin" string="Create Checkin" type="object" class="oe_highlight" />
+                    <button name="send_towhatsapp" string="Message to Whatsapp" type="object" class="oe_highlight" />
+                    <button name="print_client" string="Print" type="object" class="oe_highlight" />
+                    </group>
+                    </div>
+                    
+                    <field name="image" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>                            
+                            <field name="client_id"/>                            
+                            <field name="clientref"/>
+                            <field name="age"/>
+                            <field name="gender"/>                           
+                        </group>
+                        <group>
+                            <field name="clientmobile"/>
+                            <field name="email"/>
+                            <field name="doct_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="General" name="general">
+                            <group>
+                                <group>
+                                    <field name="clientaddr" />
+                                    <field name="nationality" />
+                                    <field name="passportno" />
+                                    <field name="nid" />
+                                </group>
+                                <group>
+                                    <field name="maritalstatus" />
+                                    <field name="spousename" />
+                                    <field name="spousemobile" />
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>    
+            </form>
+        </field>
+    </record>
+
+    
+    <!-- view menu action -->
+    <record id="opd_clients_action" model="ir.actions.act_window">
+        <field name="name">Client</field>
+        <field name="res_model">opd.clients</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+</odoo>

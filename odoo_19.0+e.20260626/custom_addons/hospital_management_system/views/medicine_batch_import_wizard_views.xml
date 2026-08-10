@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Medicine Batch Import Wizard Form View -->
+    <record id="view_medicine_batch_import_wizard_form" model="ir.ui.view">
+        <field name="name">medicine.batch.import.wizard.form</field>
+        <field name="model">medicine.batch.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Batch Import Medicine Database">
+                <!-- Header with different alerts based on status -->
+                <div class="alert alert-info" role="alert" invisible="file_analyzed or import_started">
+                    <h4><i class="fa fa-upload"></i> Large File Import (36K+ Records)</h4>
+                    <p>Upload your large Excel file and configure batch settings to handle memory-intensive imports efficiently.</p>
+                </div>
+
+                <div class="alert alert-success" role="alert" visible="file_analyzed and not import_started">
+                    <h4><i class="fa fa-check-circle"></i> File Analysis Complete</h4>
+                    <p>Your file has been analyzed. Review the settings and start the batch import process.</p>
+                </div>
+
+                <div class="alert alert-warning" role="alert" visible="import_started and not import_completed">
+                    <h4><i class="fa fa-cog fa-spin"></i> Import In Progress</h4>
+                    <p>Please wait while your data is being imported in batches. Do not close this window.</p>
+                </div>
+
+                <div class="alert alert-success" role="alert" visible="import_completed">
+                    <h4><i class="fa fa-check-circle"></i> Import Completed Successfully!</h4>
+                    <p>Your medicine database has been imported successfully. Check the statistics below.</p>
+                </div>
+
+                <!-- File Upload Section -->
+                <group invisible="import_started">
+                    <group string="File Selection">
+                        <field name="file_data" filename="file_name"/>
+                        <field name="file_name" invisible="1"/>
+                    </group>
+                    
+                    <group string="Batch Settings">
+                        <field name="batch_size" 
+                               help="Recommended: 200-500 for very large files (36K+), 500-800 for normal large files"/>
+                        <field name="skip_duplicates"/>
+                    </group>
+                </group>
+
+                <!-- File Analysis Results -->
+                <group visible="file_analyzed and not import_started">
+                    <group string="File Analysis">
+                        <field name="total_rows" readonly="1"/>
+                        <field name="estimated_batches" readonly="1"/>
+                        <field name="batch_size"/>
+                    </group>
+                </group>
+
+                <!-- Import Progress Section -->
+                <group visible="import_started">
+                    <group string="Import Progress">
+                        <field name="current_batch" readonly="1"/>
+                        <field name="total_batches" readonly="1"/>
+                        <field name="total_processed" readonly="1"/>
+                        <field name="progress_percentage" readonly="1" widget="percentage"/>
+                    </group>
+                    
+                    <group string="Import Statistics">
+                        <field name="total_imported" readonly="1"/>
+                        <field name="total_skipped" readonly="1" invisible="not skip_duplicates"/>
+                        <field name="total_errors" readonly="1"/>
+                    </group>
+                </group>
+
+                <!-- Progress Bar -->
+                <div visible="import_started and not import_completed">
+                    <div class="alert alert-info">
+                        <strong>Import Progress: </strong>
+                        <field name="progress_percentage" readonly="1" widget="percentage"/>
+                        <div class="progress mt-2" style="height: 20px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" 
+                                 style="width: 50%">
+                                Progress...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Import Log -->
+                <div visible="file_analyzed or import_started">
+                    <separator string="Import Log"/>
+                    <field name="import_log" readonly="1" nolabel="1" 
+                           widget="text" class="text-monospace"
+                           style="min-height: 200px; font-size: 11px;"/>
+                </div>
+
+                <!-- Error Log -->
+                <div visible="error_log">
+                    <separator string="Error Details"/>
+                    <field name="error_log" readonly="1" nolabel="1" 
+                           widget="text" class="text-danger text-monospace"/>
+                </div>
+
+                <!-- Action Buttons -->
+                <footer>
+                    <!-- File Analysis Button -->
+                    <button name="action_analyze_file" type="object" 
+                            string="📊 Analyze File" class="btn-info"
+                            invisible="file_analyzed or import_started"/>
+                    
+                    <!-- Start Import Button -->
+                    <button name="action_start_batch_import" type="object" 
+                            string="🚀 Start Batch Import" class="btn-primary"
+                            invisible="not file_analyzed or import_started"/>
+                    
+                    <!-- Close Button -->
+                    <button string="Close" class="btn-secondary" special="cancel"
+                            invisible="import_started and not import_completed"/>
+                    
+                    <!-- Finish Button -->
+                    <button string="✅ Finish" class="btn-success" special="cancel"
+                            visible="import_completed"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Medicine Batch Import Wizard Action -->
+    <record id="action_medicine_batch_import_wizard" model="ir.actions.act_window">
+        <field name="name">Batch Import Large Medicine Files</field>
+        <field name="res_model">medicine.batch.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_batch_size': 500}</field>
+    </record>
+
+</odoo>

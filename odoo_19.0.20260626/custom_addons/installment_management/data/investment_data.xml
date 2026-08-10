@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo noupdate="0">
+<odoo>
+<data noupdate="0">
 
     <!-- Sequence for investment.record -->
     <record id="seq_investment_record" model="ir.sequence">
@@ -77,7 +78,17 @@
         <field name="default_royalty_percent">29.0</field>
     </record>
 
-    <!-- Default designations are now Job Positions (hr.job) -->
+</data>
+
+<!-- Default designations are now Job Positions (hr.job) — noupdate="1": created ONCE on
+     install, then left alone forever. Unlike sequences/tiers/project-types above, hierarchy_level
+     and other fields here are live business configuration admins actively reorder and renumber
+     (see hr.job.action_renumber_hierarchy_levels) — re-syncing them on every upgrade would silently
+     overwrite that customization and reintroduce duplicate hierarchy_level collisions. Real incident
+     (2026-08-09): a routine module upgrade reset these 6 jobs back to their original 1-6 levels,
+     colliding with production's own custom designations (Company, Board Director, Director, Joint
+     Director) that had already been renumbered around them. See AGENTS.md gotcha #27/#30. -->
+<data noupdate="1">
     <record id="job_chairman" model="hr.job">
         <field name="name">Chairman</field>
         <field name="hierarchy_level">1</field>
@@ -108,6 +119,9 @@
         <field name="hierarchy_level">6</field>
         <field name="enable_commission">True</field>
     </record>
+</data>
+
+<data noupdate="0">
 
     <!-- Default project types (user can edit / add more later) -->
     <record id="project_type_real_estate" model="installment.project.type">
@@ -186,4 +200,5 @@
         <field name="active" eval="True"/>
     </record>
 
+</data>
 </odoo>

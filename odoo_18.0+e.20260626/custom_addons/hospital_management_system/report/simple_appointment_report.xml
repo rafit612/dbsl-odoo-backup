@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- All Appointments Report -->
+        <record id="action_report_all_appointments" model="ir.actions.report">
+            <field name="name">📄 Print All Appointments</field>
+            <field name="model">hospital.appointment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_all_appointments_template</field>
+            <field name="report_file">hospital_management_system.report_all_appointments_template</field>
+            <field name="binding_model_id" ref="model_hospital_appointment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- By Doctor Report -->
+        <record id="action_report_by_doctor" model="ir.actions.report">
+            <field name="name">📄 Print By Doctor</field>
+            <field name="model">hospital.appointment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_by_doctor_template</field>
+            <field name="report_file">hospital_management_system.report_by_doctor_template</field>
+            <field name="binding_model_id" ref="model_hospital_appointment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- By Status Report -->
+        <record id="action_report_by_status" model="ir.actions.report">
+            <field name="name">📄 Print By Status</field>
+            <field name="model">hospital.appointment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_by_status_template</field>
+            <field name="report_file">hospital_management_system.report_by_status_template</field>
+            <field name="binding_model_id" ref="model_hospital_appointment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Today's Appointments Report -->
+        <record id="action_report_today_appointments" model="ir.actions.report">
+            <field name="name">📄 Print Today's Appointments</field>
+            <field name="model">hospital.appointment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_today_template</field>
+            <field name="report_file">hospital_management_system.report_today_template</field>
+            <field name="binding_model_id" ref="model_hospital_appointment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Missed/Cancelled Appointments Report -->
+        <record id="action_report_missed_cancelled" model="ir.actions.report">
+            <field name="name">📄 Print Missed/Cancelled</field>
+            <field name="model">hospital.appointment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_missed_cancelled_template</field>
+            <field name="report_file">hospital_management_system.report_missed_cancelled_template</field>
+            <field name="binding_model_id" ref="model_hospital_appointment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Upcoming Appointments Report -->
+        <record id="action_report_upcoming" model="ir.actions.report">
+            <field name="name">📄 Print Upcoming Appointments</field>
+            <field name="model">hospital.appointment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_upcoming_template</field>
+            <field name="report_file">hospital_management_system.report_upcoming_template</field>
+            <field name="binding_model_id" ref="model_hospital_appointment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Today's Appointments By Doctor Report -->
+        <record id="action_report_today_by_doctor" model="ir.actions.report">
+            <field name="name">📄 Print Today's Appointments By Doctor</field>
+            <field name="model">hospital.appointment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_today_by_doctor_template</field>
+            <field name="report_file">hospital_management_system.report_today_by_doctor_template</field>
+            <field name="binding_model_id" ref="model_hospital_appointment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Base Appointment Table Template -->
+        <template id="appointment_table_base">
+            <table class="table table-bordered table-striped" style="font-size: 12px;">
+                <thead style="background-color: #875A7B; color: white;">
+                    <tr>
+                        <th>Date</th>
+                        <th>Patient</th>
+                        <th>Patient ID</th>
+                        <th>Mobile</th>
+                        <th>Doctor</th>
+                        <th>Service</th>
+                        <th>Fee</th>
+                        <th>Payment Status</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="appointments" t-as="appointment">
+                        <tr>
+                            <td>
+                                <t t-if="appointment.appointment_date">
+                                    <span t-field="appointment.appointment_date" t-options="{'widget': 'datetime'}"/>
+                                </t>
+                                <t t-else="">N/A</t>
+                            </td>
+                            <td><span t-field="appointment.patient_id.name"/></td>
+                            <td><span t-field="appointment.patient_id_auto"/></td>
+                            <td><span t-field="appointment.patient_mobile"/></td>
+                            <td><span t-field="appointment.doctor_id.name"/></td>
+                            <td><span t-field="appointment.service_name"/></td>
+                            <td class="text-right"><span t-field="appointment.fee"/> BDT</td>
+                            <td class="text-center">
+                                <t t-if="appointment.payment_state == 'paid'">
+                                    <span style="background: #28a745; color: white; padding: 2px 6px; border-radius: 3px;">Paid</span>
+                                </t>
+                                <t t-elif="appointment.payment_state == 'in_payment'">
+                                    <span style="background: #17a2b8; color: white; padding: 2px 6px; border-radius: 3px;">In Payment</span>
+                                </t>
+                                <t t-elif="appointment.payment_state == 'partial'">
+                                    <span style="background: #ffc107; color: white; padding: 2px 6px; border-radius: 3px;">Partial</span>
+                                </t>
+                                <t t-elif="appointment.payment_state == 'not_paid' or not appointment.payment_state">
+                                    <span style="background: #dc3545; color: white; padding: 2px 6px; border-radius: 3px;">Not Paid</span>
+                                </t>
+                                <t t-else="">
+                                    <span t-field="appointment.payment_state"/>
+                                </t>
+                            </td>
+                            <td class="text-center">
+                                <t t-if="appointment.state == 'draft'">
+                                    <span style="background: #17a2b8; color: white; padding: 2px 6px; border-radius: 3px;">Draft</span>
+                                </t>
+                                <t t-elif="appointment.state == 'confirmed'">
+                                    <span style="background: #ffc107; color: white; padding: 2px 6px; border-radius: 3px;">Confirmed</span>
+                                </t>
+                                <t t-elif="appointment.state == 'ongoing'">
+                                    <span style="background: #28a745; color: white; padding: 2px 6px; border-radius: 3px;">Ongoing</span>
+                                </t>
+                                <t t-elif="appointment.state == 'done'">
+                                    <span style="background: #6c757d; color: white; padding: 2px 6px; border-radius: 3px;">Done</span>
+                                </t>
+                                <t t-elif="appointment.state == 'cancelled'">
+                                    <span style="background: #dc3545; color: white; padding: 2px 6px; border-radius: 3px;">Cancelled</span>
+                                </t>
+                            </td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+        </template>
+
+        <!-- All Appointments Template -->
+        <template id="report_all_appointments_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([], order='appointment_date desc')"/>
+                        <div class="text-center mb-4">
+                            <h2 style="color: #875A7B;">🏥 All Appointments Report</h2>
+                            <p><strong>Total: <span t-esc="len(appointments)"/> appointments</strong></p>
+                        </div>
+                        <t t-if="appointments">
+                            <t t-call="hospital_management_system.appointment_table_base"/>
+                        </t>
+                        <t t-else="">
+                            <div class="text-center"><h4>No appointments found!</h4></div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- By Doctor Template -->
+        <template id="report_by_doctor_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <t t-set="all_doctors" t-value="env['hospital.appointment'].search([]).mapped('doctor_id')"/>
+                        <div class="text-center mb-4">
+                            <h2 style="color: #875A7B;">🏥 Appointments By Doctor</h2>
+                        </div>
+                        <t t-foreach="all_doctors" t-as="doctor">
+                            <t t-set="appointments" t-value="env['hospital.appointment'].search([('doctor_id', '=', doctor.id)], order='appointment_date desc')"/>
+                            <t t-if="appointments">
+                                <div class="mb-3">
+                                    <h4 style="color: #2E7D32;">👨‍⚕️ Dr. <span t-field="doctor.name"/> (<span t-esc="len(appointments)"/> appointments)</h4>
+                                    <t t-call="hospital_management_system.appointment_table_base"/>
+                                </div>
+                                <div style="page-break-after: always;"></div>
+                            </t>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- Today's Appointments By Doctor Template -->
+        <template id="report_today_by_doctor_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <t t-set="all_doctors" t-value="env['hospital.appointment'].search([
+                            ('appointment_date', '>=', datetime.datetime.combine(datetime.date.today(), datetime.time(0,0,0))),
+                            ('appointment_date', '&lt;=', datetime.datetime.combine(datetime.date.today(), datetime.time(23,59,59)))
+                        ]).mapped('doctor_id')"/>
+                        
+                        <div class="text-center mb-4">
+                            <h2 style="color: #875A7B;">🏥 Today's Appointments By Doctor</h2>
+                            <p><strong>Date: <span t-esc="datetime.date.today().strftime('%Y-%m-%d')"/></strong></p>
+                        </div>
+                        
+                        <t t-foreach="all_doctors" t-as="doctor">
+                            <t t-set="appointments" t-value="env['hospital.appointment'].search([
+                                ('doctor_id', '=', doctor.id),
+                                ('appointment_date', '>=', datetime.datetime.combine(datetime.date.today(), datetime.time(0,0,0))),
+                                ('appointment_date', '&lt;=', datetime.datetime.combine(datetime.date.today(), datetime.time(23,59,59)))
+                            ], order='appointment_date desc')"/>
+                            
+                            <t t-if="appointments">
+                                <div class="mb-3">
+                                    <h4 style="color: #2E7D32;">👨‍⚕️ Dr. <span t-field="doctor.name"/> (<span t-esc="len(appointments)"/> appointments)</h4>
+                                    <t t-call="hospital_management_system.appointment_table_base"/>
+                                </div>
+                            </t>
+                        </t>
+                        
+                        <t t-if="not all_doctors">
+                             <div class="text-center"><h4>No appointments for today!</h4></div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- By Status Template -->
+        <template id="report_by_status_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="text-center mb-4">
+                            <h2 style="color: #875A7B;">🏥 Appointments By Status</h2>
+                        </div>
+                        
+                        <!-- Draft Appointments -->
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([('state', '=', 'draft')], order='appointment_date desc')"/>
+                        <t t-if="appointments">
+                            <div class="mb-3">
+                                <h4 style="color: #17a2b8;">📝 Draft Appointments (<span t-esc="len(appointments)"/>)</h4>
+                                <t t-call="hospital_management_system.appointment_table_base"/>
+                            </div>
+                        </t>
+
+                        <!-- Confirmed Appointments -->
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([('state', '=', 'confirmed')], order='appointment_date desc')"/>
+                        <t t-if="appointments">
+                            <div class="mb-3">
+                                <h4 style="color: #ffc107;">✅ Confirmed Appointments (<span t-esc="len(appointments)"/>)</h4>
+                                <t t-call="hospital_management_system.appointment_table_base"/>
+                            </div>
+                        </t>
+
+                        <!-- Ongoing Appointments -->
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([('state', '=', 'ongoing')], order='appointment_date desc')"/>
+                        <t t-if="appointments">
+                            <div class="mb-3">
+                                <h4 style="color: #28a745;">🔄 Ongoing Appointments (<span t-esc="len(appointments)"/>)</h4>
+                                <t t-call="hospital_management_system.appointment_table_base"/>
+                            </div>
+                        </t>
+
+                        <!-- Done Appointments -->
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([('state', '=', 'done')], order='appointment_date desc')"/>
+                        <t t-if="appointments">
+                            <div class="mb-3">
+                                <h4 style="color: #6c757d;">✅ Completed Appointments (<span t-esc="len(appointments)"/>)</h4>
+                                <t t-call="hospital_management_system.appointment_table_base"/>
+                            </div>
+                        </t>
+
+                        <!-- Cancelled Appointments -->
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([('state', '=', 'cancelled')], order='appointment_date desc')"/>
+                        <t t-if="appointments">
+                            <div class="mb-3">
+                                <h4 style="color: #dc3545;">❌ Cancelled Appointments (<span t-esc="len(appointments)"/>)</h4>
+                                <t t-call="hospital_management_system.appointment_table_base"/>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- Today's Appointments Template -->
+        <template id="report_today_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([
+                            ('appointment_date', '>=', datetime.datetime.combine(datetime.date.today(), datetime.time(0,0,0))),
+                            ('appointment_date', '&lt;=', datetime.datetime.combine(datetime.date.today(), datetime.time(23,59,59)))
+                        ], order='appointment_date desc')"/>
+                        <div class="text-center mb-4">
+                            <h2 style="color: #875A7B;">🏥 Today's Appointments</h2>
+                            <p><strong>Date: <span t-esc="datetime.date.today().strftime('%Y-%m-%d')"/> | Total: <span t-esc="len(appointments)"/> appointments</strong></p>
+                        </div>
+                        <t t-if="appointments">
+                            <t t-call="hospital_management_system.appointment_table_base"/>
+                        </t>
+                        <t t-else="">
+                            <div class="text-center"><h4>No appointments for today!</h4></div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- Missed/Cancelled Template -->
+        <template id="report_missed_cancelled_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="text-center mb-4">
+                            <h2 style="color: #875A7B;">🏥 Missed &amp; Cancelled Appointments</h2>
+                        </div>
+                        
+                        <!-- Cancelled Appointments -->
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([('state', '=', 'cancelled')], order='appointment_date desc')"/>
+                        <t t-if="appointments">
+                            <div class="mb-3">
+                                <h4 style="color: #dc3545;">❌ Cancelled Appointments (<span t-esc="len(appointments)"/>)</h4>
+                                <t t-call="hospital_management_system.appointment_table_base"/>
+                            </div>
+                        </t>
+
+                        <!-- Missed Appointments (past due and still draft/confirmed) -->
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([
+                            ('appointment_date', '&lt;', datetime.datetime.now()),
+                            ('state', 'in', ['draft', 'confirmed'])
+                        ], order='appointment_date desc')"/>
+                        <t t-if="appointments">
+                            <div class="mb-3">
+                                <h4 style="color: #ff6b6b;">⏰ Missed Appointments (<span t-esc="len(appointments)"/>)</h4>
+                                <t t-call="hospital_management_system.appointment_table_base"/>
+                            </div>
+                        </t>
+
+                        <t t-if="not env['hospital.appointment'].search([('state', '=', 'cancelled')]) and not env['hospital.appointment'].search([('appointment_date', '&lt;', datetime.datetime.now()), ('state', 'in', ['draft', 'confirmed'])])">
+                            <div class="text-center"><h4>No missed or cancelled appointments!</h4></div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- Upcoming Appointments Template -->
+        <template id="report_upcoming_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <t t-set="appointments" t-value="env['hospital.appointment'].search([
+                            ('appointment_date', '&gt;', datetime.datetime.now()),
+                            ('state', 'not in', ['cancelled', 'done'])
+                        ], order='appointment_date asc')"/>
+                        <div class="text-center mb-4">
+                            <h2 style="color: #875A7B;">🏥 Upcoming Appointments</h2>
+                            <p><strong>Total: <span t-esc="len(appointments)"/> upcoming appointments</strong></p>
+                        </div>
+                        <t t-if="appointments">
+                            <t t-call="hospital_management_system.appointment_table_base"/>
+                        </t>
+                        <t t-else="">
+                            <div class="text-center"><h4>No upcoming appointments!</h4></div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

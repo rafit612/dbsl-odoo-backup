@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Discount System Menu
+LOCATION: hospital_management_system/views/discount_system_menu.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Main Discount System Menu -->
+        <menuitem id="menu_discount_system_root" 
+                  name="🎁 Discount System" 
+                  parent="menu_services_main" 
+                  sequence="60"/>
+
+        <!-- Discount Code Menu -->
+        <menuitem id="menu_discount_codes" 
+                  name="Discount Codes" 
+                  parent="menu_discount_system_root" 
+                  action="action_discount_codes" 
+                  sequence="10"/>
+
+        <!-- Referral Code Menu -->
+        <menuitem id="menu_referral_codes" 
+                  name="Referral Codes" 
+                  parent="menu_discount_system_root" 
+                  action="action_referral_codes" 
+                  sequence="20"/>
+
+        <!-- Reports Submenu -->
+        <menuitem id="menu_discount_reports" 
+                  name="Reports" 
+                  parent="menu_discount_system_root" 
+                  sequence="90"/>
+
+        <!-- Discount Usage History -->
+        <menuitem id="menu_discount_usage_history" 
+                  name="Discount Usage History" 
+                  parent="menu_discount_reports" 
+                  action="action_discount_usage_history" 
+                  sequence="10"/>
+
+        <!-- Referral Reward History -->
+        <menuitem id="menu_referral_reward_history" 
+                  name="Referral Reward History" 
+                  parent="menu_discount_reports" 
+                  action="action_referral_reward_history" 
+                  sequence="20"/>
+
+        <!-- Referral Withdrawal History -->
+        <menuitem id="menu_referral_withdrawal_history" 
+                  name="Referral Withdrawal History" 
+                  parent="menu_discount_reports" 
+                  action="action_referral_withdrawal_history" 
+                  sequence="30"/>
+
+    </data>
+</odoo>

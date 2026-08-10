@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Sessions Report Templates
+LOCATION: hospital_management_system/report/sessions_report.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Sessions PDF Report -->
+        <record id="action_report_sessions_pdf" model="ir.actions.report">
+            <field name="name">Sessions Report (PDF)</field>
+            <field name="model">hospital.service.session.payment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_sessions_pdf_template</field>
+            <field name="report_file">hospital_management_system.report_sessions_pdf_template</field>
+            <field name="print_report_name">'Sessions Report - %s' % (object.name)</field>
+            <field name="binding_model_id" ref="model_hospital_service_session_payment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Sessions Print Report -->
+        <record id="action_report_sessions_print" model="ir.actions.report">
+            <field name="name">Sessions Report (Print)</field>
+            <field name="model">hospital.service.session.payment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">hospital_management_system.report_sessions_print_template</field>
+            <field name="report_file">hospital_management_system.report_sessions_print_template</field>
+            <field name="print_report_name">'Sessions Report - %s' % (object.name)</field>
+            <field name="binding_model_id" ref="model_hospital_service_session_payment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- PDF Report Template -->
+        <template id="report_sessions_pdf_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="o">
+                    <div class="page">
+                        <div class="oe_structure"/>
+                        
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <h2>📊 Sessions Report</h2>
+                                <p>Generated on <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/></p>
+                            </div>
+                        </div>
+                        
+                        <!-- Report Content -->
+                        <div class="row mt32">
+                            <div class="col-12">
+                                <table class="table table-sm o_report_layout_table">
+                                    <thead>
+                                        <tr>
+                                            <th>Session</th>
+                                            <th>Customer</th>
+                                            <th>Mobile</th>
+                                            <th>Service</th>
+                                            <th>Session Date</th>
+                                            <th>Status</th>
+                                            <th>Paid</th>
+                                            <th>Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="docs" t-as="session">
+                                            <tr>
+                                                <td><span t-field="session.name"/></td>
+                                                <td><span t-field="session.patient_id.name"/></td>
+                                                <td><span t-field="session.patient_mobile"/></td>
+                                                <td><span t-field="session.service_name"/></td>
+                                                <td><span t-field="session.session_date"/></td>
+                                                <td><span t-field="session.session_status"/></td>
+                                                <td>
+                                                    <t t-if="session.paid_status">✅ Paid</t>
+                                                    <t t-else="">❌ Unpaid</t>
+                                                </td>
+                                                <td><span t-field="session.final_price" t-options="{'widget': 'monetary', 'display_currency': session.currency_id}"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- Summary -->
+                        <div class="row mt16">
+                            <div class="col-6">
+                                <p><strong>Total Sessions:</strong> <span t-esc="len(docs)"/></p>
+                                <p><strong>Paid Sessions:</strong> <span t-esc="len(docs.filtered('paid_status'))"/></p>
+                                <p><strong>Unpaid Sessions:</strong> <span t-esc="len(docs.filtered(lambda x: not x.paid_status))"/></p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Total Amount:</strong> ৳<span t-esc="sum(docs.mapped('final_price'))"/></p>
+                                <p><strong>Paid Amount:</strong> ৳<span t-esc="sum(docs.filtered('paid_status').mapped('final_price'))"/></p>
+                                <p><strong>Outstanding:</strong> ৳<span t-esc="sum(docs.filtered(lambda x: not x.paid_status).mapped('final_price'))"/></p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- Print Report Template (Same as PDF) -->
+        <template id="report_sessions_print_template">
+            <t t-call="hospital_management_system.report_sessions_pdf_template"/>
+        </template>
+
+    </data>
+</odoo>

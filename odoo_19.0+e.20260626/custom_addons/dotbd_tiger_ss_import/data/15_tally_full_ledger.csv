@@ -1,0 +1,574 @@
+Code,Account Name,Account Type,Tally Parent Group,Tally Ledger Name
+191001,AIBL (Bank Accounts),asset_cash,Bank Accounts,AIBL
+591001,Abdullah Boss City (Abdullah Boss),expense,Abdullah Boss,Abdullah Boss City
+391001,Abdullah Boss Drawings (Capital Account),equity,Capital Account,Abdullah Boss Drawings
+591002,Abdullah Boss Name (Abdullah Boss),expense,Abdullah Boss,Abdullah Boss Name
+591003,Ac Repaid (Fixture and Fittings),expense,Fixture and Fittings,Ac Repaid
+591004,Ac Repair (Repair and Maintance),expense,Repair and Maintance,Ac Repair
+591005,Account Opening Bank (Bank Expenses),expense,Bank Expenses,Account Opening Bank
+391002,Alam (Capital Account),equity,Capital Account,Alam
+591006,Alamgir Bank (Bank Staff Bonus and Payment),expense,Bank Staff Bonus and Payment,Alamgir Bank
+591007,Alamgir Nrbc (Bank Staff Bonus and Payment),expense,Bank Staff Bonus and Payment,Alamgir Nrbc
+591008,Altaf (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Altaf
+591009,Aman Office (Admin Salary),expense,Admin Salary,Aman Office
+591010,Aman Office Bonus (Indirect Expenses),expense,Indirect Expenses,Aman Office Bonus
+591011,Amin Steel Ltr (Indirect Expenses),expense,Indirect Expenses,Amin Steel Ltr
+591012,Amin Steel U Pass (Indirect Expenses),expense,Indirect Expenses,Amin Steel U Pass
+591013,Amin Traders Loan Back (Indirect Expenses),expense,Indirect Expenses,Amin Traders Loan Back
+591014,Bablu Office (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Bablu Office
+591015,Babu (Indirect Expenses),expense,Indirect Expenses,Babu
+591016,Babu Chada (Indirect Expenses),expense,Indirect Expenses,Babu Chada
+591017,Bag Purchase (Office Stationary),expense,Office Stationary,Bag Purchase
+191002,Bank Asia (Bank Accounts),asset_cash,Bank Accounts,Bank Asia
+591018,Bank Bonus and Payment (Bank Staff Bonus and Payment),expense,Bank Staff Bonus and Payment,Bank Bonus and Payment
+591019,Banner (Advertisement and Marketing),expense,Advertisement and Marketing,Banner
+191003,Battery (Office Equipment),asset_fixed,Office Equipment,Battery
+591020,Bill Book (Office Stationary),expense,Office Stationary,Bill Book
+591021,Bokshish (Field Bonus and Payment),expense,Field Bonus and Payment,Bokshish
+291001,Bonghsal (Loan) (Loans (Liability)),liability_non_current,Loans (Liability),Bonghsal (Loan)
+291002,Bongshal (Loans (Liability)),liability_non_current,Loans (Liability),Bongshal
+591022,Bongshal (Holding Tax) (Indirect Expenses),expense,Indirect Expenses,Bongshal (Holding Tax)
+591023,Bongshal Bonus (Indirect Expenses),expense,Indirect Expenses,Bongshal Bonus
+491001,Bongshal Cnf (Indirect Incomes),income_other,Indirect Incomes,Bongshal Cnf
+591024,Bongshal Labour Bonus (Indirect Expenses),expense,Indirect Expenses,Bongshal Labour Bonus
+591025,Bongshal Office (Indirect Expenses),expense,Indirect Expenses,Bongshal Office
+591026,Bonus (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Bonus
+591027,Bonus Modina/blue (Indirect Expenses),expense,Indirect Expenses,Bonus Modina/blue
+591028,Bonus Other (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Bonus Other
+591029,Bonus Sibl (Bank Staff Bonus and Payment),expense,Bank Staff Bonus and Payment,Bonus Sibl
+591030,Bosom Tt (Indirect Expenses),expense,Indirect Expenses,Bosom Tt
+591031,Boss Car Loan (Abdullah Boss),expense,Abdullah Boss,Boss Car Loan
+491002,Boss Loan to Petty Cash (Indirect Incomes),income_other,Indirect Incomes,Boss Loan to Petty Cash
+191004,Brac Bank (Bank Accounts),asset_cash,Bank Accounts,Brac Bank
+591032,Burnier (Office Stationary),expense,Office Stationary,Burnier
+591033,CNF (Cnf),expense,Cnf,CNF
+591034,Calculator (Office Stationary),expense,Office Stationary,Calculator
+591035,Camera Repair (Repair and Maintance),expense,Repair and Maintance,Camera Repair
+391003,Capital (Capital Account),equity,Capital Account,Capital
+391004,Car Boss (Capital Account),equity,Capital Account,Car Boss
+591036,Car Comission (Misc Exp),expense,Misc Exp,Car Comission
+591037,Car Repair (Indirect Expenses),expense,Indirect Expenses,Car Repair
+391005,Car Sale (Capital Account),equity,Capital Account,Car Sale
+591038,Car Tax (Indirect Expenses),expense,Indirect Expenses,Car Tax
+591039,Card (Office Expense),expense,Office Expense,Card
+191005,Cash (Cash-in-Hand),asset_cash,Cash-in-Hand,Cash
+191006,Cash Drawer (Furniture and Fixture),asset_fixed,Furniture and Fixture,Cash Drawer
+591040,Cement Purchase (Indirect Expenses),expense,Indirect Expenses,Cement Purchase
+191007,Chair Exp (Furniture and Fixture),asset_fixed,Furniture and Fixture,Chair Exp
+191008,Chair Purchase (Office Equipment),asset_fixed,Office Equipment,Chair Purchase
+591041,Chalan Book (Office Stationary),expense,Office Stationary,Chalan Book
+591042,Chunnu (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Chunnu
+191009,City Bank (Bank Accounts),asset_cash,Bank Accounts,City Bank
+191010,City Bank Transfer (Bank Accounts),asset_cash,Bank Accounts,City Bank Transfer
+591043,City Transfer (Indirect Expenses),expense,Indirect Expenses,City Transfer
+591044,Cleaner Salary (Bua) (Indirect Expenses),expense,Indirect Expenses,Cleaner Salary (Bua)
+591045,Cleaning Exp (Indirect Expenses),expense,Indirect Expenses,Cleaning Exp
+291003,Cnf Bongshal (Loans (Liability)),liability_non_current,Loans (Liability),Cnf Bongshal
+591046,Comapany Exp (Indirect Expenses),expense,Indirect Expenses,Comapany Exp
+591047,Company Seal (Office Stationary),expense,Office Stationary,Company Seal
+391006,Credit Card (Capital Account),equity,Capital Account,Credit Card
+191011,Cup Purchase (Furniture and Fixture),asset_fixed,Furniture and Fixture,Cup Purchase
+591048,Customer Bonus (Indirect Expenses),expense,Indirect Expenses,Customer Bonus
+591049,Customer Labour Manager Bonus (Indirect Expenses),expense,Indirect Expenses,Customer Labour Manager Bonus
+591050,D S (Indirect Expenses),expense,Indirect Expenses,D S
+591051,Dairy Book (Office Stationary),expense,Office Stationary,Dairy Book
+591052,Damarage Rate (Indirect Expenses),expense,Indirect Expenses,Damarage Rate
+591053,Daroyan Beton (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Daroyan Beton
+591054,Delivery Expense (Van) (Indirect Expenses),expense,Indirect Expenses,Delivery Expense (Van)
+591055,Delvery Exp Amzad and Brothers (Indirect Expenses),expense,Indirect Expenses,Delvery Exp Amzad and Brothers
+591056,Discount Allowed (Indirect Expenses),expense,Indirect Expenses,Discount Allowed
+491003,Discount Received (Indirect Incomes),income_other,Indirect Incomes,Discount Received
+591057,Docuemtn Plus Margin (Indirect Expenses),expense,Indirect Expenses,Docuemtn Plus Margin
+591058,Document (Document),expense,Document,Document
+591059,Document Mk (Document),expense,Document,Document Mk
+591060,Donation (Donation),expense,Donation,Donation
+591061,Duty (Indirect Expenses),expense,Indirect Expenses,Duty
+591062,Duty Loan (Indirect Expenses),expense,Indirect Expenses,Duty Loan
+591063,Duty Payment (Indirect Expenses),expense,Indirect Expenses,Duty Payment
+591064,Electricity Bill (Utility Exp),expense,Utility Exp,Electricity Bill
+591065,Factory Expenses Abdullahpur (Indirect Expenses),expense,Indirect Expenses,Factory Expenses Abdullahpur
+191012,Fan Purchase (Office Equipment),asset_fixed,Office Equipment,Fan Purchase
+591066,Fars Hotel (Entertainment Exp),expense,Entertainment Exp,Fars Hotel
+591067,Field Exp Factory (Indirect Expenses),expense,Indirect Expenses,Field Exp Factory
+591068,Field Exp Guard Salary (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Field Exp Guard Salary
+591069,Field Expense (Indirect Expenses),expense,Indirect Expenses,Field Expense
+591070,Field Expense Electicity (Utility Exp),expense,Utility Exp,Field Expense Electicity
+591071,Field Profile (Indirect Expenses),expense,Indirect Expenses,Field Profile
+591072,Field Rent (Indirect Expenses),expense,Indirect Expenses,Field Rent
+591073,Find Out (Indirect Expenses),expense,Indirect Expenses,Find Out
+591074,Fish Purchase (Abdullah Boss),expense,Abdullah Boss,Fish Purchase
+591075,Food Expense Daily (Indirect Expenses),expense,Indirect Expenses,Food Expense Daily
+591076,Foysal Rt (Indirect Expenses),expense,Indirect Expenses,Foysal Rt
+591077,Fractional Rounding (Direct Expenses),expense_direct_cost,Direct Expenses,Fractional Rounding
+591078,From Abdullah Boss Nabil (Indirect Expenses),expense,Indirect Expenses,From Abdullah Boss Nabil
+191013,Furniture Fixture and Fittings (Fixed Assets),asset_fixed,Fixed Assets,Furniture Fixture and Fittings
+191014,Furniture Rak (Furniture and Fixture),asset_fixed,Furniture and Fixture,Furniture Rak
+591079,Gas Bill (Indirect Expenses),expense,Indirect Expenses,Gas Bill
+591080,Generator Rent (Indirect Expenses),expense,Indirect Expenses,Generator Rent
+591081,Gift (Misc Exp),expense,Misc Exp,Gift
+591082,Half Coil (Indirect Expenses),expense,Indirect Expenses,Half Coil
+591083,Happy (Cnf),expense,Cnf,Happy
+591084,Hasan Field Office (Admin Salary),expense,Admin Salary,Hasan Field Office
+591085,Hasan Labour Factory (Indirect Expenses),expense,Indirect Expenses,Hasan Labour Factory
+591086,Hasan Office (Admin Salary),expense,Admin Salary,Hasan Office
+591087,Hasan Office Bonus (Admin Salary),expense,Admin Salary,Hasan Office Bonus
+591088,Hasan RT (Indirect Expenses),expense,Indirect Expenses,Hasan RT
+591089,Hasan Tt (Indirect Expenses),expense,Indirect Expenses,Hasan Tt
+591090,Hot Pot (Office Stationary),expense,Office Stationary,Hot Pot
+591091,I R Limited Sunshine (Indirect Expenses),expense,Indirect Expenses,I R Limited Sunshine
+591092,ICT Transport (Indirect Expenses),expense,Indirect Expenses,ICT Transport
+191015,IPS (Office Equipment),asset_fixed,Office Equipment,IPS
+591093,IPS Repair (Repair and Maintance),expense,Repair and Maintance,IPS Repair
+591094,IRC Renew (Indirect Expenses),expense,Indirect Expenses,IRC Renew
+591095,Iftar (Entertainment Exp),expense,Entertainment Exp,Iftar
+591096,Income Tax (Indirect Expenses),expense,Indirect Expenses,Income Tax
+591097,Insurance (Indirect Expenses),expense,Indirect Expenses,Insurance
+591098,Internet Bill (Utility Exp),expense,Utility Exp,Internet Bill
+591099,Irc Exp (Indirect Expenses),expense,Indirect Expenses,Irc Exp
+191016,Islami Bank (Bank Accounts),asset_cash,Bank Accounts,Islami Bank
+591100,Jahangir Nrbc (Indirect Expenses),expense,Indirect Expenses,Jahangir Nrbc
+591101,Jamil Bonus (Admin Salary),expense,Admin Salary,Jamil Bonus
+591102,Jamil Office (Admin Salary),expense,Admin Salary,Jamil Office
+191017,Jamnuna Bank (Bank Accounts),asset_cash,Bank Accounts,Jamnuna Bank
+591103,Jolil Office (Indirect Expenses),expense,Indirect Expenses,Jolil Office
+591104,Khairul Office (Admin Salary),expense,Admin Salary,Khairul Office
+591105,Khairul Office Bonus (Admin Salary),expense,Admin Salary,Khairul Office Bonus
+591106,Kishor (Indirect Expenses),expense,Indirect Expenses,Kishor
+591107,Kishor Bhai Loan (Indirect Expenses),expense,Indirect Expenses,Kishor Bhai Loan
+591108,Kobir Labour (Indirect Expenses),expense,Indirect Expenses,Kobir Labour
+591109,Kobir Office Field (Admin Salary),expense,Admin Salary,Kobir Office Field
+491004,Lab Edxp Bhuiya Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Edxp Bhuiya Metal
+491005,Lab Exp A M Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp A M Enter
+491006,Lab Exp A Momin (Indirect Incomes),income_other,Indirect Incomes,Lab Exp A Momin
+491007,Lab Exp A R Metalex (Indirect Incomes),income_other,Indirect Incomes,Lab Exp A R Metalex
+491008,Lab Exp A.R Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp A.R Steel
+491009,Lab Exp AK Eng. (Indirect Incomes),income_other,Indirect Incomes,Lab Exp AK Eng.
+491010,Lab Exp AK Star Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp AK Star Metal
+491011,Lab Exp Abbas Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Abbas Steel
+491012,Lab Exp Abdullah Meatl (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Abdullah Meatl
+491013,Lab Exp Abir Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Abir Steel
+491014,Lab Exp Abu Taher (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Abu Taher
+491015,Lab Exp Abul Hossain Mir (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Abul Hossain Mir
+491016,Lab Exp Abul Kashem (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Abul Kashem
+491017,Lab Exp Adhora Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Adhora Steel
+491018,Lab Exp Afra Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Afra Metal
+491019,Lab Exp Agromax Int (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Agromax Int
+491020,Lab Exp Ahad Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ahad Enter
+491021,Lab Exp Akash Iron Store (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Akash Iron Store
+491022,Lab Exp Akon Corp (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Akon Corp
+491023,Lab Exp Akter Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Akter Metal
+491024,Lab Exp Al Aksa Trading (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Al Aksa Trading
+491025,Lab Exp Al Muslim (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Al Muslim
+491026,Lab Exp Alauddin Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Alauddin Metal
+491027,Lab Exp Alo Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Alo Metal
+491028,Lab Exp Alvi Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Alvi Enter
+491029,Lab Exp Amin CNC - Badda (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Amin CNC - Badda
+491030,Lab Exp Amin SNS Lager (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Amin SNS Lager
+491031,Lab Exp Amir Hossain (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Amir Hossain
+491032,Lab Exp Amjad Enterprise (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Amjad Enterprise
+491033,Lab Exp Amzad & Brothers (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Amzad & Brothers
+491034,Lab Exp Anisur Rahman (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Anisur Rahman
+491035,Lab Exp Anowar (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Anowar
+491036,Lab Exp Apex Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Apex Metal
+491037,Lab Exp Arif Steel House (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Arif Steel House
+491038,Lab Exp Arju (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Arju
+491039,Lab Exp Ashik Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ashik Metal
+491040,Lab Exp Awlad (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Awlad
+491041,Lab Exp B M Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp B M Metal
+491042,Lab Exp B R Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp B R Metal
+491043,Lab Exp BPST Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp BPST Metal
+491044,Lab Exp Babul (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Babul
+491045,Lab Exp Babul Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Babul Vai
+491046,Lab Exp Bengal Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Bengal Metal
+491047,Lab Exp Best Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Best Metal
+591110,Lab Exp Bhai Bhai Eng (Indirect Expenses),expense,Indirect Expenses,Lab Exp Bhai Bhai Eng
+491048,Lab Exp Bhandari Enterprise (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Bhandari Enterprise
+491049,Lab Exp Bhawal Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Bhawal Steel
+491050,Lab Exp Bheramara (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Bheramara
+491051,Lab Exp Blue Dreams Cor. (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Blue Dreams Cor.
+491052,Lab Exp Blue Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Blue Steel
+491053,Lab Exp Bridge Hardware (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Bridge Hardware
+491054,Lab Exp Brothers Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Brothers Metal
+491055,Lab Exp Bushra Paper Mill (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Bushra Paper Mill
+491056,Lab Exp Devor Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Devor Steel
+491057,Lab Exp Dhaka Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Dhaka Steel
+491058,Lab Exp Didar Enterprise (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Didar Enterprise
+491059,Lab Exp Din Islam (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Din Islam
+491060,Lab Exp Doto Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Doto Metal
+491061,Lab Exp Emon (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Emon
+491062,Lab Exp F K Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp F K Steel
+491063,Lab Exp Faruk (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Faruk
+491064,Lab Exp Firoz Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Firoz Enter
+491065,Lab Exp Firoz Iron (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Firoz Iron
+491066,Lab Exp Flow Line Art Works (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Flow Line Art Works
+491067,Lab Exp Forid SS Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Forid SS Metal
+491068,Lab Exp Fortune Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Fortune Steel
+491069,Lab Exp Foysal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Foysal
+491070,Lab Exp Foysal Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Foysal Metal
+491071,Lab Exp Golam Rabanni (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Golam Rabanni
+491072,Lab Exp Habib Enterprise (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Habib Enterprise
+491073,Lab Exp Hafsan Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Hafsan Enter
+491074,Lab Exp Harun Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Harun Metal
+491075,Lab Exp Hasan Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Hasan Metal
+491076,Lab Exp Hashi Leaser Cutting (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Hashi Leaser Cutting
+491077,Lab Exp Hazi Miraj (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Hazi Miraj
+491078,Lab Exp High Tech Eng. (Indirect Incomes),income_other,Indirect Incomes,Lab Exp High Tech Eng.
+491079,Lab Exp Hridoy (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Hridoy
+491080,Lab Exp Humayun Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Humayun Bhai
+491081,Lab Exp ICS Teck (Indirect Incomes),income_other,Indirect Incomes,Lab Exp ICS Teck
+491082,Lab Exp Ibrahim Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ibrahim Steel
+491083,Lab Exp Imran (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Imran
+491084,Lab Exp Iqbal Ahmed (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Iqbal Ahmed
+491085,Lab Exp Ishrafil (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ishrafil
+491086,Lab Exp Ismail Thai Alm (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ismail Thai Alm
+491087,Lab Exp J R Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp J R Metal
+491088,Lab Exp Jahangir Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jahangir Metal
+491089,Lab Exp Jakaria Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jakaria Steel
+491090,Lab Exp Jakir Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jakir Metal
+491091,Lab Exp Jamalpur Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jamalpur Steel
+491092,Lab Exp Jannat Electric (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jannat Electric
+491093,Lab Exp Jannatul Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jannatul Steel
+491094,Lab Exp Jewel Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jewel Metal
+491095,Lab Exp Jhontu (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jhontu
+491096,Lab Exp Johney (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Johney
+491097,Lab Exp Jolil (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jolil
+491098,Lab Exp Joni Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Joni Vai
+491099,Lab Exp Joy Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Joy Metal
+491100,Lab Exp Jubaer (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Jubaer
+491101,Lab Exp Junayed Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Junayed Metal
+491102,Lab Exp Kamrul Agro (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Kamrul Agro
+491103,Lab Exp Lazuk Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Lazuk Vai
+491104,Lab Exp Lotif Traders (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Lotif Traders
+491105,Lab Exp M A Engineering (Indirect Incomes),income_other,Indirect Incomes,Lab Exp M A Engineering
+491106,Lab Exp M I Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp M I Metal
+491107,Lab Exp MB Engin. (Indirect Incomes),income_other,Indirect Incomes,Lab Exp MB Engin.
+491108,Lab Exp MHI (Indirect Incomes),income_other,Indirect Incomes,Lab Exp MHI
+491109,Lab Exp MK Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp MK Metal
+491110,Lab Exp Ma Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ma Steel
+491111,Lab Exp Maa Eng (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Maa Eng
+491112,Lab Exp Mamn (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mamn
+491113,Lab Exp Mamun (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mamun
+491114,Lab Exp Mamun Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mamun Metal
+491115,Lab Exp Manik Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Manik Metal
+491116,Lab Exp Mannan Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mannan Metal
+491117,Lab Exp Mannan Shikder (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mannan Shikder
+491118,Lab Exp Masud (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Masud
+491119,Lab Exp Max Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Max Metal
+491120,Lab Exp Mayer Dowa (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mayer Dowa
+491121,Lab Exp Md Faruk Azmal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Md Faruk Azmal
+491122,Lab Exp Mintu Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mintu Vai
+491123,Lab Exp Mir Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mir Metal
+491124,Lab Exp Miraz Khan (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Miraz Khan
+491125,Lab Exp Mizan Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mizan Bhai
+491126,Lab Exp Mizanur Shikder (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mizanur Shikder
+491127,Lab Exp Mobarak Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mobarak Metal
+491128,Lab Exp Modern Eng. (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Modern Eng.
+491129,Lab Exp Modern Ss (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Modern Ss
+491130,Lab Exp Modina (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Modina
+491131,Lab Exp Modina Stainless (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Modina Stainless
+491132,Lab Exp Mohiuddin (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mohiuddin
+491133,Lab Exp Mohosin (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mohosin
+491134,Lab Exp Moj Leaser Cutting (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Moj Leaser Cutting
+491135,Lab Exp Mojammel Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mojammel Metal
+491136,Lab Exp Mojammel Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mojammel Steel
+491137,Lab Exp Mokhlesur Rahman (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mokhlesur Rahman
+491138,Lab Exp Molla Traders (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Molla Traders
+491139,Lab Exp Momin Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Momin Steel
+491140,Lab Exp Moni Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Moni Metal
+491141,Lab Exp Morium (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Morium
+491142,Lab Exp Mr Shamim (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Mr Shamim
+491143,Lab Exp Ms Tahmid Construction (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ms Tahmid Construction
+491144,Lab Exp Munna (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Munna
+491145,Lab Exp NS Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp NS Metal
+491146,Lab Exp Nasir Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Nasir Metal
+491147,Lab Exp Nayem Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Nayem Steel
+491148,Lab Exp Nazmul Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Nazmul Metal
+491149,Lab Exp Neera Cor. (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Neera Cor.
+491150,Lab Exp New Mama Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp New Mama Metal
+491151,Lab Exp New Modina (Indirect Incomes),income_other,Indirect Incomes,Lab Exp New Modina
+491152,Lab Exp New Robin Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp New Robin Metal
+491153,Lab Exp Noman (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Noman
+491154,Lab Exp Noyon Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Noyon Steel
+491155,Lab Exp Noyon Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Noyon Vai
+491156,Lab Exp Omor Ali Seat Cutting (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Omor Ali Seat Cutting
+491157,Lab Exp One Star (Indirect Incomes),income_other,Indirect Incomes,Lab Exp One Star
+491158,Lab Exp Pabel Inter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Pabel Inter
+491159,Lab Exp Polton Plastic (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Polton Plastic
+491160,Lab Exp Prime Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Prime Steel
+491161,Lab Exp Q P Trading (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Q P Trading
+491162,Lab Exp Quality Eng (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Quality Eng
+491163,Lab Exp Rabbi Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rabbi Bhai
+491164,Lab Exp Rabeya Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rabeya Metal
+491165,Lab Exp Rafik Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rafik Vai
+491166,Lab Exp Rahim Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rahim Bhai
+491167,Lab Exp Rajdhani Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rajdhani Enter
+491168,Lab Exp Rajon (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rajon
+491169,Lab Exp Raju Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Raju Bhai
+491170,Lab Exp Rana (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rana
+491171,Lab Exp Rana Ss Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rana Ss Metal
+491172,Lab Exp Rasel Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rasel Vai
+491173,Lab Exp Rex Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rex Enter
+491174,Lab Exp Rex Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rex Metal
+591111,Lab Exp Rifat (Indirect Expenses),expense,Indirect Expenses,Lab Exp Rifat
+491175,Lab Exp Rihan Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rihan Metal
+491176,Lab Exp Ripon (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ripon
+491177,Lab Exp Riyaz (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Riyaz
+491178,Lab Exp Rofiq Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rofiq Bhai
+491179,Lab Exp Rohim Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rohim Metal
+491180,Lab Exp Rokeya International (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rokeya International
+491181,Lab Exp Rokon Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rokon Bhai
+491182,Lab Exp Roman Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Roman Metal
+491183,Lab Exp Rox Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rox Metal
+491184,Lab Exp Royal Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Royal Steel
+491185,Lab Exp Roz Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Roz Metal
+491186,Lab Exp Rubel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rubel
+491187,Lab Exp Ruhi Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ruhi Enter
+491188,Lab Exp Rusel Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Rusel Bhai
+491189,Lab Exp S Aysha (Indirect Incomes),income_other,Indirect Incomes,Lab Exp S Aysha
+491190,Lab Exp SR Trading (Indirect Incomes),income_other,Indirect Incomes,Lab Exp SR Trading
+491191,Lab Exp Sabbir (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sabbir
+491192,Lab Exp Saddam Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Saddam Bhai
+491193,Lab Exp Saddam Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Saddam Steel
+491194,Lab Exp Saiful Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Saiful Metal
+491195,Lab Exp Saiful Molla (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Saiful Molla
+491196,Lab Exp Saiful Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Saiful Vai
+491197,Lab Exp Saim Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Saim Metal
+491198,Lab Exp Salam Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Salam Vai
+491199,Lab Exp Samia Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Samia Metal
+491200,Lab Exp Sardar Enter. (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sardar Enter.
+491201,Lab Exp Sattar Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sattar Metal
+491202,Lab Exp Sayeem Customer (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sayeem Customer
+491203,Lab Exp Shagor Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shagor Metal
+491204,Lab Exp Shahin (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shahin
+491205,Lab Exp Shahinur Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shahinur Metal
+491206,Lab Exp Shahjahan Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shahjahan Bhai
+491207,Lab Exp Shahjahan Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shahjahan Metal
+491208,Lab Exp Shaj Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shaj Metal
+491209,Lab Exp Shakil (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shakil
+491210,Lab Exp Shamim (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shamim
+491211,Lab Exp Shawon Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shawon Metal
+491212,Lab Exp Shohag Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shohag Bhai
+491213,Lab Exp Shohana Ledger (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shohana Ledger
+491214,Lab Exp Shohel Rana (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shohel Rana
+491215,Lab Exp Shohel Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shohel Vai
+491216,Lab Exp Shohidul Islam (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shohidul Islam
+491217,Lab Exp Shojol Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shojol Bhai
+491218,Lab Exp Shonanur (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shonanur
+491219,Lab Exp Shopon (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shopon
+491220,Lab Exp Shordar Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shordar Metal
+491221,Lab Exp Shorif Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shorif Bhai
+491222,Lab Exp Shorif Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shorif Metal
+491223,Lab Exp Shoriyotpur Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shoriyotpur Metal
+491224,Lab Exp Shuvo Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shuvo Metal
+491225,Lab Exp Shuvo Vai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Shuvo Vai
+491226,Lab Exp Sifat Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sifat Metal
+491227,Lab Exp Skb (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Skb
+491228,Lab Exp Sohan (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sohan
+491229,Lab Exp Sohel Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sohel Enter
+491230,Lab Exp Sohel Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sohel Metal
+491231,Lab Exp Sohel Rana (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sohel Rana
+491232,Lab Exp Sohel Trading (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sohel Trading
+491233,Lab Exp Solaiman (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Solaiman
+491234,Lab Exp Solaiman Traders (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Solaiman Traders
+491235,Lab Exp Sonargao Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sonargao Metal
+591112,Lab Exp Store (Indirect Expenses),expense,Indirect Expenses,Lab Exp Store
+491236,Lab Exp Stuff Sheet Cutting (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Stuff Sheet Cutting
+491237,Lab Exp Sumon (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sumon
+491238,Lab Exp Sumon Cutting (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sumon Cutting
+491239,Lab Exp Sumon Kustiya (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sumon Kustiya
+491240,Lab Exp Sunnah Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sunnah Metal
+491241,Lab Exp Sunrise Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Sunrise Metal
+491242,Lab Exp Super Lock (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Super Lock
+491243,Lab Exp Super Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Super Metal
+491244,Lab Exp T A Eng (Indirect Incomes),income_other,Indirect Incomes,Lab Exp T A Eng
+491245,Lab Exp T R Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp T R Metal
+491246,Lab Exp TH Corporation (Indirect Incomes),income_other,Indirect Incomes,Lab Exp TH Corporation
+491247,Lab Exp Tamzid Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Tamzid Metal
+491248,Lab Exp Tanvir (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Tanvir
+491249,Lab Exp Tanvir Islam (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Tanvir Islam
+491250,Lab Exp Tanvir Metal Store (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Tanvir Metal Store
+491251,Lab Exp Taskin Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Taskin Metal
+491252,Lab Exp Tazim Bhai (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Tazim Bhai
+491253,Lab Exp Tonmoy Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Tonmoy Enter
+491254,Lab Exp Topu Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Topu Metal
+491255,Lab Exp Tota Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Tota Metal
+491256,Lab Exp Tozammel Shikder (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Tozammel Shikder
+491257,Lab Exp Ujjal Enterprise (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Ujjal Enterprise
+491258,Lab Exp Yeamin (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Yeamin
+491259,Lab Exp Yeasin Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Yeasin Metal
+491260,Lab Exp Yousuf Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Yousuf Metal
+491261,Lab Exp Zafor (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Zafor
+491262,Lab Exp Zaima Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Zaima Metal
+491263,Lab Exp Zaima Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Zaima Steel
+491264,Lab Exp Zakir (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Zakir
+491265,Lab Exp Zara Enter (Indirect Incomes),income_other,Indirect Incomes,Lab Exp Zara Enter
+491266,Lab Exp the City Metal (Indirect Incomes),income_other,Indirect Incomes,Lab Exp the City Metal
+491267,Lab Exp. Maria (Indirect Incomes),income_other,Indirect Incomes,Lab Exp. Maria
+491268,Lab Exp. Nahid Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp. Nahid Steel
+491269,Lab Exp. Noyon Fakir (Indirect Incomes),income_other,Indirect Incomes,Lab Exp. Noyon Fakir
+491270,Lab Exp. Nurani Steel (Indirect Incomes),income_other,Indirect Incomes,Lab Exp. Nurani Steel
+491271,Lab Exp. Shahin Motor (Indirect Incomes),income_other,Indirect Incomes,Lab Exp. Shahin Motor
+491272,Lab Exp. Sumon Trade Cor. (Indirect Incomes),income_other,Indirect Incomes,Lab Exp. Sumon Trade Cor.
+491273,Lab K.K Eng. (Indirect Incomes),income_other,Indirect Incomes,Lab K.K Eng.
+491274,Labe Xp Shawon Bhai (Indirect Incomes),income_other,Indirect Incomes,Labe Xp Shawon Bhai
+591113,Labour Accident Exp (Indirect Expenses),expense,Indirect Expenses,Labour Accident Exp
+591114,Labour Exp Bhai Bhai Iron (Indirect Expenses),expense,Indirect Expenses,Labour Exp Bhai Bhai Iron
+591115,Land Sale (Indirect Expenses),expense,Indirect Expenses,Land Sale
+191018,Laptop (Office Equipment),asset_fixed,Office Equipment,Laptop
+591116,Laptop Blower (Office Stationary),expense,Office Stationary,Laptop Blower
+191019,Laptop Charger (Office Equipment),asset_fixed,Office Equipment,Laptop Charger
+591117,Lc Comission (Indirect Expenses),expense,Indirect Expenses,Lc Comission
+591118,Loan by Jamil (Indirect Expenses),expense,Indirect Expenses,Loan by Jamil
+591119,Loan by Office Staff (Indirect Expenses),expense,Indirect Expenses,Loan by Office Staff
+591120,Local Shop (Mudi Dokan) (Indirect Expenses),expense,Indirect Expenses,Local Shop (Mudi Dokan)
+591121,Lock Repair (Repair and Maintance),expense,Repair and Maintance,Lock Repair
+591122,Ltr (Indirect Expenses),expense,Indirect Expenses,Ltr
+591123,Mamun Mama (Indirect Expenses),expense,Indirect Expenses,Mamun Mama
+591124,Manager Salary (Indirect Expenses),expense,Indirect Expenses,Manager Salary
+591125,Margin (Indirect Expenses),expense,Indirect Expenses,Margin
+591126,Margin 82 Ton (Indirect Expenses),expense,Indirect Expenses,Margin 82 Ton
+591127,Margin Doc 304 (Indirect Expenses),expense,Indirect Expenses,Margin Doc 304
+591128,Margin Jeny Hr (Indirect Expenses),expense,Indirect Expenses,Margin Jeny Hr
+591129,Medicine (Office Stationary),expense,Office Stationary,Medicine
+191020,Mic Purchase (Office Equipment),asset_fixed,Office Equipment,Mic Purchase
+591130,Misc Exp (Misc Exp),expense,Misc Exp,Misc Exp
+191021,Mobile (Office Equipment),asset_fixed,Office Equipment,Mobile
+591131,Mobile Bkash (Indirect Expenses),expense,Indirect Expenses,Mobile Bkash
+591132,Mobile Recharge (Utility Exp),expense,Utility Exp,Mobile Recharge
+591133,Mobile Tuhin (Indirect Expenses),expense,Indirect Expenses,Mobile Tuhin
+591134,Moriyoum Enter (Indirect Expenses),expense,Indirect Expenses,Moriyoum Enter
+591135,Moshjid Khat (Indirect Expenses),expense,Indirect Expenses,Moshjid Khat
+591136,Mostofa Traders Amin Steel (Indirect Expenses),expense,Indirect Expenses,Mostofa Traders Amin Steel
+291004,Mostofa Traders Cnf (Loans (Liability)),liability_non_current,Loans (Liability),Mostofa Traders Cnf
+591137,Mostofa Traders Ltr (Indirect Expenses),expense,Indirect Expenses,Mostofa Traders Ltr
+591138,Motlob Bhai (Indirect Expenses),expense,Indirect Expenses,Motlob Bhai
+191022,Mouse (Office Equipment),asset_fixed,Office Equipment,Mouse
+191023,NBL (Bank) (Bank Accounts),asset_cash,Bank Accounts,NBL (Bank)
+191024,NBL Bank M (Bank Accounts),asset_cash,Bank Accounts,NBL Bank M
+191025,NRBC Bank (Bank Accounts),asset_cash,Bank Accounts,NRBC Bank
+591139,Nabil Office (Indirect Expenses),expense,Indirect Expenses,Nabil Office
+591140,Navil (Abdullah Boss),expense,Abdullah Boss,Navil
+591141,Nbl Bonus (Bank Staff Bonus and Payment),expense,Bank Staff Bonus and Payment,Nbl Bonus
+591142,Nbl/sibl (Bank Staff Bonus and Payment),expense,Bank Staff Bonus and Payment,Nbl/sibl
+591143,Need to Confirm (Indirect Expenses),expense,Indirect Expenses,Need to Confirm
+591144,Newspaper (Utility Exp),expense,Utility Exp,Newspaper
+591145,Note Not Usable (Indirect Expenses),expense,Indirect Expenses,Note Not Usable
+591146,Noyon Office (Admin Salary),expense,Admin Salary,Noyon Office
+591147,Noyon Office Bonus (Indirect Expenses),expense,Indirect Expenses,Noyon Office Bonus
+591148,Nrb Credit Card (Indirect Expenses),expense,Indirect Expenses,Nrb Credit Card
+591149,Nrbc Bonus (Bank Staff Bonus and Payment),expense,Bank Staff Bonus and Payment,Nrbc Bonus
+491275,Nrbc Ltr (Indirect Incomes),income_other,Indirect Incomes,Nrbc Ltr
+591150,Nrbc Manager (Bank Staff Bonus and Payment),expense,Bank Staff Bonus and Payment,Nrbc Manager
+591151,Nrbc Sp (Indirect Expenses),expense,Indirect Expenses,Nrbc Sp
+591152,Office Bonus (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Office Bonus
+491276,Office Cnf (Indirect Incomes),income_other,Indirect Incomes,Office Cnf
+591153,Office Exp (Indirect Expenses),expense,Indirect Expenses,Office Exp
+591154,Office Hardware (Fixture and Fittings),expense,Fixture and Fittings,Office Hardware
+191026,Office Light (Office Equipment),asset_fixed,Office Equipment,Office Light
+591155,Office Staff Bonus and Payment (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Office Staff Bonus and Payment
+591156,Office Stationary (Office Stationary),expense,Office Stationary,Office Stationary
+291005,Own Office (Loan) (Loans (Liability)),liability_non_current,Loans (Liability),Own Office (Loan)
+591157,Parcel Exp (Indirect Expenses),expense,Indirect Expenses,Parcel Exp
+591158,Pay Order (Indirect Expenses),expense,Indirect Expenses,Pay Order
+591159,Polash Bhai Loan (Indirect Expenses),expense,Indirect Expenses,Polash Bhai Loan
+591160,Port Bill Romiz (Indirect Expenses),expense,Indirect Expenses,Port Bill Romiz
+191027,Premier Bank (Bank Accounts),asset_cash,Bank Accounts,Premier Bank
+391007,Previously Deducted Amount (Capital Account),equity,Capital Account,Previously Deducted Amount
+191028,Printer (Office Equipment),asset_fixed,Office Equipment,Printer
+591161,Printer Paper and Ink (Office Stationary),expense,Office Stationary,Printer Paper and Ink
+591162,Purchase (Purchase Accounts),expense_direct_cost,Purchase Accounts,Purchase
+591163,Purchase Balu (Indirect Expenses),expense,Indirect Expenses,Purchase Balu
+591164,Rajaul Driver (Indirect Expenses),expense,Indirect Expenses,Rajaul Driver
+591165,Rajib (Office) (Admin Salary),expense,Admin Salary,Rajib (Office)
+591166,Rajib Bonus (Admin Salary),expense,Admin Salary,Rajib Bonus
+591167,Rajib Mobile (Indirect Expenses),expense,Indirect Expenses,Rajib Mobile
+591168,Ramij Mama (Indirect Expenses),expense,Indirect Expenses,Ramij Mama
+591169,Rana Bonghsal Loan (Indirect Expenses),expense,Indirect Expenses,Rana Bonghsal Loan
+291006,Rana Bongshal (Loans (Liability)),liability_non_current,Loans (Liability),Rana Bongshal
+591170,Rana Tt (Indirect Expenses),expense,Indirect Expenses,Rana Tt
+591171,Rasul Rt (Indirect Expenses),expense,Indirect Expenses,Rasul Rt
+591172,Razzak Kaka (Indirect Expenses),expense,Indirect Expenses,Razzak Kaka
+591173,Rejaul Car (Indirect Expenses),expense,Indirect Expenses,Rejaul Car
+591174,Repair (Repair and Maintance),expense,Repair and Maintance,Repair
+591175,Rikshaw Exp (Misc Exp),expense,Misc Exp,Rikshaw Exp
+591176,Rizwan Bhai Loan (Indirect Expenses),expense,Indirect Expenses,Rizwan Bhai Loan
+591177,Robin Rt (Indirect Expenses),expense,Indirect Expenses,Robin Rt
+591178,Robin Rt Loan (Indirect Expenses),expense,Indirect Expenses,Robin Rt Loan
+591179,Robin Rt Mostofa Traders (Indirect Expenses),expense,Indirect Expenses,Robin Rt Mostofa Traders
+591180,Robin Tt (Indirect Expenses),expense,Indirect Expenses,Robin Tt
+591181,Rofiq Car (Indirect Expenses),expense,Indirect Expenses,Rofiq Car
+591182,Roman Bonus (Admin Salary),expense,Admin Salary,Roman Bonus
+591183,Roman Office (Admin Salary),expense,Admin Salary,Roman Office
+591184,Russel Bhai (Indirect Expenses),expense,Indirect Expenses,Russel Bhai
+591185,Russel Bhai Loan (Indirect Expenses),expense,Indirect Expenses,Russel Bhai Loan
+591186,Salary (Admin Salary),expense,Admin Salary,Salary
+491277,Sales (Sales Accounts),income,Sales Accounts,Sales
+591187,Sayem Bhai Field (Indirect Expenses),expense,Indirect Expenses,Sayem Bhai Field
+591188,Scale Chalan Expense (Indirect Expenses),expense,Indirect Expenses,Scale Chalan Expense
+591189,Scale Purchase (Indirect Expenses),expense,Indirect Expenses,Scale Purchase
+591190,Shafin Bonus (Admin Salary),expense,Admin Salary,Shafin Bonus
+591191,Shafin Office (Admin Salary),expense,Admin Salary,Shafin Office
+591192,Shahadat (Indirect Expenses),expense,Indirect Expenses,Shahadat
+591193,Shahid Bongshal (Indirect Expenses),expense,Indirect Expenses,Shahid Bongshal
+191029,Shahjalal Bank (Bank Accounts),asset_cash,Bank Accounts,Shahjalal Bank
+591194,Shamim Field (Indirect Expenses),expense,Indirect Expenses,Shamim Field
+591195,Shamim Office Field (Admin Salary),expense,Admin Salary,Shamim Office Field
+591196,Sheet Cutting Expense (Indirect Expenses),expense,Indirect Expenses,Sheet Cutting Expense
+591197,Sheet Cutting Seasor (Fixture and Fittings),expense,Fixture and Fittings,Sheet Cutting Seasor
+591198,Ship Exp (Indirect Expenses),expense,Indirect Expenses,Ship Exp
+591199,Ship Expense Daily (Indirect Expenses),expense,Indirect Expenses,Ship Expense Daily
+591200,Shohidul Tt (Indirect Expenses),expense,Indirect Expenses,Shohidul Tt
+591201,Shomiti (Chada) (Donation),expense,Donation,Shomiti (Chada)
+591202,Shomiti Loan (Indirect Expenses),expense,Indirect Expenses,Shomiti Loan
+591203,Shop Bonus (Office Staff Bonus and Payment),expense,Office Staff Bonus and Payment,Shop Bonus
+591204,Shop Expense (Indirect Expenses),expense,Indirect Expenses,Shop Expense
+591205,Shulko (Indirect Expenses),expense,Indirect Expenses,Shulko
+591206,Shutter Repair (Repair and Maintance),expense,Repair and Maintance,Shutter Repair
+591207,Sick Expense (Misc Exp),expense,Misc Exp,Sick Expense
+591208,Singapore Saidul (Indirect Expenses),expense,Indirect Expenses,Singapore Saidul
+591209,Software (Indirect Expenses),expense,Indirect Expenses,Software
+591210,Sohel Bhai (Food) (Indirect Expenses),expense,Indirect Expenses,Sohel Bhai (Food)
+591211,Stamp (Indirect Expenses),expense,Indirect Expenses,Stamp
+591212,Stock Match (Indirect Expenses),expense,Indirect Expenses,Stock Match
+591213,Store Labour Bonus (Indirect Expenses),expense,Indirect Expenses,Store Labour Bonus
+591214,Sub Station (Indirect Expenses),expense,Indirect Expenses,Sub Station
+591215,Sunshine (Indirect Expenses),expense,Indirect Expenses,Sunshine
+591216,Sweets (Misc Exp),expense,Misc Exp,Sweets
+591217,Tahsin Enter (Indirect Expenses),expense,Indirect Expenses,Tahsin Enter
+591218,Tally Software Purchase (Indirect Expenses),expense,Indirect Expenses,Tally Software Purchase
+591219,Tanvir Office (Admin Salary),expense,Admin Salary,Tanvir Office
+591220,Tanvir Office Bonus (Admin Salary),expense,Admin Salary,Tanvir Office Bonus
+591221,Ticket Purchase (Misc Exp),expense,Misc Exp,Ticket Purchase
+591222,Tiger Corp. (Indirect Expenses),expense,Indirect Expenses,Tiger Corp.
+591223,Tiles (Indirect Expenses),expense,Indirect Expenses,Tiles
+291007,Time Access (Loans (Liability)),liability_non_current,Loans (Liability),Time Access
+591224,Trade License Tiger Corp (Indirect Expenses),expense,Indirect Expenses,Trade License Tiger Corp
+591225,Trade License Tiger Stainless (Indirect Expenses),expense,Indirect Expenses,Trade License Tiger Stainless
+591226,Transformer (Indirect Expenses),expense,Indirect Expenses,Transformer
+591227,Transport (Pangaon) (Indirect Expenses),expense,Indirect Expenses,Transport (Pangaon)
+591228,Transport Comission (Indirect Expenses),expense,Indirect Expenses,Transport Comission
+591229,Transport Cost Abdullah Boss (Abdullah Boss),expense,Abdullah Boss,Transport Cost Abdullah Boss
+591230,Transport Delivery Expense (Indirect Expenses),expense,Indirect Expenses,Transport Delivery Expense
+591231,Transport Field (Indirect Expenses),expense,Indirect Expenses,Transport Field
+591232,Transport Port (Indirect Expenses),expense,Indirect Expenses,Transport Port
+591233,Tuhin Mama (Indirect Expenses),expense,Indirect Expenses,Tuhin Mama
+191030,Tv (Office Equipment),asset_fixed,Office Equipment,Tv
+191031,Ucb 816 (Bank Accounts),asset_cash,Bank Accounts,Ucb 816
+191032,Ucb 827 (Bank Accounts),asset_cash,Bank Accounts,Ucb 827
+591234,Ucb Bonus (Indirect Expenses),expense,Indirect Expenses,Ucb Bonus
+491278,Ucb Return (Indirect Incomes),income_other,Indirect Incomes,Ucb Return
+591235,Ujjal Rt (Indirect Expenses),expense,Indirect Expenses,Ujjal Rt
+591236,Ukil Legal Advisor (Indirect Expenses),expense,Indirect Expenses,Ukil Legal Advisor
+591237,Unidentified Exp (Indirect Expenses),expense,Indirect Expenses,Unidentified Exp
+591238,Unload Field (Indirect Expenses),expense,Indirect Expenses,Unload Field
+591239,Unload Labour Expense (Indirect Expenses),expense,Indirect Expenses,Unload Labour Expense
+591240,Utility (Utility Exp),expense,Utility Exp,Utility
+591241,Vat (Indirect Expenses),expense,Indirect Expenses,Vat
+591242,Visa (Indirect Expenses),expense,Indirect Expenses,Visa
+591243,Wali Bhai (Indirect Expenses),expense,Indirect Expenses,Wali Bhai
+591244,Wasa Bill (Utility Exp),expense,Utility Exp,Wasa Bill
+591245,Water Bill (Utility Exp),expense,Utility Exp,Water Bill
+191033,Water Filter (Office Equipment),asset_fixed,Office Equipment,Water Filter
+591246,Website (Indirect Expenses),expense,Indirect Expenses,Website
+591247,Zabir Office (Admin Salary),expense,Admin Salary,Zabir Office
+591248,Zabir Office Bonus (Indirect Expenses),expense,Indirect Expenses,Zabir Office Bonus

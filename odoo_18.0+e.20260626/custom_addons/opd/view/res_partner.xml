@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<odoo>
+    <record id="res_partner_model_opd_view_form" model="ir.ui.view">
+        <field name="name">res.partner.model.form.inherit.opd</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <group>
+                <button name="create_checkin"
+                        type="object"
+                        string="Check In"
+                        icon="fa-cogs"
+                        class="oe_highlight"
+                        />
+                </group>        
+                </xpath>        
+            <field name="street2" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="city" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="function" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+             <field name="website" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+             <field name="title" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <xpath expr="//div[@class='oe_button_box']/*[1]" position="before">
+               <button name="appointment_action" type="object"
+                                class="oe_stat_button" icon="fa-archive">
+                    <field name="appointment_count" string="Service Appointments" widget="statinfo" />
+                </button>   
+
+            </xpath>
+
+            
+            
+            <xpath expr="//field[@name='function']" position="after">
+                <field name="leadsource_id"/>
+                <field name="consultant_id"/>                
+                <field name="grafts" invisible="service_type=='skincare'"/>
+                <field name="dealamount" invisible="service_type=='skincare'"/>
+                <field name="booking_type" invisible="service_type=='skincare'"/>
+            </xpath>
+                
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="contact_reg_id"/>
+                <field name="service_type" widget="radio"/>
+            </xpath>
+            <xpath expr="//field[@name='vat']" position="after">
+                <field name="contact_age" />
+                <field name="nationality"/>
+                <field name="passport_id"/>
+                <field name="nid"/>
+                <field name="city_id"/>
+                
+            </xpath>            
+        </field>
+    </record>
+</odoo>

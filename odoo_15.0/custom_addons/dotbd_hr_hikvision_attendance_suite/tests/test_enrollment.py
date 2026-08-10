@@ -400,10 +400,19 @@ class TestCardEnrollWizard(TransactionCase):
 class TestFaceUploadWizard(TransactionCase):
     """The wizard is the actual gate against enrolling a placeholder avatar."""
 
+    # 1x1 PNG. The upload tests need a real photo on the employee: the wizard
+    # refuses to enrol someone with no image at all, and whether creating an
+    # hr.employee leaves image_1920 empty differs by Odoo version (16 and
+    # below leave it unset, later versions fill it in), which made these tests
+    # pass or fail purely on the host version. Supplying one here pins the
+    # behaviour being tested to the wizard, not to the framework.
+    PHOTO = (b'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8'
+             b'z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+
     def setUp(self):
         super().setUp()
         self.employee = self.env['hr.employee'].create(
-            {'name': 'Jane', 'device_id_num': '1'})
+            {'name': 'Jane', 'device_id_num': '1', 'image_1920': self.PHOTO})
         self.device = self.env['biometric.device.details'].create({
             'name': 'D', 'device_ip': '10.0.0.1', 'device_username': 'admin',
             'device_password': 'x', 'connection_mode': 'direct'})

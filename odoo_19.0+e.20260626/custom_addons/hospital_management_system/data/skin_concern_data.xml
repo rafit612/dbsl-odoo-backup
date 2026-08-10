@@ -1,0 +1,135 @@
+<!-- FILE: data/skin_concern_data.xml -->
+<!-- LOCATION: hospital_management_system/data/skin_concern_data.xml -->
+
+<odoo>
+    <data noupdate="1">
+
+        <!-- Aging Related Concerns -->
+        <record id="concern_wrinkles" model="skin.concern">
+            <field name="name">Wrinkles</field>
+            <field name="category">aging</field>
+            <field name="description">Fine lines and wrinkles on face</field>
+        </record>
+
+        <record id="concern_age_spots" model="skin.concern">
+            <field name="name">Age Spots</field>
+            <field name="category">aging</field>
+            <field name="description">Dark spots caused by aging</field>
+        </record>
+
+        <record id="concern_sagging" model="skin.concern">
+            <field name="name">Sagging Skin</field>
+            <field name="category">aging</field>
+            <field name="description">Loss of skin elasticity</field>
+        </record>
+
+        <!-- Pigmentation Concerns -->
+        <record id="concern_melasma" model="skin.concern">
+            <field name="name">Melasma</field>
+            <field name="category">pigmentation</field>
+            <field name="description">Brown patches on face</field>
+        </record>
+
+        <record id="concern_dark_spots" model="skin.concern">
+            <field name="name">Dark Spots</field>
+            <field name="category">pigmentation</field>
+            <field name="description">Hyperpigmentation areas</field>
+        </record>
+
+        <record id="concern_uneven_tone" model="skin.concern">
+            <field name="name">Uneven Skin Tone</field>
+            <field name="category">pigmentation</field>
+            <field name="description">Irregular skin coloration</field>
+        </record>
+
+        <!-- Acne Related Concerns -->
+        <record id="concern_acne" model="skin.concern">
+            <field name="name">Acne</field>
+            <field name="category">acne</field>
+            <field name="description">Active acne breakouts</field>
+        </record>
+
+        <record id="concern_acne_scars" model="skin.concern">
+            <field name="name">Acne Scars</field>
+            <field name="category">acne</field>
+            <field name="description">Scarring from previous acne</field>
+        </record>
+
+        <record id="concern_blackheads" model="skin.concern">
+            <field name="name">Blackheads</field>
+            <field name="category">acne</field>
+            <field name="description">Clogged pores with blackheads</field>
+        </record>
+
+        <!-- Skin Texture Concerns -->
+        <record id="concern_large_pores" model="skin.concern">
+            <field name="name">Large Pores</field>
+            <field name="category">texture</field>
+            <field name="description">Enlarged facial pores</field>
+        </record>
+
+        <record id="concern_rough_texture" model="skin.concern">
+            <field name="name">Rough Texture</field>
+            <field name="category">texture</field>
+            <field name="description">Uneven, rough skin texture</field>
+        </record>
+
+        <record id="concern_stretch_marks" model="skin.concern">
+            <field name="name">Stretch Marks</field>
+            <field name="category">texture</field>
+            <field name="description">Striae on body areas</field>
+        </record>
+
+        <!-- Sensitivity Concerns -->
+        <record id="concern_rosacea" model="skin.concern">
+            <field name="name">Rosacea</field>
+            <field name="category">sensitivity</field>
+            <field name="description">Chronic facial redness</field>
+        </record>
+
+        <record id="concern_sensitive_skin" model="skin.concern">
+            <field name="name">Sensitive Skin</field>
+            <field name="category">sensitivity</field>
+            <field name="description">Easily irritated skin</field>
+        </record>
+
+        <record id="concern_eczema" model="skin.concern">
+            <field name="name">Eczema</field>
+            <field name="category">sensitivity</field>
+            <field name="description">Atopic dermatitis patches</field>
+        </record>
+
+        <!-- Vascular Issues -->
+        <record id="concern_spider_veins" model="skin.concern">
+            <field name="name">Spider Veins</field>
+            <field name="category">vascular</field>
+            <field name="description">Visible small blood vessels</field>
+        </record>
+
+        <record id="concern_broken_capillaries" model="skin.concern">
+            <field name="name">Broken Capillaries</field>
+            <field name="category">vascular</field>
+            <field name="description">Damaged facial capillaries</field>
+        </record>
+
+        <!-- Other Concerns -->
+        <record id="concern_sun_damage" model="skin.concern">
+            <field name="name">Sun Damage</field>
+            <field name="category">other</field>
+            <field name="description">UV-induced skin damage</field>
+        </record>
+
+        <record id="concern_dryness" model="skin.concern">
+            <field name="name">Dryness</field>
+            <field name="category">other</field>
+            <field name="description">Lack of skin moisture</field>
+        </record>
+
+        <record id="concern_oiliness" model="skin.concern">
+            <field name="name">Excess Oiliness</field>
+            <field name="category">other</field>
+            <field name="description">Overactive sebaceous glands</field>
+        </record>
+
+    </data>
+</odoo>

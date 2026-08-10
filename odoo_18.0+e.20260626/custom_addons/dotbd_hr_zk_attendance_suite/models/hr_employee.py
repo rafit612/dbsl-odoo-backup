@@ -30,6 +30,25 @@ class HrEmployee(models.Model):
     fp_template_count = fields.Integer(
         string='Biometrics', compute='_compute_fp_template_count',
         help='Number of biometric templates stored for this employee')
+    dotbd_roster_count = fields.Integer(
+        string='Roster Shifts', compute='_compute_dotbd_roster_count')
+
+    def _compute_dotbd_roster_count(self):
+        Roster = self.env['dotbd.roster.line']
+        for rec in self:
+            rec.dotbd_roster_count = Roster.search_count([('employee_id', '=', rec.id)])
+
+    def action_view_dotbd_roster(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Roster'),
+            'res_model': 'dotbd.roster.line',
+            'view_mode': 'list,calendar,form',
+            'domain': [('employee_id', '=', self.id)],
+            'context': {'default_employee_id': self.id},
+        }
+
 
     # ── Salary / Payroll link ─────────────────────────────────────────────
     dotbd_salary_assignment_id = fields.Many2one(

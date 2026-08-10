@@ -212,7 +212,8 @@ class TestPushIngestion(TransactionCase):
         self.assertEqual(self.env['hikvision.machine.attendance'].search_count(
             [('device_id', '=', self.device.id)]), 1)
 
-    def test_face_method_recorded_from_face_rect(self):
+    def test_face_method_recorded_from_minor_code(self):
+        """minor=104 is the face code; FaceRect is not a method indicator."""
         self.controller._ingest(self.env, self.device, self._event(ALERT_JSON))
         raw = self.env['hikvision.machine.attendance'].search(
             [('device_id', '=', self.device.id)])
@@ -291,10 +292,95 @@ class TestPushConfiguration(TransactionCase):
         self.device.push_server_url = False
         self.assertIn('10.0.0.5', self.device.push_endpoint)
 
+    def test_every_computed_field_can_be_read(self):
+        """Read every computed field on the device, like opening the form does.
+
+        Guards against a compute that references something not imported in
+        this module. That shipped once: `device_tz_readable` called
+        `parse_device_timezone` on four of the five Odoo versions without
+        importing it, and the whole suite still passed because no test ever
+        read the field — the form blew up with a NameError instead.
+        """
+        computed = [
+            name for name, field in self.device._fields.items()
+            if field.compute and not field.related
+        ]
+        self.assertTrue(computed, 'expected some computed fields')
+        for name in computed:
+            try:
+                self.device[name]
+            except Exception as exc:  # noqa: BLE001 - reported per field
+                self.fail('reading computed field %r raised %s: %s'
+                          % (name, type(exc).__name__, exc))
+
+    def test_device_timezone_string_round_trips(self):
+        """CST-6:00:00 is UTC+6, not UTC-6. Hikvision inverts the POSIX sign.
+
+        Getting this backwards puts every offset-less punch twelve hours out,
+        so pin the conversion in both directions.
+        """
+        for zone, posix, hours in (('Asia/Dhaka', 'CST-6:00:00', 6.0),
+                                   ('Asia/Shanghai', 'CST-8:00:00', 8.0),
+                                   ('Asia/Kolkata', 'CST-5:30:00', 5.5),
+                                   ('America/Chicago', None, None),
+                                   ('UTC', 'CST-0:00:00', 0.0)):
+            got = self.device._posix_tz_string(zone)
+            if posix is not None:
+                self.assertEqual(got, posix, zone)
+            self.device.effective_timezone = got
+            if hours is not None:
+                self.assertIn('UTC%+g' % hours, self.device.device_tz_readable)
+
+    def test_sync_time_writes_the_configured_zone_not_the_detected_one(self):
+        """Sync Time must correct the device, not echo it back.
+
+        device_firmware_tz is auto-detected; letting it decide what gets
+        WRITTEN makes the button self-reinforcing — a device wrongly detected
+        as UTC-6 got that value written back on every sync, so Custom Timezone
+        never took effect.
+        """
+        self.device.write({'time_sync_method': 'custom',
+                           'custom_timezone': 'Asia/Dhaka',
+                           'device_firmware_tz': 'America/Chicago'})
+        # Detection still wins for interpreting punches...
+        self.assertEqual(self.device._get_device_timezone(), 'America/Chicago')
+        # ...but never for deciding what to write.
+        self.assertEqual(self.device._configured_timezone(), 'Asia/Dhaka')
+        self.assertEqual(
+            self.device._posix_tz_string(self.device._configured_timezone()),
+            'CST-6:00:00')
+
+    def test_detected_offsets_map_to_fixed_zones(self):
+        """A detected offset carries no DST rule, so its zone must not either.
+
+        America/Chicago is UTC-6 in January and UTC-5 in July; using it for a
+        detected -6 moved the device by an hour for half the year.
+        """
+        jan = datetime(2026, 1, 15)
+        jul = datetime(2026, 7, 15)
+        import pytz
+        for offset, name in self.device._TZ_OFFSET_MAP.items():
+            zone = pytz.timezone(name)
+            self.assertEqual(zone.utcoffset(jan).total_seconds() / 3600.0,
+                             offset, '%s (%s) in January' % (offset, name))
+            self.assertEqual(zone.utcoffset(jul).total_seconds() / 3600.0,
+                             offset, '%s (%s) in July — DST drift' % (offset, name))
+
     def test_localhost_is_rejected_with_a_useful_message(self):
-        """The device dials this itself, so loopback can never work."""
+        """The device dials this itself, so loopback can never work.
+
+        The button opens the review wizard rather than writing straight away,
+        so loopback has to be caught twice: flagged on screen before anything
+        is sent, and refused outright if the user presses on regardless.
+        """
         for bad in ('http://localhost:8069', 'http://127.0.0.1:8069'):
             self.device.push_server_url = bad
+            action = self.device.action_configure_push()
+            self.assertEqual(action['res_model'],
+                             'hikvision.push.config.wizard')
+            wizard = self.env[action['res_model']].browse(action['res_id'])
+            self.assertIn('call its own web server',
+                          wizard.warning_text or '')
             with self.assertRaises(Exception) as caught:
-                self.device.action_configure_push()
-            self.assertIn('reach', str(caught.exception).lower())
+                wizard.action_apply()
+            self.assertIn('cannot reach', str(caught.exception).lower())

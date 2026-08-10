@@ -1,0 +1,19 @@
+Voucher No,Voucher Type,Date,Entered By,Direction,Stock Item,Quantity,Rate,Amount,Godown,Destination Godown
+666,Stock Journal,2026-07-27,khairul,In (destination),T40 Lc 25 July 26 - 27 July 26 Store,10295.0 KG =  115 PCs,1.00/KG,-10295.00,Store,Store
+666,Stock Journal,2026-07-27,khairul,Out (source),T40 Lc 25 July 26 Field Ab,10295.0 KG,1.00/KG,10295.00,Field,
+667,Stock Journal,2026-07-27,khairul,In (destination),K06 Lc 23 June 26 - 27 July 26 Store,5940.0 KG =  445 PCs,1.00/KG,-5940.00,Store,Store
+667,Stock Journal,2026-07-27,khairul,Out (source),K06 Lc 23 June 26 Field Ab,5940.0 KG,1.00/KG,5940.00,Field,
+668,Stock Journal,2026-07-27,khairul,In (destination),K08 C Lc 09 June 26 - 15 June 26 Store,807.0 KG,1.00/KG,-807.00,Store,Store
+668,Stock Journal,2026-07-27,khairul,Out (source),K085 Lc 09 June 26 Field Ab,807.0 KG,1.00/KG,807.00,Field,
+669,Stock Journal,2026-07-27,khairul,In (destination),K04 C Lc 09 June 26 - 30 June 26 Store,1197.0 KG,1.00/KG,-1197.00,Store,Store
+669,Stock Journal,2026-07-27,khairul,Out (source),K04 Lc 09 June 26 Field Ab,1197.0 KG,1.00/KG,1197.00,Field,
+670,Stock Journal,2026-07-27,khairul,In (destination),K06 C Lc 23 June 26 - 27 July 26 Store,1365.0 KG,1.00/KG,-1365.00,Store,Store
+670,Stock Journal,2026-07-27,khairul,Out (source),K06 Lc 23 June 26 Field Ab,1365.0 KG,1.00/KG,1365.00,Field,
+671,Stock Journal,2026-07-27,khairul,In (destination),K05 C Lc 09 June 26 - 27 July 26 Store,1124.0 KG,1.00/KG,-1124.00,Store,Store
+671,Stock Journal,2026-07-27,khairul,Out (source),K05 Lc 09 June 26 Field Ab,1124.0 KG,1.00/KG,1124.00,Field,
+672,Stock Journal,2026-07-27,khairul,In (destination),K07 C Lc 26 June 26 - 27 July 26 Store,1131.0 KG,1.00/KG,-1131.00,Store,Store
+672,Stock Journal,2026-07-27,khairul,Out (source),K07 Lc 26 June 26 Field Ab,1131.0 KG,1.00/KG,1131.00,Field,
+673,Stock Journal,2026-07-27,khairul,In (destination),Hl06 C Lc 04 June 26 P2 - 15 June 26 Store,1225.0 KG,1.00/KG,-1225.00,Store,Store
+673,Stock Journal,2026-07-27,khairul,Out (source),Hl 06 Lc 04 June 26 P2 Field Ab,1225.0 KG,1.00/KG,1225.00,Field,
+674,Stock Journal,2026-07-27,khairul,In (destination),T12 Lc 25 June 26 P2 - 28 June 26 Store,130.6 KG =  5 PCs,1.00/KG,-130.60,Store,Store
+674,Stock Journal,2026-07-27,khairul,Out (source),T12 Lc 25 June 26 P2 Field Ab,130.6 KG,1.00/KG,130.60,Field,

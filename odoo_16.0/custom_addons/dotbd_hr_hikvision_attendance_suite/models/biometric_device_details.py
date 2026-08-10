@@ -14,6 +14,7 @@ from markupsafe import Markup
 import datetime
 import logging
 import pytz
+import re
 import threading
 import time as _time
 from collections import defaultdict
@@ -28,6 +29,7 @@ from .hikvision_isapi import (
     HikvisionAuthError,
     HikvisionConnectionError,
     HikvisionNotSupported,
+    parse_device_timezone,
 )
 
 _logger = logging.getLogger(__name__)
@@ -579,9 +581,17 @@ class BiometricDeviceDetails(models.Model):
     effective_timezone = fields.Char(
         string='Effective Device Timezone',
         readonly=True, copy=False,
-        help='Timezone the device clock is currently set to. '
-             'Auto-updated on every time sync and attendance download. '
-             'Used to correctly interpret device timestamps.')
+        help='Raw timezone string the device clock is currently set to, '
+             'exactly as the firmware reports it. Auto-updated on every time '
+             'sync and attendance download.\n'
+             'Hikvision uses POSIX sign convention, where the sign is '
+             'INVERTED: "CST-6:00:00" is UTC+6 (Dhaka), not UTC-6. "CST" is '
+             'fixed firmware text and does not change with the zone. See '
+             '"Reads As" for the decoded value.')
+    device_tz_readable = fields.Char(
+        string='Reads As', compute='_compute_device_tz_readable',
+        help='The raw device timezone string translated into a plain UTC '
+             'offset, so the inverted POSIX sign cannot be misread.')
 
     # ==================== SCHEDULED CRON SETTINGS ====================
     cron_download_mode = fields.Selection([
@@ -703,10 +713,20 @@ class BiometricDeviceDetails(models.Model):
              'Refreshed on every connection test. Hikvision uses POSIX sign '
              'convention, so "CST-8" means UTC+8.')
     device_tz_offset = fields.Float(
-        string='Device UTC Offset (Hours)', readonly=True, copy=False,
-        help='Detected UTC offset of the device clock, in hours. '
-             'Taken from the timestamp the device reports, which is what its '
-             'attendance events agree with.')
+        string='Device UTC Offset (Hours)', copy=False,
+        help='UTC offset of the device clock, in hours. Filled automatically '
+             'by "Test Connection", but editable by hand — in Push-only '
+             'setups where Odoo cannot reach the device (Odoo.sh, or any '
+             'device behind NAT) nothing can detect it, so you must type it '
+             'in yourself.\n'
+             'Read it off the device web page under System → System Settings '
+             '→ Time Settings: a device showing "GMT+08:00" is 8. Note '
+             'Hikvision writes the same thing as "CST-8:00:00" in the raw '
+             'string, with the sign inverted — that is still +8.\n'
+             'Only used when the device sends a timestamp with no offset on '
+             'it; punches that carry their own offset are trusted as sent. '
+             'Getting it wrong shifts every such punch by a fixed number of '
+             'hours.')
     device_tz_checked = fields.Datetime(
         string='Timezone Last Checked', readonly=True, copy=False,
         help='When the device clock and timezone were last read.')
@@ -809,11 +829,16 @@ class BiometricDeviceDetails(models.Model):
 
     def _compute_push_log_count(self):
         """Count pushed-event logs for each device"""
-        log_data = self.env['biometric.device.log'].sudo()._read_group(
+        # Odoo 15/16 read_group: returns dicts, device_id is an (id, name)
+        # tuple. The keyword-argument _read_group with `groupby=`/`aggregates=`
+        # only exists from 17 onwards — using it here raised on every read of
+        # push_log_count, which meant the device form would not open at all.
+        log_data = self.env['biometric.device.log'].sudo().read_group(
             [('device_id', 'in', self.ids), ('log_type', '=', 'push')],
-            groupby=['device_id'], aggregates=['__count'],
+            ['__count'], ['device_id'], lazy=False,
         )
-        mapped = {device.id: count for device, count in log_data}
+        mapped = {(line['device_id'][0] if line['device_id'] else False): line['__count']
+                  for line in log_data}
         for device in self:
             device.push_log_count = mapped.get(device.id, 0)
 
@@ -1110,42 +1135,43 @@ class BiometricDeviceDetails(models.Model):
             device.push_endpoint = (
                 '%s%s/%s' % (base, device.PUSH_PATH, db) if base else '')
 
-    def action_configure_push(self):
-        """Write Odoo's listening address into the device.
+    @staticmethod
+    def push_addressing_for(host):
+        """Which XML element the device wants this host in.
 
-        Saves the user from typing it under Network → HTTP Listening, and
-        subscribes to ``AccessControllerEvent`` so only relevant events are
-        sent.
+        The device keeps the address in one of two different elements and must
+        be told which: ``<ipAddress>`` for a literal IP, ``<hostName>`` for a
+        domain. Sending a domain inside ``<ipAddress>`` is rejected outright —
+        ``statusCode=6, subStatusCode=badXmlContent, errorMsg=ipAddress`` — and
+        the device then stores an empty host, so "Check Push Settings" reads
+        back as ``https://:443/...``. Any cloud-hosted Odoo (Odoo.sh and
+        friends) is reached by domain, so both forms have to be supported.
+
+        Returns the ``addressingFormatType`` value and the matching tag name.
         """
-        self.ensure_one()
-        base = self._push_base_url()
-        if not base:
-            raise UserError(_(
-                'No URL to give the device.\n\nSet "Odoo URL for the Device" '
-                'on this form, or configure the system Web Base URL.'))
+        host = (host or '').strip()
+        is_ipv4 = re.match(r'^\d{1,3}(\.\d{1,3}){3}$', host) is not None
+        is_ipv6 = ':' in host
+        if is_ipv4 or is_ipv6:
+            return 'ipaddress', 'ipAddress'
+        return 'hostname', 'hostName'
 
-        parsed = urlparse(base if '://' in base else 'http://' + base)
-        host = parsed.hostname or ''
-        if host in ('localhost', '127.0.0.1', '::1') or not host:
-            raise UserError(_(
-                'The device cannot reach "%s".\n\nIt has to dial Odoo itself, '
-                'so this must be an address reachable from the device network '
-                '— for example http://192.168.10.32:8069.') % base)
+    @api.model
+    def push_xml_body(self, host, port, protocol, path):
+        """The exact ``HttpHostNotification`` payload to PUT into the device.
 
-        port = parsed.port or (443 if parsed.scheme == 'https' else 80)
-        path = '%s/%s' % (self.PUSH_PATH, self.env.cr.dbname)
-        # urlLen caps at 128 on the reference firmware.
-        if len(path) > 128:
-            raise UserError(_('The listening path is too long for the device '
-                              '(%s characters, limit 128).') % len(path))
-
+        Kept public and free of ``self`` state so the wizard can display it
+        verbatim — what the user reads is byte-for-byte what gets sent, and
+        what the standalone shell scripts send too.
+        """
+        addressing, tag = self.push_addressing_for(host)
         # Deliberately no <SubscribeEvent> block: on the reference firmware,
         # explicitly requesting eventMode 'list' demands every child tag under
         # <Event> be present (even empty) or the device rejects the whole PUT
         # with "MessageParametersLack". Omitting the block entirely lets the
         # device apply its own default, which is 'all' — already covering
         # AccessControllerEvent, verified against a live unit 2026-07-28.
-        body = (
+        return (
             '<?xml version="1.0" encoding="UTF-8"?>'
             '<HttpHostNotification version="2.0" '
             'xmlns="http://www.isapi.org/ver20/XMLSchema">'
@@ -1153,18 +1179,71 @@ class BiometricDeviceDetails(models.Model):
             '<url>%(path)s</url>'
             '<protocolType>%(proto)s</protocolType>'
             '<parameterFormatType>XML</parameterFormatType>'
-            '<addressingFormatType>ipaddress</addressingFormatType>'
-            '<ipAddress>%(ip)s</ipAddress>'
+            '<addressingFormatType>%(addressing)s</addressingFormatType>'
+            '<%(tag)s>%(host)s</%(tag)s>'
             '<portNo>%(port)s</portNo>'
             '<httpAuthenticationMethod>none</httpAuthenticationMethod>'
             '</HttpHostNotification>'
         ) % {
             'path': path,
-            'proto': 'HTTPS' if parsed.scheme == 'https' else 'HTTP',
-            'ip': host,
+            'proto': 'HTTPS' if (protocol or 'http').lower() == 'https' else 'HTTP',
+            'addressing': addressing,
+            'tag': tag,
+            'host': host,
             'port': port,
         }
 
+    def push_config_defaults(self):
+        """Best-effort listening settings, derived from the configured URL.
+
+        Never raises — the wizard has to open even when nothing is configured
+        yet, so it can show the user *what* is missing. Validation lives in
+        :meth:`apply_push_config`, which runs when they press the button.
+        """
+        self.ensure_one()
+        base = self._push_base_url()
+        parsed = urlparse(base if '://' in base else 'http://' + base) \
+            if base else None
+        scheme = (parsed.scheme if parsed else '') or 'http'
+        return {
+            'host': (parsed.hostname if parsed else '') or '',
+            'port': (parsed.port if parsed else 0)
+                    or (443 if scheme == 'https' else 80),
+            'protocol': 'https' if scheme == 'https' else 'http',
+            'path': '%s/%s' % (self.PUSH_PATH, self.env.cr.dbname),
+        }
+
+    def apply_push_config(self, host, port, protocol, path):
+        """Write one set of listening settings into the device.
+
+        Shared by the wizard and by anything calling this directly. Raises
+        UserError on anything the device would reject, so the caller does not
+        have to pre-validate.
+        """
+        self.ensure_one()
+        host = (host or '').strip()
+        path = (path or '').strip()
+        if not host:
+            raise UserError(_(
+                'No address to give the device.\n\nFill in "Odoo Host" — it '
+                'has to be an address the device itself can reach, for example '
+                '192.168.10.32 or attendance.example.com.'))
+        if host in ('localhost', '127.0.0.1', '::1'):
+            raise UserError(_(
+                'The device cannot reach "%s".\n\nThat address means "this '
+                'machine" to whoever asks, so the device would call itself. '
+                'Use the LAN IP or public domain of the Odoo server instead.')
+                % host)
+        if not path.startswith('/'):
+            raise UserError(_('The listening path must start with "/".'))
+        # urlLen caps at 128 on the reference firmware.
+        if len(path) > 128:
+            raise UserError(_('The listening path is too long for the device '
+                              '(%s characters, limit 128).') % len(path))
+        if not port:
+            raise UserError(_('Set the port the device should connect to.'))
+
+        body = self.push_xml_body(host, port, protocol, path)
         try:
             with self._get_isapi(timeout=20) as api:
                 api.put('/ISAPI/Event/notification/httpHosts/1', xml_body=body)
@@ -1181,19 +1260,31 @@ class BiometricDeviceDetails(models.Model):
 
         self._record_isapi_result(True)
         self.sudo().write({'push_configured_on': fields.Datetime.now()})
+        return '%s://%s:%s%s' % (
+            'https' if (protocol or 'http').lower() == 'https' else 'http',
+            host, port, path)
+
+    def action_configure_push(self):
+        """Open the review wizard for Odoo's listening address.
+
+        Deliberately does *not* write straight away. Every value the device
+        needs is shown first so it can be corrected — the Odoo URL guessed from
+        ``web.base.url`` is wrong more often than it is right — and so that
+        someone whose Odoo cannot reach the device at all (Odoo.sh, or any
+        device behind NAT) can still read the settings off the screen and apply
+        them by hand or with the bundled shell script.
+        """
+        self.ensure_one()
+        defaults = self.push_config_defaults()
+        wizard = self.env['hikvision.push.config.wizard'].create(dict(
+            defaults, device_id=self.id))
         return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Push configured'),
-                'message': _(
-                    'The device will now send events to %(url)s.\n'
-                    'Punch once to confirm — "Last Pushed Event" should update '
-                    'within a few seconds.'
-                ) % {'url': self.push_endpoint},
-                'type': 'success',
-                'sticky': True,
-            }
+            'type': 'ir.actions.act_window',
+            'name': _('Configure Event Push — %s') % self.name,
+            'res_model': 'hikvision.push.config.wizard',
+            'view_mode': 'form',
+            'res_id': wizard.id,
+            'target': 'new',
         }
 
     def action_check_push_config(self):
@@ -1319,6 +1410,22 @@ class BiometricDeviceDetails(models.Model):
         if self.device_firmware_tz:
             return self.device_firmware_tz
 
+        return self._configured_timezone()
+
+    def _configured_timezone(self):
+        """The timezone the USER asked for, ignoring anything auto-detected.
+
+        Kept separate from :meth:`_get_device_timezone` because the two answer
+        different questions. Interpreting a punch must use whatever zone the
+        device is actually running in (detected wins). *Writing* a zone to the
+        device must use the configured one — feeding the detected value back
+        is circular: it can only ever re-assert the zone the device already
+        has, so "Sync Time" would silently lock in a wrong zone instead of
+        correcting it. That is exactly how a Dhaka device ended up on UTC-6:
+        a detected offset of -6 was mapped to America/Chicago, stored as
+        device_firmware_tz, and then written back on every sync.
+        """
+        self.ensure_one()
         method = self.time_sync_method or 'custom'
 
         if method == 'server':
@@ -1333,40 +1440,29 @@ class BiometricDeviceDetails(models.Model):
             return self.custom_timezone or 'UTC'
 
     # ─── Timezone offset → common timezone name mapping ───────────────────────
-    _TZ_OFFSET_MAP = {
-        -12.0: 'Etc/GMT+12',
-        -11.0: 'Pacific/Midway',
-        -10.0: 'Pacific/Honolulu',
-        -9.0:  'America/Anchorage',
-        -8.0:  'America/Los_Angeles',
-        -7.0:  'America/Denver',
-        -6.0:  'America/Chicago',
-        -5.0:  'America/New_York',
-        -4.0:  'America/Halifax',
-        -3.5:  'America/St_Johns',
-        -3.0:  'America/Sao_Paulo',
-        -2.0:  'Etc/GMT+2',
-        -1.0:  'Atlantic/Azores',
-         0.0:  'UTC',
-         1.0:  'Europe/Paris',
-         2.0:  'Europe/Helsinki',
-         3.0:  'Asia/Riyadh',
-         3.5:  'Asia/Tehran',
-         4.0:  'Asia/Dubai',
-         4.5:  'Asia/Kabul',
-         5.0:  'Asia/Karachi',
-         5.5:  'Asia/Kolkata',
-         5.75: 'Asia/Kathmandu',
-         6.0:  'Asia/Dhaka',
-         6.5:  'Asia/Rangoon',
-         7.0:  'Asia/Bangkok',
-         8.0:  'Asia/Shanghai',
-         9.0:  'Asia/Tokyo',
-         9.5:  'Australia/Adelaide',
-        10.0:  'Australia/Sydney',
-        11.0:  'Pacific/Guadalcanal',
-        12.0:  'Pacific/Auckland',
-    }
+    # A detected offset is a FIXED number of hours; it carries no DST rule.
+    # Mapping it onto a DST-observing zone silently moves the device by an
+    # hour for half the year — -6.0 used to map to America/Chicago, which is
+    # UTC-6 in January and UTC-5 in July. Etc/GMT zones are fixed offsets.
+    # NOTE the POSIX sign inversion in their NAMES: Etc/GMT+6 is UTC-6.
+    _TZ_OFFSET_MAP = {}
+    for _h in range(-12, 15):
+        _TZ_OFFSET_MAP[float(_h)] = (
+            'UTC' if _h == 0 else 'Etc/GMT%+d' % -_h)
+    # Half-hour and quarter-hour zones have no Etc/GMT equivalent, so these
+    # stay as the canonical city zone. None of them observes DST.
+    _TZ_OFFSET_MAP.update({
+        3.5: 'Asia/Tehran',
+        4.5: 'Asia/Kabul',
+        5.5: 'Asia/Kolkata',
+        5.75: 'Asia/Kathmandu',
+        6.5: 'Asia/Yangon',
+        9.5: 'Australia/Darwin',
+        # -3.5 (Newfoundland) is deliberately absent: America/St_Johns is the
+        # only half-hour zone that observes DST, so listing it would put the
+        # DST drift straight back. An unmatched offset falls through to the
+        # nearest entry instead.
+    })
 
     def _suggest_timezone_if_mismatch(self, fresh_punches_utc):
         """Called after Push processing with a list of (device_naive_dt, server_utc_naive_dt)
@@ -1694,8 +1790,12 @@ class BiometricDeviceDetails(models.Model):
 
     def action_set_timezone(self):
         """Sync server timezone to device using configured time_sync_method."""
+        device_tz_str = tz_string = ''
         for info in self:
-            device_tz_str = info._get_device_timezone()
+            # Deliberately _configured_timezone(), not _get_device_timezone():
+            # writing back the auto-detected zone can only re-assert whatever
+            # the device already has. See _configured_timezone.
+            device_tz_str = info._configured_timezone()
             expected_time = info._compute_expected_device_time()
             # Hikvision wants a POSIX-style TZ string, where the sign is
             # inverted: Asia/Dhaka (UTC+6) must be sent as 'CST-6:00:00'.
@@ -1717,11 +1817,57 @@ class BiometricDeviceDetails(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': _('Time synchronised'),
-                'message': _('Device clock set to %(tz)s.') % {'tz': tz_string},
+                # Say what the string MEANS, not just what it says. Reporting
+                # the raw "CST-6:00:00" reads as UTC-6 to everyone who sees it,
+                # and it is the exact opposite — so the one line of feedback
+                # after a successful sync looked like a twelve-hour blunder.
+                'message': _(
+                    'Device clock set to %(zone)s (UTC%(hours)+g).\n\n'
+                    'The device stores that as "%(raw)s". This is NOT UTC%(neg)+g '
+                    '— Hikvision writes POSIX timezone strings with the sign '
+                    'inverted, so "%(raw)s" means UTC%(hours)+g. The "CST" label '
+                    'is fixed firmware text and does not change with the zone.'
+                ) % {
+                    'zone': device_tz_str,
+                    'hours': self._utc_offset_hours(device_tz_str),
+                    'raw': tz_string,
+                    'neg': -self._utc_offset_hours(device_tz_str),
+                },
                 'type': 'success',
-                'sticky': False,
+                'sticky': True,
             }
         }
+
+    @staticmethod
+    def _utc_offset_hours(tz_name):
+        """Hours east of UTC for an Olson timezone name, 0.0 if unknown."""
+        try:
+            offset = pytz.timezone(tz_name).utcoffset(
+                datetime.datetime.now().replace(tzinfo=None))
+        except Exception:  # noqa: BLE001 - unknown tz name
+            return 0.0
+        return offset.total_seconds() / 3600.0
+
+    @api.depends('effective_timezone', 'device_tz_raw', 'device_tz_offset')
+    def _compute_device_tz_readable(self):
+        """Decode the device's raw POSIX string into something readable.
+
+        Shown next to the raw value everywhere it appears. Without this the
+        form says "CST-6:00:00" and leaves the reader to work out that it is
+        UTC+6, which nobody does — they read it as UTC-6 and go looking for a
+        bug that is not there.
+        """
+        for device in self:
+            raw = device.effective_timezone or device.device_tz_raw or ''
+            offset = parse_device_timezone(raw) if raw else None
+            if offset is None:
+                device.device_tz_readable = (
+                    _('UTC%+g (from punches)') % device.device_tz_offset
+                    if device.device_tz_offset else False)
+                continue
+            device.device_tz_readable = _(
+                'UTC%(hours)+g — "%(raw)s" is POSIX, sign inverted'
+            ) % {'hours': offset.total_seconds() / 3600.0, 'raw': raw}
 
     def _posix_tz_string(self, tz_name):
         """Render an Olson timezone as the POSIX string Hikvision expects.
@@ -3721,12 +3867,49 @@ class BiometricDeviceDetails(models.Model):
     # `FaceRect` is present on non-face punches too (seen on a fingerprint-only
     # event with no card enrolled), so it CANNOT be used to detect face — only
     # `minor` (subEventType) reliably distinguishes the method.
+    # minor (subEventType) -> attendance_type code.
+    #
+    # 104 is the face code, not 38. Every captured face punch on the test unit
+    # carries minor=104 with a FaceRect and mask="no" (see the raw sample and
+    # the 28-punch observation table in docs/ISAPI_REFERENCE.md, and the
+    # fixtures in tests/). minor=38 arrives with no FaceRect and
+    # mask="unknown" — the device only reports a mask verdict when it actually
+    # looked at a face, so 38 cannot be one. An earlier revision of the
+    # reference doc asserted "38 -> face" in prose while its own observation
+    # table said the opposite; the table and every captured sample win.
     _MINOR_EVENT_VERIFY_METHOD = {
-        1: '4',   # card (documented, not yet live-confirmed — no card enrolled)
-        38: '15',  # face (confirmed live)
-        75: '1',  # fingerprint (confirmed live — NOT "fingerprint+card" as
-                   # first assumed; the test device has no card enrolled)
+        1: '4',     # card (documented from device caps, not live-confirmed —
+                    # no card is enrolled on the test unit)
+        104: '15',  # face (confirmed live — FaceRect present, mask reported)
+        75: '1',    # fingerprint (confirmed live 2026-07-28 by a deliberate
+                    # fingerprint-only punch; NOT "fingerprint+card" as first
+                    # assumed — the test device has no card enrolled)
     }
+
+    def _push_log_details(self, row, outcome):
+        """One-line audit summary of a pushed punch, for `biometric.device.log`.
+
+        Lives on the model rather than in the controller purely so `_()` can
+        find a language: it resolves one by inspecting its caller's frame for
+        `self.env`, which a controller method does not have. Called from the
+        controller this logged a full stack trace per punch.
+        """
+        self.ensure_one()
+        return _(
+            'Pushed punch at %(time)s for device user %(user)s '
+            '(%(name)s): %(outcome)s.\n'
+            'major=%(major)s minor=%(minor)s has_face_rect=%(face)s '
+            'verify_mode=%(verify)s'
+        ) % {
+            'time': row['punch_time'],
+            'user': row['employee_no'],
+            'name': row['name'] or '—',
+            'outcome': outcome,
+            'major': row.get('major'),
+            'minor': row.get('minor'),
+            'face': row.get('has_face_rect'),
+            'verify': row.get('verify_mode') or '—',
+        }
 
     def _verify_method_from_event(self, row):
         """Best-effort guess at the verification method used for one punch.
@@ -3735,7 +3918,10 @@ class BiometricDeviceDetails(models.Model):
         first but proved unreliable (confirmed True on a fingerprint-only
         punch). Anything outside the confirmed codes stays 'other' — guessing
         at the undocumented range would just print a wrong label instead of
-        an honest unknown.
+        an honest unknown. `minor=38` is deliberately absent: it is a real and
+        frequently seen authentication code, but the two surviving accounts of
+        which credential it represents contradict each other, so it stays an
+        honest 'other' until someone re-probes the device.
         """
         return self._MINOR_EVENT_VERIFY_METHOD.get(row.get('minor'), 'other')
 

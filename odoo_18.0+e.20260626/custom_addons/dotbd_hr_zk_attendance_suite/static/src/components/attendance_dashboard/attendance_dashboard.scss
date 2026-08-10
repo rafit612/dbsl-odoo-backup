@@ -100,6 +100,17 @@
         .o_icon_late      { background: #ffedd5; color: #c2410c; }
         .o_icon_fine      { background: #fce7f3; color: #be185d; }
 
+        // Roster row icons
+        .o_icon_rostered   { background: #e0e7ff; color: #4338ca; }
+        .o_icon_onshift    { background: #dcfce7; color: #15803d; }
+        .o_icon_offschedule{ background: #ffedd5; color: #c2410c; }
+        .o_icon_night      { background: #e5e7eb; color: #374151; }
+        .o_icon_flexible   { background: #cffafe; color: #0e7490; }
+        .o_icon_review     { background: #fee2e2; color: #b91c1c; }
+
+        .o_att_roster_card { cursor: pointer; }
+        .o_att_roster_card:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.12); }
+
         .o_att_stat_label {
             font-size: 0.72rem;
             color: #9ca3af;

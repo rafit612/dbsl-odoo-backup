@@ -1,0 +1,6 @@
+id,name,tz,hours_per_day
+dotbd_import.calendar_1100_2000_friday,Shift 11:00-20:00 (Friday Off),Asia/Dhaka,9.0
+dotbd_import.calendar_1000_1900_friday,Shift 10:00-19:00 (Friday Off),Asia/Dhaka,9.0
+dotbd_import.calendar_0900_1800_friday,Shift 09:00-18:00 (Friday Off),Asia/Dhaka,9.0
+dotbd_import.calendar_0900_2100_friday,Shift 09:00-21:00 (Friday Off),Asia/Dhaka,12.0
+dotbd_import.calendar_0800_2000_friday,Shift 08:00-20:00 (Friday Off),Asia/Dhaka,12.0

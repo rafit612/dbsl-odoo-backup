@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBSL Healthcare Service Management System - Advanced Medical Solution</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 3rem 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+        
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .header h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header .subtitle {
+            font-size: 1.4rem;
+            opacity: 0.9;
+            margin-bottom: 1.5rem;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .version-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 0.8rem 1.5rem;
+            border-radius: 50px;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+            font-size: 1.1rem;
+        }
+        
+        .section {
+            padding: 4rem 2rem;
+        }
+        
+        .section:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .section h2 {
+            font-size: 2.8rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            color: #2c3e50;
+            position: relative;
+        }
+        
+        .section h2::after {
+            content: '';
+            display: block;
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            margin: 1rem auto;
+            border-radius: 2px;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 2.5rem;
+            margin-top: 3rem;
+        }
+        
+        .feature-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-left: 5px solid #667eea;
+            position: relative;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        
+        .feature-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            display: block;
+        }
+        
+        .feature-card h3 {
+            font-size: 1.6rem;
+            margin-bottom: 1.2rem;
+            color: #2c3e50;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 0.5rem;
+        }
+        
+        .feature-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .feature-list li {
+            padding: 0.7rem 0;
+            position: relative;
+            padding-left: 2rem;
+            font-size: 1rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .feature-list li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #27ae60;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .stats-section {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 5rem 2rem;
+            text-align: center;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+        
+        .stat-item {
+            background: rgba(255,255,255,0.15);
+            padding: 2.5rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-item:hover {
+            transform: scale(1.05);
+        }
+        
+        .stat-number {
+            font-size: 3.5rem;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 0.8rem;
+        }
+        
+        .security-highlight {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+        
+        .security-features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+        
+        .security-card {
+            background: rgba(255,255,255,0.15);
+            padding: 2.5rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .security-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .security-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+        }
+        
+        .tech-stack {
+            background: #2c3e50;
+            color: white;
+            padding: 4rem 2rem;
+        }
+        
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.5rem;
+            margin-top: 3rem;
+        }
+        
+        .tech-item {
+            background: rgba(255,255,255,0.1);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            transition: background 0.3s ease;
+        }
+        
+        .tech-item:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .footer {
+            background: #1a1a1a;
+            color: white;
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+        
+        .company-info {
+            margin-bottom: 2rem;
+        }
+        
+        .company-info h3 {
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+        
+        .highlight {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+        }
+        
+        .intro-text {
+            text-align: center;
+            font-size: 1.3rem;
+            max-width: 900px;
+            margin: 0 auto 2rem;
+            line-height: 1.8;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .section {
+                padding: 2rem 1rem;
+            }
+            
+            .feature-card {
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <h1>🏥 DBSL Healthcare Service Management System</h1>
+                <p class="subtitle">Complete Medical Service Solution with Advanced Security, Real-time Analytics & Digital Infrastructure</p>
+                <span class="version-badge">Version 18.0.1.0.9 - Enterprise Ready</span>
+            </div>
+        </div>
+
+        <!-- Overview Section -->
+        <div class="section">
+            <h2>🌟 Revolutionary Healthcare Service Management</h2>
+            <p class="intro-text">
+                A comprehensive, feature-rich healthcare service management system built on Odoo 18 framework that transforms medical clinic and
+                healthcare service operations through digital innovation. Designed to streamline clinical workflows, enhance patient care, and optimize resource management
+                across all healthcare service departments with <span class="highlight">enterprise-grade security</span>,
+                <span class="highlight">real-time monitoring</span>, and <span class="highlight">advanced analytics</span>.
+            </p>
+        </div>
+
+        <!-- Core Features Grid -->
+        <div class="section">
+            <h2>🏆 Core Healthcare Service Modules</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">👥</span>
+                    <h3>Advanced Patient Management</h3>
+                    <ul class="feature-list">
+                        <li>Complete patient registration with detailed medical profiles</li>
+                        <li>Digital medical history tracking & comprehensive documentation</li>
+                        <li>Basic vital signs entry (BP, heart rate, temperature, pulse)</li>
+                        <li>Specialized skin & hair transplant vital tracking systems</li>
+                        <li>Automated patient ID card generation with photos</li>
+                        <li>Insurance management & billing preference configuration</li>
+                        <li>Advanced patient search, filtering & relationship mapping</li>
+                        <li>Patient portal integration for self-service options</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">📅</span>
+                    <h3>Smart Appointment Ecosystem</h3>
+                    <ul class="feature-list">
+                        <li>Real-time scheduling with intelligent conflict detection</li>
+                        <li>Multi-doctor availability management & resource optimization</li>
+                        <li>Automated patient notifications via SMS & WhatsApp</li>
+                        <li>Advanced queue management with wait time prediction</li>
+                        <li>Dynamic appointment fee calculation & instant collection</li>
+                        <li>Walk-in patient handling with priority management</li>
+                        <li>Appointment analytics, forecasting & capacity planning</li>
+                        <li>Digital appointment confirmation & reminder systems</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">👨‍⚕️</span>
+                    <h3>Comprehensive Doctor Console</h3>
+                    <ul class="feature-list">
+                        <li>Unified doctor dashboard with patient overview & alerts</li>
+                        <li>Digital prescription management with drug interaction warnings</li>
+                        <li>Complete treatment history & progress tracking</li>
+                        <li>Consultation logging with text notes & follow-up scheduling</li>
+                        <li>Medical certificate & report generation with templates</li>
+                        <li>Specialized hair transplant & aesthetic treatment forms</li>
+                        <li>Clinical decision support tools & medical guidelines</li>
+                        <li>Performance metrics & productivity analytics</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">💼</span>
+                    <h3>Advanced Service Package System</h3>
+                    <ul class="feature-list">
+                        <li>Customizable treatment packages with flexible pricing</li>
+                        <li>Session-based service booking with progress tracking</li>
+                        <li>Multi-tier payment plans & installment management</li>
+                        <li>Package completion tracking with milestone alerts</li>
+                        <li>Automated session reminders & booking confirmations</li>
+                        <li>Service completion certificates & quality assessments</li>
+                        <li>Package analytics, profitability & performance metrics</li>
+                        <li>Upselling recommendations & package optimization</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">💰</span>
+                    <h3>Complete Financial Management</h3>
+                    <ul class="feature-list">
+                        <li>Automated medical billing with error detection</li>
+                        <li>Multi-format PDF receipt generation & digital delivery</li>
+                        <li>Payment processing & comprehensive tracking system</li>
+                        <li>Payment tracking, reconciliation & aging reports</li>
+                        <li>Advanced discount system with referral rewards</li>
+                        <li>Financial analytics, forecasting & budget management</li>
+                        <li>Payment cancellation tracking with audit trails</li>
+                        <li>Revenue optimization & profitability analysis</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">📊</span>
+                    <h3>Business Intelligence Suite</h3>
+                    <ul class="feature-list">
+                        <li>Real-time executive dashboard with KPIs</li>
+                        <li>Patient flow analytics & bottleneck identification</li>
+                        <li>Revenue analysis, trends & forecasting</li>
+                        <li>Doctor performance metrics & productivity tracking</li>
+                        <li>Resource utilization optimization reports</li>
+                        <li>Custom report builder with drag-drop interface</li>
+                        <li>Predictive analytics for demand planning</li>
+                        <li>Automated reporting & executive summaries</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Security Features -->
+        <div class="security-highlight">
+            <h2>🔐 Security & Access Control Features</h2>
+            <p style="font-size: 1.3rem; margin-bottom: 2rem; max-width: 800px; margin-left: auto; margin-right: auto;">
+                Advanced security features ensuring data protection, user access control, and complete audit trails for healthcare environments
+            </p>
+            <div class="security-features">
+                <div class="security-card">
+                    <h3>🔍 Advanced Login Audit System</h3>
+                    <p>Complete login tracking with IP geolocation, device fingerprinting, browser detection, session management, and suspicious activity alerts</p>
+                </div>
+                <div class="security-card">
+                    <h3>⏰ Smart Auto Logout Protection</h3>
+                    <p>Configurable idle timeout (default 3 hours) with real-time countdown timer, activity detection, and graceful session management</p>
+                </div>
+                <div class="security-card">
+                    <h3>🌐 IP-Based Access Control</h3>
+                    <p>Granular IP address restrictions, geographic access controls, VPN detection, and location-based security policies</p>
+                </div>
+                <div class="security-card">
+                    <h3>👤 Comprehensive User Activity Tracking</h3>
+                    <p>Real-time monitoring of all user actions including registrations, appointments, transactions, and system access with detailed audit trails</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Digital Infrastructure -->
+        <div class="section">
+            <h2>🖥️ Digital Infrastructure & Integration</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">📱</span>
+                    <h3>Multi-Channel Communication Hub</h3>
+                    <ul class="feature-list">
+                        <li>WhatsApp Business API integration with rich messaging</li>
+                        <li>SMS service with MuthoSMS API, template management & bulk messaging</li>
+                        <li>CRM integration for comprehensive lead management</li>
+                        <li>Automated appointment reminders across all channels</li>
+                        <li>Two-way communication with patient responses</li>
+                        <li>Marketing campaign analytics & ROI tracking</li>
+                        <li>Communication preference management per patient</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🖥️</span>
+                    <h3>Digital Kiosk & Display Systems</h3>
+                    <ul class="feature-list">
+                        <li>Secure kiosk system for patient self-service check-in</li>
+                        <li>Real-time appointment monitors with queue visualization</li>
+                        <li>Dynamic queue status updates with estimated wait times</li>
+                        <li>Login-protected access (No unauthorized public access)</li>
+                        <li>Customizable display layouts for different departments</li>
+                        <li>Multi-screen support with centralized management</li>
+                        <li>Patient privacy protection with secure data handling</li>
+                        <li>Offline capability for critical functions</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🎯</span>
+                    <h3>Advanced Marketing & CRM</h3>
+                    <ul class="feature-list">
+                        <li>Intelligent lead management & conversion optimization</li>
+                        <li>Multi-channel marketing campaigns (SMS, WhatsApp, Email)</li>
+                        <li>CSV import functionality for bulk data management</li>
+                        <li>AI-powered customer segmentation & targeting</li>
+                        <li>Campaign performance analytics with detailed ROI metrics</li>
+                        <li>Automated follow-up sequences & nurture campaigns</li>
+                        <li>Customer journey mapping & touchpoint analysis</li>
+                        <li>Integration with social media platforms</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Stats -->
+        <div class="stats-section">
+            <h2>⚡ Proven Performance Benefits</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-number">75%</span>
+                    <span>Reduction in Manual Paperwork</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">60%</span>
+                    <span>Faster Patient Processing Time</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">95%</span>
+                    <span>Improvement in Appointment Accuracy</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">65%</span>
+                    <span>Reduction in Patient Wait Times</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">90%</span>
+                    <span>Reduction in Billing Errors</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">40%</span>
+                    <span>Increase in Revenue Efficiency</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Specialized Features -->
+        <div class="section">
+            <h2>🏥 Specialized Medical Service Modules</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">💇‍♀️</span>
+                    <h3>Hair Transplant Management Suite</h3>
+                    <ul class="feature-list">
+                        <li>Specialized hair transplant assessment forms</li>
+                        <li>Before/after photo documentation with timeline tracking</li>
+                        <li>Detailed treatment protocol management</li>
+                        <li>Follicle counting and graft tracking systems</li>
+                        <li>Progress monitoring with growth phase analysis</li>
+                        <li>Patient education materials and care instructions</li>
+                        <li>Treatment effectiveness analytics and success rates</li>
+                        <li>Specialized reporting for hair transplant procedures</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">✨</span>
+                    <h3>Aesthetic & Dermatology Care</h3>
+                    <ul class="feature-list">
+                        <li>Comprehensive skin vital assessments and analysis</li>
+                        <li>Aesthetic treatment planning and tracking</li>
+                        <li>Skin concern categorization with severity grading</li>
+                        <li>Treatment protocol customization and management</li>
+                        <li>Visual documentation with progress comparison</li>
+                        <li>Patient satisfaction tracking and feedback</li>
+                        <li>Cosmetic procedure scheduling and follow-ups</li>
+                        <li>Dermatology-specific reporting and analytics</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🎫</span>
+                    <h3>Advanced Loyalty & Discount System</h3>
+                    <ul class="feature-list">
+                        <li>Multi-tier discount code system with usage limits</li>
+                        <li>Comprehensive referral program with rewards tracking</li>
+                        <li>Customer loyalty points and reward management</li>
+                        <li>Usage history analytics and customer insights</li>
+                        <li>Automated reward calculations and distributions</li>
+                        <li>Promotional campaign management with A/B testing</li>
+                        <li>Customer lifetime value analysis and optimization</li>
+                        <li>Integration with marketing campaigns for targeted offers</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technical Architecture -->
+        <div class="tech-stack">
+            <h2>🔧 Advanced Technical Architecture</h2>
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <h4>🐍 Python 3.12+</h4>
+                    <p>Modern Backend</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🌐 Odoo 18.0</h4>
+                    <p>Enterprise Framework</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🗄️ PostgreSQL 15+</h4>
+                    <p>High-Performance Database</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🎨 Responsive UI/UX</h4>
+                    <p>Mobile-First Design</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🔗 REST/JSON APIs</h4>
+                    <p>Integration Ready</p>
+                </div>
+                <div class="tech-item">
+                    <h4>📊 Real-time Analytics</h4>
+                    <p>Live Business Intelligence</p>
+                </div>
+                <div class="tech-item">
+                    <h4>🔐 Advanced Security</h4>
+                    <p>Military-Grade Protection</p>
+                </div>
+                <div class="tech-item">
+                    <h4>☁️ Cloud Ready</h4>
+                    <p>Scalable Infrastructure</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compliance & Standards -->
+        <div class="section" style="background: #ecf0f1;">
+            <h2>🏆 Healthcare Compliance & Industry Standards</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">🛡️</span>
+                    <h3>Healthcare Compliance & Privacy</h3>
+                    <ul class="feature-list">
+                        <li>HIPAA compliance with patient data protection</li>
+                        <li>Medical data privacy and encryption standards</li>
+                        <li>Complete audit trails for all system activities</li>
+                        <li>Role-based access control with permission management</li>
+                        <li>Data backup and disaster recovery protocols</li>
+                        <li>Regulatory compliance automation and reporting</li>
+                        <li>Patient consent management and documentation</li>
+                        <li>Secure data transmission and storage protocols</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🔍</span>
+                    <h3>Quality Assurance & Monitoring</h3>
+                    <ul class="feature-list">
+                        <li>Comprehensive quality assurance protocols</li>
+                        <li>International healthcare standards compliance</li>
+                        <li>Continuous monitoring and alerting systems</li>
+                        <li>Performance benchmarking against industry standards</li>
+                        <li>Regular system updates and security patches</li>
+                        <li>Automated backup verification and testing</li>
+                        <li>System health monitoring and diagnostics</li>
+                        <li>24/7 technical support and maintenance</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-icon">🌍</span>
+                    <h3>Scalability & Future Growth</h3>
+                    <ul class="feature-list">
+                        <li>Multi-location clinic network support</li>
+                        <li>Customizable for different medical specialties</li>
+                        <li>Future-ready modular architecture</li>
+                        <li>Seamless third-party integration capabilities</li>
+                        <li>Cloud deployment and hybrid infrastructure</li>
+                        <li>Auto-scaling based on usage patterns</li>
+                        <li>Multi-language and multi-currency support</li>
+                        <li>Continuous innovation and feature updates</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="company-info">
+                <h3>🏢 Dot BD Solutions Limited</h3>
+                <p style="font-size: 1.3rem; margin-bottom: 1.5rem; color: #667eea;"><strong>Enterprise Healthcare Solutions Provider</strong></p>
+
+                <div style="margin-bottom: 2rem;">
+                    <p style="margin-bottom: 1rem;"><strong>🌐 Website:</strong> <a href="https://www.dotbdsolutions.com" style="color: #667eea; text-decoration: none;">www.dotbdsolutions.com</a></p>
+                    <p style="margin-bottom: 1rem;"><strong>📱 LinkedIn:</strong> <a href="https://www.linkedin.com/company/dot-bd-solutions-limited" style="color: #667eea; text-decoration: none;">Dot BD Solutions Limited</a></p>
+                    <p style="margin-bottom: 1rem;"><strong>📘 Facebook:</strong> <a href="https://www.facebook.com/dotbdsolutions" style="color: #667eea; text-decoration: none;">@dotbdsolutions</a></p>
+                    <p style="margin-bottom: 1rem;"><strong>🎥 YouTube:</strong> <a href="https://www.youtube.com/@DotBdSolutionsLimited" style="color: #667eea; text-decoration: none;">@DotBdSolutionsLimited</a></p>
+                    <p style="margin-bottom: 1rem;"><strong>📧 Support:</strong> info@dotbdsolutions.com</p>
+                </div>
+
+                <hr style="margin: 2rem 0; opacity: 0.3;">
+
+                <h4 style="margin-bottom: 1rem; color: #667eea;">👨‍💻 Developer Credits</h4>
+                <p style="margin-bottom: 1rem;"><strong>Lead Developer:</strong> Rafiur Rahman Rafit</p>
+                <p style="margin-bottom: 1rem;"><strong>Role:</strong> Technical and Functional Consultant</p>
+                <p style="margin-bottom: 1rem;"><strong>Portfolio:</strong> <a href="https://rafit.dmanfashion.com" style="color: #667eea; text-decoration: none;">rafit.dmanfashion.com</a></p>
+
+                <hr style="margin: 2rem 0; opacity: 0.3;">
+
+                <p style="margin-bottom: 1rem; font-style: italic; color: #999;"><strong>Original Foundation:</strong> Sanjit Tech Solutions Private Limited</p>
+            </div>
+            <hr style="margin: 2rem 0; opacity: 0.3;">
+            <p style="font-size: 1.1rem; font-style: italic; margin-bottom: 1rem;">
+                "This system represents the perfect blend of healthcare expertise and cutting-edge technology,
+                delivering a world-class healthcare service management solution that evolves with your clinic's needs."
+            </p>
+            <div style="display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin-top: 2rem;">
+                <span><strong>License:</strong> LGPL-3</span>
+                <span><strong>Version:</strong> 18.0.1.0.9</span>
+                <span><strong>Status:</strong> Production/Stable</span>
+                <span><strong>Category:</strong> Healthcare Service Management</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

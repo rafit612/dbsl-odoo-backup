@@ -1,0 +1,46 @@
+/* CRM Dashboard - Minimal Safe Styles */
+
+.crm-dashboard {
+    padding: 20px;
+    background-color: #f8f9fa;
+    min-height: 100vh;
+}
+
+.crm-dashboard .card {
+    border: 1px solid #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.crm-dashboard .cursor-pointer {
+    cursor: pointer;
+}
+
+.crm-dashboard .cursor-pointer:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.crm-dashboard .card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.crm-dashboard h1 {
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.crm-dashboard h3 {
+    color: #34495e;
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+}
+
+.crm-dashboard .table {
+    margin-bottom: 0;
+}
+
+.crm-dashboard .spinner-border {
+    width: 3rem;
+    height: 3rem;
+}

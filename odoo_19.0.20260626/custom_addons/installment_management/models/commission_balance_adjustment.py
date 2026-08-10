@@ -8,8 +8,8 @@ balance outside the normal earn-at-payment flow:
   penalty): the amount is RECOVERED from the employee's commissions. At
   confirmation the adjustment immediately consumes the employee's available
   approved commissions (like a mini-withdrawal paid against the claim instead
-  of cash) and posts Dr Commission Expense (gross) / Cr Retention Income
-  (company deduction) / Cr Employee Advances (the claim is settled). Any
+  of cash) and posts Dr Commission Expense (gross) / Cr Agency Retention Income
+  (agency deduction) / Cr Employee Advances (the claim is settled). Any
   shortfall stays OPEN on the adjustment — that is the employee's negative
   balance — and auto-settles as soon as new commissions are approved.
 - **Credit** (bonus, correction in the employee's favour): posts
@@ -323,7 +323,7 @@ class CommissionBalanceAdjustment(models.Model):
         mini-withdrawal paid against the company's claim instead of cash:
 
             Dr Commission Expense (gross of consumed commissions)
-            Cr Commission Retention Income (their company deduction)
+            Cr Agency Retention Income (their agency deduction)
             Cr Employee Advances (net — the loan/purchase claim is repaid)
 
         Splits the last commission record when it only partially fits (same
@@ -371,9 +371,15 @@ class CommissionBalanceAdjustment(models.Model):
                     'base_amount': keep_base,
                 })
                 commission._recompute_deduction_amounts()
-                # Force the split piece's net to exactly the remaining amount
-                split.write({'net_amount': currency.round(remaining),
-                             'deduction_amount': currency.round(split.commission_amount - remaining)})
+                # Force the split piece's net to exactly the remaining amount.
+                # Keep administration_deduction_amount as recomputed above and
+                # absorb the (rounding-only) residual into deduction_amount, so
+                # net still equals commission - deduction - administration_deduction.
+                split.write({
+                    'net_amount': currency.round(remaining),
+                    'deduction_amount': currency.round(
+                        split.commission_amount - remaining - split.administration_deduction_amount),
+                })
                 consumed |= split
                 remaining = 0.0
 
@@ -381,7 +387,8 @@ class CommissionBalanceAdjustment(models.Model):
             settled_now = sum(consumed.mapped('net_amount'))
             gross = sum(consumed.mapped('commission_amount'))
             deduction = sum(consumed.mapped('deduction_amount'))
-            move = self._post_debit_recovery_move(gross, deduction, settled_now)
+            admin_deduction = sum(consumed.mapped('administration_deduction_amount'))
+            move = self._post_debit_recovery_move(gross, deduction, settled_now, admin_deduction)
             consumed.write({
                 'balance_adjustment_id': self.id,
                 'state': 'paid',
@@ -405,20 +412,23 @@ class CommissionBalanceAdjustment(models.Model):
                 'amount; it will settle automatically as new commissions are approved.'
             ) % {'open': self.amount - self.settled_amount})
 
-    def _post_debit_recovery_move(self, gross, deduction, net):
+    def _post_debit_recovery_move(self, gross, deduction, net, administration_deduction=0.0):
         self.ensure_one()
         journal = self._get_adjustment_journal()
         expense = self._get_config_record(
             'installment_management.commission_expense_account_id', 'account.account')
         retention = self._get_config_record(
             'installment_management.commission_retention_income_account_id', 'account.account')
+        admin_retention = self._get_config_record(
+            'installment_management.administration_retention_income_account_id', 'account.account')
         advances = self._get_config_record(
             'installment_management.employee_advance_account_id', 'account.account')
-        if not expense or not advances or (deduction and not retention):
+        if not expense or not advances or (deduction and not retention) \
+                or (administration_deduction and not admin_retention):
             raise UserError(_(
-                'Configure the Commission Expense, Commission Retention Income and '
-                'Employee Advances accounts in Settings > Installment Management before '
-                'confirming debit adjustments.'))
+                'Configure the Commission Expense, Agency Retention Income, '
+                'Administration Retention Income and Employee Advances accounts in '
+                'Settings > Installment Management before confirming debit adjustments.'))
         partner = self._get_employee_partner()
         line_ids = [
             (0, 0, {
@@ -438,6 +448,12 @@ class CommissionBalanceAdjustment(models.Model):
                 'name': _('%s: company retention') % self.name,
                 'account_id': retention.id,
                 'debit': 0.0, 'credit': deduction,
+            }))
+        if administration_deduction:
+            line_ids.insert(1, (0, 0, {
+                'name': _('%s: administration retention') % self.name,
+                'account_id': admin_retention.id,
+                'debit': 0.0, 'credit': administration_deduction,
             }))
         move = self.env['account.move'].sudo().create({
             'move_type': 'entry',

@@ -39,6 +39,23 @@
                             </group>
                         </group>
 
+                        <!-- Extra Commission: personal override, independent of designation rules -->
+                        <group string="⭐ Extra Commission (Personal Override)">
+                            <group>
+                                <field name="extra_commission_percent"/>
+                                <field name="extra_commission_scope" invisible="not extra_commission_percent"/>
+                            </group>
+                            <group>
+                                <div class="text-muted" colspan="2">
+                                    Optional. When this employee is anywhere in a sale's referral
+                                    upline chain (investment or installment), they receive this
+                                    percentage of the sale amount as an ADDITIONAL commission — on
+                                    top of their normal designation commission (if any). Not part
+                                    of the 100% investment split; a genuine extra cost.
+                                </div>
+                            </group>
+                        </group>
+
                             <!-- Info Alert -->
                             <div class="alert alert-info" role="alert" invisible="not job_id">
                                 <strong><i class="fa fa-info-circle"/> How It Works:</strong>

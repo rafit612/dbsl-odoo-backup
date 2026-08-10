@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    
+    <record id="paperformat_euro_lowmargin" model="report.paperformat">
+        <field name="name">European A4 low margin</field>
+        <field name="default" eval="True"/>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">5</field>
+        <field name="margin_bottom">5</field>
+        <field name="margin_left">5</field>
+        <field name="margin_right">5</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">80</field>
+    </record>
+
+    <record id="opd_diagnosis_req_rpt" model="ir.actions.report">
+        <field name="name">Diagnosis Request</field>
+        <field name="model">opd.diagnosis.req</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">opd.report_tmplt_diagnosis_req</field>
+        <field name="report_file">opd.report_tmplt_diagnosis_req</field>        
+        <field name="binding_model_id" ref="model_opd_diagnosis_req"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

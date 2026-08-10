@@ -133,7 +133,7 @@ class InvestmentInchargePool(models.Model):
 
         Called right after funding posts (funding must be posted before any
         allocation can post — same rule as manual allocation). Company needs
-        no partner (posts to the Commission Retention Income account, same as
+        no partner (posts to the Agency Retention Income account, same as
         a manual Company allocation). Agency uses the project partner frozen
         on the investment at confirmation — this is intentionally minimal plumbing, NOT the
         parked full "Agency entity" feature (PLAN.md #15): just enough to let
@@ -291,7 +291,7 @@ class InvestmentInchargePoolAllocation(models.Model):
         else:
             target = self._get_account(
                 'installment_management.commission_retention_income_account_id',
-                _('Commission Retention Income Account'),
+                _('Agency Retention Income Account'),
             )
             partner = False
         ref = _('%(investment)s - In-charge Pool Allocation %(allocation)s') % {
