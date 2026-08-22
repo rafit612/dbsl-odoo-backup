@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_ecommerce_root"
+              name="E-commerce"
+              web_icon="dotbd_ecommerce_connector,static/description/icon.png"
+              groups="group_ecommerce_user"
+              sequence="55"/>
+
+    <menuitem id="menu_ecommerce_backend"
+              name="Shops"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_backend"
+              sequence="10"/>
+
+    <menuitem id="menu_ecommerce_binding"
+              name="External IDs"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_binding"
+              sequence="20"/>
+
+    <menuitem id="menu_ecommerce_log"
+              name="Sync Logs"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_log"
+              sequence="30"/>
+</odoo>

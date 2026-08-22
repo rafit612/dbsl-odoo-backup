@@ -61,6 +61,29 @@ odoo_*/custom_addons/dotbd_face_attendance/server/models/**/*.onnx
 odoo_*/custom_addons/dotbd_face_attendance/server/models/**/*.zip
 odoo_*/custom_addons/dotbd_face_attendance/server/data/queue.sqlite*
 
+# --- Postgres dumps parked in the workspace (600 MB+ each; GitHub rejects >100 MB)
+scratchpad_restore/
+scratchpad_restore_v19/
+*dump.sql
+*.dump
+
+# --- Local WordPress + WooCommerce stack (dev shop for the e-commerce connector)
+# WordPress core, WooCommerce and the MariaDB cluster are all re-downloadable /
+# re-creatable with ./wp-bootstrap.sh, so none of it belongs in git. Only the
+# scripts (wp-*.sh, wp-env.sh) and the docs are tracked.
+wordpress/
+wp-data/*
+# ...but keep the small runtime helpers that ARE source (wp-data/* is
+# file-level on purpose: git never descends into a directory it excluded,
+# so "wp-data/" would make these negations unreachable).
+!wp-data/router.php
+!wp-data/make-wc-key.php
+
+# --- Shopify workspace: keep the mock server + fixtures + docs, drop the rest --
+shopify/node_modules/
+shopify/.shopify/
+shopify/*.log
+
 # --- Always keep documentation (safety net — *.md is never ignored) ----------
 !*.md
 !**/*.md

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_product_template_form_ecommerce" model="ir.ui.view">
+        <field name="name">product.template.form.ecommerce.connector</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_ecommerce_bindings" type="object"
+                        class="oe_stat_button" icon="fa-shopping-cart"
+                        groups="dotbd_ecommerce_connector.group_ecommerce_user"
+                        invisible="ecommerce_binding_count == 0">
+                    <field name="ecommerce_binding_count" widget="statinfo" string="Shops"/>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

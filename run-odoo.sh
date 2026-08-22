@@ -14,6 +14,7 @@
 #   ./run-odoo.sh --all-reqs        Install requirements for all Odoo instances, then choose/run
 #   ./run-odoo.sh --all-reqs --reqs-only   Only install requirements for all instances and exit
 #   ./run-odoo.sh 5 --no-pip        Generate final requirements file but do not pip install
+#   ./run-odoo.sh 5 --no-wp         Do not start the local WordPress/WooCommerce stack
 #
 # Notes:
 # - Put module dependency files here: custom_addons/<module_name>/requirements.txt
@@ -31,10 +32,17 @@ REQ_ONLY=0
 NO_PIP=0
 choice=""
 
+# ---- local WordPress + WooCommerce stack (for the Odoo e-commerce connector) ----
+# Started alongside Odoo whenever it has been bootstrapped (./wp-bootstrap.sh),
+# and stopped again with Odoo. Use --no-wp to leave it out of this run.
+WP_ENV="$BASE/wp-env.sh"
+WITH_WP=1
+WP_STARTED_BY_US=0
+
 usage() {
   cat <<USAGE
 Usage:
-  $0 [1-8|q] [--all-reqs] [--reqs-only] [--no-pip]
+  $0 [1-8|q] [--all-reqs] [--reqs-only] [--no-pip] [--no-wp]
 
 Examples:
   $0 5
@@ -46,6 +54,7 @@ Options:
   --all-reqs    Scan/install requirements for all configured Odoo instances.
   --reqs-only   Install requirements then exit without starting Odoo.
   --no-pip      Generate the final requirements file only; do not install.
+  --no-wp       Skip the local WordPress/WooCommerce stack for this run.
   -h, --help    Show this help.
 USAGE
 }
@@ -61,6 +70,12 @@ while [ $# -gt 0 ]; do
       ;;
     --no-pip)
       NO_PIP=1
+      ;;
+    --no-wp)
+      WITH_WP=0
+      ;;
+    --wp)
+      WITH_WP=1
       ;;
     -h|--help)
       usage
@@ -148,6 +163,44 @@ pg_ensure_started() {
     fi
   fi
   return 0
+}
+
+# ---- local WordPress + WooCommerce helpers ----
+wp_available() {
+  [ "$WITH_WP" -eq 1 ] && [ -f "$WP_ENV" ] && [ -x "$BASE/wp-start.sh" ]
+}
+
+wp_ensure_started() {
+  wp_available || return 0
+
+  # shellcheck source=/dev/null
+  . "$WP_ENV"
+
+  if ! wp_is_installed; then
+    echo "WordPress: not bootstrapped yet — skipping (run ./wp-bootstrap.sh once)."
+    return 0
+  fi
+
+  echo
+  echo "Checking local WordPress/WooCommerce..."
+  if php_is_running && mysql_is_running; then
+    echo "WordPress: already running at $WP_URL"
+    return 0
+  fi
+
+  if "$BASE/wp-start.sh"; then
+    WP_STARTED_BY_US=1
+  else
+    echo ">>> WordPress stack failed to start — continuing with Odoo anyway."
+  fi
+  return 0
+}
+
+wp_stop_if_started() {
+  [ "$WP_STARTED_BY_US" -eq 1 ] || return 0
+  echo
+  echo ">>> Stopping the local WordPress stack..."
+  "$BASE/wp-stop.sh"
 }
 
 # num | label | outer folder | inner folder | db | http port
@@ -427,6 +480,7 @@ detect_running_odoo
 
 # ---- PostgreSQL first, then dependency scan, then Odoo start ----
 pg_ensure_started || exit 1
+wp_ensure_started
 
 if [ "$REQ_MODE" = "all" ]; then
   ensure_requirements_for_all_instances || exit 1
@@ -470,6 +524,9 @@ echo
 echo "================================================================"
 echo ">>> $label"
 echo ">>> URL:        http://localhost:$port      login: admin / admin"
+if wp_available && wp_is_installed && php_is_running; then
+  echo ">>> WordPress:  $WP_URL      login: $WP_ADMIN_USER / $WP_ADMIN_PASS"
+fi
 echo ">>> Full log:   $LOG"
 echo ">>> WARN/ERROR: $ODOO_ERR"
 echo ">>>             $PG_ERR"
@@ -490,6 +547,7 @@ tail -n 0 -F "$PGDATA/server.log" | awk -v errf="$PG_ERR" '
 
 cleanup() {
   kill $(jobs -p) 2>/dev/null
+  wp_stop_if_started
   if pg_is_running; then
     echo
     echo ">>> Stopping PostgreSQL to free RAM..."
