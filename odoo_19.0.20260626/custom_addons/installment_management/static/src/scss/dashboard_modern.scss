@@ -1522,6 +1522,7 @@
 .o_form_view.o_form_dbsl_modern {
     --dbsl-bg: #f6f7f9;
     --dbsl-surface: #ffffff;
+    --dbsl-field-bg: #ffffff;
     --dbsl-border: #eef0f3;
     --dbsl-ink: #0d1117;
     --dbsl-ink-2: #1f2937;
@@ -1629,7 +1630,12 @@
     .o_field_widget textarea {
         border-radius: 10px !important;
         border: 1px solid var(--dbsl-border) !important;
-        background: #ffffff !important;
+        // --dbsl-field-bg, not a literal white: dark mode redefines the
+        // variable. Hardcoding #ffffff here meant the dark override had to
+        // WIN ON SPECIFICITY against this selector's :not(...) — which it did
+        // not, so every input stayed white on a dark page.
+        background: var(--dbsl-field-bg, #ffffff) !important;
+        color: var(--dbsl-ink-2, inherit) !important;
         font-size: 13px !important;
         padding: 8px 12px !important;
         height: auto !important;
@@ -1708,9 +1714,9 @@
         margin: 4px 6px 4px 0 !important;
         padding: 6px 12px !important;
         border-radius: 999px !important;
-        background: #ffffff !important;
-        border: 1px solid #eef0f3 !important;
-        color: #1f2937 !important;
+        background: var(--dbsl-surface, #ffffff) !important;
+        border: 1px solid var(--dbsl-border, #eef0f3) !important;
+        color: var(--dbsl-ink-2, #1f2937) !important;
         font-size: 12px !important;
         font-weight: 500 !important;
         cursor: pointer;

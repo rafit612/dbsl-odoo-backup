@@ -42,17 +42,41 @@
                         <!-- Extra Commission: personal override, independent of designation rules -->
                         <group string="⭐ Extra Commission (Personal Override)">
                             <group>
-                                <field name="extra_commission_percent"/>
+                                <field name="extra_commission_percent" string="Extra Commission % (Year 1)"/>
                                 <field name="extra_commission_scope" invisible="not extra_commission_percent"/>
+                                <field name="extra_commission_renewal_percent"
+                                       invisible="not extra_commission_percent or extra_commission_scope != 'every_year'"/>
                             </group>
                             <group>
                                 <div class="text-muted" colspan="2">
-                                    Optional. When this employee is anywhere in a sale's referral
-                                    upline chain (investment or installment), they receive this
-                                    percentage of the sale amount as an ADDITIONAL commission — on
-                                    top of their normal designation commission (if any). Not part
-                                    of the 100% investment split; a genuine extra cost.
+                                    When this employee is anywhere in a sale's referral upline
+                                    chain (investment or installment), this percentage of the sale
+                                    amount is generated as an ADDITIONAL commission — on top of
+                                    normal designation commission (if any). Not part of the 100%
+                                    investment split; a genuine extra cost. It is ONLY paid to the
+                                    Recipients below — this employee never receives it directly.
+                                    With no Recipients added, nobody is paid. If "Applies To" is
+                                    Every Renewal/Royalty Year, Year 2 onward uses the Year 2+
+                                    percentage above (leave it at 0 to repeat the Year 1 percentage
+                                    every year, as before).
                                 </div>
+                            </group>
+                            <group col="1" string="Recipients (required to activate this percentage)">
+                                <field name="extra_commission_line_ids" nolabel="1">
+                                    <list editable="bottom">
+                                        <field name="employee_id" options="{'no_create': True}"/>
+                                        <field name="percent" string="Percent (Year 1)"/>
+                                        <field name="renewal_percent" string="Percent (Year 2+)"
+                                               column_invisible="parent.extra_commission_scope != 'every_year'"/>
+                                    </list>
+                                </field>
+                                <div class="text-muted">
+                                    Search by name, mobile number, or agent code. Required — with
+                                    no Recipients, this employee's Extra Commission % is not paid
+                                    to anyone.
+                                </div>
+                                <field name="extra_commission_lines_status" nolabel="1" readonly="1"
+                                       invisible="not extra_commission_percent"/>
                             </group>
                         </group>
 
@@ -86,6 +110,20 @@
                                 <field name="total_commission_withdrawn" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
                                 <field name="commission_record_count" string="Total Records"/>
                                 <field name="commission_withdrawal_count" string="Withdrawals"/>
+                            </group>
+                        </group>
+
+                        <!-- Balance by Category (only shown once an admin disables
+                             "Use Combined Commission Balance" in Settings) -->
+                        <group string="Balance by Category" invisible="use_combined_commission_balance">
+                            <field name="use_combined_commission_balance" invisible="1"/>
+                            <group>
+                                <field name="commission_balance_direct" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                                <field name="commission_balance_incharge" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                            </group>
+                            <group>
+                                <field name="commission_balance_special_bonus" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                                <field name="commission_balance_extra_commission" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
                             </group>
                         </group>
 

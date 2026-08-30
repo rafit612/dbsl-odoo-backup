@@ -19,7 +19,8 @@
               name="Organization Chart"
               parent="menu_commission_root"
               action="action_org_chart_employees"
-              sequence="2"/>
+              sequence="2"
+              groups="installment_management.group_investment_admin,installment_management.group_installment_admin"/>
 
     <!-- Job Commission Setup Menu (from hr_job_views.xml) -->
     <menuitem id="menu_hr_job_commission_config"
@@ -34,6 +35,23 @@
               parent="menu_commission_root"
               action="action_commission_record"
               sequence="10"/>
+
+    <!-- Batch download. Separate from the Print button because Print can only
+         act on ticked rows, and the owner wants "download ALL of them". -->
+    <menuitem id="menu_commission_records_export"
+              name="Download Commission Records"
+              parent="menu_commission_root"
+              action="action_commission_records_export_wizard"
+              groups="installment_management.group_feature_export_commission_records"
+              sequence="11"/>
+
+    <!-- Investor Royalty: what the INVESTOR is owed, deliberately kept off
+         Commission Records (which now lists employee earnings only). -->
+    <menuitem id="menu_investor_royalty"
+              name="Investor Royalty"
+              parent="menu_commission_root"
+              action="action_investor_royalty"
+              sequence="12"/>
 
     <!-- Commission Targets Menu -->
     <menuitem id="menu_commission_targets"

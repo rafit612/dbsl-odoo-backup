@@ -32,11 +32,24 @@ try:
     from zk.finger import Finger
     from zk.user import User
 except ImportError:
-    ZK = None
-    Finger = None
-    User = None
-    _logger.warning('pyzk library not installed — biometric transfer over '
-                    'direct connection will be unavailable.')
+    try:
+        # pyzk2 is the maintained fork on PyPI; it imports as 'pyzk2' and
+        # exposes the same ZK/Finger/User classes. biometric_device_details.py
+        # already falls back to it, so without this second branch a pyzk2-only
+        # install had a working device layer but a silently disabled transfer
+        # wizard — the log line below claimed "not installed" while the
+        # library sat right there under its other name.
+        from pyzk2 import ZK
+        from pyzk2.finger import Finger
+        from pyzk2.user import User
+    except ImportError:
+        ZK = None
+        Finger = None
+        User = None
+        _logger.warning(
+            "Neither 'pyzk' nor 'pyzk2' is installed — ZKTeco biometric "
+            'transfer over a direct connection will be unavailable. ADMS '
+            '(cloud) transfer and the whole Hikvision side still work.')
 
 
 class BiometricTransferWizard(models.TransientModel):

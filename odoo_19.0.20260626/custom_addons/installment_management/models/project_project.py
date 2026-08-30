@@ -115,10 +115,10 @@ class Project(models.Model):
         help='Share of the invested amount paid to the agency/agent. Overrides the product value if set.',
     )
     split_administration_percent = fields.Float(
-        string='Administration Amount %',
+        string='Administration Cost %',
         digits='Commission Rate',
-        help='Share of the invested amount retained for Administration. Part of the '
-             '100%% split (Company + Agency + Administration + Commission + In-charge '
+        help='Share of the invested amount retained for Administration Cost. Part of the '
+             '100%% split (Company + Agency + Administration Cost + Commission + In-charge '
              '+ SB = 100). Posted to its own Administration Payable account at '
              'funding. Overrides the product value if set.',
     )
@@ -127,7 +127,7 @@ class Project(models.Model):
         digits='Commission Rate',
         compute='_compute_split_commission_percent', store=True, readonly=False,
         help='Designation commission pool — auto-computed as the remainder '
-             '(100 - Company - Agency - Administration - In-charge - Special '
+             '(100 - Company - Agency - Administration Cost - In-charge - Special '
              'Bonus), recomputed on every save regardless of how the record was '
              'edited. The designation commission rates for this project must add '
              'up to this %. Overrides the product value if set.',
@@ -153,6 +153,11 @@ class Project(models.Model):
     )
     amount_split_ids = fields.One2many(
         'investment.amount.split', 'project_id', string='Amount Splits',
+    )
+    sb_rule_ids = fields.One2many(
+        'designation.sb.rule', 'project_id', string='Special Bonus Rules (this project)',
+        help='Add a designation and its Special Bonus rate here, scoped to this project. '
+             'Leave a designation unlisted to fall back to its global rate, if any.',
     )
     amount_split_count = fields.Integer(compute='_compute_amount_split_count')
 
@@ -260,12 +265,49 @@ class Project(models.Model):
         ('system', 'Use System Default'),
         ('employee', 'The Employee Who Bridges The Gap'),
         ('company', 'Company'),
-        ('administration', 'Administration'),
+        ('administration', 'Administration Cost'),
         ('agency', 'Agency'),
     ], string='Skipped Designation Destination', default='system',
         help='Where a stacked/level-gap-bridged designation\'s commission goes when '
              'nobody occupies that rank in a sale\'s actual referral chain. Overrides '
              'the system-wide setting when not "Use System Default".',
+    )
+
+    # ── First-year royalty override (investor side) ────────────────────────
+    # Owner: "for first year he can give specific rate of percentage, so first
+    # year his investor gets that rate, then next year rate will be according
+    # to the given royalty rate." Only consulted when the global Settings
+    # toggle installment_management.enable_first_year_royalty is on, and
+    # frozen onto each investment at confirmation so later edits never change
+    # an investment already sold.
+    first_year_royalty_percent = fields.Float(
+        string='First-Year Royalty %',
+        digits='Commission Rate',
+        help='Royalty percentage paid to the investor for YEAR 1 only. Year 2 onward '
+             'uses the normal Royalty % above. Leave 0 to use the normal rate for every '
+             'year. Requires "Different Royalty Rate for First Year" in Settings.',
+    )
+
+    # ── Pay the first commission at funding, not at the first royalty ──────
+    # Owner rule (2026-08-19): normally a 5-year investment pays the employee
+    # 5 commissions — year 1 when the year-1 royalty is posted, then one per
+    # renewal year. With this ON the employee is paid a 6th time: the year-1
+    # commission is approved the moment Post Funding is clicked (immediately
+    # withdrawable), and EVERY royalty year 1..N then pays a further
+    # next-year-rate commission. So tenure 5 -> 6 payouts.
+    #
+    # Frozen onto each investment at confirmation
+    # (investment.record.upfront_commission_enabled), so flipping this later
+    # never changes what an already-sold investment pays.
+    investment_upfront_commission = fields.Boolean(
+        string='Pay First Commission at Funding',
+        help='ON: the employee is paid immediately when funding is posted (year-1 rate, '
+             'instantly withdrawable) AND still earns a commission for every royalty year '
+             'at the next-year rate — a 5-year investment pays 6 commissions instead of 5.\n'
+             'OFF (default): the year-1 commission waits for the year-1 royalty payment, '
+             'and a 5-year investment pays 5 commissions.\n'
+             'Only an Investment Administrator can change this. Applies to investments '
+             'confirmed after the change — already-confirmed ones keep what they were sold with.',
     )
 
     # ── Renewal commission timing (project overrides product; default 1 year) ──
@@ -283,6 +325,21 @@ class Project(models.Model):
     # The global Settings value is copied only when the project is created.
     # After that, each project is independent and can route its undistributed
     # Special Bonus / unassigned In-charge pool to Company or Agency.
+    direct_sale_rank_stacking = fields.Boolean(
+        string='Direct Sale: Pay All Lower Ranks',
+        default=True,
+        help='ON (default): when an employee closes a sale personally, every '
+             'designation RANKED BELOW their own is paid to them as well — a '
+             'Deputy Director selling directly collects Deputy Director + '
+             'Assistant Director + Marketing Manager. Nobody below them worked '
+             'on that sale, so none of those rates go unclaimed.\n\n'
+             'OFF: only designations they actually employ someone at are folded '
+             'onto them; any remaining lower rate stays with the company.\n\n'
+             'Ranking comes from the Level on each Job Position (1 = most '
+             'senior). Like every rate, this is frozen at confirmation, so '
+             'changing it never affects an investment already sold.',
+    )
+
     unsettled_amount_destination = fields.Selection([
         ('company', 'Company'),
         ('agency', 'Agency'),
@@ -421,7 +478,7 @@ class Project(models.Model):
     def _compute_split_commission_percent(self):
         """Commission % = remainder of the 100% split, computed (not just
         onchange-suggested — see product_template's identical field for why):
-        Commission = 100 - Company - Agency - Administration - In-charge -
+        Commission = 100 - Company - Agency - Administration Cost - In-charge -
         Special Bonus. The designation commission rates must then add up to
         this Commission %."""
         for project in self:
@@ -510,7 +567,7 @@ class Project(models.Model):
     def _compute_designation_commission_status(self):
         """Non-blocking informational status (see product_template's identical
         compute for why this is display-only)."""
-        Rule = self.env['designation.commission.rule']
+        Rule = self.env['designation.commission.rule'].sudo()
         for project in self:
             total = Rule._invest_percent_total_for_project(project)
             universal_total = Rule._invest_percent_total_global()
@@ -535,7 +592,7 @@ class Project(models.Model):
                 project.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, which is '
                     '%(diff)s%% ABOVE Commission %% (%(commission)s%%). Lower the rules '
-                    'by %(diff)s%%, or raise Company/Agency/Administration/In-charge/SB to reduce '
+                    'by %(diff)s%%, or raise Company/Agency/Administration Cost/In-charge/SB to reduce '
                     'Commission %% further.%(universal)s'
                 ) % {'total': total, 'diff': -diff, 'commission': project.split_commission_percent,
                      'universal': universal_note}
@@ -548,7 +605,7 @@ class Project(models.Model):
         display-only, never blocks saving (see designation.sb.rule, which
         deliberately has no hard balance constraint, unlike
         designation.commission.rule)."""
-        Rule = self.env['designation.sb.rule']
+        Rule = self.env['designation.sb.rule'].sudo()
         for project in self:
             total = Rule._sb_percent_total_for_project(project)
             project.sb_designation_total = total
@@ -611,19 +668,43 @@ class Project(models.Model):
                 'Royalty Percent, or Fixed Royalty Amount on a project.'
             ))
 
+    def _check_upfront_commission_authorized(self, vals, creating=False):
+        """Only an Investment Administrator may switch "Pay First Commission
+        at Funding" — it changes how many commissions every future
+        investment on this project pays out (tenure vs tenure+1), so it is
+        every bit as money-sensitive as the royalty rate above.
+
+        On CREATE only a truthy value is gated: a form always posts every
+        Boolean, so blocking a plain `False` would stop a manager from
+        creating any project at all. On WRITE the key is only present when
+        the value actually changed, so both directions are gated there.
+        """
+        if 'investment_upfront_commission' not in vals:
+            return
+        if creating and not vals.get('investment_upfront_commission'):
+            return
+        if not self.env.user.has_group('installment_management.group_investment_admin'):
+            raise UserError(_(
+                'Only an Investment Administrator can change "Pay First Commission '
+                'at Funding" — it changes how many commissions every new investment '
+                'on this project will pay.'
+            ))
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             self._check_royalty_rate_authorized(vals, creating=True)
+            self._check_upfront_commission_authorized(vals, creating=True)
         return super().create(vals_list)
 
     def write(self, vals):
         self._check_royalty_rate_authorized(vals)
+        self._check_upfront_commission_authorized(vals)
         return super().write(vals)
 
     def _compute_amount_split_count(self):
         for project in self:
-            project.amount_split_count = len(project.amount_split_ids)
+            project.amount_split_count = len(project.sudo().amount_split_ids)
 
     def action_view_amount_splits(self):
         self.ensure_one()

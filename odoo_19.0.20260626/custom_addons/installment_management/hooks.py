@@ -227,6 +227,30 @@ def _set_partner_default_accounts(env, receivable_account, payable_account):
             _logger.info("Company partner already has receivable/payable accounts configured")
 
 
+def _setup_bank_institutions(env):
+    """Pre-create res.bank records (the institution itself — name only, no
+    account number or BIC) for the Bangladesh banks/MFS providers this
+    module sets up journals for. Without this, an admin doing "Bank Setup"
+    on a fresh journal hits Odoo's "Create Bank" popup because the
+    institution doesn't exist yet in the Bank directory. Account numbers
+    are deliberately NOT set here — those are real client banking data
+    that must come from the client, never guessed."""
+    Bank = env['res.bank']
+    names = [
+        'Sonali Bank Limited', 'Islami Bank Bangladesh Limited', 'Dutch-Bangla Bank Limited',
+        'BRAC Bank Limited', 'Eastern Bank Limited', 'City Bank Limited',
+        'Standard Chartered Bank Bangladesh', 'Prime Bank Limited', 'Mutual Trust Bank Limited',
+        'Trust Bank Limited', 'Pubali Bank Limited', 'Agrani Bank Limited', 'Janata Bank Limited',
+        'Rupali Bank Limited', 'National Bank Limited', 'United Commercial Bank Limited',
+        'bKash', 'Nagad', 'Rocket', 'Upay', 'Bangla QR',
+    ]
+    bd = env['res.country'].search([('code', '=', 'BD')], limit=1)
+    for name in names:
+        if not Bank.search([('name', '=', name)], limit=1):
+            Bank.create({'name': name, 'country': bd.id if bd else False})
+            _logger.info(f"Adding bank institution: {name}")
+
+
 def _setup_accounting_journals(env):
     """Create necessary accounting journals if they don't exist"""
     Journal = env['account.journal']
@@ -236,6 +260,7 @@ def _setup_accounting_journals(env):
     company = env.company
 
     _logger.info(f"Checking accounting journals for company: {company.name}")
+    _setup_bank_institutions(env)
 
     # Note: do NOT bail out early when a sale journal already exists. We still
     # need to create any missing utility journals (Cash, Bank, MFS) and the
@@ -348,50 +373,101 @@ def _setup_accounting_journals(env):
             'default_account_id': cash_account.id if cash_account else False,
         })
 
-    # Mobile Financial Services (MFS) Journals - Bangladesh specific
-    # bKash - Most popular MFS in Bangladesh
-    if not Journal.search([('code', '=', 'BKASH'), ('company_id', '=', company.id)], limit=1):
-        journals_to_create.append({
-            'name': 'bKash',
-            'code': 'BKASH',  # 5 chars max
-            'type': 'cash',  # MFS treated as cash for faster transactions
-            'company_id': company.id,
-            'default_account_id': cash_account.id if cash_account else False,
-        })
-        _logger.info("Adding bKash MFS journal")
+    # Mobile Financial Services (MFS) Journals - Bangladesh specific.
+    # type='bank' (not 'cash') so each gets the same "Bank Setup" wizard
+    # (wallet/merchant number + institution) as a real bank journal —
+    # owner wants MFS reconciled the same way as a bank account.
+    mfs_providers = [
+        ('bKash', 'BKASH'),
+        ('Nagad', 'NAGAD'),
+        ('Rocket', 'ROCKT'),
+        ('Upay', 'UPAY'),
+        ('Bangla QR', 'BQR'),
+    ]
+    for mfs_name, code in mfs_providers:
+        existing = Journal.search([('code', '=', code), ('company_id', '=', company.id)], limit=1)
+        if not existing:
+            journals_to_create.append({
+                'name': mfs_name,
+                'code': code,
+                'type': 'bank',
+                'is_mfs': True,
+                'company_id': company.id,
+                'default_account_id': cash_account.id if cash_account else False,
+            })
+            _logger.info(f"Adding {mfs_name} MFS journal")
+        else:
+            # Upgrade an already-existing MFS journal: type='bank' so it gets
+            # the same "Bank Setup" wizard as a real bank journal, and is_mfs
+            # so funding screens ask for Transaction ID / Sender Number
+            # instead of Account Number / Branch / Account Holder.
+            vals = {}
+            if existing.type != 'bank':
+                vals['type'] = 'bank'
+            if not existing.is_mfs:
+                vals['is_mfs'] = True
+            if vals:
+                existing.write(vals)
+                _logger.info(f"Updated {mfs_name} MFS journal: {vals}")
 
-    # Nagad - Government-backed MFS
-    if not Journal.search([('code', '=', 'NAGAD'), ('company_id', '=', company.id)], limit=1):
+    # Dedicated home for the investor funding-receipt SETTLEMENT entries.
+    # Without this they land in "Miscellaneous Operations" (the first
+    # general journal) and bury the client's real miscellaneous entries
+    # under one technical entry per funded investment.
+    if not Journal.search([('code', '=', 'IFR'), ('company_id', '=', company.id)], limit=1):
         journals_to_create.append({
-            'name': 'Nagad',
-            'code': 'NAGAD',  # 5 chars max
-            'type': 'cash',
+            'name': 'Investor Funding Receipts',
+            'code': 'IFR',
+            'type': 'general',
             'company_id': company.id,
-            'default_account_id': cash_account.id if cash_account else False,
         })
-        _logger.info("Adding Nagad MFS journal")
+        _logger.info("Adding Investor Funding Receipts settlement journal")
 
-    # Rocket - Dutch-Bangla Bank MFS
-    if not Journal.search([('code', '=', 'ROCKT'), ('company_id', '=', company.id)], limit=1):
+    # Top Bangladesh banks — each gets its OWN ledger account (unlike the
+    # MFS journals above, which all share the single generic Cash account)
+    # so each real bank account can be reconciled independently against its
+    # own bank statement, matching normal multi-bank accounting practice.
+    top_banks = [
+        ('Sonali Bank Limited', 'SONB', '101002'),
+        ('Islami Bank Bangladesh Limited', 'ISLB', '101003'),
+        ('Dutch-Bangla Bank Limited', 'DBBL', '101004'),
+        ('BRAC Bank Limited', 'BRAC', '101005'),
+        ('Eastern Bank Limited', 'EBL', '101006'),
+        ('City Bank Limited', 'CITY', '101007'),
+        ('Standard Chartered Bank Bangladesh', 'SCB', '101008'),
+        ('Prime Bank Limited', 'PRIM', '101009'),
+        ('Mutual Trust Bank Limited', 'MTBL', '101010'),
+        ('Trust Bank Limited', 'TRST', '101011'),
+        ('Pubali Bank Limited', 'PUBL', '101012'),
+        ('Agrani Bank Limited', 'AGRN', '101013'),
+        ('Janata Bank Limited', 'JANT', '101014'),
+        ('Rupali Bank Limited', 'RUPL', '101015'),
+        ('National Bank Limited', 'NBL', '101016'),
+        ('United Commercial Bank Limited', 'UCB', '101017'),
+    ]
+    for bank_name, code, account_code in top_banks:
+        if Journal.search([('code', '=', code), ('company_id', '=', company.id)], limit=1):
+            continue
+        bank_account = Account.search([
+            ('code', '=', account_code),
+            '|', ('company_ids', '=', False), ('company_ids', 'in', [company.id]),
+        ], limit=1)
+        if not bank_account:
+            bank_account = Account.create({
+                'name': f'Bank - {bank_name}',
+                'code': account_code,
+                'account_type': 'asset_cash',
+                'reconcile': True,
+                'company_ids': [(4, company.id)],
+            })
         journals_to_create.append({
-            'name': 'Rocket',
-            'code': 'ROCKT',  # 5 chars max (shortened from ROCKET)
-            'type': 'cash',
+            'name': bank_name,
+            'code': code,
+            'type': 'bank',
             'company_id': company.id,
-            'default_account_id': cash_account.id if cash_account else False,
+            'default_account_id': bank_account.id,
         })
-        _logger.info("Adding Rocket MFS journal")
-
-    # Upay - UCB Fintech MFS
-    if not Journal.search([('code', '=', 'UPAY'), ('company_id', '=', company.id)], limit=1):
-        journals_to_create.append({
-            'name': 'Upay',
-            'code': 'UPAY',  # 4 chars, fits within 5 chars limit
-            'type': 'cash',
-            'company_id': company.id,
-            'default_account_id': cash_account.id if cash_account else False,
-        })
-        _logger.info("Adding Upay MFS journal")
+        _logger.info(f"Adding {bank_name} journal ({code})")
 
     if journals_to_create:
         created_journals = Journal.create(journals_to_create)
@@ -878,6 +954,13 @@ def _setup_balance_adjustment_accounting(env):
                     'Employee Advances', 'asset_current', 12610, 12990)
     _ensure_account('installment_management.employee_balance_clearing_account_id',
                     'Employee Balance Clearing', 'liability_current', 23110, 23990)
+    # Pass-through account for the investor funding RECEIPT document. The
+    # receipt invoice and its settlement entry both hit this account, so it
+    # always nets to zero — the real cash is recognised once, on the funding
+    # journal entry. Kept separate from every other account so an accounts
+    # officer can prove that netting at a glance.
+    _ensure_account('installment_management.investment_receipt_clearing_account_id',
+                    'Investor Funding Receipt Clearing', 'liability_current', 23610, 23990)
 
 
 def _setup_investor_royalty_payable(env):

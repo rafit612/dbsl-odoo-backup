@@ -11,6 +11,7 @@ from . import dotbd_employee_salary
 from . import dotbd_festive_bonus
 from . import dotbd_salary_template
 from . import dotbd_payslip
+from . import dotbd_payslip_wizard
 from . import dotbd_salary_certificate
 from . import dotbd_monthly_statement
 
@@ -25,6 +26,11 @@ from . import late_check_in
 # command queue/template store. Pure data models, no collisions. Imported
 # before biometric_device_details.py, which now imports ZkMachineAttendance
 # from the first of these directly (for its _sanitize_* classmethods).
+# Per-device identity: what a device user ID means ON ONE DEVICE. Imported
+# before biometric_device_details.py, whose attribution resolver consults it
+# first (see _employee_for_device_user).
+from . import biometric_device_enrollment
+
 from . import zk_machine_attendance
 from . import hikvision_machine_attendance
 from . import adms_device_command
@@ -61,3 +67,21 @@ from . import attendance_anomaly_analysis
 # (Phase 3) and biometric.device.details (Phase 2/3) for its O2M fields and
 # action_auto_close_at_shift_end, both already imported above.
 from . import hr_attendance
+
+# Phase 8 completion pass (2026-08-21) — core-model extensions and the
+# settings/menu-visibility layer that no earlier phase had ported. All six
+# were byte-identical (or module-string-only different) between the two
+# source modules, so they are single de-duplicated copies with every
+# module-qualified config key / XML ID repointed to this module.
+#   hr_employee_public : device_id_num + late-check-in count on the public
+#                        employee model (label de-branded: "ZK Device User
+#                        ID"/"Hikvision Device User ID" -> "Device User ID")
+#   hr_leave_type      : leave-code mapping used by the payroll engine
+#   res_config_settings: every dotbd_hr_zkteco_hikvision.* config parameter
+#                        the already-ported models/controllers read
+#   res_users / ir_ui_menu: payroll-menu visibility gating
+from . import hr_employee_public
+from . import hr_leave_type
+from . import res_config_settings
+from . import res_users
+from . import ir_ui_menu

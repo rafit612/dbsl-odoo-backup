@@ -24,6 +24,14 @@ class InvestmentTransfer(models.Model):
         ondelete='cascade',
         tracking=True,
     )
+
+    # Invoice traceability: every money record that hangs off an investment
+    # carries the A2Z voucher, so anything derived from a collection —
+    # royalty, commission, journal entry, company/agency/administration split,
+    # deduction — can be traced back to the invoice it came from.
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     partner_id = fields.Many2one(
         'res.partner',
         string='Investor',

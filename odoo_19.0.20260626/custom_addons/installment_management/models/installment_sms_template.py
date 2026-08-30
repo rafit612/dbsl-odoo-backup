@@ -38,6 +38,15 @@ class InstallmentSmsTemplate(models.Model):
         ('commission_earned', 'Commission Earned'),
         ('commission_withdrawal', 'Commission Withdrawal Approved'),
         ('plan_reschedule', 'Plan Rescheduled'),
+        # ── v60 investment lifecycle: two audiences per event, because what a
+        # customer needs to be told and what the salesperson needs to be told
+        # are different messages. ──
+        ('investment_funded_customer', 'Investment Funded → Customer'),
+        ('investment_funded_employee', 'Investment Funded → Employee'),
+        ('investment_matured_customer', 'Investment Matured → Customer'),
+        ('investment_matured_employee', 'Investment Matured → Employee'),
+        ('withdrawal_paid_employee', 'Withdrawal Paid → Employee'),
+        ('royalty_withdrawal_paid_customer', 'Royalty Withdrawal Paid → Investor'),
         ('custom', 'Custom Template'),
     ], string='Template Type', required=True, default='custom',
        help='Type of SMS template')
@@ -96,7 +105,38 @@ class InstallmentSmsTemplate(models.Model):
     def _compute_available_variables(self):
         """Compute available variables based on template type"""
 
+        _investment_vars = '''
+• {customer_name} - Investor's name
+• {employee_name} - Employee's name (employee templates only)
+• {plan_name} - Investment reference (INV/2026/000XX)
+• {amount} - Invested amount
+• {project_name} - Project
+• {product_name} - Investment product
+• {tenure} - Tenure in years
+• {start_date} - Start date
+• {end_date} - Maturity date
+• {royalty_percent} - Royalty rate
+• {company_name} - Your company name
+        '''
+        _withdrawal_vars = '''
+• {employee_name} - Employee's name
+• {customer_name} - Investor's name (investor template only)
+• {reference} - Withdrawal reference
+• {amount} - Amount paid
+• {payment_date} - Payment date
+• {payment_method} - Payment method
+• {invoice_number} - Related bill number
+• {journal_name} - Paid from (investor template)
+• {company_name} - Your company name
+        '''
+
         variable_map = {
+            'investment_funded_customer': _investment_vars,
+            'investment_funded_employee': _investment_vars,
+            'investment_matured_customer': _investment_vars,
+            'investment_matured_employee': _investment_vars,
+            'withdrawal_paid_employee': _withdrawal_vars,
+            'royalty_withdrawal_paid_customer': _withdrawal_vars,
             'portal_invitation': '''
 • {customer_name} - Customer's name
 • {partner_name} - Partner's name

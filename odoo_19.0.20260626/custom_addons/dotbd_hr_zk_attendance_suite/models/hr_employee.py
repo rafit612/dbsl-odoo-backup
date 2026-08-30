@@ -174,6 +174,22 @@ class HrEmployee(models.Model):
             'context': {'default_employee_id': self.id},
         }
 
+    def _adms_capable_devices(self):
+        """This employee's company's devices reachable over ADMS.
+
+        Company-scoped: without this filter, an employee in one company
+        could be offered — and default onto — a device that belongs to a
+        different company, queuing a command that either targets hardware
+        nobody in their company can even see in Odoo, or (once
+        sync_user/enroll_fp reach it) writes this employee's PIN onto the
+        wrong company's device.
+        """
+        self.ensure_one()
+        return self.env['biometric.device.details'].search([
+            ('connection_mode', 'in', ['adms', 'hybrid']),
+            ('company_id', '=', self.company_id.id),
+        ])
+
     def action_enroll_fingerprint(self):
         """Trigger fingerprint enrollment on an ADMS device.
         User selects which device and finger to enroll on."""
@@ -183,9 +199,7 @@ class HrEmployee(models.Model):
                 'Please set the ZK Device User ID first before enrolling fingerprint.'))
 
         # Find ADMS/hybrid devices
-        adms_devices = self.env['biometric.device.details'].search([
-            ('connection_mode', 'in', ['adms', 'hybrid']),
-        ])
+        adms_devices = self._adms_capable_devices()
         if not adms_devices:
             raise UserError(_(
                 'No ADMS or Hybrid devices configured. '
@@ -203,6 +217,48 @@ class HrEmployee(models.Model):
                 'default_employee_id': self.id,
                 'default_device_id': adms_devices[0].id if len(adms_devices) == 1 else False,
             },
+        }
+
+    def action_sync_to_zk_device(self):
+        """Create/update this employee's user record on their company's
+        ZKTeco ADMS device(s) — 'DATA UPDATE USERINFO', the same command
+        the device-level "Sync All Employees" button queues in bulk, but
+        for one employee instead of the whole roster.
+
+        Queues one command per ADMS/hybrid device: ADMS has no concept of
+        "all devices" — each terminal has its own independent user table, so
+        an employee who badges at two doors needs the command queued to
+        both. Fingerprint templates are a separate step
+        (:meth:`action_enroll_fingerprint`) — this only creates the PIN/name
+        entry a template then attaches to; enrolling a template for a PIN
+        the device has never heard of is what the device rejects with a
+        non-zero Return code.
+        """
+        self.ensure_one()
+        if not self.device_id_num:
+            raise UserError(_(
+                'Set ZK Device User ID first — ADMS needs a PIN to create '
+                'the user under.'))
+        devices = self._adms_capable_devices()
+        if not devices:
+            raise UserError(_(
+                'No ADMS or Hybrid devices configured for this company.'))
+        self.env['adms.device.command'].create([{
+            'device_id': device.id,
+            'command_type': 'sync_user',
+            'employee_id': self.id,
+        } for device in devices])
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Queued'),
+                'message': _('User sync queued for %s on %s device(s). It '
+                            'will be created/updated on the device\'s next '
+                            'poll.') % (self.name, len(devices)),
+                'type': 'success',
+                'sticky': False,
+            }
         }
 
     def _dotbd_mandatory_dates(self, date_from, date_to):

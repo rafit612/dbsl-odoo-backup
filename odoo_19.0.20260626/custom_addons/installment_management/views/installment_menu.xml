@@ -204,4 +204,15 @@
               sequence="60"
               groups="group_installment_manager"/>
 
+    <!-- The email side of the same feature. Points at Odoo's own mail.template
+         list filtered to this module's notification templates, so the owner
+         edits the email wording in the same place they edit the SMS wording
+         instead of hunting through Settings > Technical. -->
+    <menuitem id="menu_installment_notification_emails"
+              name="Notification Emails"
+              parent="menu_installment_configuration"
+              action="action_installment_notification_emails"
+              sequence="61"
+              groups="group_installment_manager"/>
+
 </odoo>

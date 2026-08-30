@@ -9,6 +9,13 @@
 
             <!-- Smart-button row above the title -->
             <xpath expr="//sheet" position="inside">
+                <div class="alert alert-warning" role="alert" invisible="not maryland_pending_review">
+                    This project was auto-created from a Maryland API fetch and is
+                    <b>pending admin review</b>. No investment using it can be confirmed
+                    until it is reviewed.
+                    <button name="action_maryland_confirm_review" string="Confirm Project" type="object"
+                            class="btn-warning" groups="installment_management.group_investment_admin"/>
+                </div>
                 <div class="oe_button_box" name="re_button_box">
                     <button name="action_view_installment_plans" type="object" class="oe_stat_button" icon="fa-list">
                         <field name="plan_count" widget="statinfo" string="Plans"/>
@@ -31,7 +38,8 @@
                     <button name="action_view_sale_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="sale_order_count == 0" groups="sales_team.group_sale_salesman">
                         <field name="sale_order_count" widget="statinfo" string="Sale Orders"/>
                     </button>
-                    <button name="action_view_amount_splits" type="object" class="oe_stat_button" icon="fa-pie-chart" invisible="amount_split_count == 0">
+                    <button name="action_view_amount_splits" type="object" class="oe_stat_button" icon="fa-pie-chart" invisible="amount_split_count == 0"
+                            groups="installment_management.group_investment_admin">
                         <field name="amount_split_count" widget="statinfo" string="Amount Splits"/>
                     </button>
                 </div>
@@ -92,6 +100,17 @@
                             <group string="Royalty Amount" groups="installment_management.group_investment_admin">
                                 <field name="royalty_type"/>
                                 <field name="royalty_percent" invisible="royalty_type != 'percent'"/>
+                                <field name="first_year_royalty_percent"
+                                       invisible="royalty_type != 'percent'"
+                                       groups="installment_management.group_investment_admin"/>
+                                <div colspan="2" class="text-muted" style="font-size:0.9em;"
+                                     invisible="royalty_type != 'percent' or first_year_royalty_percent == 0"
+                                     groups="installment_management.group_investment_admin">
+                                    Year 1 pays <b><field name="first_year_royalty_percent" readonly="1" class="oe_inline"/>%</b>,
+                                    year 2 onward pays <b><field name="royalty_percent" readonly="1" class="oe_inline"/>%</b>.
+                                    Requires "Different Royalty Rate for First Year" in Settings, and is frozen
+                                    onto each investment when it is confirmed.
+                                </div>
                                 <field name="fixed_royalty_amount" invisible="royalty_type != 'fixed'"/>
                             </group>
                         </group>
@@ -121,7 +140,7 @@
                                 <field name="split_agency_percent"/>
                                 <field name="split_administration_percent"/>
                                 <field name="split_commission_percent" readonly="1"
-                                       help="Auto-filled: 100 - Company - Agency - Administration - In-charge. Set the designation commission rates to add up to this."/>
+                                       help="Auto-filled: 100 - Company - Agency - Administration Cost - In-charge. Set the designation commission rates to add up to this."/>
                                 <label for="renewal_start_value"/>
                                 <div class="o_row">
                                     <field name="renewal_start_value"/>
@@ -129,6 +148,18 @@
                                 </div>
                                 <field name="commission_deduction_percent"/>
                                 <field name="administration_deduction_percent"/>
+                                <label for="investment_upfront_commission"
+                                       groups="installment_management.group_investment_admin"/>
+                                <div groups="installment_management.group_investment_admin">
+                                    <field name="investment_upfront_commission" class="oe_inline"/>
+                                    <div class="text-muted" style="font-size:0.9em;">
+                                        ON: employee is paid the moment funding is posted
+                                        (year-1 rate, withdrawable straight away) AND still earns
+                                        a next-year-rate commission for every royalty year —
+                                        a 5-year investment pays <b>6</b> commissions instead of 5.
+                                        Applies to investments confirmed after this change.
+                                    </div>
+                                </div>
                             </group>
                             <group string="Unsettled Amount Routing"
                                    groups="installment_management.group_investment_admin">
@@ -136,6 +167,14 @@
                                     The global Settings value is copied when a project is created.
                                     Changing this project does not affect other projects. The final
                                     value is frozen on each investment at confirmation.
+                                </div>
+                                <field name="direct_sale_rank_stacking"/>
+                                <div class="text-muted" colspan="2">
+                                    ON: an employee who closes a sale personally is also paid every
+                                    designation ranked BELOW their own — a Deputy Director selling
+                                    directly collects Deputy Director + Assistant Director +
+                                    Marketing Manager. Ranking comes from the Level on each Job
+                                    Position. Frozen at confirmation like every other rate.
                                 </div>
                                 <field name="unsettled_amount_destination" widget="radio"
                                        options="{'horizontal': true}"/>
@@ -172,9 +211,17 @@
                         <div class="alert alert-info" role="alert" invisible="not is_real_estate">
                             <i class="fa fa-info-circle" title="Info circle"/>
                             <field name="sb_designation_status" nolabel="1" readonly="1"/>
-                            <span> This is informational only — it does not block saving this project.
-                                Adjust the Special Bonus Rules (MLM Configuration menu) to align them.</span>
+                            <span> This is informational only — it does not block saving this project.</span>
                         </div>
+                        <group invisible="not is_real_estate" string="Special Bonus Rules (this project)">
+                            <field name="sb_rule_ids" nolabel="1" colspan="2">
+                                <list editable="bottom">
+                                    <field name="designation_level_id" options="{'no_create': True}"/>
+                                    <field name="sb_rate"/>
+                                    <field name="sb_renewal_rate"/>
+                                </list>
+                            </field>
+                        </group>
                         <group invisible="not is_real_estate">
                             <group string="In-charge Commission (overrides product)">
                                 <field name="incharge_type"/>

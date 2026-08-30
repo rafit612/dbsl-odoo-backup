@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_about_hero" name="Rongdhanu Page Hero">
+<section class="s_rdb_about_hero rdb-about-pg" data-snippet="s_rdb_about_hero" data-name="Rongdhanu Page Hero"><header class="rdb-ahero">
+    <div class="rdb-ahero-bg"><img src="/rangdhonu_snippets/static/src/img/projects/rdb-khandaker-villa.jpg" alt="A Rongdhanu Builders residence in Dhaka" loading="lazy"/></div>
+    <div class="rdb-aw rdb-ahero-in">
+      <p class="rdb-ahero-brand">Rongdhanu Builders Ltd.</p>
+      <h1>Top Real Estate Firm in <em>Bangladesh</em></h1>
+    </div>
+  </header>
+
+  
+  </section>
+</template>
+
+</odoo>

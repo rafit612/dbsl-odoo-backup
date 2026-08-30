@@ -26,6 +26,27 @@ class InvestmentRoyaltyWithdrawal(models.Model):
         'res.partner', string='Investor', required=True, index=True,
         tracking=True,
     )
+    partner_customer_id = fields.Char(
+        string='Customer ID', related='partner_id.maryland_customer_id',
+        store=True, index=True, readonly=True,
+        help='A2Z customer ID of the investor, so royalty withdrawals can be '
+             'found by the same ID used everywhere else.')
+
+    # A royalty withdrawal is per investor across all their investments, so
+    # searching by invoice reaches through to the investor's investments.
+    investment_voucher_search = fields.Char(
+        string='A2Z Invoice', store=False, search='_search_investment_voucher',
+        help="Search-only: finds this investor's royalty withdrawals by any of "
+             "their investment invoice numbers.")
+
+    @api.model
+    def _search_investment_voucher(self, operator, value):
+        if operator in ('=', 'ilike', 'like', '=like', '=ilike') and isinstance(value, str):
+            value = self.env['res.partner'].normalise_voucher(value) or value
+        investments = self.env['investment.record'].sudo().search(
+            [('maryland_voucher', operator, value)])
+        return [('partner_id', 'in', investments.mapped('partner_id').ids)]
+
     date = fields.Date(default=fields.Date.context_today, required=True, tracking=True)
     amount = fields.Monetary(required=True, tracking=True, currency_field='currency_id')
     available_balance = fields.Monetary(
@@ -73,8 +94,9 @@ class InvestmentRoyaltyWithdrawal(models.Model):
                 raise ValidationError(_('Withdrawal amount must be greater than zero.'))
 
     def action_pay(self):
-        if not self.env.user.has_group('installment_management.group_investment_manager'):
-            raise UserError(_('Only an Investment Manager can pay a royalty withdrawal.'))
+        if not (self.env.user.has_group('installment_management.group_investment_manager')
+                or self.env.user.has_group('account.group_account_user')):
+            raise UserError(_('Only an Investment Manager or an Accountant can pay a royalty withdrawal.'))
         for record in self:
             self.env.cr.execute(
                 'SELECT id FROM investment_royalty_withdrawal WHERE id = %s FOR UPDATE',
@@ -126,6 +148,22 @@ class InvestmentRoyaltyWithdrawal(models.Model):
             record.message_post(body=_(
                 'Royalty withdrawal paid: %(move)s (Dr Investor Royalty Payable / Cr %(journal)s).'
             ) % {'move': move.name, 'journal': journal.display_name})
+            # Tells the INVESTOR their royalty withdrawal was paid. Shares the
+            # 'withdrawal' event toggle with the employee-side withdrawal
+            # notification; the templates differ. Cannot raise.
+            self.env['installment.notification.engine'].notify(
+                'withdrawal', record,
+                customer=record.partner_id,
+                employees=None,
+                values={
+                    'reference': record.name or '',
+                    'amount': '%.2f' % (record.amount or 0.0),
+                    'payment_date': str(record.date or ''),
+                    'journal_name': journal.display_name or '',
+                    'company_name': self.env.company.name or '',
+                },
+                log_base={'company_id': record.company_id.id},
+            )
         return True
 
     def action_cancel(self):

@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         Commission Records — NESTED grouping with a subtotal at every level.
+         The owner's hierarchy is
+             Project → Product → Status → Commission Type → Designation → Employee
+         but any subset/order can be chosen in the export wizard.
+
+         Sales Manager / Admin only (group_ids on the action AND a
+         server-side check in commission_records_list_report.py): it shows
+         every employee's earnings side by side, which a plain salesman must
+         not be able to print.
+         ══════════════════════════════════════════════════════════════════ -->
+
+    <!-- One band. Recurses into itself for the next level down, so adding a
+         seventh grouping level needs no template change. -->
+    <template id="report_commission_records_group">
+        <t t-foreach="nodes" t-as="node">
+            <t t-set="pad" t-value="node['depth'] * 12"/>
+            <div t-attf-style="margin-left:{{pad}}px; margin-top:6px; padding:3px 6px;
+                               background:#f2f2f2; border-left:3px solid #1F4E79;">
+                <span style="font-size:9px; color:#666; text-transform:uppercase;">
+                    <t t-esc="node['field_label']"/>
+                </span>
+                <strong style="font-size:12px;"> <t t-esc="node['label']"/></strong>
+                <span class="float-end" style="font-size:10px;">
+                    <t t-esc="node['count']"/> record(s) ·
+                    Gross <span t-esc="node['gross']"
+                                t-options="{'widget': 'monetary', 'display_currency': currency}"/> ·
+                    Net <span t-esc="node['net']"
+                              t-options="{'widget': 'monetary', 'display_currency': currency}"/> ·
+                    <t t-esc="'%.1f' % node['share']"/>% of total
+                </span>
+            </div>
+
+            <!-- Deeper levels first; only the innermost band prints rows. -->
+            <t t-if="node['children']">
+                <t t-set="nodes" t-value="node['children']"/>
+                <t t-call="installment_management.report_commission_records_group"/>
+            </t>
+            <t t-else="">
+                <table class="table table-sm table-bordered"
+                       t-attf-style="font-size:10px; margin-left:{{pad}}px; width:calc(100% - {{pad}}px);">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Date</th>
+                            <th>Employee</th>
+                            <th>Designation</th>
+                            <th>Source</th>
+                            <th>Invoice No.</th>
+                            <th class="text-end">Rate %</th>
+                            <th class="text-end">Base</th>
+                            <th class="text-end">Gross</th>
+                            <th class="text-end">Deducted</th>
+                            <th class="text-end">Net Payable</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="node['records']" t-as="r">
+                            <td><span t-field="r.name"/></td>
+                            <td><span t-field="r.date" t-options="{'widget': 'date'}"/></td>
+                            <td><span t-field="r.employee_id"/></td>
+                            <td><span t-esc="r.designation_level.name or '—'"/></td>
+                            <td>
+                                <t t-if="r.investment_record_id"><span t-field="r.investment_record_id"/></t>
+                                <t t-elif="r.installment_plan_id"><span t-field="r.installment_plan_id"/></t>
+                                <t t-else="">—</t>
+                            </td>
+                            <td>
+                                <!-- The invoice the commission itself sits on, or,
+                                     once withdrawn, the withdrawal bill it was paid
+                                     through — whichever exists. Resolved with sudo()
+                                     in the report so a Sales Manager without
+                                     Accounting rights still gets the number. -->
+                                <span t-esc="invoice_numbers.get(r.id) or '—'"/>
+                            </td>
+                            <td class="text-end"><span t-field="r.commission_rate"/></td>
+                            <td class="text-end">
+                                <span t-field="r.base_amount"
+                                      t-options="{'widget': 'monetary', 'display_currency': r.currency_id}"/>
+                            </td>
+                            <td class="text-end">
+                                <span t-field="r.commission_amount"
+                                      t-options="{'widget': 'monetary', 'display_currency': r.currency_id}"/>
+                            </td>
+                            <td class="text-end">
+                                <span t-esc="r.deduction_amount + r.administration_deduction_amount"
+                                      t-options="{'widget': 'monetary', 'display_currency': r.currency_id}"/>
+                            </td>
+                            <td class="text-end">
+                                <span t-field="r.net_amount"
+                                      t-options="{'widget': 'monetary', 'display_currency': r.currency_id}"/>
+                            </td>
+                            <td><span t-field="r.state"/></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr style="background:#fafafa;">
+                            <th colspan="8" class="text-end">
+                                Subtotal — <span t-esc="node['label']"/>
+                            </th>
+                            <th class="text-end">
+                                <span t-esc="node['gross']"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </th>
+                            <th class="text-end">
+                                <span t-esc="node['deduction']"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </th>
+                            <th class="text-end">
+                                <span t-esc="node['net']"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </th>
+                            <th><span t-esc="'%.1f' % node['share']"/>%</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_commission_records_list">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <h2 class="text-center mb-1">Commission Records</h2>
+                    <div class="text-center text-muted mb-4" style="font-size:11px;">
+                        Grouped by <span t-esc="group_by_label"/>
+                        <t t-if="date_from or date_to">
+                            —
+                            <t t-if="date_from">from <span t-esc="date_from"/></t>
+                            <t t-if="date_to"> to <span t-esc="date_to"/></t>
+                        </t>
+                        · <span t-esc="len(docs)"/> record(s)
+                    </div>
+
+                    <div t-if="not can_read_accounting"
+                         class="alert alert-warning" style="font-size:10px; padding:4px 8px;">
+                        The <strong>Invoice No.</strong> column is blank:
+                        your user has no Accounting access. Every commission figure below is complete.
+                        Ask an administrator for Accounting &gt; Billing to see the invoice numbers.
+                    </div>
+
+                    <t t-if="not docs">
+                        <p class="text-center text-muted">No commission records in this selection.</p>
+                    </t>
+
+                    <t t-call="installment_management.report_commission_records_group"/>
+
+                    <t t-if="docs">
+                        <table class="table table-sm table-bordered mt-4" style="font-size:12px;">
+                            <tr style="background:#eaeaea;">
+                                <th width="55%" class="text-end">GRAND TOTAL (<span t-esc="len(docs)"/> records)</th>
+                                <th width="15%" class="text-end">
+                                    <span t-esc="grand_gross"
+                                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </th>
+                                <th width="15%" class="text-end">
+                                    <span t-esc="grand_deduction"
+                                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </th>
+                                <th width="15%" class="text-end">
+                                    <span t-esc="grand_net"
+                                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </th>
+                            </tr>
+                            <tr>
+                                <td class="text-end text-muted">Gross / Deducted / Net Payable</td>
+                                <td colspan="3" class="text-muted" style="font-size:10px;">
+                                    Deducted = Agency + Administration retention frozen on each record.
+                                    Net Payable is what the employees actually receive.
+                                </td>
+                            </tr>
+                        </table>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_commission_records_list" model="ir.actions.report">
+        <!-- One document for ALL selected records (grouped bands, subtotals and a
+             grand total), so it must never be split into batches — that would
+             produce several separate tables each with its own totals. -->
+        <field name="batch_render_allowed" eval="False"/>
+        <field name="name">Commission Records (Grouped)</field>
+        <field name="model">commission.record</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.report_commission_records_list</field>
+        <field name="report_file">installment_management.report_commission_records_list</field>
+        <field name="binding_model_id" ref="model_commission_record"/>
+        <field name="binding_type">report</field>
+        <!-- Sales Manager / Investment Manager / Admin only. Shows every
+             employee's earnings together, so it is deliberately not printable
+             by a plain salesman. -->
+        <field name="group_ids" eval="[(6, 0, [
+            ref('installment_management.group_installment_manager'),
+            ref('installment_management.group_investment_manager'),
+        ])]"/>
+    </record>
+
+</odoo>

@@ -71,6 +71,9 @@
             <list class="o_list_dbsl_modern o_list_dbsl_banner_investors">
                 <field name="name"/>
                 <field name="partner_id"/>
+                <field name="partner_maryland_customer_id" string="Customer ID" optional="show"/>
+                <field name="maryland_voucher" string="A2Z Invoice" optional="show"/>
+                <field name="partner_customer_code" string="Odoo Ref" optional="hide"/>
                 <field name="product_id"/>
                 <field name="project_id"/>
                 <field name="internal_project_id" optional="hide"/>
@@ -102,10 +105,17 @@
         <field name="arch" type="xml">
             <form class="o_form_dbsl_modern">
                 <header>
-                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight" invisible="state != 'draft'"/>
-                    <button name="action_register_funding" string="Post Funding" type="object" class="oe_highlight"
+                    <button name="action_refetch_from_invoice" string="Re-fetch from Invoice" type="object"
+                            class="btn-secondary"
+                            invisible="state != 'draft' or not maryland_voucher or not id"/>
+
+                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight" invisible="state != 'draft'"
+                            groups="installment_management.group_feature_investment_confirm"/>
+                    <button name="action_register_funding_ui" string="Post Funding" type="object" class="oe_highlight"
+                            groups="installment_management.group_feature_investment_post_funding"
                             invisible="state != 'confirmed' or funding_status == 'posted'"/>
-                    <button name="action_mature" string="Mark Matured" type="object" invisible="state != 'active'"/>
+                    <button name="action_mature" string="Mark Matured" type="object" invisible="state != 'active'"
+                            groups="installment_management.group_investment_manager"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             groups="installment_management.group_investment_manager"
                             invisible="state != 'confirmed' or funding_status == 'posted'"
@@ -116,7 +126,19 @@
                             groups="installment_management.group_investment_manager"
                             invisible="state not in ('confirmed','active','matured')"
                             confirm="This rebuilds ONLY the designation commission (Investment Sale + Renewal) from the current designation rules. In-charge, Special Bonus and royalty are not touched. Use it after fixing designation rates on an investment that paid no commission. Already-paid commissions block this. Continue?"/>
-                    <button name="action_terminate" string="Terminate" type="object" invisible="state in ('draft','matured','terminated')"/>
+                    <button name="action_terminate" string="Terminate" type="object" invisible="state in ('draft','matured','terminated')"
+                            groups="installment_management.group_investment_admin"/>
+                    <!-- PDF buttons, visible instead of buried in the cog menu.
+                         Two versions on purpose: the client one carries no
+                         banking/commission detail, the internal one does and is
+                         therefore manager-only. -->
+                    <button name="%(installment_management.action_report_investment_record)d"
+                            string="Print (Client)" type="action" class="btn-secondary"
+                            icon="fa-file-pdf-o"/>
+                    <button name="%(installment_management.action_report_investment_record_internal)d"
+                            string="Print (Internal)" type="action" class="btn-secondary"
+                            icon="fa-file-pdf-o"
+                            groups="installment_management.group_investment_manager,installment_management.group_installment_manager"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,active,matured"/>
                 </header>
                 <sheet>
@@ -124,7 +146,8 @@
                         <button name="action_view_royalty" type="object" class="oe_stat_button" icon="fa-calendar">
                             <field name="royalty_schedule_count" widget="statinfo" string="Royalty Schedule"/>
                         </button>
-                        <button name="action_view_transfers" type="object" class="oe_stat_button" icon="fa-random">
+                        <button name="action_view_transfers" type="object" class="oe_stat_button" icon="fa-random"
+                                groups="installment_management.group_investment_manager">
                             <field name="transfer_count" widget="statinfo" string="Transfers"/>
                         </button>
                         <button name="action_view_receipt_move" type="object" class="oe_stat_button" icon="fa-book"
@@ -132,15 +155,18 @@
                             <span>Funding Entry</span>
                         </button>
                         <button name="action_view_amount_splits" type="object" class="oe_stat_button" icon="fa-pie-chart"
-                                invisible="amount_split_count == 0">
+                                invisible="amount_split_count == 0"
+                                groups="installment_management.group_investment_admin">
                             <field name="amount_split_count" widget="statinfo" string="Amount Splits"/>
                         </button>
                         <button name="action_view_commissions" type="object" class="oe_stat_button" icon="fa-percent"
-                                invisible="commission_count == 0">
+                                invisible="commission_count == 0"
+                                groups="installment_management.group_investment_manager">
                             <field name="commission_count" widget="statinfo" string="Commissions"/>
                         </button>
                         <button name="action_view_incharge_commissions" type="object" class="oe_stat_button" icon="fa-user-circle"
-                                invisible="incharge_commission_count == 0">
+                                invisible="incharge_commission_count == 0"
+                                groups="installment_management.group_investment_manager">
                             <field name="incharge_commission_count" widget="statinfo" string="In-charge"/>
                         </button>
                         <button name="action_view_unallocated_incharge_pool" type="object"
@@ -152,18 +178,45 @@
                     <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
                     <group>
                         <group>
-                            <field name="partner_id"/>
+                            <!-- Deliberately NOT hidden after draft: existing plans
+                                 created before the Customer ID became mandatory have
+                                 to be openable and backfilled by fetching. -->
+                            <field name="customer_id_required" invisible="1"/>
+                            <!-- Comes from the invoice fetch and nowhere else. The
+                                 customer-ID endpoint is the previous generation of
+                                 this integration and is no longer used here. -->
+                            <field name="maryland_customer_id"
+                                   string="Customer ID (A2Z)"
+                                   readonly="1" force_save="1"
+                                   placeholder="comes from the invoice"/>
+                            <field name="partner_maryland_customer_id" invisible="1"/>
+                            <field name="maryland_fetch_nonce" invisible="1"/>
+                            <field name="maryland_locked" invisible="1"/>
+                            <field name="maryland_source" invisible="maryland_source == 'manual'"/>
+                            <field name="voucher_required" invisible="1"/>
+                            <field name="maryland_voucher_nonce" invisible="1"/>
+                            <field name="maryland_voucher" widget="maryland_invoice_fetch"
+                                   string="A2Z Invoice / Voucher"
+                                   readonly="maryland_locked"
+                                   required="voucher_required"/>
+                            <field name="maryland_product_name" invisible="not maryland_product_name"/>
+                            <field name="partner_id" readonly="maryland_locked"/>
                             <field name="product_id"/>
                             <field name="project_id"/>
                             <field name="tier_id" invisible="product_id"/>
                             <field name="referrer_employee_id" required="1"/>
+                            <!-- Drives the "own documents only" restriction: a
+                                 user without "Investment Plans: See All Records"
+                                 sees only the plans they own or created. -->
+                            <field name="user_id" options="{'no_create': True}"/>
                             <field name="referral_upline_display" invisible="not referrer_employee_id"
-                                   readonly="1" class="text-muted"/>
+                                   readonly="1" class="text-muted"
+                                   groups="installment_management.group_investment_admin"/>
                         </group>
                         <group>
-                            <field name="amount"/>
+                            <field name="amount" readonly="maryland_locked"/>
                             <field name="start_date"/>
-                            <field name="funding_date"/>
+                            <field name="funding_date" readonly="maryland_locked"/>
                             <field name="duration_years" invisible="product_id"/>
                             <field name="end_date"/>
                             <field name="funding_status"/>
@@ -172,7 +225,7 @@
                         </group>
                     </group>
                     <group>
-                        <group string="Implementation">
+                        <group string="Implementation" groups="installment_management.group_investment_admin">
                             <!-- These values are supplied by the selected product/project
                                  rule (product._prepare_rule_vals_from_product) and get
                                  re-applied on every confirm — editing them here would be
@@ -191,19 +244,34 @@
                                 the final rule and generates the royalty schedule.
                             </div>
                             <field name="royalty_rate_id" readonly="state != 'draft'"
-                                   options="{'no_create': True, 'no_create_edit': True}"/>
-                            <field name="royalty_start_date"/>
-                            <field name="royalty_interval_value" readonly="state != 'draft'"/>
-                            <field name="royalty_interval_unit" readonly="state != 'draft'"/>
-                            <field name="royalty_tenure_value" readonly="state != 'draft'"/>
-                            <field name="royalty_tenure_unit" readonly="state != 'draft'"/>
-                            <field name="first_royalty_due_date"/>
-                            <field name="royalty_type" readonly="state != 'draft'"/>
-                            <field name="royalty_percentage" readonly="state != 'draft'"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   groups="installment_management.group_investment_admin"/>
+                            <field name="royalty_start_date" groups="installment_management.group_investment_admin"/>
+                            <field name="royalty_interval_value" readonly="state != 'draft'"
+                                   groups="installment_management.group_investment_admin"/>
+                            <field name="royalty_interval_unit" readonly="state != 'draft'"
+                                   groups="installment_management.group_investment_admin"/>
+                            <field name="royalty_tenure_value" readonly="state != 'draft'"
+                                   groups="installment_management.group_investment_admin"/>
+                            <field name="royalty_tenure_unit" readonly="state != 'draft'"
+                                   groups="installment_management.group_investment_admin"/>
+                            <field name="first_royalty_due_date" groups="installment_management.group_investment_admin"/>
+                            <!-- Royalty Amount (percent/fixed) stays visible to the salesman as
+                                 read-only — they need to know the rate they sold at — but only a
+                                 Manager or Admin may edit it. royalty_type is kept visible to
+                                 everyone (not admin-only) so its value stays loaded for the
+                                 invisible= conditions below; hiding it via groups= here would
+                                 drop it from the arch for non-admins and break those conditions. -->
+                            <field name="royalty_type" readonly="state != 'draft' or not is_investment_manager"/>
+                            <field name="first_year_royalty_percentage" readonly="1"
+                                   invisible="not first_year_royalty_enabled"/>
+                            <field name="first_year_royalty_enabled" invisible="1"/>
+                            <field name="royalty_percentage" readonly="state != 'draft' or not is_investment_manager"
                                    invisible="royalty_type != 'percent'"/>
-                            <field name="fixed_royalty_amount" readonly="state != 'draft'"
+                            <field name="fixed_royalty_amount" readonly="state != 'draft' or not is_investment_manager"
                                    invisible="royalty_type != 'fixed'"/>
-                            <field name="allow_investor_transfer" readonly="state != 'draft'"/>
+                            <field name="allow_investor_transfer" readonly="state != 'draft'"
+                                   groups="installment_management.group_investment_admin"/>
                         </group>
                     </group>
                     <group>
@@ -214,10 +282,38 @@
                             <field name="internal_product_id"/>
                         </group>
                         <group string="Accounting">
-                            <field name="receipt_journal_id"/>
+                            <field name="receipt_journal_id" readonly="receipt_move_id != False"
+                                   options="{'no_create': True}"
+                                   placeholder="Bank / bKash / Nagad / Cash"/>
+                            <field name="receipt_journal_is_mfs" invisible="1"/>
+                            <field name="receipt_journal_type" invisible="1"/>
                             <field name="receipt_move_id" readonly="1"/>
+                            <field name="funding_receipt_invoice_id" readonly="1"
+                                   invisible="not funding_receipt_invoice_id"/>
                         </group>
-                        <group string="Frozen Unsettled Routing">
+                        <group string="Bank Transfer Details"
+                               invisible="receipt_journal_is_mfs or receipt_journal_type != 'bank'">
+                            <div class="text-muted mb-2" colspan="2">
+                                Recorded on the funding journal entry so an accounts
+                                officer can trace the money back to the bank slip.
+                            </div>
+                            <field name="funding_bank_method" readonly="receipt_move_id != False"/>
+                            <field name="funding_account_number" readonly="receipt_move_id != False"/>
+                            <field name="funding_branch_name" readonly="receipt_move_id != False"/>
+                            <field name="funding_account_holder" readonly="receipt_move_id != False"/>
+                            <field name="funding_payment_note" readonly="receipt_move_id != False"/>
+                        </group>
+                        <group string="Mobile Financial Service Details"
+                               invisible="not receipt_journal_is_mfs">
+                            <div class="text-muted mb-2" colspan="2">
+                                Recorded on the funding journal entry so an accounts
+                                officer can match it against the bKash/Nagad report.
+                            </div>
+                            <field name="funding_mfs_txn_id" readonly="receipt_move_id != False"/>
+                            <field name="funding_mfs_sender_number" readonly="receipt_move_id != False"/>
+                            <field name="funding_payment_note" readonly="receipt_move_id != False"/>
+                        </group>
+                        <group string="Frozen Unsettled Routing" groups="installment_management.group_investment_admin">
                             <div class="text-muted mb-2" colspan="2">
                                 Copied from the project and frozen at confirmation.
                                 Change the project configuration while this investment is Draft.
@@ -234,7 +330,8 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Referral Hierarchy" invisible="not referrer_employee_id">
+                        <page string="Referral Hierarchy" invisible="not referrer_employee_id"
+                              groups="installment_management.group_investment_manager">
                             <field name="referral_upline_ids" readonly="1">
                                 <list create="0" delete="0" edit="0">
                                     <field name="name"/>
@@ -277,6 +374,11 @@
                                 </list>
                             </field>
                         </page>
+                        <!-- Visible to everyone, including plain salesmen: they are the
+                             ones who actually know who was in charge of a sale, and the
+                             owner wants them able to add in-charge people. The LINES stay
+                             readonly once the record leaves Draft (frozen "paid as sold"),
+                             so seeing it later is read-only by nature. -->
                         <page string="In-charge">
                             <div class="text-muted mb-2">
                                 Employees sharing the in-charge pool for this sale. When employees are selected,
@@ -310,7 +412,8 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Special Bonus" name="special_bonus">
+                        <page string="Special Bonus" name="special_bonus"
+                              groups="installment_management.group_investment_manager">
                             <div class="text-muted mb-2">
                                 Special Bonus (SB) is carved from the company amount and shared among
                                 upline employees who were SKIPPED from normal commission because a
@@ -353,6 +456,15 @@
                                     <field name="share_percent" optional="hide" string="Share % (legacy)"/>
                                 </list>
                             </field>
+                            <separator string="Extra Commission vs Agency" invisible="not extra_commission_total"
+                                       groups="installment_management.group_investment_admin"/>
+                            <group invisible="not extra_commission_total"
+                                   groups="installment_management.group_investment_admin">
+                                <field name="extra_commission_total"/>
+                                <field name="extra_commission_agency_base_percent" readonly="1" string="Agency % (before Extra Commission)"/>
+                                <field name="extra_commission_agency_deduction_percent" readonly="1" string="Extra Commission Deduction %"/>
+                                <field name="extra_commission_agency_status" nolabel="1" readonly="1"/>
+                            </group>
                         </page>
                         <page string="Renewal Commissions" groups="installment_management.group_investment_manager">
                             <div class="text-muted mb-2">
@@ -402,7 +514,7 @@
                                 </group>
                             </group>
                         </page>
-                        <page string="Commission Structure" groups="installment_management.group_investment_manager">
+                        <page string="Commission Structure" groups="installment_management.group_investment_admin">
                             <div class="text-muted mb-2">
                                 Frozen at confirmation ("paid as sold"): later promotions or rate changes
                                 never modify commissions of this investment.
@@ -480,6 +592,10 @@
             <search string="Search Investments">
                 <field name="name"/>
                 <field name="partner_id"/>
+                <field name="partner_maryland_customer_id" string="Customer ID"
+                       filter_domain="[('partner_maryland_customer_id', 'ilike', self)]"/>
+                <field name="maryland_voucher" string="A2Z Invoice / Voucher"
+                       filter_domain="[('maryland_voucher', 'ilike', self)]"/>
                 <field name="investor_contact_search" string="Investor Mobile/Email/Agent ID"/>
                 <field name="referrer_employee_id"/>
                 <field name="referrer_contact_search" string="Referrer Mobile/Email/Agent ID"/>
@@ -493,8 +609,11 @@
                 <filter string="Terminated" name="terminated" domain="[('state', '=', 'terminated')]"/>
                 <group>
                     <filter string="Investor" name="group_partner" context="{'group_by': 'partner_id'}"/>
-                    <filter string="Referrer" name="group_referrer" context="{'group_by': 'referrer_employee_id'}"/>
+                    <filter string="Referred By" name="group_referrer" context="{'group_by': 'referrer_employee_id'}"/>
+                    <filter string="Product" name="group_product" context="{'group_by': 'product_id'}"/>
+                    <filter string="Customer ID" name="group_customer_id" context="{'group_by': 'partner_maryland_customer_id'}"/>
                     <filter string="Project" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Funded / Not Funded" name="group_funding" context="{'group_by': 'funding_status'}"/>
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
                 </group>
             </search>
@@ -616,6 +735,7 @@
             <list>
                 <field name="record_id"/>
                 <field name="partner_id"/>
+                <field name="referrer_employee_id" string="Referred By" optional="show"/>
                 <field name="project_id"/>
                 <field name="product_id"/>
                 <field name="year_number"/>
@@ -648,8 +768,10 @@
                     <button name="action_mark_due" string="Mark Due" type="object" invisible="state != 'pending'"/>
                     <button name="action_create_withdrawal_payment" string="Post Royalty Payment" type="object" class="oe_highlight"
                             invisible="state not in ('pending','due')"
+                            groups="installment_management.group_investment_manager"
                             confirm="You are posting this royalty payment MANUALLY (the daily cron would post it automatically on the due date). It creates the accounting entry, and once EVERY royalty period of the year is paid, that year's employee and in-charge commissions approve automatically. Do you want to confirm?"/>
-                    <button name="action_skip" string="Hold" type="object" invisible="state not in ('pending','due')"/>
+                    <button name="action_skip" string="Hold" type="object" invisible="state not in ('pending','due')"
+                            groups="installment_management.group_investment_manager"/>
                     <button name="action_release_hold" string="Release Hold" type="object" invisible="state != 'skipped'"
                             groups="installment_management.group_investment_manager"/>
                     <button name="action_reverse_royalty_payment" string="Reverse Royalty Payment" type="object"

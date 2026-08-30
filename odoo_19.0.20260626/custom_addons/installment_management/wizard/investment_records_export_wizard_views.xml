@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_investment_records_export_wizard_form" model="ir.ui.view">
+        <field name="name">investment.records.export.wizard.form</field>
+        <field name="model">investment.records.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Download Investment Plans">
+                <div class="alert alert-info" role="status">
+                    Downloads investment plans with their full detail — investor, project,
+                    product, referrer, amount, tenure, royalty rate and schedule, status
+                    and funding paperwork. The Excel file adds a second
+                    <strong>Royalty Schedules</strong> sheet with every scheduled and paid
+                    royalty line.
+                </div>
+                <group>
+                    <group string="Scope">
+                        <field name="use_selection"/>
+                        <field name="selected_ids" widget="many2many_tags"
+                               invisible="not use_selection" readonly="1"/>
+                        <field name="date_from" invisible="use_selection"/>
+                        <field name="date_to" invisible="use_selection"/>
+                        <field name="state_filter" invisible="use_selection"/>
+                        <field name="funding_filter" invisible="use_selection"/>
+                    </group>
+                    <group string="Output">
+                        <field name="report_format" widget="radio"/>
+                        <field name="group_by"/>
+                        <field name="show_funding"/>
+                    </group>
+                </group>
+                <group string="Filters (leave empty for everything)" invisible="use_selection">
+                    <field name="project_ids" widget="many2many_tags"/>
+                    <field name="product_ids" widget="many2many_tags"/>
+                    <field name="partner_ids" widget="many2many_tags"/>
+                    <field name="referrer_ids" widget="many2many_tags"/>
+                </group>
+                <footer>
+                    <button name="action_export" string="Download" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_investment_records_export_wizard" model="ir.actions.act_window">
+        <field name="name">Download Investment Plans</field>
+        <field name="res_model">investment.records.export.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Also offered from the list view's Action menu, pre-loaded with the
+         ticked rows — that is the "from the list view I can download" half of
+         the ask; the menu above is the "download ALL of them" half. -->
+    <record id="action_investment_records_export_from_list" model="ir.actions.act_window">
+        <field name="name">Download Selected Plans</field>
+        <field name="res_model">investment.records.export.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="model_investment_record"/>
+        <field name="binding_view_types">list</field>
+        <field name="context">{'default_use_selection': True, 'default_selected_ids': active_ids}</field>
+    </record>
+
+</odoo>

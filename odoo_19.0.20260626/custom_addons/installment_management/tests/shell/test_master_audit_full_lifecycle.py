@@ -40,9 +40,14 @@ job_manager = env['hr.job'].create({'name': 'Audit Manager', 'hierarchy_level': 
 job_seller = env['hr.job'].create({'name': 'Audit Seller', 'hierarchy_level': 23})
 
 director = env['hr.employee'].create({'name': 'Audit Director Emp', 'job_id': job_director.id, 'enable_commission': True})
+# Extra Commission (v19.0.2.1.32) is only ever paid to Recipients, never to
+# the entitled employee — recip_manager is the person who actually receives
+# manager's 1%% Extra Commission entitlement.
+recip_manager = env['hr.employee'].create({'name': 'Audit Manager Extra Recipient', 'job_id': job_manager.id, 'enable_commission': True})
 manager = env['hr.employee'].create({
     'name': 'Audit Manager Emp', 'job_id': job_manager.id, 'enable_commission': True,
-    'parent_id': director.id, 'extra_commission_percent': 1.0, 'extra_commission_scope': 'every_year'})
+    'parent_id': director.id, 'extra_commission_percent': 1.0, 'extra_commission_scope': 'every_year',
+    'extra_commission_line_ids': [(0, 0, {'employee_id': recip_manager.id, 'percent': 1.0})]})
 seller = env['hr.employee'].create({
     'name': 'Audit Seller Emp', 'job_id': job_seller.id, 'enable_commission': True, 'parent_id': manager.id})
 incharge_emp = env['hr.employee'].create({'name': 'Audit Incharge Emp', 'job_id': job_seller.id, 'enable_commission': True})
@@ -103,10 +108,10 @@ ok('Stage 1: normal designation commission exact — Seller 3000, Manager 2000, 
 assert round(sum(inc.mapped('commission_amount')), 2) == 1000.0  # 1% of 100000
 ok('Stage 1: in-charge commission = 1000 (1%% of 100000)')
 
-assert len(extra) == 1 and extra.employee_id == manager
+assert len(extra) == 1 and extra.employee_id == recip_manager and extra.extra_commission_source_employee_id == manager
 assert round(extra.commission_amount, 2) == 1000.0, extra.commission_amount  # 1% Extra Commission
 assert extra.commission_type == 'extra' and extra.stream_type == 'extra_commission'
-ok('Stage 1: Extra Commission properly done — Manager gets an ADDITIONAL 1000 (1%%) on top of his normal 2000, '
+ok('Stage 1: Extra Commission properly done — the RECIPIENT gets an ADDITIONAL 1000 (1%%), never Manager himself; '
    'total payout (8000) genuinely exceeds the 7%% pool as intentionally designed')
 
 mgr_normal = sale.filtered(lambda c: c.employee_id == manager)
@@ -156,10 +161,12 @@ year2_extra = Comm.search([
     ('investment_record_id', '=', inv.id), ('stream_type', '=', 'extra_commission'),
     ('renewal_line_id', '!=', False)])
 assert len(year2_extra) == 1 and round(year2_extra.commission_amount, 2) == 1000.0
+assert year2_extra.employee_id == recip_manager, year2_extra.employee_id
 assert year2_extra.state == 'approved'
-ok('Stage 4: year-2 royalty posted -> renewal commissions (incl. REPEATING Extra Commission, scope=every_year) '
-   'approved, AND Manager\'s employee.commission_balance genuinely increased (%.2f -> %.2f) — balance IS correctly '
-   'added, not just a state flip' % (mgr_balance_before, mgr_balance_after))
+ok('Stage 4: year-2 royalty posted -> renewal commissions (incl. REPEATING Extra Commission, scope=every_year, '
+   'still paid only to the recipient) approved, AND Manager\'s employee.commission_balance genuinely increased '
+   '(%.2f -> %.2f) from his own normal designation commission — balance IS correctly added, not just a state '
+   'flip' % (mgr_balance_before, mgr_balance_after))
 
 inv.write({'end_date': date.today() - timedelta(days=1)})
 inv.action_mature()
@@ -167,9 +174,12 @@ assert inv.state == 'matured'
 ok('Stage 4b: investment can be marked Matured once its end date has passed, after both years\' royalty are posted')
 
 # ══════════════════ STAGE 5: WITHDRAWAL — does it hit journals? ══════════════════
-manager.work_contact_id = env['res.partner'].create({'name': 'Audit Manager Contact'}).id
+# Withdraw for recip_manager (the actual recipient of both years' Extra
+# Commission) — proves Extra Commission earned by a recipient is genuinely
+# withdrawable via the real journal-entry flow, same as any other commission.
+recip_manager.work_contact_id = env['res.partner'].create({'name': 'Audit Manager Extra Recipient Contact'}).id
 wd = env['commission.withdrawal'].create({
-    'employee_id': manager.id, 'withdrawal_type': 'full', 'withdrawal_amount': 1.0})
+    'employee_id': recip_manager.id, 'withdrawal_type': 'full', 'withdrawal_amount': 1.0})
 available = wd.available_balance
 assert available > 0, available
 wd.withdrawal_amount = available
@@ -183,13 +193,12 @@ gross_lines = sum(inv_move.line_ids.filtered(
 retention_lines = sum(inv_move.line_ids.filtered(lambda l: 'Retention' in (l.account_id.name or '')).mapped('credit'))
 assert gross_lines > 0, 'No gross commission expense line on the withdrawal journal entry'
 assert retention_lines > 0, 'No retention (deduction) line on the withdrawal journal entry'
-# Gross must include BOTH normal commission and Extra Commission — one combined payout, one journal entry.
 linked = wd.commission_record_ids
 assert linked.filtered(lambda c: c.stream_type == 'extra_commission'), \
     'Extra Commission records were not linked into the withdrawal at all'
+assert manager not in linked.mapped('employee_id'), 'Manager himself must never appear as a paid recipient'
 ok('Stage 5: withdrawal DOES hit journals — a real account.move (in_receipt) with gross commission expense + '
-   'Agency/Administration retention lines, and the linked commission records correctly INCLUDE Extra Commission '
-   '(not paid out through some separate, forgotten mechanism)')
+   'Agency/Administration retention lines, correctly paid to the RECIPIENT (never Manager himself)')
 
 inv_move.action_post()
 payment_journal = env['account.journal'].search([('type', 'in', ('bank', 'cash'))], limit=1)
@@ -204,14 +213,16 @@ if payment_journal and inv_move.state == 'posted':
         # The withdrawal auto-syncs to 'paid' the moment the invoice is
         # operationally paid (see _sync_state_from_invoice) — no separate
         # manual action_mark_paid() call is needed or possible at this point.
-        manager.invalidate_recordset()
-        balance_after_withdrawal = manager.commission_balance
-        assert round(balance_after_withdrawal, 2) < round(mgr_balance_after, 2), (
-            balance_after_withdrawal, mgr_balance_after)
+        recip_balance_before_withdrawal = available
+        recip_manager.invalidate_recordset()
+        recip_balance_after_withdrawal = recip_manager.commission_balance
+        assert round(recip_balance_after_withdrawal, 2) < round(recip_balance_before_withdrawal, 2), (
+            recip_balance_after_withdrawal, recip_balance_before_withdrawal)
         assert all(c.state == 'paid' for c in linked), linked.mapped('state')
         ok('Stage 5b: withdrawal auto-synced to Paid the moment the bank payment posted (no manual step needed) -> '
-           'ALL linked commission records (including Extra Commission) marked Paid, Manager\'s balance correctly '
-           'DROPS after withdrawal (was %.2f, now %.2f)' % (mgr_balance_after, balance_after_withdrawal))
+           'ALL linked commission records (including Extra Commission) marked Paid, the RECIPIENT\'s balance '
+           'correctly DROPS after withdrawal (was %.2f, now %.2f)' % (
+               recip_balance_before_withdrawal, recip_balance_after_withdrawal))
     else:
         print('NOTE: payment registration did not fully settle in this scratch environment '
               '(payment_state=%s) — journal creation (Stage 5) is still fully verified above.' % inv_move.payment_state)

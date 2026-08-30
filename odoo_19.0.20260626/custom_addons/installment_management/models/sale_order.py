@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
+from odoo.exceptions import UserError
 
 
 class SaleOrderLine(models.Model):
@@ -180,8 +181,16 @@ class SaleOrder(models.Model):
                 order.payment_structure_invoice_count = 0
 
     def _compute_commission_count(self):
+        # v19.0.2.1.37 FIX: this field has no `groups=` wrapper in the view
+        # (it's referenced standalone, not only inside the group-gated
+        # smart button), so it's fetched for EVERY user opening a sale
+        # order — including plain Sales/Invoicing users with no
+        # Installment/Investment group at all, who have zero ACL on
+        # commission.record and would otherwise hit AccessError just
+        # opening a quotation.
+        Commission = self.env['commission.record'].sudo()
         for order in self:
-            order.commission_count = self.env['commission.record'].search_count([
+            order.commission_count = Commission.search_count([
                 ('sale_order_id', '=', order.id)
             ])
 

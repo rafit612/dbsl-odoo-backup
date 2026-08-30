@@ -68,6 +68,20 @@ class A2zAgentImportWizard(models.TransientModel):
              'hierarchy levels come from the standard A2Z ladder.')
     designation_filename = fields.Char()
 
+    only_new = fields.Boolean(
+        string='Add new employees only', default=True,
+        help='Ticked (recommended for a top-up import): employees that already '
+             'exist by agent code are left completely untouched — only the new '
+             'agents in the file are created. Untick to also refresh the '
+             'existing employees from the file, which OVERWRITES any correction '
+             'made in Odoo since the last import.')
+    bizid_filter = fields.Char(
+        string='Company (bizid)', default='100',
+        help='The legacy export can contain several companies, and they reuse '
+             'the same agent codes (AG-000001 exists once per company). Leave '
+             'this set to the company you are importing, or clear it to import '
+             'every row — which will collide on those shared codes.')
+
     line_ids = fields.One2many(
         'a2z.agent.import.line', 'wizard_id', string='Preview')
 
@@ -100,6 +114,17 @@ class A2zAgentImportWizard(models.TransientModel):
         if not self.agent_file:
             raise UserError(_('Please upload the agent CSV file first.'))
         raw_rows = self._read_csv(self.agent_file, 'xagsl')
+
+        # Several companies share one export and reuse agent codes, so importing
+        # every row would collide AG-000001 six times over and corrupt the MLM
+        # tree. Restrict to one company unless the user deliberately clears it.
+        if self.bizid_filter and 'bizid' in (raw_rows[0] or {}):
+            wanted = _clean(self.bizid_filter)
+            raw_rows = [r for r in raw_rows if _clean(r.get('bizid')) == wanted]
+            if not raw_rows:
+                raise UserError(_(
+                    'No rows in this file have bizid "%s". Check the value or '
+                    'clear the field to import every company.', wanted))
 
         known_ids = {_clean(r['xagsl']) for r in raw_rows}
         parsed = []
@@ -167,6 +192,7 @@ class A2zAgentImportWizard(models.TransientModel):
             for emp in self.env['hr.employee'].with_context(
                 active_test=False).search([('legacy_agent_code', '!=', False)])
         }
+        agsl_to_code = {r['agsl']: r['code'] for r in parsed}
         self.line_ids.unlink()
         lines, n_new, n_upd, n_arch, n_bad = [], 0, 0, 0, 0
         for row in parsed:
@@ -176,6 +202,10 @@ class A2zAgentImportWizard(models.TransientModel):
             elif row['code'] in existing:
                 status = 'update'
                 n_upd += 1
+                if self.only_new:
+                    # Counted, but shown as untouched so the preview does not
+                    # promise a change that will not happen.
+                    pass
             else:
                 status = 'new'
                 n_new += 1
@@ -185,12 +215,17 @@ class A2zAgentImportWizard(models.TransientModel):
                 'agent_code': row['code'],
                 'name': row['name'],
                 'designation': row['designation'],
-                'manager_code': ('AG-%06d' % int(row['refid'])
-                                 if row['refid'] else ''),
+                # xrefid is the legacy SERIAL, not the number inside the
+                # agent code (serial 662 is AG-000637), so it must be
+                # translated through the file's own serial->code map. Showing
+                # the raw serial here would print an upline that does not exist.
+                'manager_code': agsl_to_code.get(row['refid'], ''),
                 'mobile': row['mobile_phone'],
                 'status': status,
-                'note': row['issues'] or
-                        ('' if row['active'] else _('will be archived')),
+                'note': row['issues'] or (
+                    _('already exists — left untouched')
+                    if (status == 'update' and self.only_new)
+                    else ('' if row['active'] else _('will be archived'))),
             }))
         self.write({
             'line_ids': lines,
@@ -230,12 +265,30 @@ class A2zAgentImportWizard(models.TransientModel):
             emp.legacy_agent_code: emp
             for emp in Employee.search([('legacy_agent_code', '!=', False)])
         }
-        by_agsl, created, updated, skipped = {}, 0, 0, 0
+        by_agsl, created, updated, skipped, untouched = {}, 0, 0, 0, 0
+
+        # Uplines must resolve against employees ALREADY in Odoo too, not only
+        # against rows in this file. On a top-up import the referrer of a new
+        # agent is almost always someone imported months ago, and the original
+        # code would have silently left those new employees with no upline at
+        # all — breaking the MLM chain exactly where it matters.
+        by_code = dict(existing)
+        agsl_to_code = {r['agsl']: r['code'] for r in parsed}
+        for row in parsed:
+            if not row['issues'] and row['code'] in existing:
+                by_agsl[row['agsl']] = existing[row['code']]
+
         for row in parsed:
             if row['issues']:
                 skipped += 1
                 continue
             parent = by_agsl.get(row['refid'])
+            if not parent and row['refid']:
+                # xrefid is the legacy SERIAL (xagsl), which is NOT the number
+                # inside the agent code — serial 662 is AG-000637, not
+                # AG-000662. So the serial has to be translated through the
+                # file's own serial->code map before looking the employee up.
+                parent = by_code.get(agsl_to_code.get(row['refid']))
             values = {
                 'name': row['name'],
                 'legacy_agent_code': row['code'],
@@ -259,12 +312,18 @@ class A2zAgentImportWizard(models.TransientModel):
             }
             employee = existing.get(row['code'])
             if employee:
-                employee.write(values)
-                updated += 1
+                if self.only_new:
+                    # Deliberately no write(): a top-up import must not revert
+                    # corrections made in Odoo since the last import.
+                    untouched += 1
+                else:
+                    employee.write(values)
+                    updated += 1
             else:
                 employee = Employee.create(values)
                 created += 1
             by_agsl[row['agsl']] = employee
+            by_code[row['code']] = employee
 
         self.write({
             'state': 'done',
@@ -273,9 +332,10 @@ class A2zAgentImportWizard(models.TransientModel):
                 'Designations ensured: %(jobs)s<br/>'
                 'Employees created: %(created)s<br/>'
                 'Employees updated: %(updated)s<br/>'
+                'Existing employees left untouched: %(untouched)s<br/>'
                 'Rows skipped (invalid): %(skipped)s',
-                jobs=len(jobs), created=created,
-                updated=updated, skipped=skipped),
+                jobs=len(jobs), created=created, updated=updated,
+                untouched=untouched, skipped=skipped),
         })
         return self._reopen()
 

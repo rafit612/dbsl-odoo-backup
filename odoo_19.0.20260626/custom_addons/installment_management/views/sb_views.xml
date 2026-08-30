@@ -25,10 +25,12 @@
 
     <!-- Installment side -->
     <record id="action_sb_commissions_installment" model="ir.actions.act_window">
-        <field name="name">Special Bonus (Installment)</field>
+        <!-- Central Commission menu: BOTH installment and investment Special
+             Bonus. (Investments menu keeps its investment-scoped action above.) -->
+        <field name="name">Special Bonus</field>
         <field name="res_model">commission.record</field>
         <field name="view_mode">list,form,pivot,graph</field>
-        <field name="domain">[('stream_type', '=', 'special_bonus'), ('installment_plan_id', '!=', False)]</field>
+        <field name="domain">[('stream_type', '=', 'special_bonus')]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No Special Bonus records yet</p>
             <p>Special Bonus is distributed on every payment of an installment plan

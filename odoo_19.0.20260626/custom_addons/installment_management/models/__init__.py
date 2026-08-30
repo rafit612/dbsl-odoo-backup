@@ -19,11 +19,14 @@ from . import installment_payment_term  # Phase 4: Payment terms integration
 from . import installment_schedule_reminder  # Phase 4: Payment reminders
 from . import portal_wizard  # Phase 4: Portal wizard SMS integration
 from . import sale_order
+from . import account_journal  # is_mfs flag (bKash/Nagad/Rocket/Upay/Bangla QR)
 from . import account_move
 from . import installment_payment_receipt
 from . import installment_payment_refund
 from . import installment_penalty_config
 from . import res_partner
+from . import maryland_api_sync  # On-demand mother-software API lookup (contact + project)
+from . import maryland_collection_sync  # Invoice/voucher-keyed lookup (investment creation)
 from . import installment_sms_log
 from . import installment_sms_template
 from . import commission_config
@@ -62,3 +65,5 @@ from . import sb_line  # Special Bonus eligible candidates (frozen) + per-record
 from . import commission_balance_adjustment  # Employee commission balance adjustments (loans/bonuses/etc.)
 # Phase Next: Resale / transfer audit
 from . import installment_plan_transfer
+from . import notification_engine
+from . import ir_actions_report

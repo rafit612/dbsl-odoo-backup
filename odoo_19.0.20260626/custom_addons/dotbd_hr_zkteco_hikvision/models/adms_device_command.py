@@ -8,7 +8,7 @@
 ################################################################################
 
 import logging
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -66,6 +66,14 @@ class ADMSDeviceCommand(models.Model):
     finger_index = fields.Integer(string='Biometric Index/FID', default=0,
         help='0-9 for fingers, 50 for Face, etc.')
     template_id = fields.Many2one('biometric.fp.template', string='Biometric Template to Sync')
+
+    manual_retries = fields.Integer(
+        string='Manual Retries', default=0, copy=False,
+        help='Times an admin pressed Retry on this command, as opposed to '
+             'the automatic stale-command sweeper. Kept separate from '
+             'dispatch_attempts so a manual retry always gets a fresh '
+             'dispatch budget instead of inheriting whatever attempt count '
+             'the automatic sweeper had already used.')
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -157,6 +165,60 @@ class ADMSDeviceCommand(models.Model):
         """Format command for ADMS protocol: C:{id}:{body}"""
         self.ensure_one()
         return f'C:{self.command_id}:{self.command_body}'
+
+    def action_retry(self):
+        """Manually retry a failed command — give it a fresh dispatch budget.
+
+        The automatic sweeper (:meth:`_cron_requeue_stale_commands`) only
+        re-queues commands stuck in 'sent' past a timeout — it never touches
+        a command the device explicitly rejected (``/iclock/devicecmd``
+        reports ``Return != 0``), because that failure is not a
+        network/timing problem the sweeper can fix by trying again
+        unattended. It could be a real one (bad PIN, template too large,
+        device full) that needs a human to look at first — which is exactly
+        what pressing Retry is: a deliberate decision, not an automatic loop.
+
+        Resets to 'pending' with ``dispatch_attempts`` back to 0, so a
+        command that reached ``_MAX_DISPATCH_ATTEMPTS`` via the automatic
+        sweeper is not immediately re-failed by the very next getrequest
+        poll — the retry gets its own full budget. ``manual_retries`` is
+        separate and never reset, so the command's history in the list view
+        still shows how many times a human intervened, not just the
+        network-level dispatch count.
+        """
+        skipped = self.filtered(lambda c: c.status != 'failed')
+        retryable = self - skipped
+        if not retryable:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Nothing to retry'),
+                    'message': _('Only a Failed command can be retried.'),
+                    'type': 'warning',
+                    'sticky': False,
+                }
+            }
+        for cmd in retryable:
+            note = _('Retried manually on %s (was: %s)') % (
+                fields.Datetime.now(), cmd.result or _('no result recorded'))
+            cmd.write({
+                'status': 'pending',
+                'dispatch_attempts': 0,
+                'manual_retries': cmd.manual_retries + 1,
+                'result': note,
+            })
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Queued for retry'),
+                'message': _('%s command(s) will be re-sent on the device\'s '
+                            'next poll.') % len(retryable),
+                'type': 'success',
+                'sticky': False,
+            }
+        }
 
     @api.model
     def _cron_requeue_stale_commands(self):

@@ -19,6 +19,57 @@ class ResConfigSettings(models.TransientModel):
        config_parameter='installment_management.industry_type',
        help='Select the industry type to customize document structure and form fields')
 
+    enable_first_year_royalty = fields.Boolean(
+        string='Different Royalty Rate for First Year',
+        config_parameter='installment_management.enable_first_year_royalty',
+        help='ON: each real-estate project can declare a separate FIRST-YEAR royalty '
+             'percentage for investors. Year 1 pays that rate; year 2 onward pays the '
+             "project's normal royalty rate.\n"
+             'OFF (default): every year pays the normal royalty rate, exactly as before. '
+             'Already-confirmed investments never change either way — the rate is frozen '
+             'onto each investment when it is confirmed.',
+    )
+
+    maryland_api_enabled = fields.Boolean(
+        string='Enable Maryland API Sync',
+        config_parameter='installment_management.maryland_api_enabled',
+        default=True,
+        help='Turn off to block all "Fetch from Maryland" lookups (Investment form).',
+    )
+    maryland_api_url = fields.Char(
+        string='Maryland API URL',
+        config_parameter='installment_management.maryland_api_url',
+        default='https://app.marylandhomesltd.com/api/get-investment.php',
+        help='Base URL of the mother-software customer/investment lookup endpoint.',
+    )
+    maryland_api_secret_key = fields.Char(
+        string='Maryland API Secret Key',
+        config_parameter='installment_management.maryland_api_secret_key',
+        help='Sent as the X-Secret-Key header on every lookup request.',
+    )
+
+    maryland_collection_api_url = fields.Char(
+        string='Invoice Lookup URL',
+        config_parameter='installment_management.maryland_collection_api_url',
+        default='https://app.marylandhomesltd.com/api/get-collection.php',
+        help='Endpoint for the invoice/voucher lookup. Takes ?secret_key=&voucher=.',
+    )
+    require_invoice_number = fields.Boolean(
+        string='Invoice Number Mandatory',
+        config_parameter='installment_management.require_invoice_number',
+        help='Every investment must carry an A2Z invoice number before it can '
+             'be confirmed. On by default whenever the invoice lookup is '
+             'configured and selected as the lookup method.',
+    )
+    maryland_lookup_mode = fields.Selection([
+        ('invoice', 'Get by Invoice / Voucher'),
+        ('contact', 'Get by Investor / Customer ID'),
+    ], string='Default Lookup Method', default='invoice',
+        config_parameter='installment_management.maryland_lookup_mode',
+        help='Which option is pre-selected when a user starts a new investment. '
+             'Both remain available either way.',
+    )
+
     installment_enable_signature = fields.Boolean(
         string='Enable Digital Signature',
         config_parameter='installment_management.enable_signature',
@@ -282,7 +333,7 @@ class ResConfigSettings(models.TransientModel):
     skipped_designation_destination = fields.Selection([
         ('employee', 'The Employee Who Bridges The Gap'),
         ('company', 'Company'),
-        ('administration', 'Administration'),
+        ('administration', 'Administration Cost'),
         ('agency', 'Agency'),
     ], string='Skipped Designation Destination', default='employee',
         config_parameter='installment_management.skipped_designation_destination',
@@ -420,6 +471,107 @@ class ResConfigSettings(models.TransientModel):
         help='Asset account credited for DEBIT adjustments (loans/advances, purchases made '
              'on the employee\'s behalf) — it tracks what the company is owed back.'
     )
+
+    # ── Commission Balance Split (per-category) — v19.0.2.1.33 ──
+    use_combined_commission_balance = fields.Boolean(
+        string='Use Combined Commission Balance',
+        config_parameter='installment_management.use_combined_commission_balance',
+        default=True,
+        help='When enabled (default): Direct/Normal, In-charge, Special Bonus, and Extra '
+             'Commission all share a single pooled balance and withdrawal, exactly as before '
+             'this feature existed. When disabled: each employee\'s balance splits into 4 '
+             'categories, shown and withdrawn separately, each subject to its own withdrawal '
+             'cadence below. Does not retroactively change anything already withdrawn — only '
+             'affects new balance displays and new withdrawals going forward.'
+    )
+    balance_cadence_direct = fields.Selection([
+        ('anytime', 'Anytime'),
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
+        ('custom', 'Custom (N Days)'),
+    ], string='Direct/Normal Commission Withdrawal Cadence',
+        config_parameter='installment_management.balance_cadence_direct',
+        default='anytime',
+        help='How often an employee may submit a Direct/Normal Commission withdrawal. '
+             'Only enforced when combined balance mode is off.')
+    balance_cadence_direct_custom_days = fields.Integer(
+        string='Direct/Normal Custom Days',
+        config_parameter='installment_management.balance_cadence_direct_custom_days',
+        default=1,
+        help='Minimum days between Direct/Normal Commission withdrawals when cadence is Custom.')
+
+    balance_cadence_incharge = fields.Selection([
+        ('anytime', 'Anytime'),
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
+        ('custom', 'Custom (N Days)'),
+    ], string='In-charge Withdrawal Cadence',
+        config_parameter='installment_management.balance_cadence_incharge',
+        default='monthly',
+        help='How often an employee may submit an In-charge withdrawal. '
+             'Only enforced when combined balance mode is off.')
+    balance_cadence_incharge_custom_days = fields.Integer(
+        string='In-charge Custom Days',
+        config_parameter='installment_management.balance_cadence_incharge_custom_days',
+        default=30,
+        help='Minimum days between In-charge withdrawals when cadence is Custom.')
+
+    balance_cadence_special_bonus = fields.Selection([
+        ('anytime', 'Anytime'),
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
+        ('custom', 'Custom (N Days)'),
+    ], string='Special Bonus Withdrawal Cadence',
+        config_parameter='installment_management.balance_cadence_special_bonus',
+        default='anytime',
+        help='How often an employee may submit a Special Bonus withdrawal. '
+             'Only enforced when combined balance mode is off.')
+    balance_cadence_special_bonus_custom_days = fields.Integer(
+        string='Special Bonus Custom Days',
+        config_parameter='installment_management.balance_cadence_special_bonus_custom_days',
+        default=1,
+        help='Minimum days between Special Bonus withdrawals when cadence is Custom.')
+
+    balance_cadence_extra_commission = fields.Selection([
+        ('anytime', 'Anytime'),
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
+        ('custom', 'Custom (N Days)'),
+    ], string='Extra Commission Withdrawal Cadence',
+        config_parameter='installment_management.balance_cadence_extra_commission',
+        default='anytime',
+        help='How often an employee may submit an Extra Commission withdrawal. '
+             'Only enforced when combined balance mode is off.')
+    balance_cadence_extra_commission_custom_days = fields.Integer(
+        string='Extra Commission Custom Days',
+        config_parameter='installment_management.balance_cadence_extra_commission_custom_days',
+        default=1,
+        help='Minimum days between Extra Commission withdrawals when cadence is Custom.')
+
+    @api.constrains(
+        'balance_cadence_direct', 'balance_cadence_direct_custom_days',
+        'balance_cadence_incharge', 'balance_cadence_incharge_custom_days',
+        'balance_cadence_special_bonus', 'balance_cadence_special_bonus_custom_days',
+        'balance_cadence_extra_commission', 'balance_cadence_extra_commission_custom_days',
+    )
+    def _check_balance_cadence_custom_days(self):
+        for record in self:
+            pairs = [
+                (_('Direct/Normal Commission'), record.balance_cadence_direct, record.balance_cadence_direct_custom_days),
+                (_('In-charge'), record.balance_cadence_incharge, record.balance_cadence_incharge_custom_days),
+                (_('Special Bonus'), record.balance_cadence_special_bonus, record.balance_cadence_special_bonus_custom_days),
+                (_('Extra Commission'), record.balance_cadence_extra_commission, record.balance_cadence_extra_commission_custom_days),
+            ]
+            for label, cadence, days in pairs:
+                if cadence == 'custom' and (not days or days <= 0):
+                    raise ValidationError(_(
+                        'Set a positive number of days for the %s withdrawal cadence '
+                        '(Custom cadence selected).'
+                    ) % label)
 
     # Cron Job Settings
     enable_commission_cron = fields.Boolean(
@@ -731,6 +883,30 @@ class ResConfigSettings(models.TransientModel):
             self.installment_dashboard_on_login)
 
         return res
+
+    # ── Lifecycle notifications (v19.0.2.1.60) ──
+    # Owner: "when post funded it will go sms or email template to customer and
+    # commission employee ... also in withdraw, also for mature."
+    # Every one of these defaults to FALSE on purpose: deploying must not start
+    # messaging real customers before the wording has been reviewed.
+    notify_funding_sms = fields.Boolean(
+        string='SMS on Post Funding', default=False,
+        config_parameter='installment_management.notify_funding_sms')
+    notify_funding_email = fields.Boolean(
+        string='Email on Post Funding', default=False,
+        config_parameter='installment_management.notify_funding_email')
+    notify_maturity_sms = fields.Boolean(
+        string='SMS on Maturity', default=False,
+        config_parameter='installment_management.notify_maturity_sms')
+    notify_maturity_email = fields.Boolean(
+        string='Email on Maturity', default=False,
+        config_parameter='installment_management.notify_maturity_email')
+    notify_withdrawal_sms = fields.Boolean(
+        string='SMS on Withdrawal Paid', default=False,
+        config_parameter='installment_management.notify_withdrawal_sms')
+    notify_withdrawal_email = fields.Boolean(
+        string='Email on Withdrawal Paid', default=False,
+        config_parameter='installment_management.notify_withdrawal_email')
 
     @api.model
     def _apply_installment_home_action(self, enabled):

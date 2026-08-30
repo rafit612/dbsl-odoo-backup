@@ -144,6 +144,14 @@ class InvestmentInchargeLine(models.Model):
         'investment.record', string='Investment', required=True,
         ondelete='cascade', index=True,
     )
+
+    # Invoice traceability: every money record that hangs off an investment
+    # carries the A2Z voucher, so anything derived from a collection —
+    # royalty, commission, journal entry, company/agency/administration split,
+    # deduction — can be traced back to the invoice it came from.
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     company_id = fields.Many2one('res.company', related='record_id.company_id', store=True)
     currency_id = fields.Many2one('res.currency', related='record_id.currency_id', store=True)
 

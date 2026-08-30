@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Employee Balance Adjustment Voucher (covers Loan/Advance receipts) -->
+    <record id="action_report_commission_balance_adjustment" model="ir.actions.report">
+        <field name="name">Balance Adjustment Voucher</field>
+        <field name="model">commission.balance.adjustment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.report_commission_balance_adjustment</field>
+        <field name="report_file">installment_management.report_commission_balance_adjustment</field>
+        <field name="binding_model_id" ref="model_commission_balance_adjustment"/>
+        <field name="binding_type">report</field>
+        <field name="print_report_name">'Balance Adjustment Voucher - %s' % (object.name)</field>
+    </record>
+
+</odoo>

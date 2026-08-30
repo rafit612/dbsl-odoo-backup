@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Installment EMI Management',
-    'version': '19.0.2.1.28',
+    'version': '19.0.2.1.85',
     'category': 'Sales',
     'summary': 'Installment Plans | EMI | Payment Schedules | Commission | Defaulter Tracking | Analytics Dashboard',
     'description': """
@@ -68,7 +68,10 @@
     'data': [
         # Security
         'security/installment_security.xml',
+        'security/installment_feature_groups.xml',
         'security/ir.model.access.csv',
+        'data/notification_templates.xml',
+        'data/customer_code_sequence.xml',
 
         # Data
         'data/decimal_precision_data.xml',
@@ -104,6 +107,20 @@
         'wizard/installment_resale_wizard_views.xml',
         'wizard/installment_transfer_wizard_views.xml',
         'wizard/investment_split_report_wizard_views.xml',
+        'wizard/maryland_customer_fetch_wizard_views.xml',
+        'wizard/maryland_invoice_fetch_wizard_views.xml',
+        'wizard/investment_funding_detail_wizard_views.xml',
+        'wizard/commission_withdrawal_payment_wizard_views.xml',
+        'wizard/commission_records_export_wizard_views.xml',
+        'wizard/investment_records_export_wizard_views.xml',
+
+        # Reports referenced by view buttons must load BEFORE those views.
+        'report/investment_record_report.xml',
+        'report/commission_withdrawal_report.xml',
+        'report/investment_internal_report.xml',
+        'report/investment_royalty_withdrawal_report.xml',
+        'report/commission_records_list_report.xml',
+        'report/investment_records_list_report.xml',
 
         # Views
         'views/installment_interest_rate_views.xml',
@@ -163,7 +180,6 @@
         # Reports
         'report/installment_plan_report.xml',
         'report/installment_plan_report_template.xml',
-        'report/investment_record_report.xml',
         'report/investment_record_report_template.xml',
         'report/installment_schedule_report.xml',
         'report/installment_schedule_report_template.xml',
@@ -173,8 +189,9 @@
         'report/customer_analytics_report_template.xml',
         'report/investment_amount_split_report.xml',
         'report/investment_amount_split_report_template.xml',
-        'report/commission_withdrawal_report.xml',
         'report/commission_withdrawal_report_template.xml',
+        'report/commission_balance_adjustment_report_template.xml',
+        'report/commission_balance_adjustment_report.xml',
         'report/incharge_commission_report.xml',
         'report/incharge_commission_report_template.xml',
         'report/sb_commission_report.xml',
@@ -188,6 +205,10 @@
             'installment_management/static/src/scss/dashboard.scss',
             'installment_management/static/src/scss/dashboard_modern.scss',
             'installment_management/static/src/js/installment.js',
+            'installment_management/static/src/js/maryland_customer_fetch/maryland_customer_fetch_field.js',
+            'installment_management/static/src/js/maryland_customer_fetch/maryland_customer_fetch_field.xml',
+            'installment_management/static/src/js/maryland_invoice_fetch/maryland_invoice_fetch_field.js',
+            'installment_management/static/src/js/maryland_invoice_fetch/maryland_invoice_fetch_field.xml',
             'installment_management/static/src/js/command_palette/command_palette.js',
             'installment_management/static/src/js/command_palette/command_palette.xml',
             'installment_management/static/src/js/list_banner/list_banner.js',

@@ -59,6 +59,7 @@ import bisect
 import datetime
 import json
 import logging
+import re
 import threading
 import time as _time
 from collections import defaultdict
@@ -79,6 +80,7 @@ from .hikvision_isapi import (
     HikvisionConnectionError,
     HikvisionNotSupported,
     HikvisionResponseError,
+    parse_device_timezone,
 )
 
 _logger = logging.getLogger(__name__)
@@ -101,18 +103,38 @@ class BiometricDeviceDetails(models.Model):
     _description = 'Biometric Device Details - Enhanced'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
+    # ─── Timezone offset → common timezone name mapping ───────────────────
+    # A detected offset is a FIXED number of hours; it carries no DST rule.
+    # Mapping it onto a DST-observing zone silently moves the device by an
+    # hour for half the year — -6.0 used to map to America/Chicago, which is
+    # UTC-6 in January and UTC-5 in July. Etc/GMT zones are fixed offsets.
+    # NOTE the POSIX sign inversion in their NAMES: Etc/GMT+6 is UTC-6.
+    #
+    # Phase 8 completion pass: this replaces the city-name map inherited from
+    # the ZKTeco source (America/Anchorage, America/Chicago, …), which had
+    # exactly the DST drift described above. The Hikvision source module had
+    # already fixed it and ships a test that walks every entry in January and
+    # July asserting the offset does not move; that test now covers both
+    # vendors here, since a ZKTeco device's detected offset is just as
+    # DST-free as a Hikvision one's.
     _TZ_OFFSET_MAP = {
-        -12.0: 'Etc/GMT+12', -11.0: 'Pacific/Midway', -10.0: 'Pacific/Honolulu',
-        -9.0: 'America/Anchorage', -8.0: 'America/Los_Angeles', -7.0: 'America/Denver',
-        -6.0: 'America/Chicago', -5.0: 'America/New_York', -4.0: 'America/Halifax',
-        -3.5: 'America/St_Johns', -3.0: 'America/Sao_Paulo', -2.0: 'Etc/GMT+2',
-        -1.0: 'Atlantic/Azores', 0.0: 'UTC', 1.0: 'Europe/Paris', 2.0: 'Europe/Helsinki',
-        3.0: 'Asia/Riyadh', 3.5: 'Asia/Tehran', 4.0: 'Asia/Dubai', 4.5: 'Asia/Kabul',
-        5.0: 'Asia/Karachi', 5.5: 'Asia/Kolkata', 5.75: 'Asia/Kathmandu', 6.0: 'Asia/Dhaka',
-        6.5: 'Asia/Rangoon', 7.0: 'Asia/Bangkok', 8.0: 'Asia/Shanghai', 9.0: 'Asia/Tokyo',
-        9.5: 'Australia/Adelaide', 10.0: 'Australia/Sydney', 11.0: 'Pacific/Guadalcanal',
-        12.0: 'Pacific/Auckland',
+        float(_h): ('UTC' if _h == 0 else 'Etc/GMT%+d' % -_h)
+        for _h in range(-12, 15)
     }
+    # Half-hour and quarter-hour zones have no Etc/GMT equivalent, so these
+    # stay as the canonical city zone. None of them observes DST.
+    _TZ_OFFSET_MAP.update({
+        3.5: 'Asia/Tehran',
+        4.5: 'Asia/Kabul',
+        5.5: 'Asia/Kolkata',
+        5.75: 'Asia/Kathmandu',
+        6.5: 'Asia/Yangon',
+        9.5: 'Australia/Darwin',
+        # -3.5 (Newfoundland) is deliberately absent: America/St_Johns is the
+        # only half-hour zone that observes DST, so listing it would put the
+        # DST drift straight back. An unmatched offset falls through to the
+        # nearest entry instead.
+    })
     _DOWNLOAD_FLAG_KEY = 'attendance.device.download.running'
 
     # ==================== VENDOR (NEW — the whole point of this module) ====
@@ -348,8 +370,12 @@ class BiometricDeviceDetails(models.Model):
             'Hybrid: push/ADMS for automatic attendance + direct connection for '
             'hardware control (LCD, voice, door for ZKTeco; door/enrolment for '
             'Hikvision).')
-    # PHASE 5 TODO: default should follow vendor (4370 for zk, 80 for
-    # hikvision) via an onchange('vendor') once the device form view lands.
+    # Default follows vendor: the static default below is ZKTeco's 4370, and
+    # create() (see _apply_vendor_default_port) swaps it for Hikvision's 80
+    # whenever a Hikvision device is created without an explicit port. The
+    # onchange further down does the same thing live in the form. Both are
+    # needed — an onchange never fires for a record created from code, an
+    # import, or the API, which is exactly how the ISAPI tests create theirs.
     port_number = fields.Integer(string='Port Number', default=4370,
                                  help="TCP port for ZKTeco (default 4370) or HTTP/HTTPS port "
                                       "for Hikvision (default 80, or 443 for HTTPS).",
@@ -358,14 +384,14 @@ class BiometricDeviceDetails(models.Model):
     # ==================== ZK-ONLY FIELDS (ADMS push, LCD/audio, live
     # capture, pyzk connection status) =======================================
     adms_auto_fill_serial = fields.Boolean(
-        string='Auto-fill Serial on First Heartbeat',
+        string='ADMS: Auto-fill Serial on First Heartbeat',
         default=True,
         help='When enabled, the device serial number is automatically captured '
              'from the first ADMS handshake and saved to this record. '
              'Disable if you want to set the serial manually and prevent '
              'any automatic changes.')
     adms_receive_only = fields.Boolean(
-        string='Receive Only (Block Time Sync)',
+        string='ADMS: Receive Only (Block Time Sync)',
         default=True,
         help='When enabled, Odoo acts as a passive receiver:\n'
              '• Never sends ServerLocalTime or TimeZone to the device\n'
@@ -383,21 +409,21 @@ class BiometricDeviceDetails(models.Model):
         string='ADMS Server Port', compute='_compute_adms_server_url',
         help='Set this as the "Server Port" on the ZKTeco device firmware.')
     adms_server_url_raw = fields.Char(
-        string='Raw Domain (no /db/ path)', compute='_compute_adms_server_url',
+        string='ADMS: Raw Domain (no /db/ path)', compute='_compute_adms_server_url',
         help='Bare host with NO database path, for firmware that will not accept '
              'a path. Devices connecting this way auto-register as INACTIVE.')
     adms_server_host_ip = fields.Char(
-        string='Server IP', compute='_compute_adms_server_url',
+        string='ADMS: Server IP', compute='_compute_adms_server_url',
         help='Best-effort DNS resolution of the domain above.')
     adms_auto_registered = fields.Boolean(
         string='Auto-Registered via ADMS', readonly=True, default=False, copy=False,
         help='Set automatically when this device first contacted the server via '
              'ADMS push and was created without manual setup.')
     adms_pending_activation = fields.Boolean(
-        string='Pending Activation', compute='_compute_adms_pending_activation',
+        string='ADMS: Pending Activation', compute='_compute_adms_pending_activation',
         help='True for auto-registered devices that are still inactive.')
     adms_port_status_html = fields.Html(
-        string='Server Port Status', readonly=True, sanitize=False, copy=False,
+        string='ADMS: Server Port Status', readonly=True, sanitize=False, copy=False,
         help='Result of the last "Check Server Ports" run.')
     adms_last_heartbeat = fields.Datetime(
         string='Last ADMS Heartbeat', readonly=True,
@@ -416,9 +442,9 @@ class BiometricDeviceDetails(models.Model):
     adms_command_count = fields.Integer(
         string='Pending Commands', compute='_compute_adms_command_count')
     adms_attlog_stamp = fields.Integer(
-        string='ATTLOG Stamp', readonly=True, default=0, copy=False)
+        string='ADMS: ATTLOG Stamp', readonly=True, default=0, copy=False)
     adms_operlog_stamp = fields.Integer(
-        string='OPERLOG Stamp', readonly=True, default=0, copy=False)
+        string='ADMS: OPERLOG Stamp', readonly=True, default=0, copy=False)
     adms_device_seen_time = fields.Datetime(
         string='ADMS Device Last Seen Time', readonly=True, copy=False)
     adms_device_seen_tz = fields.Char(
@@ -478,10 +504,10 @@ class BiometricDeviceDetails(models.Model):
     alarm_out_num = fields.Integer(string='Alarm Outputs', readonly=True, copy=False)
     alarm_in_num = fields.Integer(string='Alarm Inputs (localZoneNum)', readonly=True, copy=False)
     push_auto_fill_serial = fields.Boolean(
-        string='Auto-fill Serial on First Heartbeat', default=True,
+        string='Push: Auto-fill Serial on First Heartbeat', default=True,
         help='Auto-captures the device serial from the first Push handshake.')
     push_receive_only = fields.Boolean(
-        string='Receive Only (Block Time Sync)', default=True,
+        string='Push: Receive Only (Block Time Sync)', default=True,
         help='When enabled, Odoo acts as a passive receiver for Push data.')
     db_scoped_server_url = fields.Char(
         string='Server Address (with DB name)', compute='_compute_db_scoped_server_url',
@@ -489,23 +515,23 @@ class BiometricDeviceDetails(models.Model):
     push_server_port = fields.Char(
         string='Push Server Port', compute='_compute_db_scoped_server_url')
     push_server_url_raw = fields.Char(
-        string='Raw Domain (no /db/ path)', compute='_compute_db_scoped_server_url')
+        string='Push: Raw Domain (no /db/ path)', compute='_compute_db_scoped_server_url')
     push_server_host_ip = fields.Char(
-        string='Server IP', compute='_compute_db_scoped_server_url')
+        string='Push: Server IP', compute='_compute_db_scoped_server_url')
     push_auto_registered = fields.Boolean(
         string='Auto-Registered via Push', readonly=True, default=False, copy=False)
     push_pending_activation = fields.Boolean(
-        string='Pending Activation', compute='_compute_push_pending_activation')
+        string='Push: Pending Activation', compute='_compute_push_pending_activation')
     push_port_status_html = fields.Html(
-        string='Server Port Status', readonly=True, sanitize=False, copy=False)
+        string='Push: Server Port Status', readonly=True, sanitize=False, copy=False)
     push_last_heartbeat = fields.Datetime(string='Last Push Heartbeat', readonly=True)
     push_status = fields.Selection([
         ('offline', 'Offline'), ('online', 'Online'),
     ], string='Push Status', compute='_compute_push_status', store=True)
     push_offline_threshold = fields.Integer(string='Push Offline Threshold (min)', default=10)
     push_record_count = fields.Integer(string='Push Records Pushed', readonly=True, default=0)
-    push_attlog_stamp = fields.Integer(string='ATTLOG Stamp', readonly=True, default=0, copy=False)
-    push_operlog_stamp = fields.Integer(string='OPERLOG Stamp', readonly=True, default=0, copy=False)
+    push_attlog_stamp = fields.Integer(string='Push: ATTLOG Stamp', readonly=True, default=0, copy=False)
+    push_operlog_stamp = fields.Integer(string='Push: OPERLOG Stamp', readonly=True, default=0, copy=False)
     push_device_seen_time = fields.Datetime(string='Push Device Last Seen Time', readonly=True, copy=False)
     push_device_seen_tz = fields.Char(string='Push Device Detected TZ', readonly=True, copy=False)
     push_device_echo_time = fields.Datetime(string='Push Device Current Time (Echo)', readonly=True, copy=False)
@@ -528,6 +554,12 @@ class BiometricDeviceDetails(models.Model):
     isapi_last_success = fields.Datetime(string='Last ISAPI Success', readonly=True, copy=False)
     isapi_last_error = fields.Char(string='Last ISAPI Error', readonly=True, copy=False)
     device_tz_raw = fields.Char(string='Device Timezone (Detected)', readonly=True, copy=False)
+    device_tz_readable = fields.Char(
+        string='Reads As', compute='_compute_device_tz_readable',
+        help='The raw device timezone string translated into a plain UTC '
+             'offset, so the inverted POSIX sign cannot be misread. '
+             'Hikvision devices report a POSIX string with an inverted sign; '
+             'ZKTeco devices report a plain offset.')
     device_tz_offset = fields.Float(string='Device UTC Offset (Hours)', readonly=True, copy=False)
     device_tz_checked = fields.Datetime(string='Timezone Last Checked', readonly=True, copy=False)
     device_time_drift = fields.Float(string='Clock Drift (Minutes)', readonly=True, copy=False)
@@ -583,6 +615,27 @@ class BiometricDeviceDetails(models.Model):
 
     _VENDOR_DEFAULT_PORT = {'zk': 4370, 'hikvision': 80}
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Give a Hikvision device port 80 instead of ZKTeco's 4370.
+
+        The field's static default cannot depend on another field's value, and
+        the onchange below only runs in the form — so a device created from
+        code, an import, the API, or a test would otherwise be stored with
+        4370 and fail its first ISAPI call against a port nothing listens on.
+        An explicitly supplied port always wins.
+        """
+        for vals in vals_list:
+            self._apply_vendor_default_port(vals)
+        return super().create(vals_list)
+
+    @api.model
+    def _apply_vendor_default_port(self, vals):
+        """Fill in the vendor's default port when none was given."""
+        vendor = vals.get('vendor') or self.default_get(['vendor']).get('vendor')
+        if not vals.get('port_number') and vendor in self._VENDOR_DEFAULT_PORT:
+            vals['port_number'] = self._VENDOR_DEFAULT_PORT[vendor]
+
     @api.onchange('vendor')
     def _onchange_vendor_port_number(self):
         """PHASE 5: port_number defaulted to 4370 (ZK's port) regardless of
@@ -594,6 +647,224 @@ class BiometricDeviceDetails(models.Model):
         for rec in self:
             if rec.port_number in (0, False) or rec.port_number in self._VENDOR_DEFAULT_PORT.values():
                 rec.port_number = self._VENDOR_DEFAULT_PORT.get(rec.vendor, 4370)
+
+    # ==================== HIKVISION-ONLY: timezone decoding + event-push
+    # configuration ====================
+    # Brought over verbatim from the Hikvision source module during the
+    # Phase 8 completion pass — an AST-level field/method diff of both source
+    # models against this merged one found these eight methods and
+    # device_tz_readable had been dropped in Phase 2's field-schema merge.
+    # They are not optional extras: hikvision_push_config_wizard.py calls
+    # four of them (push_addressing_for / push_xml_body /
+    # push_config_defaults / apply_push_config), and _push_log_details exists
+    # specifically so `_()` can resolve a language from a model frame — a
+    # controller frame cannot, which is why calling `_()` inline there logged
+    # a stack trace per pushed punch.
+
+    @api.depends('effective_timezone', 'device_tz_raw', 'device_tz_offset')
+    def _compute_device_tz_readable(self):
+        """Decode the device's raw POSIX string into something readable.
+
+        Shown next to the raw value everywhere it appears. Without this the
+        form says "CST-6:00:00" and leaves the reader to work out that it is
+        UTC+6, which nobody does — they read it as UTC-6 and go looking for a
+        bug that is not there.
+        """
+        for device in self:
+            raw = device.effective_timezone or device.device_tz_raw or ''
+            offset = parse_device_timezone(raw) if raw else None
+            if offset is None:
+                device.device_tz_readable = (
+                    _('UTC%+g (from punches)') % device.device_tz_offset
+                    if device.device_tz_offset else False)
+                continue
+            device.device_tz_readable = _(
+                'UTC%(hours)+g — "%(raw)s" is POSIX, sign inverted'
+            ) % {'hours': offset.total_seconds() / 3600.0, 'raw': raw}
+    @staticmethod
+    def _utc_offset_hours(tz_name):
+        """Hours east of UTC for an Olson timezone name, 0.0 if unknown."""
+        try:
+            offset = pytz.timezone(tz_name).utcoffset(
+                datetime.datetime.now().replace(tzinfo=None))
+        except Exception:  # noqa: BLE001 - unknown tz name
+            return 0.0
+        return offset.total_seconds() / 3600.0
+    def _configured_timezone(self):
+        """The timezone the USER asked for, ignoring anything auto-detected.
+
+        Kept separate from :meth:`_get_device_timezone` because the two answer
+        different questions. Interpreting a punch must use whatever zone the
+        device is actually running in (detected wins). *Writing* a zone to the
+        device must use the configured one — feeding the detected value back
+        is circular: it can only ever re-assert the zone the device already
+        has, so "Sync Time" would silently lock in a wrong zone instead of
+        correcting it. That is exactly how a Dhaka device ended up on UTC-6:
+        a detected offset of -6 was mapped to America/Chicago, stored as
+        device_firmware_tz, and then written back on every sync.
+        """
+        self.ensure_one()
+        method = self.time_sync_method or 'custom'
+
+        if method == 'server':
+            return 'UTC'
+        elif method == 'odoo':
+            return (self.env.context.get('tz')
+                    or self.env.user.tz
+                    or self.company_id.partner_id.tz
+                    or 'UTC')
+        else:
+            # 'custom' and 'manual' both use custom_timezone for interpretation
+            return self.custom_timezone or 'UTC'
+    @staticmethod
+    def push_addressing_for(host):
+        """Which XML element the device wants this host in.
+
+        The device keeps the address in one of two different elements and must
+        be told which: ``<ipAddress>`` for a literal IP, ``<hostName>`` for a
+        domain. Sending a domain inside ``<ipAddress>`` is rejected outright —
+        ``statusCode=6, subStatusCode=badXmlContent, errorMsg=ipAddress`` — and
+        the device then stores an empty host, so "Check Push Settings" reads
+        back as ``https://:443/...``. Any cloud-hosted Odoo (Odoo.sh and
+        friends) is reached by domain, so both forms have to be supported.
+
+        Returns the ``addressingFormatType`` value and the matching tag name.
+        """
+        host = (host or '').strip()
+        is_ipv4 = re.match(r'^\d{1,3}(\.\d{1,3}){3}$', host) is not None
+        is_ipv6 = ':' in host
+        if is_ipv4 or is_ipv6:
+            return 'ipaddress', 'ipAddress'
+        return 'hostname', 'hostName'
+    @api.model
+    def push_xml_body(self, host, port, protocol, path):
+        """The exact ``HttpHostNotification`` payload to PUT into the device.
+
+        Kept public and free of ``self`` state so the wizard can display it
+        verbatim — what the user reads is byte-for-byte what gets sent, and
+        what the standalone shell scripts send too.
+        """
+        addressing, tag = self.push_addressing_for(host)
+        # Deliberately no <SubscribeEvent> block: on the reference firmware,
+        # explicitly requesting eventMode 'list' demands every child tag under
+        # <Event> be present (even empty) or the device rejects the whole PUT
+        # with "MessageParametersLack". Omitting the block entirely lets the
+        # device apply its own default, which is 'all' — already covering
+        # AccessControllerEvent, verified against a live unit 2026-07-28.
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<HttpHostNotification version="2.0" '
+            'xmlns="http://www.isapi.org/ver20/XMLSchema">'
+            '<id>1</id>'
+            '<url>%(path)s</url>'
+            '<protocolType>%(proto)s</protocolType>'
+            '<parameterFormatType>XML</parameterFormatType>'
+            '<addressingFormatType>%(addressing)s</addressingFormatType>'
+            '<%(tag)s>%(host)s</%(tag)s>'
+            '<portNo>%(port)s</portNo>'
+            '<httpAuthenticationMethod>none</httpAuthenticationMethod>'
+            '</HttpHostNotification>'
+        ) % {
+            'path': path,
+            'proto': 'HTTPS' if (protocol or 'http').lower() == 'https' else 'HTTP',
+            'addressing': addressing,
+            'tag': tag,
+            'host': host,
+            'port': port,
+        }
+    def push_config_defaults(self):
+        """Best-effort listening settings, derived from the configured URL.
+
+        Never raises — the wizard has to open even when nothing is configured
+        yet, so it can show the user *what* is missing. Validation lives in
+        :meth:`apply_push_config`, which runs when they press the button.
+        """
+        self.ensure_one()
+        base = self._push_base_url()
+        parsed = urlparse(base if '://' in base else 'http://' + base) \
+            if base else None
+        scheme = (parsed.scheme if parsed else '') or 'http'
+        return {
+            'host': (parsed.hostname if parsed else '') or '',
+            'port': (parsed.port if parsed else 0)
+                    or (443 if scheme == 'https' else 80),
+            'protocol': 'https' if scheme == 'https' else 'http',
+            'path': '%s/%s' % (self.PUSH_PATH, self.env.cr.dbname),
+        }
+    def apply_push_config(self, host, port, protocol, path):
+        """Write one set of listening settings into the device.
+
+        Shared by the wizard and by anything calling this directly. Raises
+        UserError on anything the device would reject, so the caller does not
+        have to pre-validate.
+        """
+        self.ensure_one()
+        host = (host or '').strip()
+        path = (path or '').strip()
+        if not host:
+            raise UserError(_(
+                'No address to give the device.\n\nFill in "Odoo Host" — it '
+                'has to be an address the device itself can reach, for example '
+                '192.168.10.32 or attendance.example.com.'))
+        if host in ('localhost', '127.0.0.1', '::1'):
+            raise UserError(_(
+                'The device cannot reach "%s".\n\nThat address means "this '
+                'machine" to whoever asks, so the device would call itself. '
+                'Use the LAN IP or public domain of the Odoo server instead.')
+                % host)
+        if not path.startswith('/'):
+            raise UserError(_('The listening path must start with "/".'))
+        # urlLen caps at 128 on the reference firmware.
+        if len(path) > 128:
+            raise UserError(_('The listening path is too long for the device '
+                              '(%s characters, limit 128).') % len(path))
+        if not port:
+            raise UserError(_('Set the port the device should connect to.'))
+
+        body = self.push_xml_body(host, port, protocol, path)
+        try:
+            with self._get_isapi(timeout=20) as api:
+                api.put('/ISAPI/Event/notification/httpHosts/1', xml_body=body)
+        except HikvisionNotSupported as error:
+            raise UserError(_(
+                'This device does not support event push.\n\n%(error)s\n\n'
+                'Use Direct (ISAPI) connection mode instead.'
+            ) % {'error': error})
+        except HikvisionError as error:
+            self._record_isapi_result(False, str(error))
+            raise UserError(_(
+                'Could not configure push on %(device)s.\n\n%(error)s'
+            ) % {'device': self.name, 'error': error})
+
+        self._record_isapi_result(True)
+        self.sudo().write({'push_configured_on': fields.Datetime.now()})
+        return '%s://%s:%s%s' % (
+            'https' if (protocol or 'http').lower() == 'https' else 'http',
+            host, port, path)
+    def _push_log_details(self, row, outcome):
+        """One-line audit summary of a pushed punch, for `biometric.device.log`.
+
+        Lives on the model rather than in the controller purely so `_()` can
+        find a language: it resolves one by inspecting its caller's frame for
+        `self.env`, which a controller method does not have. Called from the
+        controller this logged a full stack trace per punch.
+        """
+        self.ensure_one()
+        return _(
+            'Pushed punch at %(time)s for device user %(user)s '
+            '(%(name)s): %(outcome)s.\n'
+            'major=%(major)s minor=%(minor)s has_face_rect=%(face)s '
+            'verify_mode=%(verify)s'
+        ) % {
+            'time': row['punch_time'],
+            'user': row['employee_no'],
+            'name': row['name'] or '—',
+            'outcome': outcome,
+            'major': row.get('major'),
+            'minor': row.get('minor'),
+            'face': row.get('has_face_rect'),
+            'verify': row.get('verify_mode') or '—',
+        }
 
     def _tz_get(self):
         return [(x, x) for x in pytz.all_timezones]
@@ -933,11 +1204,21 @@ class BiometricDeviceDetails(models.Model):
             device.push_endpoint = (
                 '%s%s/%s' % (base, device.PUSH_PATH, db) if base else '')
 
+    # Replaced during the Phase 8 completion pass with the Hikvision source
+    # module's version of this compute, which is strictly better on three
+    # counts and applies just as well to a ZKTeco device: it declares the
+    # @api.depends the merged copy had lost (so the warning actually
+    # recomputes when the timezone settings change), it warns from a 0.25h
+    # gap instead of 0.5h (half-hour zones like Asia/Kolkata sit exactly on
+    # the old threshold), and it reports a signed gap plus the two ways to
+    # fix it rather than an absolute number.
+    @api.depends('device_tz_offset', 'device_tz_raw', 'device_tz_checked',
+                 'custom_timezone', 'time_sync_method', 'device_firmware_tz')
     def _compute_device_tz_warning(self):
         """Warn when the device clock's offset disagrees with Odoo's reading.
 
-        This is the failure that silently shifts every punch by a fixed
-        number of hours, and it is invisible unless surfaced.
+        This is the failure that silently shifts every punch by a fixed number
+        of hours, and it is invisible unless surfaced.
         """
         for device in self:
             device.device_tz_warning = False
@@ -948,17 +1229,17 @@ class BiometricDeviceDetails(models.Model):
             except Exception:  # noqa: BLE001 - unknown tz name
                 continue
             now = datetime.datetime.now(pytz.utc)
-            configured_offset = configured.utcoffset(now.replace(tzinfo=None)).total_seconds() / 3600.0
-            if device.device_tz_offset and abs(configured_offset - device.device_tz_offset) > 0.5:
+            configured_hours = configured.utcoffset(
+                now.replace(tzinfo=None)).total_seconds() / 3600.0
+            detected_hours = device.device_tz_offset or 0.0
+            gap = round(detected_hours - configured_hours, 2)
+            if abs(gap) >= 0.25:
                 device.device_tz_warning = _(
-                    "Device clock reports UTC%(detected)+.1f but Odoo is set to "
-                    "interpret it as UTC%(configured)+.1f — punches will be "
-                    "shifted by %(diff).1f hour(s). Check Time Sync Method."
-                ) % {
-                    'detected': device.device_tz_offset,
-                    'configured': configured_offset,
-                    'diff': abs(configured_offset - device.device_tz_offset),
-                }
+                    'Device clock runs at UTC%+g while Odoo interprets its punches '
+                    'as UTC%+g — every punch would be off by %+g hours. '
+                    'Either press Sync Time to move the device onto the Odoo '
+                    'timezone, or set Custom Timezone to match the device.'
+                ) % (detected_hours, configured_hours, gap)
 
     @api.depends('attendance_mode', 'device_supplies_direction')
     def _compute_direction_source(self):
@@ -3242,6 +3523,18 @@ class BiometricDeviceDetails(models.Model):
 
                 _invalid_year_ids = set()   # track IDs with bad timestamps (batched log)
                 _unrecognized_ids = set()   # track unrecognized user IDs (batched log)
+                # (device_id, name on device, name in Odoo) for IDs this
+                # device claims belong to somebody other than the employee
+                # holding that device_id_num — a cross-vendor ID collision.
+                _conflicting_ids = set()
+                # Per-device mapping wins over device_id_num — see
+                # _employee_for_device_user. Pre-loaded so the loop stays a
+                # dict lookup.
+                _mapped = {
+                    m.device_user_id: m.employee_id
+                    for m in self.env['biometric.device.enrollment'].sudo()
+                    .search([('device_id', '=', info.id)])
+                }
 
                 for each in attendance:
                     try:
@@ -3268,18 +3561,44 @@ class BiometricDeviceDetails(models.Model):
                                 _unrecognized_ids.add(each.user_id)
                                 continue
 
-                            # Use pre-loaded employee map instead of per-record search
-                            get_user_id = emp_map.get(each.user_id)
-                            # Fallback: search across all companies if not found
+                            # This device's own mapping is authoritative.
+                            get_user_id = _mapped.get(each.user_id)
                             if not get_user_id:
-                                get_user_id = self.env['hr.employee'].sudo().search([
-                                    ('device_id_num', '=', each.user_id),
-                                ], limit=1)
-                                if get_user_id:
-                                    emp_map[each.user_id] = get_user_id
+                                # Use pre-loaded employee map instead of per-record search
+                                get_user_id = emp_map.get(each.user_id)
+                                # Fallback: search across all companies if not found
+                                if not get_user_id:
+                                    get_user_id = self.env['hr.employee'].sudo().search([
+                                        ('device_id_num', '=', each.user_id),
+                                    ], limit=1)
+                                    if get_user_id:
+                                        emp_map[each.user_id] = get_user_id
 
                             # Compute naive UTC once for duplicate tracking (used in both branches)
                             naive_utc = utc_dt.replace(tzinfo=None) if utc_dt.tzinfo else utc_dt
+
+                            # Only a device_id_num guess needs checking. A
+                            # mapped employee came from this device's own
+                            # roster, so it is already authoritative — the
+                            # whole point of the mapping is that ID 12 here
+                            # and ID 12 on another device may be two people.
+                            #
+                            # uid_match is the device's OWN roster entry for
+                            # this ID, already fetched above, so the check
+                            # costs nothing extra. If the device calls this ID
+                            # somebody else, the punch is not theirs; dropping
+                            # it (visible in the log below) beats putting one
+                            # person's attendance, and their payroll, onto
+                            # another.
+                            if (get_user_id
+                                    and each.user_id not in _mapped
+                                    and not self._device_identity_matches(
+                                        getattr(uid_match, 'name', ''), get_user_id)):
+                                _conflicting_ids.add(
+                                    (each.user_id, getattr(uid_match, 'name', ''),
+                                     get_user_id.name))
+                                employees_not_found += 1
+                                continue
 
                             if get_user_id:
                                 # In-memory exact duplicate check
@@ -3445,6 +3764,42 @@ class BiometricDeviceDetails(models.Model):
                             f'Unrecognized IDs: {sorted(_unrecognized_ids)}'
                         ),
                     })
+                if _conflicting_ids:
+                    detail_lines = '\n'.join(
+                        f'  ID {uid}: this device says "{dev_name}", '
+                        f'Odoo has "{odoo_name}"'
+                        for uid, dev_name, odoo_name in sorted(_conflicting_ids))
+                    device_log.create({
+                        'device_id': info.id,
+                        'log_type': 'download',
+                        'status': 'warning',
+                        'error_message': (
+                            f'Dropped records for {len(_conflicting_ids)} '
+                            'User ID(s) that belong to a different person'),
+                        'details': (
+                            'These User IDs are held in Odoo by somebody other '
+                            'than the person this device calls by that ID. '
+                            'Their punches were DROPPED rather than recorded '
+                            'against the wrong employee.\n\n'
+                            f'{detail_lines}\n\n'
+                            'To fix, tell Odoo who this device means — no '
+                            'renumbering or re-enrolment needed:\n'
+                            '  1. Press "Import Employees from Device" on this '
+                            'device. Users whose ID clashes are listed and can '
+                            'be imported as their own person, mapped to this '
+                            'device only.\n'
+                            '  2. If the user has since been DELETED from the '
+                            'device (so the import cannot see them, but their '
+                            'old punches remain), add the mapping by hand under '
+                            'Biometric Devices > Device User Mapping: this '
+                            'device, that ID, and the employee it belongs to.\n'
+                            'Then download again — the dropped punches are '
+                            'still on the device and will come through.'),
+                    })
+                    _logger.warning(
+                        'Device %s: dropped punches for %s conflicting User '
+                        'ID(s) — %s', info.name, len(_conflicting_ids),
+                        ', '.join(sorted(uid for uid, _d, _o in _conflicting_ids)))
 
                 elapsed = _time.time() - start_time
                 info.last_download_time = fields.Datetime.now()
@@ -4075,6 +4430,115 @@ class BiometricDeviceDetails(models.Model):
             }
         }
 
+    @api.model
+    def _names_look_like_the_same_person(self, device_name, employee_name):
+        """Loose name match, for deciding whether a device ID collides.
+
+        Deliberately forgiving, for the same reason the ZKTeco transfer
+        wizard's conflict check is: devices truncate names (usually to 24
+        characters), drop punctuation, and change case, so an exact
+        comparison reports false collisions constantly. Prefix matching on
+        casefolded alphanumerics catches the real thing — two different
+        people on the same number — without flagging "Md. Monjurul Haque"
+        against "Md Monjurul Haque".
+        """
+        def norm(value):
+            return ''.join(c for c in (value or '').casefold() if c.isalnum())
+        a, b = norm(device_name), norm(employee_name)
+        if not a or not b:
+            # No name to compare on either side — cannot claim a collision.
+            return True
+        shortest = min(len(a), len(b))
+        return a[:shortest] == b[:shortest]
+
+    def _employee_for_device_user(self, device_user_id, device_name=None):
+        """Who this device means by ``device_user_id``. May be empty.
+
+        Resolution order, and why:
+
+        1. **An explicit per-device mapping** (``biometric.device.enrollment``).
+           Written from the device's own roster at import time, so it is the
+           only source that can distinguish "ID 12 on the ZKTeco" from "ID 12
+           on the Hikvision" when those are two different people. Nothing
+           overrides it.
+        2. **``hr.employee.device_id_num``**, as before — the right answer for
+           the ordinary case of one person carrying one ID across every device
+           they badge at, and the reason no existing database needs migrating.
+
+        Step 2 is still name-checked against what the device calls this ID
+        (see :meth:`_device_identity_matches`): without a mapping row, a
+        matching number is only a guess, and a wrong guess puts one person's
+        attendance — and their pay — onto another. An empty recordset here
+        means "this device's user is not mapped to anybody", which callers
+        treat as unmapped rather than attributing anyway.
+        """
+        self.ensure_one()
+        if not device_user_id:
+            return self.env['hr.employee']
+        device_user_id = str(device_user_id)
+
+        mapped = self.env['biometric.device.enrollment']._map(self, device_user_id)
+        if mapped:
+            return mapped
+
+        employee = self.env['hr.employee'].sudo().search(
+            [('device_id_num', '=', device_user_id)], limit=1)
+        if employee and not self._device_identity_matches(device_name, employee):
+            return self.env['hr.employee']
+        return employee
+
+    @api.model
+    def _device_identity_matches(self, device_name, employee):
+        """Does the name the DEVICE attached to this ID match the employee?
+
+        Attribution across vendors cannot be done on the ID alone. Both
+        vendors write to one ``hr.employee.device_id_num``, and two terminals
+        numbered independently reuse IDs for different people — so a punch
+        arriving from a Hikvision terminal for employeeNo 12 is not
+        necessarily the same "12" a ZKTeco terminal means.
+
+        Measured on live hardware, not theorised: a ZKTeco F18 and a
+        Hikvision DS-K1T320EFWX in one database attributed **158 real
+        punches to the wrong people** — 49 of kabir's (Hikvision 12) landed
+        on Md Junayed Hasan (ZKTeco 12), plus 110 more for IDs 1 and 2 that
+        the Hikvision device still had history for.
+
+        Both vendors hand us a name to check against, so no extra device
+        round-trip is needed: ZKTeco's ``get_users()`` roster is already
+        fetched before a bulk download, and every Hikvision event carries the
+        person's name inline.
+
+        Returns True when it cannot judge — an empty name on either side is
+        not evidence of a collision, and refusing those punches would break
+        every device that stores IDs without names.
+        """
+        if not employee:
+            return False
+        return self._names_look_like_the_same_person(device_name, employee.name)
+
+    @api.model
+    def _import_line_status(self, device_name, existing):
+        """'new' | 'exists' | 'conflict' for one device user.
+
+        'conflict' exists because this module runs both vendors against one
+        ``hr.employee.device_id_num``, which is UNIQUE per company. Two
+        devices numbered independently — the normal case, since nobody
+        coordinates PINs across brands — will eventually both use, say, "12"
+        for two different people. Without this check the importer reported
+        the second one as 'exists', quietly linked it to the first one's
+        employee, and every punch that person made from then on was recorded
+        against somebody else.
+
+        Found on live hardware (a ZKTeco F18 and a Hikvision DS-K1T320EFWX in
+        the same database, both with a user 12) — it cannot happen in either
+        standalone module, which is exactly why no earlier phase caught it.
+        """
+        if not existing:
+            return 'new'
+        if self._names_look_like_the_same_person(device_name, existing.name):
+            return 'exists'
+        return 'conflict'
+
     def action_import_employees_from_device(self, *args, **kwargs):
         self.ensure_one()
         if self.vendor == 'zk':
@@ -4121,7 +4585,7 @@ class BiometricDeviceDetails(models.Model):
                 'pin': pin,
                 'name': user.name or f'Device User {pin}',
                 'privilege': privilege_val,
-                'status': 'exists' if existing else 'new',
+                'status': self._import_line_status(user.name, existing),
                 'employee_id': existing.id if existing else False,
                 'is_selected': False,
             }))
@@ -4183,7 +4647,7 @@ class BiometricDeviceDetails(models.Model):
                 'has_face': bool(user.get('num_of_face')),
                 'has_fingerprint': bool(user.get('num_of_fp')),
                 'has_card': bool(user.get('num_of_card')),
-                'status': 'exists' if existing else 'new',
+                'status': self._import_line_status(user.get('name'), existing),
                 'employee_id': existing.id if existing else False,
                 'is_selected': False,
             }))
@@ -4682,13 +5146,23 @@ class BiometricDeviceDetails(models.Model):
         }
 
     def action_adms_sync_users(self):
-        """Queue user sync commands for all mapped employees."""
+        """Queue user sync commands for every employee this device's
+        company can see.
+
+        Scoped by company: without this filter, syncing device A queued a
+        DATA UPDATE USERINFO command for every employee in the whole
+        database that has any Device User ID at all — including ones that
+        belong to a completely different company's ZKTeco terminal, wasting
+        a command slot and, once dispatched, writing a stranger's name onto
+        this device's user table for no reason.
+        """
         self.ensure_one()
         if self.connection_mode not in ('adms', 'hybrid'):
             raise UserError(_('ADMS commands are only available in Cloud (ADMS) or Hybrid mode.'))
         employees = self.env['hr.employee'].search([
             ('device_id_num', '!=', False),
             ('device_id_num', '!=', ''),
+            ('company_id', '=', self.company_id.id),
         ])
         count = 0
         for emp in employees:
@@ -4970,6 +5444,14 @@ class BiometricDeviceDetails(models.Model):
         finally:
             conn.disconnect()
 
+    # Keep old name as alias for backward compatibility (ZKTeco only —
+    # this is the pyzk template dump; a Hikvision device has no
+    # downloadable template store). Present in the ZKTeco source module
+    # and restored here in the Phase 8 completion pass: any customer
+    # automation or server action calling the old name would have hit
+    # AttributeError after the merge.
+    action_backup_templates = action_download_templates
+
     def action_get_lock_state(self):
         """
         Get current door lock state
@@ -5008,8 +5490,25 @@ class BiometricDeviceDetails(models.Model):
 
     def action_open_transfer_wizard(self):
         """Open the device-to-device copy wizard, pre-filled with this device
-        as the source."""
+        as the source.
+
+        Dispatches on vendor. The device form gates its ZKTeco and Hikvision
+        copy buttons separately, so the form never reached the wrong wizard —
+        but this method is public and reachable from a server action, a menu
+        or the API, where opening the ZKTeco wizard for a Hikvision source
+        would immediately fail the wizard's own cross-vendor constraint with
+        a confusing error instead of just opening the right wizard.
+        """
         self.ensure_one()
+        if self.vendor == 'hikvision':
+            return {
+                'name': _('Copy Users to Another Hikvision Device'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'hikvision.biometric.transfer.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {'default_source_device_id': self.id},
+            }
         return {
             'name': _('Copy Users & Fingerprints to Another Device'),
             'type': 'ir.actions.act_window',
@@ -5850,16 +6349,40 @@ class BiometricDeviceDetails(models.Model):
                 device._note_direction_support(any_direction)
             mode = device._resolve_attendance_mode()
 
+            # Per-device mappings win over device_id_num — see
+            # _employee_for_device_user. Both are pre-loaded so the punch loop
+            # below stays a dict lookup instead of a query per row.
             employees = self.env['hr.employee'].sudo().search([
                 ('device_id_num', '!=', False)])
             by_device_id = {e.device_id_num: e for e in employees}
+            mapped = {
+                m.device_user_id: m.employee_id
+                for m in self.env['biometric.device.enrollment'].sudo().search(
+                    [('device_id', '=', device.id)])
+            }
 
             new_records = 0
             duplicates = 0
             unmapped = set()
+            # (device id, name on device, name in Odoo) for IDs this device
+            # claims belong to somebody other than the employee holding that
+            # device_id_num — a cross-vendor collision.
+            conflicts = set()
 
             for row in punches:
-                employee = by_device_id.get(row['employee_no'])
+                employee = mapped.get(row['employee_no'])
+                if not employee:
+                    employee = by_device_id.get(row['employee_no'])
+                    # No mapping for this device, so a matching device_id_num
+                    # is only a guess — check it against the name the device
+                    # put on the event before trusting it. (This loop resolves
+                    # the employee itself and passes it in, so _ingest_punch's
+                    # own check never fires here.)
+                    if employee and not device._device_identity_matches(
+                            row.get('name'), employee):
+                        conflicts.add((row['employee_no'],
+                                       row.get('name') or '', employee.name))
+                        continue
                 if not employee and not device.auto_provision_employees:
                     unmapped.add(row['employee_no'])
                     continue
@@ -5880,6 +6403,8 @@ class BiometricDeviceDetails(models.Model):
                     duplicates += 1
                 elif outcome == 'unmapped':
                     unmapped.add(row['employee_no'])
+                elif outcome == 'conflict':
+                    conflicts.add((row['employee_no'], row.get('name') or '', ''))
 
             if max_serial > (device.last_event_serial or 0):
                 device.sudo().write({'last_event_serial': max_serial})
@@ -5893,6 +6418,28 @@ class BiometricDeviceDetails(models.Model):
             if unmapped:
                 details += _('\nUnmapped device users (set Device User ID on the '
                              'employee): %s') % ', '.join(sorted(unmapped)[:20])
+            if conflicts:
+                details += _(
+                    '\n\nDROPPED — these device user IDs are held in Odoo by '
+                    'somebody other than the person this device calls by that '
+                    'ID, so their punches were dropped rather than recorded '
+                    'against the wrong employee:\n%(rows)s\n'
+                    'To fix, tell Odoo who this device means — no renumbering '
+                    'or re-enrolment needed. Press "Import Employees from '
+                    'Device" and import the clashing user as their own person '
+                    '(they get mapped to this device only). If they have since '
+                    'been deleted from the device, add the mapping by hand '
+                    'under Biometric Devices > Device User Mapping. Then '
+                    'download again — the punches are still on the device.'
+                ) % {'rows': '\n'.join(
+                    '  ID %s: this device says "%s"%s' % (
+                        uid, dev_name,
+                        ', Odoo has "%s"' % odoo_name if odoo_name else '')
+                    for uid, dev_name, odoo_name in sorted(conflicts))}
+                _logger.warning(
+                    'Device %s: dropped punches for %s conflicting user ID(s) '
+                    '— %s', device.name, len(conflicts),
+                    ', '.join(sorted(uid for uid, _d, _o in conflicts)))
             device_log.create({
                 'device_id': device.id,
                 'log_type': 'download',
@@ -5972,8 +6519,26 @@ class BiometricDeviceDetails(models.Model):
             return 'unmapped'
 
         if employee is None:
-            employee = self.env['hr.employee'].sudo().search(
-                [('device_id_num', '=', employee_no)], limit=1)
+            # Per-device mapping first, then device_id_num with a name check.
+            # See _employee_for_device_user for why that order matters: the
+            # same ID can legitimately mean two different people on two
+            # devices, and only the mapping can tell them apart.
+            employee = self._employee_for_device_user(
+                employee_no, device_name=row.get('name'))
+            if not employee and self.env['hr.employee'].sudo().search_count(
+                    [('device_id_num', '=', employee_no)]):
+                # The ID exists in Odoo but belongs to somebody else, and this
+                # device has no mapping saying otherwise. Dropping is the safe
+                # outcome; the fix is to import this device's users so the
+                # mapping exists.
+                _logger.warning(
+                    'Device %s: punch for ID %s DROPPED — this device calls '
+                    'that ID "%s", which is not the employee holding that '
+                    'Device User ID in Odoo. Import this device\'s users, or '
+                    'add a row under Device User Mapping, to say who this '
+                    'device means by %s.',
+                    self.name, employee_no, row.get('name'), employee_no)
+                return 'conflict'
         if not employee:
             if not self.auto_provision_employees:
                 return 'unmapped'
@@ -6221,6 +6786,23 @@ class BiometricDeviceDetails(models.Model):
             return fallback
         return mode
 
+    # Which credential the device used, keyed by the pushed event's `minor`
+    # (subEventType). Brought over during the Phase 8 completion pass — the
+    # merged model referenced this dict in _verify_method_from_event but never
+    # defined it, so every pushed punch raised AttributeError inside
+    # _ingest_punch's savepoint and was silently reported as 'duplicate'
+    # instead of being stored. A class-level constant is neither a field nor a
+    # method, which is why the Phase 2/3 field-and-method diffs missed it —
+    # audit plain class attributes too when merging a model.
+    _MINOR_EVENT_VERIFY_METHOD = {
+        1: '4',     # card (documented from device caps, not live-confirmed —
+                    # no card is enrolled on the test unit)
+        104: '15',  # face (confirmed live — FaceRect present, mask reported)
+        75: '1',    # fingerprint (confirmed live 2026-07-28 by a deliberate
+                    # fingerprint-only punch; NOT "fingerprint+card" as first
+                    # assumed — the test device has no card enrolled)
+    }
+
     def _verify_method_from_event(self, row):
         """Best-effort guess at the verification method used for one punch.
 
@@ -6228,7 +6810,10 @@ class BiometricDeviceDetails(models.Model):
         first but proved unreliable (confirmed True on a fingerprint-only
         punch). Anything outside the confirmed codes stays 'other' — guessing
         at the undocumented range would just print a wrong label instead of
-        an honest unknown.
+        an honest unknown. `minor=38` is deliberately absent: it is a real and
+        frequently seen authentication code, but the two surviving accounts of
+        which credential it represents contradict each other, so it stays an
+        honest 'other' until someone re-probes the device.
         """
         return self._MINOR_EVENT_VERIFY_METHOD.get(row.get('minor'), 'other')
 
@@ -6267,90 +6852,33 @@ class BiometricDeviceDetails(models.Model):
             }
         }
 
+    # Phase 8 completion pass: replaced with the Hikvision source module's
+    # newer version, which opens the review wizard (now ported here) instead
+    # of writing straight to the device. The old inline version this module
+    # inherited could only ever work when Odoo can reach the device — on
+    # Odoo.sh, or any device behind NAT, it raised UserError and left the
+    # user with no way to see the settings they needed to enter by hand.
     def action_configure_push(self):
-        """Write Odoo's listening address into the device.
+        """Open the review wizard for Odoo's listening address.
 
-        Saves the user from typing it under Network → HTTP Listening, and
-        subscribes to ``AccessControllerEvent`` so only relevant events are
-        sent.
+        Deliberately does *not* write straight away. Every value the device
+        needs is shown first so it can be corrected — the Odoo URL guessed from
+        ``web.base.url`` is wrong more often than it is right — and so that
+        someone whose Odoo cannot reach the device at all (Odoo.sh, or any
+        device behind NAT) can still read the settings off the screen and apply
+        them by hand or with the bundled shell script.
         """
         self.ensure_one()
-        base = self._push_base_url()
-        if not base:
-            raise UserError(_(
-                'No URL to give the device.\n\nSet "Odoo URL for the Device" '
-                'on this form, or configure the system Web Base URL.'))
-
-        parsed = urlparse(base if '://' in base else 'http://' + base)
-        host = parsed.hostname or ''
-        if host in ('localhost', '127.0.0.1', '::1') or not host:
-            raise UserError(_(
-                'The device cannot reach "%s".\n\nIt has to dial Odoo itself, '
-                'so this must be an address reachable from the device network '
-                '— for example http://192.168.10.32:8069.') % base)
-
-        port = parsed.port or (443 if parsed.scheme == 'https' else 80)
-        path = '%s/%s' % (self.PUSH_PATH, self.env.cr.dbname)
-        # urlLen caps at 128 on the reference firmware.
-        if len(path) > 128:
-            raise UserError(_('The listening path is too long for the device '
-                              '(%s characters, limit 128).') % len(path))
-
-        # Deliberately no <SubscribeEvent> block: on the reference firmware,
-        # explicitly requesting eventMode 'list' demands every child tag under
-        # <Event> be present (even empty) or the device rejects the whole PUT
-        # with "MessageParametersLack". Omitting the block entirely lets the
-        # device apply its own default, which is 'all' — already covering
-        # AccessControllerEvent, verified against a live unit 2026-07-28.
-        body = (
-            '<?xml version="1.0" encoding="UTF-8"?>'
-            '<HttpHostNotification version="2.0" '
-            'xmlns="http://www.isapi.org/ver20/XMLSchema">'
-            '<id>1</id>'
-            '<url>%(path)s</url>'
-            '<protocolType>%(proto)s</protocolType>'
-            '<parameterFormatType>XML</parameterFormatType>'
-            '<addressingFormatType>ipaddress</addressingFormatType>'
-            '<ipAddress>%(ip)s</ipAddress>'
-            '<portNo>%(port)s</portNo>'
-            '<httpAuthenticationMethod>none</httpAuthenticationMethod>'
-            '</HttpHostNotification>'
-        ) % {
-            'path': path,
-            'proto': 'HTTPS' if parsed.scheme == 'https' else 'HTTP',
-            'ip': host,
-            'port': port,
-        }
-
-        try:
-            with self._get_isapi(timeout=20) as api:
-                api.put('/ISAPI/Event/notification/httpHosts/1', xml_body=body)
-        except HikvisionNotSupported as error:
-            raise UserError(_(
-                'This device does not support event push.\n\n%(error)s\n\n'
-                'Use Direct (ISAPI) connection mode instead.'
-            ) % {'error': error})
-        except HikvisionError as error:
-            self._record_isapi_result(False, str(error))
-            raise UserError(_(
-                'Could not configure push on %(device)s.\n\n%(error)s'
-            ) % {'device': self.name, 'error': error})
-
-        self._record_isapi_result(True)
-        self.sudo().write({'push_configured_on': fields.Datetime.now()})
+        defaults = self.push_config_defaults()
+        wizard = self.env['hikvision.push.config.wizard'].create(dict(
+            defaults, device_id=self.id))
         return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Push configured'),
-                'message': _(
-                    'The device will now send events to %(url)s.\n'
-                    'Punch once to confirm — "Last Pushed Event" should update '
-                    'within a few seconds.'
-                ) % {'url': self.push_endpoint},
-                'type': 'success',
-                'sticky': True,
-            }
+            'type': 'ir.actions.act_window',
+            'name': _('Configure Event Push — %s') % self.name,
+            'res_model': 'hikvision.push.config.wizard',
+            'view_mode': 'form',
+            'res_id': wizard.id,
+            'target': 'new',
         }
 
     def action_view_push_logs(self):

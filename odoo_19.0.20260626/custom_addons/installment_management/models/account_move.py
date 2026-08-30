@@ -43,6 +43,14 @@ class AccountMove(models.Model):
         copy=False,
         help='Investment contract linked to this accounting entry.',
     )
+
+    # Invoice traceability: every money record that hangs off an investment
+    # carries the A2Z voucher, so anything derived from a collection —
+    # royalty, commission, journal entry, company/agency/administration split,
+    # deduction — can be traced back to the invoice it came from.
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='investment_record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     investment_royalty_line_id = fields.Many2one(
         'investment.royalty.line',
         string='Investment Royalty Line',
@@ -105,8 +113,14 @@ class AccountMove(models.Model):
 
     def _compute_commission_generated(self):
         """Check if commission has been generated for this invoice"""
+        # v19.0.2.1.37 FIX: no `groups=` wraps this field, so it's fetched
+        # (and this `store=True` compute runs) for EVERY invoice
+        # create/open — including plain Invoicing/Accounting users with no
+        # ACL on commission.record at all, who would otherwise hit
+        # AccessError just posting an unrelated bill.
+        Commission = self.env['commission.record'].sudo()
         for move in self:
-            commission_count = self.env['commission.record'].search_count([
+            commission_count = Commission.search_count([
                 ('invoice_id', '=', move.id)
             ])
             move.commission_generated = commission_count > 0
@@ -114,8 +128,9 @@ class AccountMove(models.Model):
 
     def _compute_commission_count(self):
         """Count commission records for this invoice"""
+        Commission = self.env['commission.record'].sudo()
         for move in self:
-            move.commission_count = self.env['commission.record'].search_count([
+            move.commission_count = Commission.search_count([
                 ('invoice_id', '=', move.id)
             ])
 

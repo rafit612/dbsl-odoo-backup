@@ -20,11 +20,17 @@ def _escape_like(value):
     return (value or '').replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
 
 
-def _find_employee_public(env, search_value, exact=False):
+def _find_employee_public(env, search_value, exact=True):
     """Resolve an employee from a public identifier (employee ID / mobile).
 
-    :param exact: require a full (case-insensitive) match on the identifier,
-                  used for state-changing requests such as withdrawals.
+    v19.0.2.1.37: exact match is now the default for EVERY caller, not just
+    state-changing ones — a partial/substring `ilike` match on a 4+ char
+    value let anyone enumerate the employee list (many real numbers share
+    any given 4-digit substring). Read-only lookups need the caller to
+    already know the FULL identifier, exactly like the withdrawal request
+    already required; there is no `exact=False` caller left, but the
+    parameter stays so a future caller has to opt out consciously rather
+    than default back into the vulnerable behavior.
     """
     value = (search_value or '').strip()
     if len(value) < MIN_PUBLIC_SEARCH_LEN:
@@ -39,12 +45,18 @@ def _find_employee_public(env, search_value, exact=False):
 
 
 def _find_partner_public(env, search_value):
-    """Resolve a customer from a public mobile-number lookup."""
+    """Resolve a customer from a public mobile-number lookup.
+
+    v19.0.2.1.37: switched from `ilike` (substring) to `=ilike` (exact,
+    case-insensitive) for the same enumeration reason as
+    `_find_employee_public` above — the caller must already know the
+    customer's full phone number, not just four digits of it.
+    """
     value = (search_value or '').strip()
     if len(value) < MIN_PUBLIC_SEARCH_LEN:
         return env['res.partner'].sudo().browse()
     return env['res.partner'].sudo().search([
-        ('phone', 'ilike', _escape_like(value))
+        ('phone', '=ilike', _escape_like(value))
     ], limit=1)
 
 
@@ -70,9 +82,10 @@ class InstallmentPublicLookup(http.Controller):
         escaped_value = _escape_like(search_value)
 
         if search_type == 'mobile':
-            # Search by mobile number
+            # Exact match only (v19.0.2.1.37) — a substring `ilike` match let
+            # anyone enumerate customers with a 4-digit guess.
             partners = request.env['res.partner'].sudo().search([
-                ('phone', 'ilike', escaped_value)
+                ('phone', '=ilike', escaped_value)
             ])
             plans = request.env['installment.plan'].sudo().search([
                 ('partner_id', 'in', partners.ids),

@@ -463,3 +463,216 @@ via `odoo shell` and curl, which caught real bugs but isn't a substitute for
 tests that run on every future change) and Phase 9 (docs, pricing, the
 `static/description/index.html` App Store listing, and a decision on what
 happens to the two standalone modules).
+
+## Update, Phase 8/9/10 landed (2026-08-21) — and the check that should have run at Phase 1
+
+Phases 1-7 each scoped their work from what the phase was *about*: "the
+payroll models", "the device model", "the controllers". That is a reasonable
+way to sequence a merge, and it produced correct work. What it never did was
+ask the merely mechanical question — **what files exist in the two source
+modules that this module still does not have?**
+
+Asking it at the start of Phase 8 turned up **44 unclaimed files**. Not
+loose ends of known areas: whole features nobody had noticed were absent —
+the entire `res.config.settings` layer (~60 config parameters that
+already-ported code reads), the employee form and every biometric enrolment
+action on it, six vendor wizards, the cron jobs, the raw-punch and
+ADMS-command views, and both source modules' test suites.
+
+**Run that diff first, not last.** It is now one command, kept in the module
+so it cannot be lost:
+
+```bash
+./tools/merge_audit/file_diff.sh
+```
+
+The phases would have been sequenced the same way — the order in this
+document was right — but each would have started knowing its true size,
+instead of Phase 8 discovering that Phase 5's device form had three buttons
+wired to wizards that did not exist.
+
+### The second lesson: a field diff is not a model diff
+
+Phase 2 verified its field merge by AST-diffing field lists, which was the
+right instinct and caught real omissions. But three of the worst bugs found
+in this pass were invisible to it, because they are not fields:
+
+1. **`_MINOR_EVENT_VERIFY_METHOD`** — a plain class-level `dict`. Referenced
+   by `_verify_method_from_event`, never defined after the merge. Because
+   the call sat inside `_ingest_punch`'s `except Exception: return
+   'duplicate'` savepoint, **every pushed Hikvision punch was silently
+   discarded and logged as a duplicate.** No error, no warning, no missing
+   view — just no attendance. A class attribute is neither a field nor a
+   method; diff those separately (`tools/merge_audit/class_attr_diff.py`).
+2. **Eight methods** dropped from `biometric.device.details`, four of which
+   the (unported) push-config wizard called. Method-level AST diffing found
+   these the moment it was run — it just had not been run since Phase 3.
+3. **Silently *older* copies of shared logic.** The merged model had
+   inherited the ZKTeco version of `_compute_device_tz_warning` (missing its
+   `@api.depends` entirely, so it never recomputed) and of `_TZ_OFFSET_MAP`
+   (mapping fixed device offsets onto DST-observing city zones, moving every
+   device by an hour for half the year). Both had already been fixed in the
+   Hikvision source. **When two source modules disagree, "they're both the
+   same file" is the assumption to check hardest** — one of them may have
+   learned something the other has not.
+
+Generalised: when de-duplicating a model, diff *fields*, *methods*, **and**
+*class attributes*, and when a method differs, find out which copy is newer
+rather than taking whichever module you copied from.
+
+### The third lesson: the tests were the fastest bug-finder available
+
+Both source modules were believed to have no test suite (Phase 4 recorded
+that, having looked for two specific filenames). The Hikvision module has
+five test files and 153 tests. Porting them took one `sed` pass plus adding
+`'vendor': 'hikvision'` to nine device fixtures — and the first run's 24
+failures are what surfaced most of the model-layer bugs above, including the
+silent push-ingestion failure that no amount of install testing would ever
+have shown.
+
+The new `tests/test_vendor_dispatch.py` covers what neither source module
+can test, because neither ever has two vendors in one database: per-vendor
+defaults and constraints, method dispatch, the cross-vendor guards asserted
+at `create()` rather than through the form, the per-vendor enrolment
+actions, and the `daily.attendance` UNION. It immediately earned its place
+by finding `action_open_transfer_wizard` opening the ZKTeco wizard for a
+Hikvision device — a bug the device form's own vendor gating hid, and that
+only a server action, menu or API call would have hit.
+
+**179 tests, 0 failures.** Any future change to this module should keep that
+true; it is now the cheapest verification available here, well ahead of a
+fresh install.
+
+### What is left
+
+Two items, both genuinely outside what can be finished here:
+
+1. ~~**The standalone modules' future**~~ — **decided (2026-08-21): both stay
+   on sale as individual products.** This module is a third product, not a
+   replacement, so all three `pre_init_hook` guards are permanent rather
+   than transitional, and the three-way model-name collision they protect
+   against is a permanent property of this family.
+
+   The real cost of that decision is **drift between three copies of the
+   same code**, and this session measured it: the ZKTeco module's
+   `_TZ_OFFSET_MAP` was *older* than the Hikvision module's, so its
+   DST-unsafe timezone mapping came straight into this merge. Back-ported to
+   all 7 ZKTeco copies on 2026-08-21 (with the user's go-ahead — AGENTS.md
+   forbids editing the standalone modules unasked), along with a second bug
+   found during live testing: the ZKTeco transfer wizard imported only
+   `pyzk`, silently disabling itself on the `pyzk2` install its own
+   `requirements.txt` asks for.
+
+   Worth recording how one of those "drift" claims turned out: this document
+   previously also blamed the ZKTeco module for a `_compute_device_tz_warning`
+   with no `@api.depends`. Checking before patching showed the ZKTeco module
+   has no such field or compute at all — that bug was introduced *here*,
+   during Phase 2/3, and attributed upstream from memory rather than from a
+   grep. The rule against asserting what a source module contains without
+   checking (CLAUDE.md rule 10) applies to one's own earlier conclusions too.
+
+   Practical rule going forward: **when you fix something in any of the
+   three, check the other two for the same code.** `tools/merge_audit/`'s
+   `model_diff.py` and `class_attr_diff.py` answer that in seconds — they
+   compare this module against both sources, so running them after any
+   upstream change shows what has diverged in either direction.
+2. **The migration path has never been run against a real database.** The
+   script (`migrations/19.0.1.0.0/pre-migrate.py`) is written and its vendor
+   backfill reasons from evidence already in the database rather than asking
+   the installer a question they can answer wrongly. But every database in
+   this workspace was a fresh install of this module, so the one thing that
+   would actually validate it — restoring a copy of a live standalone-module
+   database and running the documented procedure end to end — is still owed.
+   Do not run it on production without that.
+
+
+## Update, live-hardware test (2026-08-21): the bug that only two real devices could show
+
+Everything up to here was verified by fresh installs, 186 passing tests and
+scripted end-to-end runs. Then the module was pointed at the user's actual
+hardware — a ZKTeco F18 and a Hikvision DS-K1T320EFWX, both reachable, both
+in one database — and the first download quietly corrupted the data.
+
+**`hr.employee.device_id_num` is one field, unique per company, and both
+vendors match punches on it.** Two terminals numbered independently — the
+normal case, because nobody coordinates PINs across brands — reuse IDs for
+different people. On these two devices, three IDs collided, and the first
+attendance download attributed **158 real punches to the wrong employees**:
+109 of *rafit*'s onto *Hasnat Azam*, 49 of *kabir*'s onto *Md Junayed
+Hasan*, 1 of *md*'s onto *M.KamrulIslam*. Nothing errored. Nothing warned.
+The dashboard looked fine.
+
+This is the deepest kind of merge bug: not a missing file, not a dropped
+method, but an **assumption that was true in both source modules and false in
+their union**. Single-vendor, "the device ID identifies the person" holds.
+Merge two vendors and it stops holding, and every line of code that ever
+wrote `search([('device_id_num', '=', pin)])` — code that was correct when it
+was written, in both modules — becomes wrong.
+
+The fix uses what the devices already send: ZKTeco's bulk download has
+fetched the device roster before the loop starts, and every Hikvision event
+carries the person's name inline. A punch whose ID belongs to a
+differently-named person is dropped and logged with both names, never
+attributed. Per-event names turned out to matter more than a roster lookup
+would have: two of the three colliding IDs had already been *deleted* from
+the Hikvision device, so there was no roster entry to check — but their
+historical punches still carried "rafit" and "md".
+
+Verified by wiping and re-downloading against the live device: 219 punches
+stored, all correct; three IDs dropped with an actionable log entry; ID 999
+("John", nobody in Odoo) correctly reported as *unmapped* rather than a
+conflict. On the ZKTeco device — correctly numbered, all 17 users matching —
+**nothing was dropped**, which is the other half of the requirement: a guard
+that costs real attendance on a healthy site is not a fix.
+
+### The lesson worth keeping
+
+**Test a merge against the thing it merges.** Seven phases of careful review,
+three audit scripts, 186 tests and a scripted end-to-end run all passed
+while this was live in the code, because every one of them tested the module
+against *itself*. It took ten minutes with two real terminals to find it.
+
+If any future work adds a second identity axis to this module — a second
+device family, multi-company device sharing, anything where two sources
+number the same people independently — assume the same class of bug exists
+and go looking for it with real hardware, not with a fixture.
+
+
+## ADMS feature-coverage audit (2026-08-22)
+
+Prompted by a user question after watching a competing ZKTeco Odoo module's
+demo video: does this module cover old vs new ADMS protocol versions, and is
+Hikvision's ISAPI surface fully implemented? Answered by reading the actual
+controller/model code, not by guessing:
+
+- **Protocol negotiation is solid.** `controllers/adms_controller.py`'s
+  handshake responds correctly to both ordinary Push 2.x firmware and Push
+  3.x firmware announcing `PushOptionsFlag=1` (echoing
+  `MultiBioDataSupport,MultiBioPhotoSupport` back — without that echo, some
+  3.x builds never start uploading ATTLOG).
+- **`OPERLOG` is received but discarded.** `_process_operation_log()` only
+  extracts timestamps for clock-drift detection; the actual admin-log lines
+  (enrolments, user add/delete, admin logins on the device) have nowhere to
+  land in Odoo. Not fixed in this pass — flagged as an open item.
+- **Outbound command vocabulary is a working subset, not the full ADMS
+  surface.** `info`, `reboot`, `set_time`, `sync_user`, `delete_user`,
+  `enroll_fp`, `sync_template`, `clear_data`, `custom` exist;
+  `CLEAR PHOTO`, `CLEAR ADMIN`, `TESTVOICE`, `POWEROFF`, batch `DATA QUERY`,
+  and workcode fields do not. `custom` is an escape hatch for a raw command
+  string, but there is no UI for it. Not fixed in this pass.
+- **Two real gaps closed this session** (see TODO.md's Phase 8d): no
+  per-employee "create user on device" action existed (only a
+  company-unscoped bulk one), and a command the device explicitly rejected
+  had no retry path at all — only the automatic sweeper for timeouts.
+- **Hikvision offline behaviour has a real architectural gap, documented but
+  not fixed**: `cron_download()` and the manual "Download Attendance"
+  button both explicitly skip `connection_mode == 'push'` devices (correct —
+  Odoo genuinely cannot dial a device behind NAT), but that means a push-only
+  device that misses delivering an event while offline has **no backfill
+  path** in this module. The existing, already-correct answer is to run
+  such devices in `hybrid` mode instead of pure `push` — hybrid keeps
+  real-time push *and* gets picked up by `cron_download`'s serial-deduped
+  ISAPI bulk pull. Whether the DS-K1T320EFWX itself retries a failed push
+  is genuinely unverified — nothing in `docs/ISAPI_REFERENCE.md` documents a
+  retry/store-and-forward parameter on `HttpHostNotification`, and per this
+  module's own rule 1, that is not claimed without probing the device.

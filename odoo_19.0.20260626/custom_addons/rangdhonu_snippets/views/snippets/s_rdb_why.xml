@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_why" name="Rongdhanu Why Us">
+<section class="s_rdb_why rdb-site" data-snippet="s_rdb_why" data-name="Rongdhanu Why Us"><section class="rdb-sec rdb-why" aria-labelledby="rdb-why-h">
+        <div class="rdb-wrap">
+
+            
+            <div class="rdb-reveal" data-anim="up" style="max-width:640px;margin-bottom:clamp(52px,8vh,80px);">
+                <p class="rdb-kicker">Why choose us</p>
+                <h2 class="rdb-h2" id="rdb-why-h">Everything you need,<br/><em>nothing to worry about.</em></h2>
+                <p class="rdb-lead" style="margin-top:18px;">Six commitments that set every Rongdhanu home apart from the rest.</p>
+            </div>
+
+            
+            <div class="rdb-why-inner rdb-stagger">
+
+                
+                <div class="rdb-why-row rdb-reveal" data-anim="left" style="--sd:.04s">
+                    <span class="rdb-why-num" aria-hidden="true">1</span>
+                    <div class="rdb-why-icon" aria-hidden="true">
+                        <svg viewbox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    </div>
+                    <div class="rdb-why-text">
+                        <h3>RAJUK Approved</h3>
+                        <p>Every project carries full RAJUK approval and legal clearance before a single brick is laid.</p>
+                    </div>
+                </div>
+
+                
+                <div class="rdb-why-row rdb-why-flip rdb-reveal" data-anim="right" style="--sd:.08s">
+                    <span class="rdb-why-num" aria-hidden="true">2</span>
+                    <div class="rdb-why-icon" aria-hidden="true">
+                        <svg viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </div>
+                    <div class="rdb-why-text">
+                        <h3>On-Time Delivery</h3>
+                        <p>Your keys on the date promised. We have never missed a handover deadline — not once.</p>
+                    </div>
+                </div>
+
+                
+                <div class="rdb-why-row rdb-reveal" data-anim="left" style="--sd:.12s">
+                    <span class="rdb-why-num" aria-hidden="true">3</span>
+                    <div class="rdb-why-icon" aria-hidden="true">
+                        <svg viewbox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </div>
+                    <div class="rdb-why-text">
+                        <h3>Premium Materials</h3>
+                        <p>Grade-A cement, certified steel and world-class finishes from verified, trusted suppliers.</p>
+                    </div>
+                </div>
+
+                
+                <div class="rdb-why-row rdb-why-flip rdb-reveal" data-anim="right" style="--sd:.16s">
+                    <span class="rdb-why-num" aria-hidden="true">4</span>
+                    <div class="rdb-why-icon" aria-hidden="true">
+                        <svg viewbox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </div>
+                    <div class="rdb-why-text">
+                        <h3>Legal Clarity</h3>
+                        <p>Every title, deed and transfer handled with complete transparency — no hidden clauses, ever.</p>
+                    </div>
+                </div>
+
+                
+                <div class="rdb-why-row rdb-reveal" data-anim="left" style="--sd:.20s">
+                    <span class="rdb-why-num" aria-hidden="true">5</span>
+                    <div class="rdb-why-icon" aria-hidden="true">
+                        <svg viewbox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+                    </div>
+                    <div class="rdb-why-text">
+                        <h3>EMI Financing</h3>
+                        <p>Easy instalment plans with partner banks — own your dream home sooner without burden.</p>
+                    </div>
+                </div>
+
+                
+                <div class="rdb-why-row rdb-why-flip rdb-reveal" data-anim="right" style="--sd:.24s">
+                    <span class="rdb-why-num" aria-hidden="true">6</span>
+                    <div class="rdb-why-icon" aria-hidden="true">
+                        <svg viewbox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                    </div>
+                    <div class="rdb-why-text">
+                        <h3>After-Sales Care</h3>
+                        <p>Post-handover support, maintenance guidance and a dedicated care team for every owner.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    </section>
+</template>
+
+</odoo>

@@ -49,6 +49,8 @@ if records:
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="installment_plan_id"/>
+                <field name="investment_voucher" string="A2Z Invoice"
+                       filter_domain="[('investment_voucher', 'ilike', self)]"/>
                 <filter string="Not Generated" name="not_generated"
                         domain="[('commission_status', '=', 'not_generated')]"/>
                 <filter string="Already Generated" name="generated"
@@ -176,6 +178,33 @@ if records:
                 </page>
             </xpath>
 
+        </field>
+    </record>
+
+
+    <!-- Invoice traceability inside Accounting itself: the A2Z voucher on the
+         core journal-entry list and search, so a posted entry can be traced
+         back to the collection that produced it. -->
+    <record id="view_account_move_list_a2z_voucher" model="ir.ui.view">
+        <field name="name">account.move.list.a2z.voucher</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_tree"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="investment_voucher" string="A2Z Invoice" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_account_move_filter_a2z_voucher" model="ir.ui.view">
+        <field name="name">account.move.search.a2z.voucher</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_move_filter"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="investment_voucher" string="A2Z Invoice"
+                       filter_domain="[('investment_voucher', 'ilike', self)]"/>
+            </field>
         </field>
     </record>
 

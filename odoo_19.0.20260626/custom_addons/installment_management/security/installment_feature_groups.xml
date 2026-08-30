@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <!-- ═══════════════════════════════════════════════════════════════
+             PER-FEATURE PERMISSIONS (v19.0.2.1.56)
+
+             Owner's ask: "permission can be given by group also can be given
+             specific feature if needed" — e.g. one salesman may edit an
+             investment plan, another may only read it; some staff may approve
+             their own withdrawal, most may not.
+
+             Why real res.groups and not Settings checkboxes: Odoo enforces
+             groups at the database layer (ACL + record rules), so a
+             restriction cannot be walked around via a direct URL, an XML-RPC
+             call, an import, or an export. A Settings checkbox would only be
+             as strong as the one place it happens to be checked.
+
+             IMPORTANT — Odoo ACLs are ADDITIVE. A group can only ever GRANT
+             a right; it can never take one away. So "read-only" is achieved
+             by the base tier granting read only, and these groups adding
+             write/create on top. That means the base tiers had to be lowered
+             (see ir.model.access.csv) and the pre-existing tiers made to
+             imply the new capability groups, so nobody's current access
+             changes. A migration (migrations/19.0.2.1.56) grants these to
+             everyone who already had the old broader access, so no existing
+             staff member silently loses a right on upgrade.
+
+             RENDERING: these groups deliberately carry NO privilege_id. In
+             Odoo 19 every group sharing a privilege is rendered as ONE
+             mutually exclusive dropdown (pick a single value), which is wrong
+             for independent rights — an admin needs to tick "Investment Plan:
+             Create" AND "In-charge: Add/Edit" AND "Commission Rules: Read"
+             together. Privilege-less groups render instead as individual
+             CHECKBOXES in the user form's "Extra Rights" section, which is
+             what these are.
+             ═══════════════════════════════════════════════════════════════ -->
+        <!-- ── Investment plan: read is in the base tier; these add more ── -->
+        <record id="group_feature_investment_edit" model="res.groups">
+            <field name="name">Investment Plan: Edit</field>
+            <field name="comment">Allows changing an existing investment plan. Without it the user can only READ investment plans.</field>
+        </record>
+        <record id="group_feature_investment_create" model="res.groups">
+            <field name="name">Investment Plan: Create</field>
+            <field name="implied_ids" eval="[(4, ref('group_feature_investment_edit'))]"/>
+            <field name="comment">Allows creating new investment plans (implies Edit).</field>
+        </record>
+
+        <!-- ── Installment plan ── -->
+        <record id="group_feature_installment_edit" model="res.groups">
+            <field name="name">Installment Plan: Edit</field>
+            <field name="comment">Allows changing an existing installment plan. Without it the user can only READ installment plans.</field>
+        </record>
+        <record id="group_feature_installment_create" model="res.groups">
+            <field name="name">Installment Plan: Create</field>
+            <field name="implied_ids" eval="[(4, ref('group_feature_installment_edit'))]"/>
+            <field name="comment">Allows creating new installment plans (implies Edit).</field>
+        </record>
+
+        <!-- ── Reschedule (investment plan / installment schedule) ── -->
+        <record id="group_feature_reschedule" model="res.groups">
+            <field name="name">Reschedule Plans</field>
+            <field name="comment">Allows using the reschedule wizards to move payment/royalty dates.</field>
+        </record>
+
+        <!-- ── Customer / contact editing from this module ── -->
+        <record id="group_feature_customer_edit" model="res.groups">
+            <field name="name">Customer: Edit</field>
+            <field name="comment">Allows editing customer/investor contact records. Without it the user can only READ them.</field>
+        </record>
+
+        <!-- ── Invoicing from this module ── -->
+        <record id="group_feature_invoice_create" model="res.groups">
+            <field name="name">Invoices: Create / Edit</field>
+            <field name="comment">Allows this module's flows to create and edit customer invoices/bills.</field>
+        </record>
+
+        <!-- ── Commission withdrawal ── -->
+        <record id="group_feature_withdrawal_access" model="res.groups">
+            <field name="name">Commission Withdrawal: Access</field>
+            <field name="comment">Allows raising and viewing commission withdrawal requests.</field>
+        </record>
+        <record id="group_feature_withdrawal_auto_approve" model="res.groups">
+            <field name="name">Commission Withdrawal: Approve Without Manager</field>
+            <field name="implied_ids" eval="[(4, ref('group_feature_withdrawal_access'))]"/>
+            <field name="comment">Allows approving a withdrawal without a separate manager approval. Give sparingly — it removes the second pair of eyes on a payout.</field>
+        </record>
+
+        <!-- ── Investor royalty ── -->
+        <record id="group_feature_royalty_withdraw_write" model="res.groups">
+            <field name="name">Investor Royalty Withdraw: Write</field>
+            <field name="comment">Allows creating/paying investor royalty withdrawals. Without it the user can only READ them.</field>
+        </record>
+        <record id="group_feature_manual_royalty_approve" model="res.groups">
+            <field name="name">Royalty: Manual Approval</field>
+            <field name="comment">Allows manually marking a royalty period paid / approving it outside the normal automated flow.</field>
+        </record>
+
+        <!-- ── Who may be added to a sale: in-charge / SB / extra commission ── -->
+        <record id="group_feature_incharge_write" model="res.groups">
+            <field name="name">In-charge: Add / Edit People</field>
+            <field name="comment">Allows adding or changing the in-charge employees on an investment/plan. Without it the in-charge list is read-only.</field>
+        </record>
+        <record id="group_feature_sb_write" model="res.groups">
+            <field name="name">Special Bonus: Add / Edit People</field>
+            <field name="comment">Allows adding or changing Special Bonus recipients/rules. Without it Special Bonus is read-only.</field>
+        </record>
+        <record id="group_feature_extra_commission_write" model="res.groups">
+            <field name="name">Extra Commission: Add / Edit Recipients</field>
+            <field name="comment">Allows adding or changing Extra Commission recipient lines on an employee.</field>
+        </record>
+
+        <!-- ── Investment workflow steps ──
+             These two are DEFAULT-GRANTED, unlike every other group in this
+             file: the owner's rule is "investment plan can be confirmed by an
+             investment user, permission is given by default, then admin can
+             remove it".
+
+             That is why they are deliberately NOT in any tier's implied_ids:
+             an implied group renders as a TICKED-AND-DISABLED checkbox in
+             Odoo 19, so an admin could never take it away again — the exact
+             opposite of what was asked. Instead the v58 migration grants them
+             to (a) every user who already holds an Investment/Installment
+             tier, and (b) base.default_user_group, which is Odoo's supported
+             "new users start with this" template. Result: on by default,
+             untickable by an admin per user.
+
+             The migration is guarded by a one-shot config parameter, so a
+             later module upgrade does NOT silently re-grant a right the admin
+             deliberately revoked. -->
+        <record id="group_feature_investment_confirm" model="res.groups">
+            <field name="name">Investment Plan: Confirm</field>
+            <field name="comment">Allows pressing Confirm on an investment plan (freezes the commission structure and generates the royalty schedule). Granted by default; remove it to make a user draft-only.</field>
+        </record>
+        <record id="group_feature_investment_post_funding" model="res.groups">
+            <field name="name">Investment Plan: Post Funding</field>
+            <field name="comment">Allows pressing Post Funding on a confirmed investment plan. Granted by default. NOTE: posting funding also still requires Accounting access, because it writes real journal entries — this right on its own is not enough.</field>
+        </record>
+
+        <!-- ── Employee commission information ── -->
+        <record id="group_feature_employee_commission_view" model="res.groups">
+            <field name="name">Employee Commission Tab: View</field>
+            <field name="comment">Allows seeing the commission/balance information on an employee form.</field>
+        </record>
+        <record id="group_feature_employee_commission_edit" model="res.groups">
+            <field name="name">Employee Commission Tab: Edit</field>
+            <field name="implied_ids" eval="[(4, ref('group_feature_employee_commission_view'))]"/>
+            <field name="comment">Allows changing an employee's commission configuration (rates, extra commission, enable flag).</field>
+        </record>
+
+        <!-- ── Commission rules (designation rates + SB rates) ──
+             These decide what everyone gets paid, so today they are
+             admin-only. These three groups let an admin hand out narrower
+             access: read to let a manager verify the rates, edit to let a
+             trusted person maintain them, delete only where genuinely
+             needed. "None" is simply granting none of them (the default),
+             which is why no lowering/migration is needed here — the base
+             tiers already grant nothing on these models. -->
+        <record id="group_feature_commission_rules_read" model="res.groups">
+            <field name="name">Commission Rules: Read</field>
+            <field name="comment">Allows viewing designation commission rules and Special Bonus rules (rates only, read-only).</field>
+        </record>
+        <record id="group_feature_commission_rules_edit" model="res.groups">
+            <field name="name">Commission Rules: Edit</field>
+            <field name="implied_ids" eval="[(4, ref('group_feature_commission_rules_read'))]"/>
+            <field name="comment">Allows creating and changing commission/SB rules (implies Read). Changes only affect FUTURE sales — confirmed ones keep their frozen rates.</field>
+        </record>
+        <record id="group_feature_commission_rules_delete" model="res.groups">
+            <field name="name">Commission Rules: Delete</field>
+            <field name="implied_ids" eval="[(4, ref('group_feature_commission_rules_edit'))]"/>
+            <field name="comment">Allows deleting commission/SB rules (implies Edit). Give sparingly — a deleted rule silently stops paying that designation on new sales.</field>
+        </record>
+
+        <!-- ── Seeing other people's investment plans ──
+             Owner: "a checkbox that a user can see others' investment plans,
+             by default it is off, so he will not see others' investment plan
+             records — like the Sales own-documents option."
+
+             This one is the mirror image of every other group in this file: the
+             DEFAULT is NOT granted, and NOT granting it is what applies the
+             restriction. It is enforced by ir.rule (see installment_security.xml)
+             on the investment plan AND on its royalty lines, renewal lines and
+             amount splits, so a restricted user cannot reach another person's
+             figures through a child record either.
+
+             v63: Managers and Administrators now IMPLY this right, because
+             "an Investment Manager sees every plan" is a rule about the role,
+             not a per-person preference — a newly created manager would
+             otherwise start out restricted until somebody remembered to tick
+             the box. Implied means it also shows ticked-and-disabled on them,
+             which is correct: you take it away by demoting the user, not by
+             unticking. It stays freely tickable for plain Users. -->
+        <record id="group_feature_investment_see_all" model="res.groups">
+            <field name="name">Investment Plans: See All Records</field>
+            <field name="comment">Ticked: the user sees every investment plan in the company. Unticked (the default): the user sees only the plans where they are the Salesperson, or which they created — the same idea as Sales "Own Documents Only".</field>
+        </record>
+
+        <!-- ── Batch download / export rights ──
+             These are on top of the Manager tier requirement, not instead of
+             it: the reports themselves also check for a Manager group
+             server-side. The point of a separate right is that an admin can
+             let ONE trusted manager pull the full commission or investor list
+             without handing that to every manager, or take it away from one
+             manager without demoting them.
+
+             Like Confirm / Post Funding these are default-granted by the v58
+             migration rather than implied by the Manager tier, because an
+             implied group renders ticked-and-DISABLED and could never be
+             taken away again. -->
+        <record id="group_feature_export_commission_records" model="res.groups">
+            <field name="name">Download: Commission Records (PDF / Excel)</field>
+            <field name="comment">Allows the grouped Commission Records download, which lists every employee's earnings side by side. Sales/Investment Manager or Administrator only.</field>
+        </record>
+        <record id="group_feature_export_investment_records" model="res.groups">
+            <field name="name">Download: Investment Plans (PDF / Excel)</field>
+            <field name="comment">Allows the batch Investment Plans download, which carries every investor's amount, funding journal and bank/MFS details. Sales/Investment Manager or Administrator only.</field>
+        </record>
+
+        <!-- ── Destructive / data-out rights ──
+             Export is intentionally NOT reinvented here: Odoo already ships
+             base.group_allow_export, and a user WITHOUT it cannot export from
+             any list. Removing that group from a user is the supported way to
+             "prevent export", so this module does not add a competing flag. -->
+        <record id="group_feature_archive_delete" model="res.groups">
+            <field name="name">Archive / Delete Records</field>
+            <field name="comment">Allows archiving and deleting this module's records. Without it the user can never remove data — only cancel/terminate through the proper workflow.</field>
+        </record>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             "Own documents only" for investment plans (v19.0.2.1.60)
+
+             Odoo OR's the rules of every group a user holds, so a user who
+             also holds "Investment Plans: See All Records" gets the unrestricted
+             rule and sees everything. A user WITHOUT it is left with the
+             restrictive rule alone — which is the default, and is the point.
+
+             The child models are covered too. Without them a restricted user
+             could still read another salesperson's amounts by opening a royalty
+             line, a renewal line or an amount split directly.
+             ═══════════════════════════════════════════════════════════ -->
+        <record id="investment_record_own_rule" model="ir.rule">
+            <field name="name">Investment Plan: Own Documents Only</field>
+            <field name="model_id" ref="model_investment_record"/>
+            <field name="domain_force">['&amp;', ('company_id', 'in', company_ids), '|', ('user_id', '=', user.id), ('create_uid', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_investment_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="investment_record_see_all_rule" model="ir.rule">
+            <field name="name">Investment Plan: See All Records</field>
+            <field name="model_id" ref="model_investment_record"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('group_feature_investment_see_all'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="investment_royalty_line_own_rule" model="ir.rule">
+            <field name="name">Royalty Line: Own Documents Only</field>
+            <field name="model_id" ref="model_investment_royalty_line"/>
+            <field name="domain_force">['&amp;', ('record_id.company_id', 'in', company_ids), '|', ('record_id.user_id', '=', user.id), ('record_id.create_uid', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_investment_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="investment_royalty_line_see_all_rule" model="ir.rule">
+            <field name="name">Royalty Line: See All Records</field>
+            <field name="model_id" ref="model_investment_royalty_line"/>
+            <field name="domain_force">[('record_id.company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('group_feature_investment_see_all'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="investment_renewal_line_own_rule" model="ir.rule">
+            <field name="name">Renewal Line: Own Documents Only</field>
+            <field name="model_id" ref="model_investment_renewal_line"/>
+            <field name="domain_force">['&amp;', ('record_id.company_id', 'in', company_ids), '|', ('record_id.user_id', '=', user.id), ('record_id.create_uid', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_investment_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="investment_renewal_line_see_all_rule" model="ir.rule">
+            <field name="name">Renewal Line: See All Records</field>
+            <field name="model_id" ref="model_investment_renewal_line"/>
+            <field name="domain_force">[('record_id.company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('group_feature_investment_see_all'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="investment_amount_split_own_rule" model="ir.rule">
+            <field name="name">Amount Split: Own Documents Only</field>
+            <field name="model_id" ref="model_investment_amount_split"/>
+            <field name="domain_force">['&amp;', ('investment_record_id.company_id', 'in', company_ids), '|', ('investment_record_id.user_id', '=', user.id), ('investment_record_id.create_uid', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_investment_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <record id="investment_amount_split_see_all_rule" model="ir.rule">
+            <field name="name">Amount Split: See All Records</field>
+            <field name="model_id" ref="model_investment_amount_split"/>
+            <field name="domain_force">[('investment_record_id.company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('group_feature_investment_see_all'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- ═══════════ Keep existing behaviour: the current tiers imply the
+             new capability groups, so today's Managers/Admins are unchanged
+             and only NEW, deliberately-limited users differ. ═══════════ -->
+        <record id="group_investment_manager" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_feature_investment_see_all')),
+                                             (4, ref('group_feature_investment_create')),
+                                             (4, ref('group_feature_reschedule')),
+                                             (4, ref('group_feature_customer_edit')),
+                                             (4, ref('group_feature_invoice_create')),
+                                             (4, ref('group_feature_withdrawal_access')),
+                                             (4, ref('group_feature_royalty_withdraw_write')),
+                                             (4, ref('group_feature_manual_royalty_approve')),
+                                             (4, ref('group_feature_incharge_write')),
+                                             (4, ref('group_feature_sb_write')),
+                                             (4, ref('group_feature_extra_commission_write')),
+                                             (4, ref('group_feature_employee_commission_edit'))]"/>
+        </record>
+        <record id="group_investment_admin" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_feature_investment_see_all')),
+                                             (4, ref('group_feature_archive_delete')),
+                                             (4, ref('group_feature_withdrawal_auto_approve')),
+                                             (4, ref('group_feature_commission_rules_delete'))]"/>
+        </record>
+        <record id="group_installment_manager" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_feature_investment_see_all')),
+                                             (4, ref('group_feature_installment_create')),
+                                             (4, ref('group_feature_reschedule')),
+                                             (4, ref('group_feature_customer_edit')),
+                                             (4, ref('group_feature_invoice_create')),
+                                             (4, ref('group_feature_withdrawal_access')),
+                                             (4, ref('group_feature_incharge_write')),
+                                             (4, ref('group_feature_sb_write')),
+                                             (4, ref('group_feature_extra_commission_write')),
+                                             (4, ref('group_feature_employee_commission_edit'))]"/>
+        </record>
+        <record id="group_installment_admin" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_feature_investment_see_all')),
+                                             (4, ref('group_feature_archive_delete')),
+                                             (4, ref('group_feature_withdrawal_auto_approve')),
+                                             (4, ref('group_feature_commission_rules_delete'))]"/>
+        </record>
+
+    </data>
+</odoo>

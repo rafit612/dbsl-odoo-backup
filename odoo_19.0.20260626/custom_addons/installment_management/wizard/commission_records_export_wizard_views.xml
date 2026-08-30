@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_commission_records_export_wizard_form" model="ir.ui.view">
+        <field name="name">commission.records.export.wizard.form</field>
+        <field name="model">commission.records.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Download Commission Records">
+                <div class="alert alert-info" role="status">
+                    Downloads every commission record matching the filters — not just the
+                    rows you ticked. The PDF and the Excel file contain the same figures,
+                    grouped the same way; Excel additionally carries a flat
+                    <strong>All Records</strong> sheet you can pivot.
+                </div>
+                <group>
+                    <group string="Period &amp; Source">
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="source_type" widget="radio"/>
+                    </group>
+                    <group string="Output">
+                        <field name="report_format" widget="radio"/>
+                        <field name="state_filter"/>
+                        <field name="stream_types" placeholder="e.g. incharge,special_bonus"/>
+                    </group>
+                </group>
+                <group string="Filters (leave empty for everything)">
+                    <field name="project_ids" widget="many2many_tags"/>
+                    <field name="product_ids" widget="many2many_tags"/>
+                    <field name="employee_ids" widget="many2many_tags"/>
+                    <field name="designation_ids" widget="many2many_tags"/>
+                </group>
+                <group string="Grouping (in this order)">
+                    <div colspan="2" class="text-muted mb-2">
+                        Every level you tick gets its own subtotal and its share of the
+                        grand total. Unticking a level simply collapses it out.
+                    </div>
+                    <field name="group_project"/>
+                    <field name="group_product"/>
+                    <field name="group_state"/>
+                    <field name="group_stream"/>
+                    <field name="group_designation"/>
+                    <field name="group_employee"/>
+                </group>
+                <footer>
+                    <button name="action_export" string="Download" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_commission_records_export_wizard" model="ir.actions.act_window">
+        <field name="name">Download Commission Records</field>
+        <field name="res_model">commission.records.export.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

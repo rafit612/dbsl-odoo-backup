@@ -3,6 +3,9 @@
 
     <!-- Customer Analytics List PDF Report -->
     <record id="report_customer_analytics_list" model="ir.actions.report">
+        <!-- Aggregates every selected customer into one analytics document, so
+             it must never be split into batches. -->
+        <field name="batch_render_allowed" eval="False"/>
         <field name="name">Customer Analytics List</field>
         <field name="model">res.partner</field>
         <field name="report_type">qweb-pdf</field>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_about" name="Rongdhanu About">
+<section class="s_rdb_about rdb-site" data-snippet="s_rdb_about" data-name="Rongdhanu About"><section class="rdb-sec rdb-about" id="rdb-about" aria-labelledby="rdb-about-h">
+        <div class="rdb-wrap">
+            <div class="rdb-about-grid">
+                <div class="rdb-about-body rdb-reveal" data-anim="left">
+                    <p class="rdb-kicker">Who we are</p>
+                    <h2 class="rdb-h2" id="rdb-about-h">Building dreams <em>with trust.</em></h2>
+                    <p>Founded in 2016, Rongdhanu Builders Limited is a <strong>premium residential developer</strong> rooted in Khilgaon, Dhaka. Every project we deliver is backed by full RAJUK approval, grade-A materials, and an unwavering commitment to transparent, on-time handover.</p>
+                    <p>The seven colours in our name stand for the seven values we build into every home — passion, strength, warmth, prosperity, trust, stability, and the finest premium finish.</p>
+                    <div class="rdb-stats">
+                        <div class="rdb-stat"><b data-count="7">0</b><span>Projects delivered &amp; live</span></div>
+                        <div class="rdb-stat"><b data-count="2016" data-plain="1">2016</b><span>Building since</span></div>
+                        <div class="rdb-stat"><b>100<i style="font-style:normal;color:var(--gold-l)">%</i></b><span>Transparent process</span></div>
+                    </div>
+                </div>
+                <figure class="rdb-about-fig rdb-reveal rdb-j-about-fig" data-anim="right">
+                    <!-- Auto-rotating carousel of project shots. Standard Bootstrap
+                         markup, so the builder's Add / Remove / Re-order slide
+                         controls work here just like on any Odoo carousel. -->
+                    <t t-set="auniq" t-value="datetime.datetime.now().microsecond"/>
+                    <div t-attf-id="rdbAboutCarousel{{auniq}}" class="s_carousel carousel slide carousel-fade rdb-about-carousel" data-bs-ride="carousel" data-bs-interval="4500">
+                        <div class="carousel-inner">
+                            <div class="carousel-item active" data-name="Slide">
+                                <img src="/rangdhonu_snippets/static/src/img/projects/rdb-khandaker-villa.jpg" alt="Khandaker Villa, Khilgaon — a Rongdhanu residence" loading="lazy"/>
+                            </div>
+                            <div class="carousel-item" data-name="Slide">
+                                <img src="/rangdhonu_snippets/static/src/img/projects/rdb-alim-nibash.jpg" alt="Alim Nibash, Khilgaon — a Rongdhanu residence" loading="lazy"/>
+                            </div>
+                            <div class="carousel-item" data-name="Slide">
+                                <img src="/rangdhonu_snippets/static/src/img/projects/rdb-bepari-lodge.jpg" alt="Bepari Lodge, East Baridhara — a Rongdhanu residence" loading="lazy"/>
+                            </div>
+                        </div>
+                        <div class="carousel-indicators o_not_editable">
+                            <button type="button" t-attf-data-bs-target="#rdbAboutCarousel{{auniq}}" data-bs-slide-to="0" class="active" aria-label="Slide 1"/>
+                            <button type="button" t-attf-data-bs-target="#rdbAboutCarousel{{auniq}}" data-bs-slide-to="1" aria-label="Slide 2"/>
+                            <button type="button" t-attf-data-bs-target="#rdbAboutCarousel{{auniq}}" data-bs-slide-to="2" aria-label="Slide 3"/>
+                        </div>
+                    </div>
+                    <figcaption class="rdb-about-quote">
+                        <p>Building dreams with trust.</p>
+                        <span>Our promise since 2016</span>
+                    </figcaption>
+                </figure>
+            </div>
+            <div class="rdb-values rdb-reveal" data-anim="up">
+                <div class="rdb-values-head">
+                    <h3>Seven colours, seven values</h3>
+                    <p>The meaning behind the rainbow in our name.</p>
+                </div>
+                <div class="rdb-values-grid">
+                    <div class="rdb-val" style="--dot:var(--r1)"><b>Passion</b><span>Heart in every build</span></div>
+                    <div class="rdb-val" style="--dot:var(--r2)"><b>Strength</b><span>Engineered to endure</span></div>
+                    <div class="rdb-val" style="--dot:var(--r3)"><b>Warmth</b><span>Family-first care</span></div>
+                    <div class="rdb-val" style="--dot:var(--r4)"><b>Prosperity</b><span>Homes that grow value</span></div>
+                    <div class="rdb-val" style="--dot:var(--r5)"><b>Trust</b><span>Transparency always</span></div>
+                    <div class="rdb-val" style="--dot:var(--r6)"><b>Stability</b><span>Lasting quality</span></div>
+                    <div class="rdb-val" style="--dot:var(--r7)"><b>Premium</b><span>The finest finish</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    </section>
+</template>
+
+</odoo>

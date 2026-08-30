@@ -77,6 +77,132 @@ Read [PLAN.md](PLAN.md) for the architecture and why it's shaped this way,
    co-install with the two *standalone* modules, and implement that
    decision deliberately, not by leftover copy-paste of the old guard logic.
 
+9. **Diff fields, methods AND plain class attributes when touching a merged
+   model.** Phase 8 found `_MINOR_EVENT_VERIFY_METHOD` — a bare class-level
+   `dict` — referenced but never defined after the merge. It sat inside
+   `_ingest_punch`'s `except Exception: return 'duplicate'` savepoint, so
+   **every pushed Hikvision punch was silently discarded**: no error, no
+   warning, no missing view, just no attendance. Field-level and
+   method-level AST diffs both missed it because it is neither. All three
+   audits now live in `tools/merge_audit/` (`file_diff.sh`,
+   `model_diff.py`, `class_attr_diff.py`) with a README listing the
+   leftovers that are deliberate decisions rather than omissions — run all
+   three before claiming any merge work is finished.
+
+10. **When the two sources disagree, find out which copy is newer — don't
+    just keep the one you copied from.** Two real bugs came in this way:
+    `_compute_device_tz_warning` arrived without its `@api.depends` (so the
+    timezone warning never recomputed) and `_TZ_OFFSET_MAP` arrived as the
+    ZKTeco city-name map, which puts a **fixed** detected device offset onto
+    **DST-observing** zones and moves every punch by an hour for half the
+    year. Both had already been fixed in the Hikvision source. "They're the
+    same file" is the assumption to check hardest, not the one to rely on.
+
+11. **Run the tests. They are the cheapest verification here.**
+    `python -m odoo -d <db> -u dotbd_hr_zkteco_hikvision --test-enable
+    --test-tags /dotbd_hr_zkteco_hikvision --stop-after-init` — currently
+    **179 tests, 0 failures**. A clean install proves far less: the push
+    ingestion bug above installed perfectly. New device fixtures must set
+    `vendor` explicitly, since the field defaults to `'zk'`, and any new
+    vendor-dispatching behaviour belongs in
+    `tests/test_vendor_dispatch.py` with a branch asserted for **both**
+    vendors — per rule 3, a dispatcher tested on one vendor is a dispatcher
+    that works for whichever vendor you tested last.
+
+12. **A `domain=` on a relational field is a UI hint, not a rule.** Odoo
+    never enforces it on `create()`/`write()`, so any vendor restriction
+    that matters needs a real `@api.constrains` alongside the domain — and
+    `connection_mode`, being a Selection shared by both vendors, can only be
+    guarded that way. Every cross-vendor test in
+    `tests/test_vendor_dispatch.py` deliberately asserts at `create()`
+    rather than through a form for this reason.
+
+13. **Before declaring any part of this merge complete, run the leftover-file
+    diff** (`tools/merge_audit/file_diff.sh` — basename-level, both source
+    modules against this one). Scoping a phase from what it
+    is *about* is how 44 unclaimed files — the whole settings layer, the
+    employee form, six wizards, both test suites — went unnoticed through
+    seven phases of otherwise-correct work.
+
+14. **One `device_id_num`, two vendors that number users independently —
+    resolved with a per-device mapping, not just guarded.**
+    `hr.employee.device_id_num` is UNIQUE per company, so a ZKTeco terminal
+    numbering 1..n and a Hikvision terminal numbering 1..m *will* eventually
+    claim the same ID for two different people. Confirmed on live hardware:
+    ZKTeco F18 user 12 is one person, Hikvision employeeNo 12 is another.
+
+    The first fix (guard-and-drop) stopped mis-attribution but forced the
+    admin to renumber hardware and re-enrol biometrics for a clash Odoo can
+    represent on its own. **`biometric.device.enrollment`** now records,
+    per device, `(device_user_id) -> employee` — so the same ID can mean two
+    different people on two different devices, with neither losing
+    attendance. Resolution order in `_employee_for_device_user()`:
+
+    1. **The per-device mapping**, if one exists — written from that
+       device's own roster at import time, so it is authoritative and
+       overrides everything else, including a matching `device_id_num`.
+    2. **`device_id_num`**, name-checked against what the device calls the
+       ID (`_device_identity_matches()`) — the fallback for the ordinary
+       case of one person, one ID, everywhere, which needs no mapping row
+       and is why no existing database needs migrating.
+
+    A mapping is created automatically when an "ID Conflict" row is
+    imported (the import wizards' `action_import_selected()` now creates
+    the colliding user as a *separate* employee and maps them, instead of
+    refusing). For a user already **deleted** from the device — so the
+    importer cannot see them, but their punch history is still on the
+    device — add the mapping by hand under Biometric Devices → Device User
+    Mapping.
+
+    **Anything that maps a device ID to an employee must go through
+    `_employee_for_device_user()`**, not a bare
+    `search([('device_id_num', '=', pin)])` — that bare search is exactly
+    the bug this replaces. Both vendors hand you a name for free (ZKTeco's
+    `get_users()` roster is fetched before a bulk download; every Hikvision
+    event carries the name inline), so `_device_identity_matches()` costs
+    nothing to call at the `device_id_num` fallback step.
+
+    Two properties of that name comparison are load-bearing, do not
+    "tighten" them: it is **loose** (casefolded alphanumerics, prefix
+    match) because devices truncate names to ~24 chars, and it **returns
+    True when either name is empty** because a missing name is not evidence
+    of a collision. An exact match, or treating no-name as a mismatch,
+    would drop real attendance for real employees — worse than the bug it
+    guards.
+
+    Verified against the live devices, not just in tests: after mapping,
+    a full Hikvision re-download stored **all 378 punches against the
+    correct person** — 268 from re-importing the still-enrolled roster, 110
+    more (`rafit`, `md`) from hand-mapping the two users already deleted
+    from the device.
+
+15. **The two standalone modules are NOT deprecated** (user decision,
+    2026-08-21) — they stay on sale as individual products, so all three
+    `pre_init_hook` guards are permanent and three near-identical copies of
+    the shared code exist on purpose. **When you fix something here, check
+    whether the same bug is in the other two**, and vice versa. This is not
+    hypothetical: the ZKTeco module's DST-unsafe `_TZ_OFFSET_MAP` and its
+    `biometric_transfer_wizard.py` with no `pyzk2` import fallback both came
+    into this module unnoticed because they were assumed identical to the
+    Hikvision copies. Both were back-ported to the ZKTeco module on
+    2026-08-21. `tools/merge_audit/model_diff.py` and `class_attr_diff.py`
+    compare in both directions and answer this in seconds.
+
+    Two things a back-port has to get right here: the ZKTeco module ships
+    for **15/16/17/18/18e/19/19e — seven folders, not one** — and not every
+    file exists in every copy (the transfer wizard is only in 17/18/19/19e).
+    Bump each manifest version (or Odoo.sh raises `UndefinedColumn`) and add
+    a dated entry to each `doc/RELEASE_NOTES.md`.
+
+    And **check before you assert what a source module contains, including
+    when the assertion is your own earlier conclusion.** This file previously
+    also blamed the ZKTeco module for a `_compute_device_tz_warning` with no
+    `@api.depends`; it has no such field or compute at all, in any of the
+    seven copies. That bug was introduced *here* in Phase 2/3.
+
+    AGENTS.md still forbids *editing* the standalone modules without asking —
+    check, report, then ask.
+
 ---
 
 ## Source-module facts this module depends on being true
@@ -115,6 +241,25 @@ this module's directory).
 - SQL constraints via `models.Constraint`, not `_sql_constraints`
 - Bump the manifest version when adding a stored field, or Odoo.sh crashes
   with `UndefinedColumn`
+- A field `default=` cannot depend on another field's value, and an
+  `@api.onchange` never fires for a record created from code, an import, the
+  API or a test. Anything vendor-dependent at creation time needs a `create()`
+  override — that is why `port_number` (4370 for ZKTeco, 80 for Hikvision)
+  has both an onchange and `_apply_vendor_default_port`.
+
+16. **A device-picking search without a `company_id` filter is a recurring
+    bug, not a one-off.** Found and fixed 2026-08-22 in three places at
+    once: `hr.employee._adms_capable_zk_devices()` /
+    `action_enroll_fingerprint` (ZK), `hr.employee._isapi_capable_device()`
+    (Hikvision), and `biometric.device.details.action_adms_sync_users`
+    (bulk). All three searched `biometric.device.details` (or
+    `hr.employee`) with no company clause, so a multi-company database could
+    default an action onto — or bulk-queue commands for — a device or
+    employee belonging to a different company. **Any new code that searches
+    `biometric.device.details` or `hr.employee` scoped to "this device" or
+    "this employee's devices" needs `('company_id', '=', self.company_id.id)`
+    explicitly** — Odoo's multi-company record rules restrict what a user
+    can *see*, not what a `sudo()` search or an unscoped domain will *return*.
 
 ## Working style
 

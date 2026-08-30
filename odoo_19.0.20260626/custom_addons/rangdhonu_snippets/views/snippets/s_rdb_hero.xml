@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- Structured exactly like Odoo's own website.s_carousel: the section is a
+     carousel wrapper, and ALL content lives inside each .carousel-item. That is
+     what gives every slide its own Background (Image OR Video via a
+     YouTube/Vimeo link) plus its own title/text/buttons, and what makes the
+     native "Slide (1/n)" panel with add / remove / re-order appear. -->
+<template id="s_rdb_hero" name="Rongdhanu Hero">
+<section class="s_rdb_hero rdb-hero rdb-site s_carousel_wrapper p-0" data-snippet="s_rdb_hero" data-name="Rongdhanu Hero">
+        <t t-set="uniq" t-value="datetime.datetime.now().microsecond"/>
+        <div t-attf-id="rdbHeroCarousel{{uniq}}" class="s_carousel s_carousel_default carousel slide carousel-fade rdb-hero-carousel" data-bs-ride="true" data-bs-interval="6000">
+            <div class="carousel-inner">
+
+                <!-- Slide 1: the supplied brand banner. It already carries its own
+                     headline and logo, so this slide deliberately has no overlay
+                     text and no darkening filter (rdb-slide-artwork). -->
+                <div class="carousel-item active oe_img_bg o_bg_img_center o_bg_img_origin_border_box rdb-slide-artwork" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-hero-banner.jpg');" data-name="Slide">
+                    <div class="rdb-hero-top">
+                        <div class="rdb-hero-actions">
+                            <a href="/projects" class="rdb-btn rdb-btn-gold rdb-j-hero-cta">Explore projects
+                                <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M9 7h8v8"/></svg>
+                            </a>
+                            <a href="#rdb-contact" class="rdb-btn rdb-btn-ghost">Get in touch</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide 2 -->
+                <div class="carousel-item oe_img_bg o_bg_img_center o_bg_img_origin_border_box" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-alim-nibash.jpg');" data-name="Slide">
+                    <div class="rdb-hero-bg" aria-hidden="true"/>
+                    <div class="rdb-hero-top">
+                        <img class="rdb-hero-logo" src="/rangdhonu_snippets/static/src/img/brand/rdb-logo-on-dark.png" alt="Rongdhanu Builders Limited"/>
+                        <span class="rdb-hero-eyebrow">Rongdhanu Builders Limited · Est. 2016</span>
+                        <p class="rdb-hero-tag">Your Dream Address, <em>Elevated.</em></p>
+                        <p class="rdb-hero-sub">Premium residences crafted across Dhaka — engineered for trust, designed for the way your family lives.</p>
+                        <div class="rdb-hero-actions">
+                            <a href="#rdb-contact" class="rdb-btn rdb-btn-gold rdb-j-hero-cta">Get in touch
+                                <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M9 7h8v8"/></svg>
+                            </a>
+                            <a href="/projects" class="rdb-btn rdb-btn-ghost">Explore projects</a>
+                        </div>
+                    </div>
+                    <div class="rdb-hero-foot">
+                        <div class="rdb-hero-caption">
+                            <div class="bigstat">07<span>Landmark<br/>projects</span></div>
+                            <div>
+                                <h2>Proven craftsmanship in every square foot.</h2>
+                                <p>Seven residences delivered and rising — a transparent process and on-time handover, every single time.</p>
+                            </div>
+                        </div>
+                        <div class="rdb-scroll" aria-hidden="true"><span class="dial"><i/></span>Scroll</div>
+                    </div>
+                </div>
+
+                <!-- Slide 3 -->
+                <div class="carousel-item oe_img_bg o_bg_img_center o_bg_img_origin_border_box" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-ruzi-garden.jpg');" data-name="Slide">
+                    <div class="rdb-hero-bg" aria-hidden="true"/>
+                    <div class="rdb-hero-top">
+                        <img class="rdb-hero-logo" src="/rangdhonu_snippets/static/src/img/brand/rdb-logo-on-dark.png" alt="Rongdhanu Builders Limited"/>
+                        <span class="rdb-hero-eyebrow">Now Selling · Pragati Sarani</span>
+                        <p class="rdb-hero-tag">Homes built to <em>hold their value.</em></p>
+                        <p class="rdb-hero-sub">RAJUK-approved, grade-A materials and a handover date we put in writing.</p>
+                        <div class="rdb-hero-actions">
+                            <a href="/projects" class="rdb-btn rdb-btn-gold">See all projects
+                                <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M9 7h8v8"/></svg>
+                            </a>
+                            <a href="tel:+8801709991721" class="rdb-btn rdb-btn-ghost">Call +88 01709 991721</a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <button class="carousel-control-prev o_not_editable" contenteditable="false" t-attf-data-bs-target="#rdbHeroCarousel{{uniq}}" data-bs-slide="prev" aria-label="Previous" title="Previous">
+                <span class="carousel-control-prev-icon" aria-hidden="true"/>
+                <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next o_not_editable" contenteditable="false" t-attf-data-bs-target="#rdbHeroCarousel{{uniq}}" data-bs-slide="next" aria-label="Next" title="Next">
+                <span class="carousel-control-next-icon" aria-hidden="true"/>
+                <span class="visually-hidden">Next</span>
+            </button>
+            <div class="carousel-indicators o_not_editable">
+                <button type="button" t-attf-data-bs-target="#rdbHeroCarousel{{uniq}}" data-bs-slide-to="0" class="active" aria-label="Carousel indicator"/>
+                <button type="button" t-attf-data-bs-target="#rdbHeroCarousel{{uniq}}" data-bs-slide-to="1" aria-label="Carousel indicator"/>
+                <button type="button" t-attf-data-bs-target="#rdbHeroCarousel{{uniq}}" data-bs-slide-to="2" aria-label="Carousel indicator"/>
+            </div>
+        </div>
+    </section>
+</template>
+
+</odoo>

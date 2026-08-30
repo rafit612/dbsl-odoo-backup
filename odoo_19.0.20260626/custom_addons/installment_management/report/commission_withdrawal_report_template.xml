@@ -1,7 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <template id="report_commission_withdrawal">
+    <!-- ══════════════════════════════════════════════════════════════════
+         Shared body for BOTH withdrawal slips. `show_deductions` decides
+         whether the company/agency retention is printed:
+
+           False → Employee slip. Shows what the employee is paid and nothing
+                   about what the company kept. This is what a salesman gets.
+           True  → Admin slip. Full gross → retention → net breakdown.
+
+         One template, not two copies, so a change to the layout can never
+         drift between the employee and admin versions.
+         ══════════════════════════════════════════════════════════════════ -->
+    <template id="report_commission_withdrawal_core">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
                 <t t-call="web.external_layout">
@@ -14,6 +25,10 @@
                                 <h2 class="text-center">
                                     <span>Commission Withdrawal Slip</span>
                                 </h2>
+                                <div t-if="show_deductions" class="text-center text-muted"
+                                     style="font-size:10px; letter-spacing:1px;">
+                                    INTERNAL COPY — includes company / agency retention
+                                </div>
                             </div>
                         </div>
 
@@ -28,6 +43,10 @@
                                 </span><br/>
                                 <t t-if="o.payment_date">
                                     <strong>Payment Date:</strong> <span t-field="o.payment_date"/><br/>
+                                </t>
+                                <t t-if="o.balance_category">
+                                    <strong>Balance Category:</strong>
+                                    <t t-out="dict(o._fields['balance_category'].selection).get(o.balance_category)"/><br/>
                                 </t>
                             </div>
                             <div class="col-6">
@@ -57,8 +76,8 @@
                                             <th>Stream</th>
                                             <th class="text-right">Base Amount</th>
                                             <th class="text-right">Rate</th>
-                                            <th class="text-right">Gross Commission</th>
-                                            <th class="text-right">Deduction</th>
+                                            <th class="text-right" t-if="show_deductions">Gross Commission</th>
+                                            <th class="text-right" t-if="show_deductions">Deduction</th>
                                             <th class="text-right">Net Amount</th>
                                         </tr>
                                     </thead>
@@ -69,8 +88,8 @@
                                             <td><t t-out="dict(line._fields['stream_type'].selection).get(line.stream_type)"/></td>
                                             <td class="text-right"><span t-field="line.base_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
                                             <td class="text-right"><span t-field="line.commission_rate"/></td>
-                                            <td class="text-right"><span t-field="line.commission_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
-                                            <td class="text-right">
+                                            <td class="text-right" t-if="show_deductions"><span t-field="line.commission_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                            <td class="text-right" t-if="show_deductions">
                                                 <span t-field="line.deduction_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
                                                 <t t-if="line.deduction_percent">
                                                     <small class="text-muted"> (<span t-field="line.deduction_percent" t-options="{'precision': 2}"/>%)</small>
@@ -89,13 +108,13 @@
                             </div>
                             <div class="col-5">
                                 <table class="table table-sm">
-                                    <tr>
+                                    <tr t-if="show_deductions">
                                         <td><strong>Total Commission Earned (Gross):</strong></td>
                                         <td class="text-right">
                                             <span t-field="o.total_commission_earned" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
                                         </td>
                                     </tr>
-                                    <tr t-if="o.total_commission_deducted">
+                                    <tr t-if="show_deductions and o.total_commission_deducted">
                                         <td><strong>Company Retention (Deduction):</strong></td>
                                         <td class="text-right">
                                             (<span t-field="o.total_commission_deducted" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>)
@@ -111,22 +130,81 @@
                             </div>
                         </div>
 
-                        <!-- Payment Details -->
-                        <div class="row mt-4" t-if="o.payment_method or o.bank_account_id or o.payment_reference">
+                        <!-- Payment Details — journal + bank/MFS paperwork, so the
+                             voucher alone proves where the money went and can be
+                             traced against the bank statement or MFS report. -->
+                        <div class="row mt-4">
                             <div class="col-12">
                                 <h4 class="mb-2">Payment Details</h4>
-                                <table class="table table-sm">
-                                    <tr t-if="o.payment_method">
-                                        <td width="30%"><strong>Payment Method:</strong></td>
-                                        <td><t t-out="dict(o._fields['payment_method'].selection).get(o.payment_method)"/></td>
+                                <table class="table table-sm table-bordered">
+                                    <tr>
+                                        <td width="25%"><strong>Paid From (Journal)</strong></td>
+                                        <td width="25%">
+                                            <t t-if="o.payment_journal_id">
+                                                <span t-field="o.payment_journal_id"/>
+                                                <t t-if="o.payment_journal_id.is_mfs"><span class="text-muted"> (MFS)</span></t>
+                                            </t>
+                                            <t t-else="">—</t>
+                                        </td>
+                                        <td width="25%"><strong>Payment Date</strong></td>
+                                        <td width="25%"><span t-field="o.payment_date" t-options="{'widget': 'date'}"/></td>
                                     </tr>
-                                    <tr t-if="o.bank_account_id">
-                                        <td><strong>Bank:</strong></td>
-                                        <td><span t-field="o.bank_name"/> - <span t-field="o.account_number"/></td>
+                                    <tr>
+                                        <td><strong>Invoice / Bill</strong></td>
+                                        <td><span t-esc="o.invoice_id.name or '—'"/></td>
+                                        <td><strong>Invoice Payment Status</strong></td>
+                                        <td>
+                                            <t t-if="o.invoice_id"><span t-field="o.invoice_id.payment_state"/></t>
+                                            <t t-else="">—</t>
+                                        </td>
                                     </tr>
-                                    <tr t-if="o.payment_reference">
-                                        <td><strong>Payment Reference:</strong></td>
-                                        <td><span t-field="o.payment_reference"/></td>
+                                    <t t-if="o.payment_journal_id.is_mfs">
+                                        <tr>
+                                            <td><strong>MFS Transaction ID</strong></td>
+                                            <td><span t-esc="o.payment_mfs_txn_id or '—'"/></td>
+                                            <td><strong>Receiver Number</strong></td>
+                                            <td><span t-esc="o.payment_mfs_receiver_number or '—'"/></td>
+                                        </tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr>
+                                            <td><strong>Transfer Method</strong></td>
+                                            <td>
+                                                <t t-if="o.payment_bank_method">
+                                                    <t t-out="dict(o._fields['payment_bank_method'].selection).get(o.payment_bank_method)"/>
+                                                </t>
+                                                <t t-else="">—</t>
+                                            </td>
+                                            <td><strong>Account Number</strong></td>
+                                            <td>
+                                                <span t-esc="o.payment_account_number or o.account_number or '—'"/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Branch</strong></td>
+                                            <td><span t-esc="o.payment_branch_name or '—'"/></td>
+                                            <td><strong>Account Holder</strong></td>
+                                            <td>
+                                                <span t-esc="o.payment_account_holder or (o.bank_account_id and o.bank_account_id.acc_holder_name) or '—'"/>
+                                            </td>
+                                        </tr>
+                                        <tr t-if="o.bank_account_id">
+                                            <td><strong>Registered Bank Account</strong></td>
+                                            <td colspan="3">
+                                                <span t-field="o.bank_name"/> — <span t-field="o.account_number"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <tr>
+                                        <td><strong>Payment Method</strong></td>
+                                        <td>
+                                            <t t-if="o.payment_method">
+                                                <t t-out="dict(o._fields['payment_method'].selection).get(o.payment_method)"/>
+                                            </t>
+                                            <t t-else="">—</t>
+                                        </td>
+                                        <td><strong>Payment Reference</strong></td>
+                                        <td><span t-esc="o.payment_reference or '—'"/></td>
                                     </tr>
                                 </table>
                             </div>
@@ -168,6 +246,25 @@
                 </t>
             </t>
         </t>
+    </template>
+
+    <!-- Employee copy — the safe default. Deliberately shares the OLD
+         report_name so that anyone hitting the pre-existing
+         /report/pdf/installment_management.report_commission_withdrawal/<id>
+         URL now gets the version WITHOUT the internal figures, rather than
+         the old one that leaked them. -->
+    <template id="report_commission_withdrawal">
+        <t t-set="show_deductions" t-value="False"/>
+        <t t-call="installment_management.report_commission_withdrawal_core"/>
+    </template>
+
+    <!-- Admin / Sales Manager copy — full retention breakdown. Gated by
+         group_ids on the action AND server-side in
+         report/commission_withdrawal_report.py, because group_ids alone does
+         not stop a direct /report/pdf/... request. -->
+    <template id="report_withdrawal_internal">
+        <t t-set="show_deductions" t-value="True"/>
+        <t t-call="installment_management.report_commission_withdrawal_core"/>
     </template>
 
 </odoo>

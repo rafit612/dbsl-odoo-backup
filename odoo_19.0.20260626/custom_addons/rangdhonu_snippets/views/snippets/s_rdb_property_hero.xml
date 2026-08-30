@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_property_hero" name="Rongdhanu Property Hero">
+<section class="s_rdb_property_hero rdb-prop-pg" data-snippet="s_rdb_property_hero" data-name="Rongdhanu Property Hero"><header class="rdb-phero">
+    <div class="rdb-phero-bg">
+      <img src="/rangdhonu_snippets/static/src/img/projects/rdb-alim-nibash.jpg" alt="Rongdhanu Builders residences in Dhaka" loading="lazy"/>
+    </div>
+    <div class="rdb-pw rdb-phero-in">
+      <p class="rdb-kick">Our portfolio</p>
+      <h1>Find the home you'll <em>call yours.</em></h1>
+      <p>Explore every Rongdhanu residence — completed landmarks, homes rising now, and what's next across Dhaka.</p>
+    </div>
+  </header>
+
+  
+  </section>
+</template>
+
+</odoo>

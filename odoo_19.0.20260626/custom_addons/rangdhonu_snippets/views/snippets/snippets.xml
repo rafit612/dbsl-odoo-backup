@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- Registers every Rongdhanu block under its own "Rongdhanu" category in the
+     website builder's snippet panel. -->
+<template id="snippets" inherit_id="website.snippets" name="Rongdhanu Snippets">
+
+    <xpath expr="//t[@id='installed_snippets_hook']" position="after">
+        <t snippet-group="rongdhanu" t-snippet="website.s_snippet_group" string="Rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/group.svg"/>
+    </xpath>
+
+    <xpath expr="//snippets[@id='snippet_structure']" position="inside">
+
+        <!-- Intro -->
+        <t t-snippet="rangdhonu_snippets.s_rdb_hero" string="Hero" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_hero.svg">
+            <keywords>rongdhanu, hero, banner, intro, cover, headline, home</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_ticker" string="Ticker" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_ticker.svg">
+            <keywords>rongdhanu, ticker, marquee, scrolling, strip</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_about_hero" string="Page Hero" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_about_hero.svg">
+            <keywords>rongdhanu, page, hero, title, header</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_property_hero" string="Property Hero" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_property_hero.svg">
+            <keywords>rongdhanu, property, hero, listing, header</keywords>
+        </t>
+
+        <!-- Content -->
+        <t t-snippet="rangdhonu_snippets.s_rdb_stats" string="Stats Band" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_stats.svg">
+            <keywords>rongdhanu, stats, numbers, counter, figures, kpi</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_about" string="About" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_about.svg">
+            <keywords>rongdhanu, about, company, story, quote</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_why" string="Why Us" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_why.svg">
+            <keywords>rongdhanu, why, features, benefits, values, cards</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_overview" string="Overview" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_overview.svg">
+            <keywords>rongdhanu, overview, about, sectors, stats</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_mission" string="Mission &amp; Vision" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_mission.svg">
+            <keywords>rongdhanu, mission, vision, values</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_leadership" string="Leadership" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_leadership.svg">
+            <keywords>rongdhanu, team, leadership, people, management, staff</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_process" string="Process" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_process.svg">
+            <keywords>rongdhanu, process, steps, timeline, how it works</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_film" string="Film Band" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_film.svg">
+            <keywords>rongdhanu, video, film, background, motion</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_video_band" string="Video Band" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_video_band.svg">
+            <keywords>rongdhanu, video, band, motion</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_affiliations" string="Affiliations" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_affiliations.svg">
+            <keywords>rongdhanu, partners, logos, affiliations, clients, marquee</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_testimonials" string="Testimonials" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_testimonials.svg">
+            <keywords>rongdhanu, testimonials, reviews, quotes, voices</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_cta" string="CTA Banner" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_cta.svg">
+            <keywords>rongdhanu, cta, call to action, banner</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_property_cta" string="Property CTA" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_property_cta.svg">
+            <keywords>rongdhanu, cta, property, call to action</keywords>
+        </t>
+
+        <!-- Projects -->
+        <t t-snippet="rangdhonu_snippets.s_rdb_feature" string="Featured Projects" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_feature.svg">
+            <keywords>rongdhanu, featured, carousel, slider, projects, showcase</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_projects" string="Projects Grid" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_projects.svg">
+            <keywords>rongdhanu, projects, grid, cards, portfolio, filter</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_property_listing" string="Property Listing" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_property_listing.svg">
+            <keywords>rongdhanu, properties, listing, filter, search, catalogue</keywords>
+        </t>
+
+        <!-- Contact -->
+        <t t-snippet="rangdhonu_snippets.s_rdb_map" string="Locations Map" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_map.svg">
+            <keywords>rongdhanu, map, locations, leaflet, pins, addresses</keywords>
+        </t>
+        <t t-snippet="rangdhonu_snippets.s_rdb_contact" string="Contact" group="rongdhanu"
+            t-thumbnail="/rangdhonu_snippets/static/src/img/snippets_thumbs/s_rdb_contact.svg">
+            <keywords>rongdhanu, contact, address, phone, email, hours</keywords>
+        </t>
+
+    </xpath>
+</template>
+
+</odoo>

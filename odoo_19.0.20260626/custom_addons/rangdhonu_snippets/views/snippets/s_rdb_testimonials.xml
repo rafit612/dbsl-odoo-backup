@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- Native Odoo/Bootstrap carousel so the builder shows "Slide (n/m)" with
+     Add / Remove / Re-order, exactly like the core Quotes snippets. Each slide
+     holds one testimonial (quote, avatar, name, role) and is editable inline. -->
+<template id="s_rdb_testimonials" name="Rongdhanu Testimonials">
+<section class="s_rdb_testimonials rdb-site rdb-sec rdb-tst s_carousel_wrapper" id="rdb-voices" data-snippet="s_rdb_testimonials" data-name="Rongdhanu Testimonials" aria-labelledby="rdb-tst-h">
+        <div class="rdb-wrap">
+            <p class="rdb-kicker rdb-reveal" data-anim="up">Homeowners</p>
+            <h2 class="rdb-h2 rdb-reveal" data-anim="up" id="rdb-tst-h" style="margin-bottom:48px">Families who found <em>home.</em></h2>
+            <div class="rdb-tst-wrap">
+                <div class="rdb-tst-deco" aria-hidden="true">"</div>
+                <div class="rdb-tst-inner">
+                    <t t-set="tuniq" t-value="datetime.datetime.now().microsecond"/>
+                    <div t-attf-id="rdbTstCarousel{{tuniq}}" class="s_carousel carousel slide carousel-fade rdb-tst-carousel" data-bs-ride="carousel" data-bs-interval="7000">
+                        <div class="carousel-inner">
+
+                            <div class="carousel-item active" data-name="Slide">
+                                <div class="rdb-tst-card">
+                                    <p class="rdb-quote"><span class="mark">"</span>From the first meeting to the day we got our keys, everything was exactly as promised. Honest timelines, real quality — they made buying a home feel safe.<span class="mark">"</span></p>
+                                    <div class="rdb-tst-who"><div class="rdb-ava">SR</div><div><b>Shahidur Rahman</b><span>Homeowner — Khilgaon</span></div></div>
+                                </div>
+                            </div>
+
+                            <div class="carousel-item" data-name="Slide">
+                                <div class="rdb-tst-card">
+                                    <p class="rdb-quote"><span class="mark">"</span>What stood out was the transparency. Every update, every document, on time. Our family finally has the address we dreamed of.<span class="mark">"</span></p>
+                                    <div class="rdb-tst-who"><div class="rdb-ava">NA</div><div><b>Nusrat Ahmed</b><span>Homeowner — Baridhara</span></div></div>
+                                </div>
+                            </div>
+
+                            <div class="carousel-item" data-name="Slide">
+                                <div class="rdb-tst-card">
+                                    <p class="rdb-quote"><span class="mark">"</span>The build quality speaks for itself. Solid, beautifully finished and handed over right on schedule. I'd recommend Rongdhanu to anyone.<span class="mark">"</span></p>
+                                    <div class="rdb-tst-who"><div class="rdb-ava">KH</div><div><b>Kamal Hossain</b><span>Investor — Dhaka</span></div></div>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="rdb-tst-nav">
+                            <button class="carousel-control-prev o_not_editable" contenteditable="false" t-attf-data-bs-target="#rdbTstCarousel{{tuniq}}" data-bs-slide="prev" aria-label="Previous testimonial" title="Previous">
+                                <svg width="18" height="18" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"/></svg>
+                            </button>
+                            <button class="carousel-control-next o_not_editable" contenteditable="false" t-attf-data-bs-target="#rdbTstCarousel{{tuniq}}" data-bs-slide="next" aria-label="Next testimonial" title="Next">
+                                <svg width="18" height="18" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</template>
+
+</odoo>

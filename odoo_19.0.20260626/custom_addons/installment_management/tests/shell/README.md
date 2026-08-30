@@ -7,6 +7,24 @@ scratch DB — each script ends with `env.cr.rollback()` so nothing persists:
     ../venv/bin/python -m odoo shell -c ../odoo.conf -d test_fresh_full --db_host /tmp \
         --log-level warn < custom_addons/installment_management/tests/shell/master_test.py
 
+`test_commission_balance_split.py` — 11-scenario verification of
+v19.0.2.1.33's Commission Balance Split: combined mode (the default) pools
+every stream type exactly as before this feature existed, with no cadence
+restriction; flipping `use_combined_commission_balance` off splits the
+balance into 4 categories (Direct/Normal, In-charge, Special Bonus, Extra
+Commission) that always sum back to the existing grand total exactly, even
+with an open credit adjustment folded into the `direct` bucket; a withdrawal
+created in split mode without `balance_category` is rejected; a monthly
+cadence on In-charge blocks a same-category repeat withdrawal with a
+`UserError` naming the exact next eligible date, while a different category
+(cadence=anytime) is completely unaffected in the same run; a custom 7-day
+cadence blocks on day 6 and allows exactly on day 7 (inclusive boundary);
+the pre-existing Loan/Advance feature (`commission.balance.adjustment`,
+category='loan') is proven to stay category-agnostic even in split mode
+(settles from whatever commission is available); its new printable "Balance
+Adjustment Voucher" report renders; and a per-category `_read_balance_totals`
+query correctly isolates only that category's paid-withdrawn portion.
+
 `test_agency_deduction_rename_and_sb_records.py` — 11-scenario verification
 of v19.0.2.1.16 (updated for v19.0.2.1.27's SB redesign): every renamed
 field's `.string` checked directly against the model
@@ -30,7 +48,7 @@ always fully automatic, computed per-designation. Kept on disk renamed, not
 deleted, for historical reference only. See `test_sb_designation_rules.py`
 for the replacement coverage.
 
-`test_sb_designation_rules.py` — 17-scenario verification of v19.0.2.1.27's
+`test_sb_designation_rules.py` — 18-scenario verification of v19.0.2.1.27's
 Special Bonus redesign: `designation.sb.rule.find_rule` global-fallback and
 project-override resolution (mirrors `designation.commission.rule`); the
 `(designation, project)` uniqueness constraint; a 3-person Deputy Director
@@ -38,7 +56,10 @@ duplicate group splits its configured rate with exact last-one-absorbs-the-
 remainder rounding; a single-person Assistant Director group is distributed
 independently of the Deputy Director group (different designations never
 share one pool); every frozen line records which designation/rule it came
-from; an SB-eligible designation with NO configured rule gets 0% and posts
+from; **renewal-year distribution pays Special Bonus EXACTLY ONCE, at the
+renewal rate — regression test for a real production bug (v19.0.2.1.31)
+where a legacy/new sibling `if` guard in `distribute_renewal()` double-paid
+every renewal year**; an SB-eligible designation with NO configured rule gets 0% and posts
 exactly one non-blocking chatter note per generation pass (Year 1, plus
 each renewal year); a pre-existing manually-created (legacy `share_percent`)
 SB line is never touched by the new generator and pays via the EXACT old
@@ -50,6 +71,38 @@ underlying `designation.sb.rule` was edited in between, proving "frozen
 once, applied every payment" holds. Also verifies the non-blocking
 `sb_designation_total`/`sb_designation_status` soft-warning badge never
 raises in any of the three (match/below/above) states.
+
+`test_extra_commission_recipient_lines.py` — 11-scenario verification of
+v19.0.2.1.29's Extra Commission redesign, updated for v19.0.2.1.32 and
+v19.0.2.1.34: an employee with NO recipient lines pays NOBODY at all (not
+even themselves — the old pay-self fallback was removed at the owner's
+explicit request); lines summing exactly to the declared percent split the
+payout correctly and both the frozen structure row and the resulting
+`commission.record` carry `source_employee_id` pointing at the entitled
+employee, not the recipient; lines summing below/above never raise, only the
+informational status text differs; `every_year` scope with a recipient line
+repeats correctly at year 2, still audit-trailing to the source employee;
+Extra Commission's Agency deduction is frozen at CONFIRM (before funding
+even exists) and is a REAL reduction of the Agency % used in that sale's
+100% split (e.g. Agency 5% - Extra Commission 2% = a real 3%/3000 on a
+100000 sale, Company absorbing the difference) — not merely an informational
+note next to an unchanged Agency amount, and the old separate
+`extra_commission_adjustment` split row no longer gets created at all; a
+later admin change to the project's Agency % or the employee's Extra
+Commission % does NOT retroactively change an already-confirmed sale's
+frozen numbers; Extra Commission exceeding Agency's base % floors Agency at
+0% (never negative) with a soft, non-blocking `extra_commission_agency_status`
+warning; and the installment-plan side gets the identical recipient-line
+split with no Agency-adjustment concept at all (plans have no
+Company/Agency/Administration split). `test_extra_commission.py`
+(v19.0.2.1.22, updated v19.0.2.1.32) covers the same additive-on-top-of-
+normal-commission mechanics using one recipient per manager, plus an
+explicit regression proving a percent set with no recipients creates no row
+at all; updated again for v19.0.2.1.35 with a scenario proving Year 1 and
+Year 2+ can now genuinely use different rates (`extra_commission_renewal_percent`
+/ recipient line `renewal_percent`) — the real bug being that Year 2 used to
+silently copy Year 1's rate forever — plus a zero-migration check that
+leaving the new fields unset still repeats the Year-1 rate exactly.
 
 `test_administration_account.py` — 8-scenario verification of v19.0.2.1.14: the
 Administration Payable and Administration Retention Income accounts are
@@ -185,3 +238,111 @@ payment distributes SB pool 500, 60% = 300 to the skipped upline (undistributed
 screen but saved as 90% total because it was onchange-only — now saves
 correctly with Commission auto-computed to 10 and total exactly 100. Last
 green: 2026-07-20.
+
+## test_workflow_rights_and_withdrawal_pdf.py — 22 scenarios (v19.0.2.1.58)
+
+Confirm / Post Funding as default-granted, admin-removable rights, and the two
+withdrawal PDFs. Proves: both rights render as checkboxes (no `privilege_id`)
+and are NOT implied by any tier — which is precisely what makes them removable;
+the v58 migration granted them to every existing tier holder and to
+`base.default_user_group`, with a one-shot flag PER right; an investment user
+holding them can confirm AND post funding end-to-end; with a right removed the
+user is blocked, the message names the exact checkbox, and the record is
+untouched; each right gates independently; sudo/system callers pass through;
+both buttons are stripped from the form arch for a blocked user. Then: the
+withdrawal form hides `total_commission_earned`/`total_commission_deducted`
+from a normal user and shows them to a manager; two Print entries exist (the
+employee one ungated, the internal one Manager-only); the employee PDF has no
+"Company Retention" row, no "Gross Commission" column and no internal banner
+while still showing Net; the internal PDF is stamped "INTERNAL COPY"; and
+rendering the internal report directly — the `/report/pdf/...` URL a
+`group_ids`-only gate would NOT stop — raises AccessError for a normal user
+while their own employee copy still works. Last green: 2026-08-20.
+
+## test_batch_exports.py — 35 scenarios (v19.0.2.1.58)
+
+Batch PDF + Excel downloads for commission records and investment plans, on a
+2-projects x 2-products fixture so the nesting is real. Proves: the commission
+report nests all six requested levels (project → product → status → commission
+type → designation → employee); every record lands in exactly one leaf band,
+none lost or double-counted; every band subtotal equals the sum of its children
+and the top bands sum to the grand total (a subtotal can never disagree with its
+own rows); per-band shares sum to 100%; the OLD single-level `{group_by: state}`
+call is unchanged. Both PDFs render a real `%PDF` file in one document (the
+batch handling), and both Excel workbooks contain their two sheets with the real
+band labels, headers and GRAND TOTAL rows — checked by reading `sharedStrings`
+out of the .xlsx, not by trusting the byte count. Filters narrow the selection;
+an empty selection and a no-grouping-level selection are both refused with a
+clear message. Investment plans: the list-view path exports exactly the ticked
+rows, unticking "include journal & bank/MFS details" really removes the account
+numbers from the Excel as well as the PDF, and "only the plans I selected" with
+nothing selected explains itself instead of dumping the database. Permissions:
+a plain investment user is blocked even holding the download right (the Manager
+tier is still required — two conditions, not one); a manager with the right
+removed is blocked and told which checkbox to re-tick; a manager with NO
+accounting rights at all still gets the full export, minus the journal/receipt
+columns and plus a note saying why — and granting them Accounting > Billing
+mid-test makes those columns appear and the note disappear, proving the
+behaviour is permission-driven and not hard-coded; and both menu entries are
+genuinely hidden via `_visible_menu_ids()`. Last green: 2026-08-20.
+
+### `test_invoice_lookup.py` — "Get by Invoice" (v19.0.2.1.77, 34 scenarios)
+Covers the whole A2Z voucher path. Normalisation: every form an employee might
+type ("1323", "insv-1323", "INSV-00001323") lands on `INSV-001323`, which is
+the only form the live endpoint matches. Blocking: an `Installment Payment`
+voucher — what every live INSV- voucher actually is — is refused with a warning
+naming its real type, and the refusal happens before anything is written, so no
+half-created contact is left behind; hand-picking a non-investment product is
+refused too. Parsing: string amounts with commas, `"0000-00-00"` dates and null
+cheque fields. Mapping: collection date → funding date, Cash → cash journal,
+a cheque naming "City Bank" → the City Bank journal (and an unknown bank →
+prompt, not a guess). Permissions: an admin may create a missing product or
+journal, a plain Investment User may not and is told exactly what to ask for.
+Locking: amount/funding date/tenure/journal are refused by the SERVER on an
+invoice-sourced record — an RPC write bypasses the form's readonly and this
+does not — while a no-op write still succeeds so funding registration is not
+broken, and manual records are untouched. Also: a reused voucher points at the
+existing investment, an existing contact is connected rather than duplicated
+(including one that predates the A2Z ID, which adopts it), and "Referred By" is
+asked for because the API does not send it. The API is monkeypatched on the
+CLASS — the live INSV- series holds no Investment Collection voucher to fetch.
+Last green: 2026-08-30.
+
+### `test_invoice_traceability.py` — trace an invoice through everything (v19.0.2.1.78, 23 scenarios)
+Confirms and funds a real invoice-sourced investment, then demands every
+derived record back by voucher alone: royalty schedule, renewal years,
+commissions, frozen commission structure, company/agency/administration split,
+accounting entries, in-charge. The split check sums across rows and requires
+agency AND administration money specifically to be non-zero — checking only the
+first row passed while both were 0, which proved nothing. In-charge is covered
+on both branches: recipients configured (in-charge lines) and no recipients (a
+second invoice, which freezes an unallocated pool). Search is proven from every
+angle including the short form "4242", with negative controls: the royalty-
+withdrawal search must not match an unrelated investor, and the commission-
+withdrawal search must return exactly the one payout containing money from that
+invoice. Also the customer smart button (counts both invoices of one customer,
+zero for a contact with none) and the relaxed lock (tenure and journal
+editable, amount still frozen). Last green: 2026-08-30.
+
+### `test_royalty_schedule_month_end.py` — month-end schedules (v19.0.2.1.82, 6 scenarios)
+Pins the phantom-period fix. A 3-year/6-month royalty must give exactly 6
+periods for every funding day 28-31 Aug (the 30th and 31st used to give 7);
+30 Aug must clamp to 28 Feb but return to 30 Aug, not stay on the 28th; the
+final period must land exactly on the maturity date so there is no stub to pay
+an extra royalty on; monthly from 31 Jan must give exactly 12 periods ending on
+31 Jan; an ordinary mid-month yearly schedule must be byte-identical to before
+(the fix touches only dates a short month cannot hold); and the total royalty
+promised must be the same whether funded on the 28th or the 30th — the phantom
+period was real money. Last green: 2026-08-30.
+
+### `test_invoice_live_contract.py` — the intended A2Z payload (v19.0.2.1.85, 8 scenarios)
+Uses the response the owner supplied for INSV-001323, copied verbatim. It
+differs from today's live response in ways that would break naive parsing:
+amounts and tenure arrive as real JSON NUMBERS rather than strings, and
+cheque_no/bank arrive as "" rather than null. Proves both shapes parse, that a
+cash collection with cheque_no="" is not mistaken for a cheque, that the type
+gate accepts it (today's live INSV-001323 is an Installment Payment and is
+blocked), and that the whole flow runs on it: contact created with mobile and
+email, Customer ID filled from the invoice alone, 200,000 / 2026-08-30 /
+5 years, auto-confirmed, 5 royalty periods. Also that the same voucher fetched
+twice warns instead of creating a second investment. Last green: 2026-08-30.

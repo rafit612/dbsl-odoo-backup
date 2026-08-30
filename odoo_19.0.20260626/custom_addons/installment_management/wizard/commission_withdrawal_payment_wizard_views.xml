@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_commission_withdrawal_payment_wizard_form" model="ir.ui.view">
+        <field name="name">commission.withdrawal.payment.wizard.form</field>
+        <field name="model">commission.withdrawal.payment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Payment Details">
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not warning_text">
+                        <strong>Payment details are incomplete.</strong>
+                        <field name="warning_text" nolabel="1" readonly="1" widget="text"
+                               class="mb-0" style="white-space:pre-line; background:transparent; border:0;"/>
+                        <div class="text-muted mt-1">
+                            Fill them in below, or pay anyway — this is only a reminder,
+                            it will not stop the payout.
+                        </div>
+                    </div>
+                    <div class="alert alert-success" role="status" invisible="warning_text">
+                        Payment details look complete. Marking as paid will settle the bill
+                        automatically and record these details on the accounting.
+                    </div>
+                    <group>
+                        <group string="Withdrawal">
+                            <field name="withdrawal_id" readonly="1"/>
+                            <field name="employee_id" readonly="1"/>
+                            <field name="withdrawal_amount" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Money Paid From">
+                            <field name="payment_journal_id" options="{'no_create': True}"
+                                   placeholder="e.g. Cash / Dutch-Bangla Bank / bKash"/>
+                            <field name="payment_journal_is_mfs" invisible="1"/>
+                            <field name="payment_journal_type" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Bank Transfer Details"
+                           invisible="payment_journal_is_mfs or payment_journal_type != 'bank'">
+                        <field name="payment_bank_method"/>
+                        <field name="payment_account_number" placeholder="e.g. 1234567890123"/>
+                        <field name="payment_branch_name" placeholder="e.g. Gulshan Branch"/>
+                        <field name="payment_account_holder" placeholder="Name on the account"/>
+                    </group>
+                    <group string="Mobile Financial Service Details"
+                           invisible="not payment_journal_is_mfs">
+                        <field name="payment_mfs_txn_id" placeholder="e.g. 9F7X2K1QAB"/>
+                        <field name="payment_mfs_receiver_number" placeholder="e.g. 01712345678"/>
+                    </group>
+                    <group>
+                        <field name="payment_reference"
+                               placeholder="Cheque no., slip no., or any note for the accounts officer"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_mark_paid" type="object" string="Mark as Paid"
+                            class="btn-primary"/>
+                    <button name="action_save_details" type="object" string="Save Details Only"
+                            class="btn-secondary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

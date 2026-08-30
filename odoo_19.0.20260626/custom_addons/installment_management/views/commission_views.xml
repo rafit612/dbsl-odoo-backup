@@ -280,16 +280,26 @@
                 <field name="date"/>
                 <field name="employee_id"/>
                 <field name="designation_level" optional="show" string="Designation"/>
+                <field name="investment_voucher" string="A2Z Invoice" optional="show"/>
                 <field name="job_id" optional="hide" string="Current Job"/>
                 <field name="installment_plan_id"/>
+                <field name="investment_record_id" optional="show" string="Investment Plan"/>
+                <field name="project_id" optional="show" string="Project"/>
+                <field name="product_id" optional="hide" string="Investment Product"/>
+                <field name="partner_id" optional="hide" string="Customer / Investor"/>
+                <field name="partner_customer_id" optional="hide" string="Customer ID"/>
                 <field name="invoice_id"/>
                 <field name="installment_schedule_id" optional="hide"/>
                 <field name="commission_type"/>
+                <field name="stream_type" optional="show" string="Commission Type"/>
+                <field name="investment_year_number" optional="hide" string="Year #"/>
+                <field name="maturity_date" optional="hide"/>
+                <field name="maturity_year" optional="show" string="Matures"/>
                 <field name="base_amount"/>
                 <field name="commission_rate"/>
                 <field name="commission_amount" sum="Total Commission"/>
-                <field name="deduction_percent" optional="hide"/>
-                <field name="deduction_amount" optional="show" sum="Total Deducted"/>
+                <field name="deduction_percent" optional="show" string="Deduction %"/>
+                <field name="deduction_amount" optional="show" string="Deducted Commission" sum="Total Deducted"/>
                 <field name="administration_deduction_percent" optional="hide"/>
                 <field name="administration_deduction_amount" optional="hide" sum="Total Administration Deducted"/>
                 <field name="net_amount" optional="show" sum="Total Net Payable"/>
@@ -310,9 +320,15 @@
                 <field name="name"/>
                 <field name="employee_id"/>
                 <field name="installment_plan_id"/>
+                <field name="investment_record_id" string="Investment Plan"/>
+                <field name="investment_voucher" string="A2Z Invoice"
+                       filter_domain="[('investment_voucher', 'ilike', self)]"/>
+                <field name="project_id" string="Project"/>
+                <field name="product_id" string="Investment Product"/>
                 <field name="invoice_id" string="Invoice"/>
-                <field name="partner_id"/>
+                <field name="partner_id" string="Customer / Investor"/>
                 <field name="job_id" string="Designation"/>
+                <field name="maturity_year" string="Maturity Year"/>
                 <separator/>
                 <filter name="forecast" string="Forecast" domain="[('state', '=', 'forecast')]"/>
                 <filter name="new" string="New" domain="[('state', '=', 'new')]"/>
@@ -326,15 +342,41 @@
                 <filter name="direct_sales" string="Direct Sales" domain="[('is_direct_sale', '=', True)]"/>
                 <filter name="hierarchical" string="Hierarchical" domain="[('commission_type', '=', 'hierarchy')]"/>
                 <separator/>
+                <filter name="stream_incharge" string="In-charge" domain="[('stream_type', '=', 'incharge')]"/>
+                <filter name="stream_sb" string="Special Bonus" domain="[('stream_type', '=', 'special_bonus')]"/>
+                <filter name="stream_extra" string="Extra Commission" domain="[('stream_type', '=', 'extra_commission')]"/>
+                <filter name="stream_royalty" string="Royalty" domain="[('stream_type', '=', 'royalty')]"/>
+                <separator/>
+                <filter name="from_investment" string="From an Investment" domain="[('investment_record_id', '!=', False)]"/>
+                <filter name="from_plan" string="From an Installment Plan" domain="[('installment_plan_id', '!=', False)]"/>
+                <separator/>
+                <filter name="matures_this_year" string="Matures This Year"
+                        domain="[('maturity_date', '&gt;=', (context_today()).strftime('%Y-01-01')),
+                                 ('maturity_date', '&lt;=', (context_today()).strftime('%Y-12-31'))]"/>
+                <filter name="matures_next_year" string="Matures Next Year"
+                        domain="[('maturity_date', '&gt;=', (context_today() + relativedelta(years=1)).strftime('%Y-01-01')),
+                                 ('maturity_date', '&lt;=', (context_today() + relativedelta(years=1)).strftime('%Y-12-31'))]"/>
+                <filter name="already_matured" string="Already Matured"
+                        domain="[('maturity_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
                 <group>
                     <filter name="group_by_employee" string="Employee" context="{'group_by': 'employee_id'}"/>
                     <filter name="group_by_designation" string="Designation" context="{'group_by': 'job_id'}"/>
                     <filter name="group_by_invoice" string="Invoice" context="{'group_by': 'invoice_id'}"/>
                     <filter name="group_by_plan" string="Installment Plan" context="{'group_by': 'installment_plan_id'}"/>
+                    <filter name="group_by_investment" string="Investment Plan" context="{'group_by': 'investment_record_id'}"/>
+                    <filter name="group_by_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_by_product" string="Investment Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_by_partner" string="Customer / Investor" context="{'group_by': 'partner_id'}"/>
                     <filter name="group_by_stream" string="Payment Stream" context="{'group_by': 'stream_type'}"/>
                     <filter name="group_by_type" string="Commission Type" context="{'group_by': 'commission_type'}"/>
                     <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
-                    <filter name="group_by_date" string="Date" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_by_maturity_year" string="Maturity Year" context="{'group_by': 'maturity_year'}"/>
+                    <filter name="group_by_maturity_month" string="Maturity Month" context="{'group_by': 'maturity_date:month'}"/>
+                    <filter name="group_by_year_number" string="Investment Year #" context="{'group_by': 'investment_year_number'}"/>
+                    <filter name="group_by_date_year" string="Created Year" context="{'group_by': 'date:year'}"/>
+                    <filter name="group_by_date" string="Created Month" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_by_date_day" string="Created Day" context="{'group_by': 'date:day'}"/>
                 </group>
             </search>
         </field>
@@ -447,6 +489,13 @@
         <field name="name">Commission Records</field>
         <field name="res_model">commission.record</field>
         <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <!-- EMPLOYEE commissions only. The investor's own royalty accrual is
+             also stored as a commission.record but carries no employee, and
+             the owner wants it off this page and on the Investor Royalty page
+             instead. Filtering on employee_id (not stream_type) is deliberate:
+             employees DO earn royalty-stream commissions, and those must stay
+             visible here. -->
+        <field name="domain">[('employee_id', '!=', False)]</field>
         <field name="context">{'search_default_approved': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
@@ -455,6 +504,97 @@
             <p>
                 Commission records are automatically generated when installment plans are confirmed.
             </p>
+        </field>
+    </record>
+
+    <!-- ══════════ INVESTOR ROYALTY (not employee commission) ══════════ -->
+    <record id="view_investor_royalty_list" model="ir.ui.view">
+        <field name="name">commission.record.investor.royalty.list</field>
+        <field name="priority">99</field>
+        <field name="model">commission.record</field>
+        <field name="arch" type="xml">
+            <list string="Investor Royalty" create="0"
+                  decoration-muted="state == 'cancelled'"
+                  decoration-info="state == 'approved'"
+                  decoration-success="state == 'paid'">
+                <field name="name"/>
+                <field name="date" string="Created"/>
+                <field name="maturity_date" string="Matures"/>
+                <field name="maturity_year" string="Maturity Year" optional="show"/>
+                <field name="investment_voucher" string="A2Z Invoice" optional="show"/>
+                <field name="investment_year_number" string="Year #" optional="show"/>
+                <field name="partner_id" string="Investor"/>
+                <field name="partner_customer_id" string="Customer ID" optional="show"/>
+                <field name="investment_record_id" string="Investment"/>
+                <field name="investment_voucher" string="A2Z Invoice"
+                       filter_domain="[('investment_voucher', 'ilike', self)]"/>
+                <field name="project_id" string="Project"/>
+                <field name="product_id" string="Product" optional="show"/>
+                <field name="investment_referrer_id" string="Referred By"/>
+                <field name="base_amount" optional="hide"/>
+                <field name="commission_amount" string="Royalty Amount" sum="Total Royalty"/>
+                <field name="deduction_amount" string="Deduction" optional="hide" sum="Total Deducted"/>
+                <field name="net_amount" string="Net Payable" sum="Total Net"/>
+                <field name="state" widget="badge"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_investor_royalty_search" model="ir.ui.view">
+        <field name="name">commission.record.investor.royalty.search</field>
+        <field name="model">commission.record</field>
+        <field name="arch" type="xml">
+            <search string="Search Investor Royalty">
+                <field name="name"/>
+                <field name="partner_id" string="Investor"/>
+                <field name="partner_customer_id" string="Customer ID"
+                       filter_domain="[('partner_customer_id', 'ilike', self)]"/>
+                <field name="investment_record_id" string="Investment"/>
+                <field name="project_id" string="Project"/>
+                <field name="product_id" string="Product"/>
+                <field name="investment_referrer_id" string="Referred By"/>
+                <field name="maturity_year" string="Maturity Year"/>
+                <separator/>
+                <filter name="ir_pending" string="Pending" domain="[('state', '=', 'pending')]"/>
+                <filter name="ir_approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="ir_paid" string="Paid" domain="[('state', '=', 'paid')]"/>
+                <separator/>
+                <filter name="ir_matures_this_year" string="Matures This Year"
+                        domain="[('maturity_date', '&gt;=', (context_today()).strftime('%Y-01-01')),
+                                 ('maturity_date', '&lt;=', (context_today()).strftime('%Y-12-31'))]"/>
+                <filter name="ir_already_matured" string="Already Matured"
+                        domain="[('maturity_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <group>
+                    <filter name="ir_gb_investor" string="Investor" context="{'group_by': 'partner_id'}"/>
+                    <filter name="ir_gb_investment" string="Investment" context="{'group_by': 'investment_record_id'}"/>
+                    <filter name="ir_gb_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="ir_gb_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="ir_gb_referrer" string="Referred By" context="{'group_by': 'investment_referrer_id'}"/>
+                    <filter name="ir_gb_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="ir_gb_maturity_year" string="Maturity Year" context="{'group_by': 'maturity_year'}"/>
+                    <filter name="ir_gb_maturity_month" string="Maturity Month" context="{'group_by': 'maturity_date:month'}"/>
+                    <filter name="ir_gb_created" string="Created Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_investor_royalty" model="ir.actions.act_window">
+        <field name="name">Investor Royalty</field>
+        <field name="res_model">commission.record</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <!-- The investor's own royalty: stored as a commission.record with NO
+             employee (the money is owed to the investor, not earned by staff). -->
+        <field name="domain">[('employee_id', '=', False)]</field>
+        <field name="search_view_id" ref="view_investor_royalty_search"/>
+        <field name="context">{'list_view_ref': 'installment_management.view_investor_royalty_list'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No investor royalty yet</p>
+            <p>Investor royalty is accrued from each investment's royalty schedule.
+               It is shown here rather than on Commission Records, which lists only
+               what employees earn.</p>
         </field>
     </record>
 

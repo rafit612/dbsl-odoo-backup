@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         INTERNAL investment sheet — staff only.
+
+         Deliberately separate from the client-facing "Investment Plan"
+         report: this one exposes the funding journal, the bank / MFS
+         payment paperwork, the amount split and the commission summary,
+         none of which an investor should ever receive. Restricted with
+         group_ids so it does not even appear in the Print menu for a
+         plain salesman.
+         ══════════════════════════════════════════════════════════════════ -->
+    <template id="report_investment_record_internal_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang or 'en_US')"/>
+            <div class="page">
+                <h2 class="text-center mb-1">Investment — Internal Sheet</h2>
+                <div class="text-center text-muted mb-4" style="font-size:11px;">
+                    Contains funding, banking and commission detail — <b>internal use only, do not hand to the investor</b>.
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <strong>Reference:</strong> <span t-field="o.name"/><br/>
+                        <strong>Investor:</strong> <span t-field="o.partner_id"/><br/>
+                        <t t-if="o.partner_id.customer_code">
+                            <strong>Customer ID:</strong> <span t-field="o.partner_id.customer_code"/><br/>
+                        </t>
+                        <strong>Investment Date:</strong> <span t-field="o.start_date" t-options="{'widget': 'date'}"/><br/>
+                        <strong>Status:</strong>
+                        <span t-field="o.state"/>
+                        (<span t-field="o.funding_status"/>)<br/>
+                        <t t-if="o.maryland_customer_id">
+                            <strong>Maryland Customer ID:</strong> <span t-field="o.maryland_customer_id"/><br/>
+                        </t>
+                    </div>
+                    <div class="col-6">
+                        <strong>Project:</strong> <span t-field="o.project_id"/><br/>
+                        <strong>Product:</strong> <span t-field="o.product_id"/><br/>
+                        <t t-if="o.referrer_employee_id">
+                            <strong>Referred By:</strong> <span t-field="o.referrer_employee_id"/><br/>
+                        </t>
+                        <t t-if="o.tier_id">
+                            <strong>Tier:</strong> <span t-field="o.tier_id"/><br/>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- ── Tenure / schedule / status ── -->
+                <h4 class="mb-2">Tenure &amp; Schedule</h4>
+                <table class="table table-sm table-bordered mb-4">
+                    <tr>
+                        <td width="25%"><strong>Investment Amount</strong></td>
+                        <td width="25%">
+                            <span t-field="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                        </td>
+                        <td width="25%"><strong>Tenure (Legacy Duration)</strong></td>
+                        <td width="25%"><span t-field="o.duration_years"/> year(s)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Royalty Tenure</strong></td>
+                        <td>
+                            <span t-field="o.royalty_tenure_value"/> <span t-field="o.royalty_tenure_unit"/>
+                        </td>
+                        <td><strong>Royalty Interval</strong></td>
+                        <td>
+                            every <span t-field="o.royalty_interval_value"/> <span t-field="o.royalty_interval_unit"/>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Royalty Rate</strong></td>
+                        <td>
+                            <t t-if="o.royalty_type == 'percent'">
+                                <span t-field="o.royalty_percentage"/> %
+                            </t>
+                            <t t-else="">
+                                <span t-field="o.fixed_royalty_amount"
+                                      t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/> (fixed)
+                            </t>
+                        </td>
+                        <td><strong>Maturity Date</strong></td>
+                        <td><span t-field="o.end_date" t-options="{'widget': 'date'}"/></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Royalty Schedules</strong></td>
+                        <td>
+                            <t t-set="royalty_live" t-value="o.royalty_line_ids.filtered(lambda l: l.state != 'cancelled')"/>
+                            <t t-set="royalty_paid" t-value="royalty_live.filtered(lambda l: l.state == 'paid')"/>
+                            <span t-esc="len(royalty_paid)"/> paid of <span t-esc="len(royalty_live)"/>
+                        </td>
+                        <td><strong>Renewal Years</strong></td>
+                        <td>
+                            <t t-set="renewals" t-value="o.renewal_line_ids.filtered(lambda l: l.state != 'cancelled')"/>
+                            <span t-esc="len(renewals)"/>
+                            <t t-if="o.upfront_commission_enabled">
+                                <span class="text-muted"> (first commission paid at funding)</span>
+                            </t>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Funding Date</strong></td>
+                        <td><span t-field="o.funding_date" t-options="{'widget': 'date'}"/></td>
+                        <td><strong>Implementation End</strong></td>
+                        <td><span t-field="o.implementation_end_date" t-options="{'widget': 'date'}"/></td>
+                    </tr>
+                </table>
+
+                <!-- ── How the money came in: journal + bank / MFS paperwork ── -->
+                <h4 class="mb-2">Money Received — Journal &amp; Payment Details</h4>
+                <table class="table table-sm table-bordered mb-4">
+                    <tr>
+                        <td width="25%"><strong>Received In (Journal)</strong></td>
+                        <td width="25%">
+                            <span t-field="o.receipt_journal_id"/>
+                            <t t-if="o.receipt_journal_id.is_mfs"><span class="text-muted"> (MFS)</span></t>
+                        </td>
+                        <td width="25%"><strong>Funding Entry</strong></td>
+                        <td width="25%"><span t-field="o.receipt_move_id"/></td>
+                    </tr>
+                    <t t-if="o.receipt_journal_id.is_mfs">
+                        <tr>
+                            <td><strong>MFS Transaction ID</strong></td>
+                            <td><span t-esc="o.funding_mfs_txn_id or '—'"/></td>
+                            <td><strong>Sender Number</strong></td>
+                            <td><span t-esc="o.funding_mfs_sender_number or '—'"/></td>
+                        </tr>
+                    </t>
+                    <t t-else="">
+                        <tr>
+                            <td><strong>Transfer Method</strong></td>
+                            <td><span t-esc="dict(o._fields['funding_bank_method'].selection).get(o.funding_bank_method) or '—'"/></td>
+                            <td><strong>Account Number</strong></td>
+                            <td><span t-esc="o.funding_account_number or '—'"/></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Branch</strong></td>
+                            <td><span t-esc="o.funding_branch_name or '—'"/></td>
+                            <td><strong>Account Holder</strong></td>
+                            <td><span t-esc="o.funding_account_holder or '—'"/></td>
+                        </tr>
+                    </t>
+                    <tr>
+                        <td><strong>Payment Note</strong></td>
+                        <td colspan="3"><span t-esc="o.funding_payment_note or '—'"/></td>
+                    </tr>
+                    <t t-if="o.funding_receipt_invoice_id">
+                        <tr>
+                            <td><strong>Investor Receipt Invoice</strong></td>
+                            <td><span t-field="o.funding_receipt_invoice_id"/></td>
+                            <td><strong>Receipt Payment Status</strong></td>
+                            <td><span t-field="o.funding_receipt_invoice_id.payment_state"/></td>
+                        </tr>
+                    </t>
+                </table>
+
+                <!-- ── Amount split ── -->
+                <t t-set="split" t-value="o.amount_split_ids.filtered(lambda s: s.split_type == 'initial')[:1]"/>
+                <t t-if="split">
+                    <h4 class="mb-2">Amount Split</h4>
+                    <table class="table table-sm table-bordered mb-4">
+                        <tr>
+                            <th>Company</th><th>Agency</th><th>Administration</th>
+                            <th>Commission</th><th>In-charge</th><th class="text-end">Total</th>
+                        </tr>
+                        <tr>
+                            <td><span t-field="split.company_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                            <td><span t-field="split.agency_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                            <td><span t-field="split.administration_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                            <td><span t-field="split.commission_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                            <td><span t-field="split.incharge_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                            <td class="text-end"><strong>
+                                <span t-field="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                            </strong></td>
+                        </tr>
+                    </table>
+                </t>
+
+                <!-- ── Royalty schedule detail ── -->
+                <t t-set="lines" t-value="o.royalty_line_ids.filtered(lambda l: l.state != 'cancelled').sorted(key=lambda l: (l.year_number, l.due_date or l.create_date))"/>
+                <t t-if="lines">
+                    <h4 class="mb-2">Royalty Schedule</h4>
+                    <table class="table table-sm table-bordered mb-4">
+                        <thead>
+                            <tr>
+                                <th>Year</th><th>Due Date</th><th>Rate</th>
+                                <th class="text-end">Expected</th><th class="text-end">Paid</th>
+                                <th>Paid Date</th><th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="lines" t-as="line">
+                                <td><span t-field="line.year_number"/></td>
+                                <td><span t-field="line.due_date" t-options="{'widget': 'date'}"/></td>
+                                <td><span t-field="line.royalty_rate"/></td>
+                                <td class="text-end"><span t-field="line.expected_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                <td class="text-end"><span t-field="line.paid_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                <td><span t-field="line.paid_date" t-options="{'widget': 'date'}"/></td>
+                                <td><span t-field="line.state"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="3" class="text-end">Total</th>
+                                <th class="text-end"><span t-esc="sum(lines.mapped('expected_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></th>
+                                <th class="text-end"><span t-esc="sum(lines.mapped('paid_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></th>
+                                <th colspan="2"/>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </t>
+
+                <!-- ── Commission summary (employee earnings on this investment) ── -->
+                <t t-set="comms" t-value="o.commission_record_ids.filtered(lambda c: c.state != 'cancelled' and c.employee_id)"/>
+                <t t-if="comms">
+                    <h4 class="mb-2">Commission Summary</h4>
+                    <table class="table table-sm table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Employee</th><th>Designation</th><th>Type</th><th>Year</th>
+                                <th class="text-end">Rate %</th><th class="text-end">Gross</th>
+                                <th class="text-end">Net</th><th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="comms" t-as="cm">
+                                <td><span t-field="cm.employee_id"/></td>
+                                <td><span t-field="cm.designation_level"/></td>
+                                <td><span t-field="cm.stream_type"/></td>
+                                <td><span t-field="cm.investment_year_number"/></td>
+                                <td class="text-end"><span t-field="cm.commission_rate"/></td>
+                                <td class="text-end"><span t-field="cm.commission_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                <td class="text-end"><span t-field="cm.net_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                <td><span t-field="cm.state"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="5" class="text-end">Total</th>
+                                <th class="text-end"><span t-esc="sum(comms.mapped('commission_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></th>
+                                <th class="text-end"><span t-esc="sum(comms.mapped('net_amount'))"
+                                    t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></th>
+                                <th/>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_investment_record_internal">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="installment_management.report_investment_record_internal_document"/>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_investment_record_internal" model="ir.actions.report">
+        <field name="name">Investment — Internal Sheet</field>
+        <field name="model">investment.record</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.report_investment_record_internal</field>
+        <field name="report_file">installment_management.report_investment_record_internal</field>
+        <field name="binding_model_id" ref="model_investment_record"/>
+        <field name="binding_type">report</field>
+        <field name="print_report_name">'Investment Internal - %s' % (object.name)</field>
+        <!-- Managers and admins only: this sheet carries banking and commission
+             detail that a plain salesman must not be able to print. -->
+        <field name="group_ids" eval="[(6, 0, [
+            ref('installment_management.group_investment_manager'),
+            ref('installment_management.group_installment_manager'),
+        ])]"/>
+    </record>
+
+</odoo>

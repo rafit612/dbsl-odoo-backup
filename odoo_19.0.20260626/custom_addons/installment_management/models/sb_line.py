@@ -48,6 +48,9 @@ class InvestmentSbCandidate(models.Model):
         'investment.record', string='Investment', required=True,
         ondelete='cascade', index=True,
     )
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     employee_id = fields.Many2one(
         'hr.employee', string='Skipped Employee', required=True, index=True,
     )
@@ -108,6 +111,9 @@ class InvestmentSbLine(models.Model):
         'investment.record', string='Investment', required=True,
         ondelete='cascade', index=True,
     )
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     employee_id = fields.Many2one(
         'hr.employee', string='SB Employee', required=True, index=True,
     )

@@ -323,12 +323,104 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
     value happens to be falsy — a legitimate zero must remain indistinguishable
     from a non-zero value for every OTHER purpose.**
 
+32. **Same additive/zero-migration pattern, applied a second time**
+    (v19.0.2.1.29, Extra Commission redesign): the owner wanted an employee's
+    `extra_commission_percent` to be payable to OTHER people (recipient
+    lines) instead of the employee themselves, going forward — but every
+    already-confirmed sale's frozen structure/commission rows must keep
+    paying exactly what they already promised. Solution: `employee_id` on
+    `investment.commission.structure` / `commission.structure.snapshot` /
+    `commission.record` keeps its existing meaning ("who gets paid"); a NEW
+    `source_employee_id` field records "whose entitlement this was" only
+    when they differ. The branch lives in `_snapshot_commission_structure()`
+    (investment) and its plan-side equivalent, decided once, at freeze time
+    — `if employee.extra_commission_line_ids: <one row per recipient> else:
+    <today's single row, byte-for-byte>`. No column was renamed, no existing
+    row was touched, and the only new field is nullable and empty everywhere
+    except on Extra Commission rows created after this shipped. Also
+    reinforces the module's non-blocking soft-warning family
+    (`designation_commission_status`, `sb_designation_status`,
+    `extra_commission_lines_status`): a percent-total check that "should"
+    match but must never block a save. Where this ONE differed from the two
+    template-level precedents: it needed a per-SALE (rupee-amount) check too
+    — `extra_commission_agency_status` on `investment.record`, comparing
+    actual money on one specific record rather than configured percentages
+    on a project/product template — a new shape of check, but the same
+    display-only Char-field-in-a-group style, never a constraint.
+
 - **Never pass `default_state` (or other `default_*`) in act_window/doAction contexts
   that open a form whose buttons cascade-create other models.** The context flows into
   `action_confirm` etc., and Odoo applies `default_*` to every `create()` inside —
   `investment.royalty.line` has no 'draft' state, so Confirm crashed with a raw
   ValueError. The investment/plan confirm+funding actions now `clean_context()`
   defensively; keep that in place and don't add new default_state contexts.
+
+### The A2Z (Maryland) invoice lookup — verified endpoint behaviour
+`get-collection.php?secret_key=…&voucher=INSV-001323` (parameter is `voucher`;
+`get-investment.php` is the older Customer-ID endpoint). Three traps, all
+confirmed by probing the live endpoint, all of which silently produce wrong
+results rather than erroring:
+
+1. **It does not normalise the voucher.** `1323`, `001323`, `INSV1323` and
+   `INSV-1323` all return an empty result — only `INSV-001323` matches
+   (case-insensitively). `res.partner.normalise_voucher()` does the padding;
+   never send the raw user input.
+2. **A missing voucher returns `success: true` with an empty `data` array.**
+   Checking `success` alone reads a wrong invoice as a successful fetch of
+   nothing. Always check `data` too.
+3. **Every number is a string** (`"amount":"12083.333333333"`,
+   `"investment_tenure":"0"`) and `cheque_no`/`cheque_date`/`bank` are JSON
+   `null` on cash collections. Use the resolver's `_parse_float`/`_parse_int`/
+   `_parse_date`/`_clean`, never `float(data['amount'])`.
+
+Also: as of 2026-08-30 **every voucher in the live INSV- series is
+`Installment Payment` / `Plot Sales` with tenure 0** — there is no real
+Investment Collection voucher to test against, so
+`tests/shell/test_invoice_lookup.py` mocks
+`_maryland_fetch_collection_payload` on the CLASS. And `collection_type` does
+double duty: it gates investment-vs-installment AND names the product, which is
+why the gate is a substring match on "investment" rather than an exact list.
+
+**Never step a date schedule cumulatively.** Royalty due dates used to be
+computed from the previous due date; the first month too short to hold the day
+clamped it and the clamp stuck forever, so the schedule missed its own end date
+and the residual became a PHANTOM extra royalty period (real money). Always
+anchor on the start: `base_start + relativedelta(months=interval * n)`. The
+same trap applies to any installment/renewal schedule added later. Pinned by
+`tests/shell/test_royalty_schedule_month_end.py`.
+
+**Demo API**: the server runs `/opt/a2z-demo-api/serve.py` (systemd
+`a2z-demo-api`, 127.0.0.1:8099) serving fabricated collection vouchers
+900001–900006, because the real A2Z system still has no Investment Collection
+voucher to test against. odoo192 points at it via
+`installment_management.maryland_collection_api_url`; **maryland_live points at
+the real endpoint** — check which one a database is on before trusting a fetch.
+The demo deliberately reproduces the real API's quirks; do not "fix" it to be
+friendlier, that is the point of it.
+
+**`message_post()` escapes a plain `str`.** Every `<b>` in these bodies rendered
+as literal `&lt;b&gt;` until they were wrapped in `Markup`. Use
+`Markup(_('... <b>%(x)s</b> ...')) % {...}` — `Markup.__mod__` still escapes the
+substituted values, so exception text stays safe.
+
+**Invoice traceability**: `investment_voucher` is a stored, indexed related
+field on every model that hangs off an investment (12 tables — royalty/renewal
+lines, commission records + structures, amount splits, in-charge lines/pools/
+allocations, SB lines/candidates, account moves, transfers). Add it to any NEW
+investment-derived model too, or that model becomes a hole in the audit trail.
+The two models with no direct investment link (`commission.withdrawal`,
+`investment.royalty.withdrawal`) and `res.partner` instead expose a search-only
+`investment_voucher_search` with a `search=` method that reaches through — keep
+them normalising the input with `normalise_voucher()` so the short form works.
+
+Fields sourced from an invoice are locked in `investment.record.write()`
+(`_MARYLAND_LOCKED_FIELDS` — amount, funding date, investor, customer ID and
+voucher ONLY; tenure/product/project/journal are our own configuration and must
+stay editable, per the owner's "I just take the amount from the API"), not just
+`readonly=` in the view — a view's
+readonly is a hint an RPC write ignores. The check raises only on a REAL change
+so internal re-writes keep working; funding registration therefore reuses the
+A2Z collection date instead of overwriting `funding_date` with today.
 
 ## Module conventions
 
@@ -574,6 +666,196 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
   `_get_incharge_config()` — split preview/records and the actual pool payout must
   resolve from the same owner (project overrides product on In-charge % alone,
   even when the core split percents come from the product).
+
+33. **Never back up a module's code by copying it to a sibling directory
+    INSIDE the addons path — even a differently-named one.** Real incident
+    (v19.0.2.1.30 production deploy): the pre-upgrade backup was placed at
+    `/opt/odoo19/custom/installment_management_OLD_19.0.2.1.28_<timestamp>`
+    — a perfectly reasonable-looking name, but the dots from the version
+    number make it an invalid Python identifier. Odoo's module scanner
+    (`ir_module_module.update_list()` → `Manifest.all_addon_manifests()`)
+    treats every subfolder of every addons-path entry as a candidate module
+    and raises `FileNotFoundError: Invalid module name` the moment it hits
+    one — crashing the ENTIRE registry load, not just skipping that folder,
+    which took production down for the whole deploy window. Compounding
+    this: production's `odoo19.conf` sets `logfile`, so the crash traceback
+    went only to `/var/log/odoo/odoo19.log` — the SSH session running the
+    upgrade command showed zero output and just an exit code, making the
+    real cause invisible until the logfile was checked directly. **Always
+    back up module code OUTSIDE any addons_path directory** (e.g.
+    `/home/<user>/` or `/opt/<product>/backups/`), and when a deploy command
+    produces suspiciously empty output with a nonzero exit code, check the
+    configured `logfile` before assuming the command silently no-op'd.
+
+34. **When a distribution method has both a LEGACY and a NEW code path guarded
+    by separate `if` blocks (not `if`/`elif`), the LEGACY guard must check a
+    marker field that proves the data is ACTUALLY legacy — never just
+    non-emptiness.** Real production bug (v19.0.2.1.31,
+    `mlm.commission.engine.distribute_renewal()`): the legacy Special Bonus
+    branch's guard was `if renewal_line.sb_rate and record.sb_line_ids:` —
+    but `record.sb_line_ids` is non-empty for every NEW-style investment too
+    (the Year-1 per-designation rows), and `renewal_line.sb_rate` is always
+    frozen regardless of mechanism (see investment_record.py's renewal-line
+    generation). So both branches fired on every renewal year for every
+    investment, silently double-paying Special Bonus — found only when the
+    owner spotted it by eye on a real investment, not by any test, because no
+    existing test exercised "confirm → mature a renewal year → check the
+    exact SB commission total" together (gotcha #31's own marker-field
+    pattern was correctly applied INSIDE `distribute_sb_pool`'s per-line
+    branching, but the OUTER caller in `distribute_renewal()` never applied
+    the same check before deciding whether to invoke the legacy branch at
+    all). Fixed by filtering to `record.sb_line_ids.filtered(lambda line:
+    not line.designation_id)` before the legacy branch's guard. **Whenever
+    two mechanisms coexist via sibling `if` blocks on the same data source,
+    write a test that actually exercises the full pipeline (not just the
+    generation/freezing step) and asserts an exact total — "it looks right
+    at a glance" is not the same as "the count and sum are exactly right."**
+
+35. **A "zero-migration backward-compatible fallback" is a deliberate design
+    choice, not a permanent guarantee — when the owner's business rule
+    changes, the fallback can become the bug.** v19.0.2.1.29 added Extra
+    Commission Recipient lines with an explicit fallback: no Recipients
+    configured meant the entitled employee got paid directly, exactly as
+    before Recipients existed — a correct, intentional zero-migration
+    default at the time. v19.0.2.1.32: the owner saw this fallback fire on
+    real production data (Md. Babul Hossain, no Recipients yet configured,
+    still self-paying on INV/2026/00026) and clarified the real rule was
+    always meant to be absolute — Extra Commission is *only* for Recipients,
+    full stop, even when none are configured (in which case nobody is paid).
+    Removing the fallback was a one-line-per-call-site change
+    (`_snapshot_commission_structure()` in both investment_record.py and
+    installment_plan.py: `if not recipient_lines: continue` instead of a
+    self-pay `else` branch), but it touched every test that had been written
+    against the old fallback as if it were permanent (`test_extra_commission.py`,
+    `test_extra_commission_recipient_lines.py` scenario 1,
+    `test_master_audit_full_lifecycle.py`'s Stage 1/4/5). Before assuming a
+    documented "backward compatible" behavior is closed for discussion,
+    check whether it's actually the CURRENT business rule or just the
+    original migration-safety default.
+
+36. **`@api.constrains(*fields)` only re-validates on `create()` for fields
+    actually present in the create `vals` — not every record's full field
+    set.** Odoo's `create()` calls `_validate_fields(name for data in
+    data_list for name in data['stored'])` (`odoo/orm/models.py`), i.e. only
+    the field names that were actually written. A constraint declared as
+    `@api.constrains('balance_category')` to enforce "this field is required
+    when X" **silently never fires** if a caller creates a record without
+    passing `balance_category` at all (v19.0.2.1.33,
+    `commission.withdrawal._check_balance_category_required` — a test
+    creating a withdrawal with only `employee_id`/`withdrawal_type`/
+    `withdrawal_amount` sailed through with no error, even though the field
+    should have been required in split mode). Fixed by adding a field that
+    IS always present to the constrains list — `@api.constrains
+    ('balance_category', 'employee_id')`, since `employee_id` is required
+    and therefore always in `vals`. **Whenever a constraint's whole purpose
+    is "field X must be set/unset depending on some other condition," always
+    include a required, always-present field in the `@api.constrains` list
+    — never rely solely on the conditional field's own name if it's legal
+    for that field to be entirely absent from a create() call.**
+
+37. **"Shown as an informational deduction" and "actually deducted" are two
+    different features — confirm which one the owner means before building
+    either.** v19.0.2.1.29 built Extra Commission's Agency interaction as a
+    separate informational split row (`extra_commission_adjustment`, a
+    negative `agency_amount` next to an UNCHANGED real Agency amount) — a
+    reasonable reading of "show this as a deduction against Agency" at the
+    time. v19.0.2.1.34: the owner's own worked example ("if agency is 5% and
+    extra commission is 2%, then agency amount will be 3%, not 5") revealed
+    they meant the real thing all along — the actual Agency % used in the
+    100% split should shrink, not just display a note beside an unchanged
+    number. The fix (`_freeze_extra_commission_agency_deduction()`,
+    `_get_amount_split_percents()`) removed the old informational row
+    entirely rather than keeping both, per the owner's explicit choice, to
+    avoid the same fact being explained two different ways on one sale. When
+    a request says "show X as a deduction against Y," get a concrete
+    worked example (numbers in, numbers out) before choosing between an
+    informational note and a real recalculation — they read as the same
+    instruction in prose but are very different amounts of change.
+
+38. **`dict(base_row, ...)` copies for a "repeat this row for year 2" pattern
+    silently inherit EVERY field from year 1, including ones that should
+    differ.** v19.0.2.1.35: Extra Commission's every-year repeat row was
+    built as `dict(extra_row, payment_type_id=trail_type.id, year_number=2,
+    repeat_from_year=True)` — no `rate=` override, so Year 2 always got the
+    exact Year-1 percentage forever, with no way to configure a different
+    renewal rate (a real bug, found by the owner: "1st year rate is
+    different and 2nd year is different... I think you make it fixed").
+    Every other per-year mechanism in this module (Special Bonus's
+    `sb_rate`/`sb_renewal_rate`, designation commission's `rate`/`next_rate`)
+    already had two distinct rate fields; Extra Commission was the one place
+    a `dict(row, year_number=2, ...)` copy was used instead, and nobody
+    added the missing `rate=` override. **Whenever a "same as year 1, but
+    for year 2" row is built via a dict copy, explicitly check whether every
+    field that COULD legitimately differ between years has its own
+    override — a missing override is silent, not an error, and looks
+    correct at a glance since the row still gets created.**
+
+39. **Tightening a model's ACL to "role X only" is not safe until every internal
+    (non-UI) read of that model is confirmed to use `.sudo()`.** v19.0.2.1.36:
+    restricting `designation.commission.rule`/`.line` and `designation.sb.rule`
+    to Admin-only would have broken `action_confirm()` for every non-admin —
+    `mlm_commission_engine.py` (7 call sites), `project_project.py`/
+    `product_template.py`'s informational status badges, and
+    `commission_dashboard.py`'s hierarchy builder all read these models
+    directly under the ACTING USER's own permissions, with no `.sudo()`,
+    because until that change every role could read them anyway. Caught by
+    grepping for every `self.env['<model>']` instantiation of the model
+    being restricted BEFORE touching the CSV, not after a test failure —
+    none of this module's shell tests run as a non-admin user through the
+    UI layer, so a broken ACL here would not have been caught by the
+    existing suite at all. Two similar candidates
+    (`investment.amount.split`, `investment.commission.structure`) were
+    read via plain One2many field access from far more call sites
+    (`record.commission_structure_ids`, `tmpl.amount_split_ids`, etc.
+    across 6+ files) — too many to exhaustively verify in one pass, so
+    their ACL was deliberately left unrestricted and "Admin only" was
+    enforced at the view layer instead (smart buttons/menus hidden). Rule:
+    **before adding a restrictive ACL row for a model that already has a
+    permissive one, grep every internal reader of that model first — a
+    model access change with no matching `.sudo()` audit is not a safe
+    "just tighten the CSV" edit.**
+
+40. **`ir.actions.client` (and, in this Odoo 19 build, `ir.actions.act_window`
+    too) has no `groups_id` field** — setting one raises `ValueError: Invalid
+    field 'groups_id' in 'ir.actions.client'` at module upgrade, caught only
+    by actually running `-u installment_management --stop-after-init` against
+    a scratch DB, not by XML well-formedness checks (the XML is valid; the
+    field just doesn't exist on the model in this build). Action-level access
+    restriction in this codebase has to go through `<menuitem groups="...">`
+    instead — which only hides the menu entry, not the action itself, so a
+    client action triggered directly from JS (e.g. a dashboard quick-nav card
+    calling `this.openAction(...)`) is NOT covered by a menu-only restriction.
+
+41. **View-only `groups=`/`invisible=` gating a button is not real access
+    control — a security audit must check the underlying Python method has
+    its own `has_group()` check too.** v19.0.2.1.37 found this exact gap on
+    `action_mature`/`action_terminate` (`investment_record.py`) and
+    `action_skip` (`investment_royalty_line.py`): all three were restricted
+    only in the view, while the model's own ACL granted the "User" tier
+    full write — meaning any Salesman could call them directly via RPC. The
+    module already had the right pattern in `action_reset_to_draft`/
+    `action_regenerate_commission_structure` (explicit `has_group()` at the
+    top of the method) — new state-changing `action_*` methods should copy
+    that template by default, not just add a `groups=` to the button and
+    assume it's covered.
+
+42. **Broadening a search filter to also catch already-`approved` records
+    (to fix a "reversal leaves stale approved rows" bug) can break the
+    NORMAL approval path if the same query result is then blindly passed
+    to `.action_approve()`.** v19.0.2.1.37: fixing
+    `_process_year_one_commissions()` to include `state='approved'` rows
+    (so a reversed, no-longer-fully-paid year could demote them back to
+    partial/pending) initially broke first-time approval too, because the
+    method's own `commissions.action_approve()` call then ran on rows that
+    were ALREADY approved, and `action_approve()` raises `ValidationError`
+    for any commission not in `('forecast','new','pending','partial')`.
+    Caught immediately by re-running the master shell suite (28/28 → 1
+    failure), not by review — fixed by scoping the actual `.action_approve()`
+    call to `commissions.filtered(lambda c: c.state != 'approved')` while
+    leaving the broader search untouched for the demotion logic above it.
+    **Whenever a search filter is widened to catch a state it previously
+    excluded on purpose, re-check every place that result set is used
+    afterward, not just the one broken case being fixed.**
 
 ## Testing checklist for any change
 

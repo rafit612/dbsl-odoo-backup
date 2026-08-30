@@ -237,13 +237,79 @@ $dbsl-dark-shadow-soft:  rgba(0, 0, 0, .18);
 }
 .o_kanban_view .o_kanban_record { color: $dbsl-dark-ink; }
 
+// =====================================================
+// 8b. Module kanban cards (investments / plans / projects)
+//
+// These cards keep a DARK surface, so their text has to go LIGHT — the
+// opposite of the form fields above, which stay white with black text. The
+// light stylesheet hardcodes #0d1117 (near-black) for the title/amount and
+// #6b7280 for the sub-lines, which on a dark card is all but invisible.
+// Selectors mirror the light ones (`.o_kanban_view.o_kanban_dbsl_*`) so they
+// match on specificity and win by load order.
+// =====================================================
+.o_kanban_view.o_kanban_dbsl_invest,
+.o_kanban_view.o_kanban_dbsl_plans,
+.o_kanban_view.o_kanban_dbsl_projects {
+
+    .o_kanban_record {
+        background: $dbsl-dark-surface !important;
+        border-color: $dbsl-dark-border-soft !important;
+        box-shadow: 0 1px 2px $dbsl-dark-shadow-soft, 0 8px 24px $dbsl-dark-shadow !important;
+        &:hover { box-shadow: 0 4px 12px $dbsl-dark-shadow !important; }
+    }
+
+    // Titles and figures — the ones that were near-black on near-black.
+    .dbsl-invest-name,
+    .dbsl-invest-amount,
+    .dbsl-plan-name,
+    .dbsl-proj-name,
+    .dbsl-stat-num,
+    .dbsl-ring-label {
+        color: $dbsl-dark-ink !important;
+    }
+
+    // Secondary lines: product · project, Paid / Pending, dates.
+    .dbsl-invest-sub,
+    .dbsl-invest-meta,
+    .dbsl-invest-royalty,
+    .dbsl-plan-progress-row,
+    .dbsl-plan-meta,
+    .dbsl-proj-sub,
+    .dbsl-stat-label,
+    .text-muted,
+    small {
+        color: $dbsl-dark-ink-muted !important;
+    }
+
+    // Separators inside the card.
+    hr, .dbsl-invest-divider { border-color: $dbsl-dark-border-soft !important; }
+
+    // Status pill: the light version is a pale lavender chip with violet text,
+    // which loses all contrast on a dark card.
+    .dbsl-pill-state {
+        background: rgba(167, 139, 250, .18) !important;
+        color: #c4b5fd !important;
+        border-color: rgba(167, 139, 250, .35) !important;
+    }
+
+    // The kanban "ghost" columns must not show as pale blocks.
+    .o_kanban_ghost, .oe_kanban_ghost { background: transparent !important; }
+}
+
 .o_form_view.o_form_dbsl_modern {
-    --dbsl-bg:      #{$dbsl-dark-bg};
-    --dbsl-surface: #{$dbsl-dark-surface};
-    --dbsl-border:  #{$dbsl-dark-border-soft};
-    --dbsl-ink:     #{$dbsl-dark-ink};
-    --dbsl-ink-2:   #{$dbsl-dark-ink};
-    --dbsl-muted:   #{$dbsl-dark-ink-muted};
+    --dbsl-bg:       #{$dbsl-dark-bg};
+    --dbsl-surface:  #{$dbsl-dark-surface};
+    // Input fields stay WHITE in dark mode, with BLACK text inside — the
+    // owner's explicit call ("font should be black in dark mode"). The bug was
+    // never the white box; it was that the TEXT inside stayed light, so the
+    // value was invisible. White field + near-black text is the highest
+    // contrast option and is what they asked for.
+    --dbsl-field-bg:   #ffffff;
+    --dbsl-field-ink:  #0d1117;
+    --dbsl-border:   #{$dbsl-dark-border-soft};
+    --dbsl-ink:      #{$dbsl-dark-ink};
+    --dbsl-ink-2:    #{$dbsl-dark-ink};
+    --dbsl-muted:    #{$dbsl-dark-ink-muted};
     background: $dbsl-dark-bg !important;
 
     .o_form_sheet,
@@ -256,12 +322,41 @@ $dbsl-dark-shadow-soft:  rgba(0, 0, 0, .18);
         box-shadow: 0 1px 2px $dbsl-dark-shadow-soft, 0 8px 24px $dbsl-dark-shadow !important;
         color: $dbsl-dark-ink !important;
     }
-    .o_field_widget input,
+    // Specificity deliberately MIRRORS dashboard_modern.scss (including the
+    // :not([type="checkbox"])), so this rule can never lose to it again — that
+    // mismatch is what left the text unreadable in the first place.
+    .o_field_widget input:not([type="checkbox"]),
     .o_field_widget textarea,
     .o_field_widget select {
-        background: $dbsl-dark-surface-2 !important;
-        color: $dbsl-dark-ink !important;
+        background: #ffffff !important;
+        color: #0d1117 !important;
         border-color: $dbsl-dark-border-soft !important;
+    }
+    // Odoo renders many fields through a nested input/div rather than the
+    // field element itself, so those are named explicitly.
+    .o_field_widget .o_input,
+    .o_field_widget .o_input_dropdown input,
+    .o_field_widget.o_field_many2one input,
+    .o_field_widget.o_field_char input,
+    .o_field_widget.o_field_monetary input,
+    .o_field_widget.o_field_date input,
+    .o_field_widget.o_field_datetime input,
+    .o_field_widget.o_field_text textarea {
+        background: #ffffff !important;
+        color: #0d1117 !important;
+    }
+    // Grey enough to read as a hint on white, dark enough to actually see.
+    .o_field_widget input::placeholder,
+    .o_field_widget textarea::placeholder {
+        color: #6b7280 !important;
+        opacity: 1 !important;
+    }
+    // Readonly / computed values are text, not inputs — they were inheriting
+    // the sheet colour and could come out near-black on the dark surface.
+    .o_form_sheet .o_field_widget,
+    .o_form_sheet .o_field_widget span,
+    .o_form_sheet .o_field_widget div {
+        color: $dbsl-dark-ink;
     }
     label, .o_form_label { color: $dbsl-dark-ink-muted !important; }
 }

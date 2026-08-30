@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_leadership" name="Rongdhanu Leadership">
+<section class="s_rdb_leadership rdb-about-pg" data-snippet="s_rdb_leadership" data-name="Rongdhanu Leadership"><section class="rdb-sec rdb-lead-sec">
+    <div class="rdb-aw">
+      <div class="rdb-lead-head rdb-rev">
+        <p class="rdb-kick">Leadership</p>
+        <h2 class="rdb-h2">Guided by trust &amp; <em>purpose.</em></h2>
+        <p>The people steering Rongdhanu Builders toward a brighter, stronger future. Hover any card to read their message.</p>
+      </div>
+
+      <div class="rdb-team-grid">
+
+        
+        <article class="rdb-tm rdb-tm--feat rdb-rev" tabindex="0">
+          <div class="rdb-tm-photo rdb-j-tm-photo1">
+            <img class="rdb-tm-img" src="/web/image/410" alt="Hasina Sultana Juthi — Chairman" loading="lazy" onerror="this.style.display='none';this.closest('.rdb-tm-photo').classList.add('no-img')"/>
+            <span class="rdb-tm-ava">HJ</span>
+          </div>
+          <div class="rdb-tm-id">
+            <p class="role">Chairman</p>
+            <h3>Hasina Sultana Juthi</h3>
+          </div>
+          <div class="rdb-tm-reveal">
+            <div><p class="role">Chairman</p><h3>Hasina Sultana Juthi</h3></div>
+            <p>Founded with a vision to create not just structures, but a legacy of trust and excellence. With strong leadership and committed teamwork, we grow with integrity and purpose — building a brighter, stronger future for all.</p>
+          </div>
+        </article>
+
+        
+        <article class="rdb-tm rdb-rev" tabindex="0">
+          <div class="rdb-tm-photo rdb-j-tm-photo2">
+            <img class="rdb-tm-img" src="/web/image/411" alt="Mohammad Ali Bhuiyan — Managing Director" loading="lazy" onerror="this.style.display='none';this.closest('.rdb-tm-photo').classList.add('no-img')"/>
+            <span class="rdb-tm-ava">MA</span>
+          </div>
+          <div class="rdb-tm-id">
+            <p class="role">Managing Director</p>
+            <h3>Mohammad Ali Bhuiyan</h3>
+          </div>
+          <div class="rdb-tm-reveal">
+            <div><p class="role">Managing Director</p><h3>Mohammad Ali Bhuiyan</h3></div>
+            <p>I take immense pride in leading a team built on commitment — to quality, trust, and innovation in real estate. I wish continued success for our company and thank everyone for being part of this journey. Let's keep building a brighter future, together.</p>
+          </div>
+        </article>
+
+        
+        <article class="rdb-tm rdb-rev" tabindex="0">
+          <div class="rdb-tm-photo rdb-j-tm-photo3">
+            <img class="rdb-tm-img" src="/web/image/409" alt="Maliha Ayman — Deputy Managing Director" loading="lazy" onerror="this.style.display='none';this.closest('.rdb-tm-photo').classList.add('no-img')"/>
+            <span class="rdb-tm-ava">MA</span>
+          </div>
+          <div class="rdb-tm-id">
+            <p class="role">Deputy Managing Director</p>
+            <h3>Maliha Ayman</h3>
+          </div>
+          <div class="rdb-tm-reveal">
+            <div><p class="role">Deputy Managing Director</p><h3>Maliha Ayman</h3></div>
+            <p>Honored to be part of a leadership team guided by strong values and a clear vision — to create lasting value through quality construction, honest service, and innovative design. Thank you for your continued confidence in Rongdhanu Builders.</p>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+</section>
+</template>
+
+</odoo>

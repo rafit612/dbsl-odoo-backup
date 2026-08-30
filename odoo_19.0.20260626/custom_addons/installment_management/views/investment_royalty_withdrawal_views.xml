@@ -11,6 +11,7 @@
                 <field name="name"/>
                 <field name="date"/>
                 <field name="partner_id"/>
+                <field name="partner_customer_id" string="Customer ID" optional="show"/>
                 <field name="amount" sum="Total"/>
                 <field name="journal_id" optional="show"/>
                 <field name="payment_move_id" optional="show"/>
@@ -30,12 +31,14 @@
             <form string="Royalty Withdrawal">
                 <header>
                     <button name="action_pay" string="Pay Withdrawal" type="object" class="oe_highlight"
-                            groups="installment_management.group_investment_manager"
+                            groups="installment_management.group_investment_manager,account.group_account_user"
                             invisible="state != 'draft'"
                             confirm="This pays the investor from their accrued royalty balance and posts the journal entry (Dr Investor Royalty Payable / Cr Bank-Cash). Continue?"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="state != 'cancelled'"/>
+                    <button name="%(installment_management.action_report_investment_royalty_withdrawal)d"
+                            string="Print PDF" type="action" class="btn-secondary" icon="fa-file-pdf-o"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,paid"/>
                 </header>
                 <sheet>
@@ -71,6 +74,10 @@
             <search>
                 <field name="name"/>
                 <field name="partner_id"/>
+                <field name="partner_customer_id" string="Customer ID"
+                       filter_domain="[('partner_customer_id', 'ilike', self)]"/>
+                <field name="investment_voucher_search" string="A2Z Invoice"
+                       filter_domain="[('investment_voucher_search', 'ilike', self)]"/>
                 <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
                 <filter string="Paid" name="paid" domain="[('state', '=', 'paid')]"/>
                 <group>
@@ -112,7 +119,7 @@
                 <field name="royalty_currency_id" column_invisible="1"/>
                 <button name="action_withdraw_royalty" type="object" string="Withdraw"
                         class="btn btn-sm btn-primary" icon="fa-money"
-                        groups="installment_management.group_investment_manager"/>
+                        groups="installment_management.group_investment_manager,account.group_account_user"/>
             </list>
         </field>
     </record>

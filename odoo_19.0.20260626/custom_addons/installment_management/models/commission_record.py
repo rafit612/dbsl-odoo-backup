@@ -7,6 +7,19 @@ from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
 
+# v19.0.2.1.33: which stream_type values belong to which of the 4 balance
+# categories an employee's commission can be split into for tracking and
+# per-category withdrawal (see commission.withdrawal.balance_category and
+# hr.employee's commission_balance_* fields). Every stream_type value above
+# must appear in exactly one bucket here.
+BALANCE_CATEGORY_STREAM_TYPES = {
+    'direct': ('booking', 'down', 'installment', 'referral',
+               'invest_sale', 'invest_renewal', 'royalty', 'legacy'),
+    'incharge': ('incharge',),
+    'special_bonus': ('special_bonus',),
+    'extra_commission': ('extra_commission',),
+}
+
 
 class CommissionRecord(models.Model):
     """Commission Record - Track all commission earned by employees"""
@@ -62,6 +75,12 @@ class CommissionRecord(models.Model):
         tracking=True,
         help='Specific installment schedule if commission is for monthly installment payment'
     )
+    partner_customer_id = fields.Char(
+        string='Customer ID', related='partner_id.maryland_customer_id',
+        store=True, index=True, readonly=True,
+        help='A2Z customer ID of the customer/investor on this commission or '
+             'royalty row, so it can be searched by the same ID used elsewhere.')
+
     partner_id = fields.Many2one(
         'res.partner',
         string='Customer',
@@ -274,6 +293,14 @@ class CommissionRecord(models.Model):
              'Useful for retro audits when employee gets promoted.',
     )
 
+    extra_commission_source_employee_id = fields.Many2one(
+        'hr.employee', string='Extra Commission Entitled To',
+        help='Extra Commission rows only (v19.0.2.1.29). Whose personal Extra '
+             'Commission %% entitlement produced this row — may differ from '
+             '``employee_id`` (who was actually paid) when that employee has '
+             'Extra Commission Recipients configured. Audit trail only.',
+    )
+
     cascade_level = fields.Integer(
         string='Cascade Level',
         default=0,
@@ -287,6 +314,12 @@ class CommissionRecord(models.Model):
         index=True,
         help='Set when this commission originated from an investor (referral or royalty).',
     )
+
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='investment_record_id.maryland_voucher',
+        store=True, index=True, readonly=True,
+        help='Invoice/voucher of the investment this came from, so it can be '
+             'found by the same number used everywhere else.')
 
     royalty_line_id = fields.Many2one(
         'investment.royalty.line',
@@ -302,6 +335,56 @@ class CommissionRecord(models.Model):
         index=True,
     )
 
+    # Who sold the investment this row came from. Needed on the Investor
+    # Royalty page (the owner asked for "refered by" there) and useful as a
+    # group-by everywhere else; stored so it can be grouped/filtered on.
+    investment_referrer_id = fields.Many2one(
+        'hr.employee',
+        related='investment_record_id.referrer_employee_id',
+        string='Referred By', store=True, index=True,
+    )
+
+    # ── Reporting helpers: "which year does THIS commission mature?" ───────
+    # Stored so they can be grouped and filtered on directly in the list /
+    # pivot, which is the whole point (an admin wants "all SB for project X
+    # maturing in 2028"). Resolved from the most specific source available:
+    # the renewal/royalty year this commission belongs to, falling back to
+    # the investment's own maturity date.
+    maturity_date = fields.Date(
+        string='Maturity Date',
+        compute='_compute_maturity_fields', store=True, index=True,
+        help='When the year this commission belongs to matures.',
+    )
+    maturity_year = fields.Char(
+        string='Maturity Year',
+        compute='_compute_maturity_fields', store=True, index=True,
+        help='Calendar year of the maturity date — group or filter by it.',
+    )
+    investment_year_number = fields.Integer(
+        string='Investment Year #',
+        compute='_compute_maturity_fields', store=True,
+        help='Which year of the investment tenure this commission belongs to '
+             '(0 = paid up-front at funding).',
+    )
+
+    @api.depends('renewal_line_id', 'renewal_line_id.due_date', 'renewal_line_id.year_number',
+                 'royalty_line_id', 'royalty_line_id.due_date', 'royalty_line_id.year_number',
+                 'investment_record_id', 'investment_record_id.end_date')
+    def _compute_maturity_fields(self):
+        for record in self:
+            due = False
+            year_no = 0
+            if record.renewal_line_id:
+                due = record.renewal_line_id.due_date
+                year_no = record.renewal_line_id.year_number or 0
+            elif record.royalty_line_id:
+                due = record.royalty_line_id.due_date
+                year_no = record.royalty_line_id.year_number or 0
+            elif record.investment_record_id:
+                due = record.investment_record_id.end_date
+            record.maturity_date = due or False
+            record.maturity_year = str(due.year) if due else False
+            record.investment_year_number = year_no
 
     funding_source = fields.Selection([
         ('normal', 'Normal Commission Expense'),
@@ -543,6 +626,12 @@ class CommissionRecord(models.Model):
             lambda rec: rec.employee_id and rec.investment_record_id
             and not rec.renewal_line_id and not rec.royalty_line_id
             and not rec.incharge_pool_allocation_id
+            # "Pay First Commission at Funding" investments deliberately pay
+            # their year-1 commissions AT FUNDING, before any royalty exists —
+            # that is the whole point of the setting, so the year-1 royalty
+            # gate must not apply to them. Their renewal years (years 1..N)
+            # are still gated normally by the loop above.
+            and not rec.investment_record_id.upfront_commission_enabled
         ):
             year1 = record.investment_record_id.royalty_line_ids.filtered(
                 lambda line: line.active and line.state not in ('cancelled', 'skipped')
@@ -589,3 +678,86 @@ class CommissionRecord(models.Model):
                 raise ValidationError(_('Only approved commission records can be marked paid!'))
             record.state = 'paid'
             record.message_post(body=_('Commission paid'))
+
+    @api.model
+    def _read_balance_totals(self, employee_ids, stream_types=None, include_adjustments=True):
+        """Batched pending/earned/withdrawn/available commission balance
+        totals per employee — the SINGLE source of truth for the balance
+        formula. hr.employee._compute_commission_balance (unrestricted,
+        grand total) and commission.withdrawal._compute_available_balance
+        (restricted to one balance_category's stream types) both call this
+        instead of independently duplicating the formula (v19.0.2.1.33 —
+        see AGENTS.md's "change one, change both" note this replaces).
+
+        :param employee_ids: iterable of hr.employee ids.
+        :param stream_types: optional iterable of commission.record.stream_type
+            codes to restrict to (see BALANCE_CATEGORY_STREAM_TYPES). None =
+            every stream type (today's unrestricted grand total).
+        :param include_adjustments: whether open commission.balance.adjustment
+            credit/debit deltas are added into 'available'. Adjustments are
+            not stream_type-tagged at the source, so callers computing a
+            single category's breakdown should only pass True for the
+            'direct' category (adjustments are attributed entirely to that
+            bucket) to keep sum(categories) == grand total exactly true.
+        :return: {employee_id: {'pending': f, 'earned': f, 'withdrawn': f, 'available': f}}
+        """
+        employee_ids = list(employee_ids)
+        result = {eid: {'pending': 0.0, 'earned': 0.0, 'withdrawn': 0.0, 'available': 0.0}
+                   for eid in employee_ids}
+        if not employee_ids:
+            return result
+
+        base_domain = [('employee_id', 'in', employee_ids)]
+        stream_domain = [('stream_type', 'in', list(stream_types))] if stream_types else []
+
+        for employee, amount_sum in self._read_group(
+            base_domain + stream_domain + [('state', '=', 'pending')],
+            ['employee_id'], ['commission_amount:sum'],
+        ):
+            result[employee.id]['pending'] = amount_sum
+
+        for employee, amount_sum in self._read_group(
+            base_domain + stream_domain + [('state', 'in', ['approved', 'paid'])],
+            ['employee_id'], ['commission_amount:sum'],
+        ):
+            result[employee.id]['earned'] = amount_sum
+
+        if stream_types is None:
+            # Unrestricted: withdrawn is the paid withdrawal amount itself —
+            # unchanged from the pre-refactor formula, byte-identical.
+            for employee, amount_sum in self.env['commission.withdrawal']._read_group(
+                base_domain + [('state', '=', 'paid')],
+                ['employee_id'], ['withdrawal_amount:sum'],
+            ):
+                result[employee.id]['withdrawn'] = amount_sum
+        else:
+            # Category-restricted: derive withdrawn from the commission.record
+            # rows themselves (net_amount, state='paid', stream_type filter) —
+            # NOT from withdrawal.balance_category, so this stays correct even
+            # for withdrawals that predate this feature (which pooled every
+            # stream type together).
+            for employee, amount_sum in self._read_group(
+                base_domain + stream_domain + [('state', '=', 'paid')],
+                ['employee_id'], ['net_amount:sum'],
+            ):
+                result[employee.id]['withdrawn'] = amount_sum
+
+        for employee, amount_sum in self._read_group(
+            base_domain + stream_domain + [
+                ('state', '=', 'approved'), ('withdrawal_id', '=', False),
+                ('balance_adjustment_id', '=', False)],
+            ['employee_id'], ['net_amount:sum'],
+        ):
+            result[employee.id]['available'] = amount_sum
+
+        if include_adjustments:
+            Adjustment = self.env['commission.balance.adjustment'].sudo()
+            for adjustment_type, sign in (('credit', 1), ('debit', -1)):
+                for employee, amount_sum in Adjustment._read_group(
+                    [('employee_id', 'in', employee_ids),
+                     ('adjustment_type', '=', adjustment_type), ('state', '=', 'confirmed')],
+                    ['employee_id'], ['open_amount:sum'],
+                ):
+                    result[employee.id]['available'] += sign * amount_sum
+
+        return result

@@ -331,6 +331,13 @@ class HikvisionEventController(http.Controller):
                 "Device %s: pushed punch for unknown device user %r — set "
                 "Device User ID on the matching employee.",
                 device.name, row['employee_no'])
+        elif outcome == 'conflict':
+            # _ingest_punch already logged the detail at WARNING. Repeated
+            # here at INFO only so the per-punch trace stays readable.
+            _logger.info(
+                "Device %s: pushed punch for device user %r DROPPED — that ID "
+                "belongs to a different person in Odoo.",
+                device.name, row['employee_no'])
         else:
             _logger.info("Device %s: pushed punch %s for %s -> %s",
                          device.name, row['punch_time'], row['employee_no'],
@@ -343,22 +350,17 @@ class HikvisionEventController(http.Controller):
             'records_found': 1,
             'records_new': 1 if outcome == 'new' else 0,
             'records_duplicate': 1 if outcome == 'duplicate' else 0,
-            'employees_not_found': 1 if outcome == 'unmapped' else 0,
-            'details': _(
-                'Pushed punch at %(time)s for device user %(user)s '
-                '(%(name)s): %(outcome)s.\n'
-                'major=%(major)s minor=%(minor)s has_face_rect=%(face)s '
-                'verify_mode=%(verify)s'
-            ) % {
-                'time': row['punch_time'],
-                'user': row['employee_no'],
-                'name': row['name'] or '—',
-                'outcome': outcome,
-                'major': row.get('major'),
-                'minor': row.get('minor'),
-                'face': row.get('has_face_rect'),
-                'verify': row.get('verify_mode') or '—',
-            },
+            # A 'conflict' counts as not-found rather than as a stored punch:
+            # the ID exists in Odoo, but not as this person, so from this
+            # device's point of view the employee is unknown.
+            'employees_not_found': 1 if outcome in ('unmapped', 'conflict') else 0,
+            # Built on the device record, not here. `_()` resolves the language
+            # by inspecting its caller's frame for `self.env`; a controller
+            # method has no `self.env`, and a pushed event arrives on an
+            # auth='none' route with no user and no request language, so
+            # calling `_()` from this frame makes Odoo log a full stack trace
+            # ("no translation language detected") for every single punch.
+            'details': device._push_log_details(row, outcome),
         })
 
     @staticmethod

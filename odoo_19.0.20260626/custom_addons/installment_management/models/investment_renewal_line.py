@@ -28,6 +28,12 @@ class InvestmentRenewalLine(models.Model):
         ondelete='cascade',
         index=True,
     )
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='record_id.maryland_voucher',
+        store=True, index=True, readonly=True,
+        help='Invoice/voucher of the investment this came from, so it can be '
+             'found by the same number used everywhere else.')
+
     partner_id = fields.Many2one(
         'res.partner',
         string='Investor',
@@ -186,7 +192,7 @@ class InvestmentRenewalLine(models.Model):
 
     def action_distribute_now(self):
         """Manual trigger: distribute this year's renewal commission immediately."""
-        engine = self.env['mlm.commission.engine']
+        engine = self.env['mlm.commission.engine'].sudo()
         for line in self:
             if line.state != 'pending':
                 continue
@@ -257,11 +263,20 @@ class InvestmentRenewalLine(models.Model):
             unpaid = backing.filtered(lambda royalty: royalty.state != 'paid')
             if not unpaid:
                 continue  # fully backed years are handled by _approve_if_backed
+            # v19.0.2.1.37 FIX: 'approved' was missing from this filter, so
+            # once a renewal year's commissions were fully approved
+            # (_approve_if_backed), reversing one of its backing royalty
+            # payments left them stuck 'approved' forever — this method ran
+            # (unpaid is non-empty again after the reversal) but found no
+            # matching commissions to demote. Excludes withdrawn/paid ones,
+            # same as the analogous year-1 fix in investment_royalty_line.py.
             waiting = line.commission_record_ids.filtered(
-                lambda commission: commission.state in ('forecast', 'new', 'pending', 'partial')
+                lambda commission: commission.state in ('forecast', 'new', 'pending', 'partial', 'approved')
+                and not commission.withdrawal_id
+                and not commission.balance_adjustment_id
             )
             if not line._own_year_started():
-                waiting.filtered(lambda commission: commission.state == 'partial') \
+                waiting.filtered(lambda commission: commission.state in ('partial', 'approved')) \
                     .sudo().write({'state': 'pending'})
                 continue
             if line.state == 'pending' and not waiting:
@@ -288,7 +303,7 @@ class InvestmentRenewalLine(models.Model):
             ('due_date', '<=', today),
             ('record_id.state', 'in', ('confirmed', 'active')),
         ])
-        engine = self.env['mlm.commission.engine']
+        engine = self.env['mlm.commission.engine'].sudo()
         for line in lines:
             try:
                 # Savepoint so one failing line rolls back only its own

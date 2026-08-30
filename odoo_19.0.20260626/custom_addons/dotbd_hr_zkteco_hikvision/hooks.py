@@ -89,12 +89,17 @@ def _check_no_conflicting_module(env):
 def pre_init_hook(env):
     """Pre-init hook: refuse conflicting co-install.
 
-    NOTE: the source modules also bootstrap a raw ir_model/ir_model_data row
-    for biometric.device.log here, to work around a load-order issue where
-    ir.model.access.csv needs model_biometric_device_log to already resolve.
-    That model isn't part of this module yet (Phase 1 brings it in last,
-    after the rest of the payroll/roster engine — see TODO.md); add the same
-    SQL bootstrap here when that phase lands, don't forget it.
+    NOTE (resolved 2026-08-21, Phase 8 completion pass): both source modules
+    additionally bootstrap a raw ir_model/ir_model_data row for
+    biometric.device.log here, working around a load-order problem where
+    their ir.model.access.csv needed model_biometric_device_log to resolve
+    before the model was registered. This module does **not** need that, and
+    deliberately does not copy it: biometric_device_log.py is imported from
+    models/__init__.py in the normal way, and fresh -i installs on scratch
+    DBs pass with the ACL rows resolving without any SQL bootstrap. Adding
+    the workaround back would mean hand-writing ir_model rows that Odoo is
+    already writing correctly — re-check with a fresh install, not by
+    assumption, if that ever appears to regress.
     """
     _check_no_conflicting_module(env)
     _logger.info("Running pre_init_hook for %s...", MODULE)

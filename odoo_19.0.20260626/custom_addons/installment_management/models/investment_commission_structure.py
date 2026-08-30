@@ -31,6 +31,14 @@ class InvestmentCommissionStructure(models.Model):
         'investment.record', string='Investment',
         required=True, ondelete='cascade', index=True,
     )
+
+    # Invoice traceability: every money record that hangs off an investment
+    # carries the A2Z voucher, so anything derived from a collection —
+    # royalty, commission, journal entry, company/agency/administration split,
+    # deduction — can be traced back to the invoice it came from.
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     cascade_level = fields.Integer(
         string='Level', help='0 = salesperson, 1 = their manager, 2 = manager-of-manager, …',
     )
@@ -42,7 +50,7 @@ class InvestmentCommissionStructure(models.Model):
     destination = fields.Selection([
         ('employee', 'Employee'),
         ('company', 'Company'),
-        ('administration', 'Administration'),
+        ('administration', 'Administration Cost'),
         ('agency', 'Agency'),
     ], string='Destination', default='employee', required=True,
         help='Who/what this row\'s commission is paid to. Only a stacked or '
@@ -78,6 +86,13 @@ class InvestmentCommissionStructure(models.Model):
         help='Frozen from the employee\'s personal "Extra Commission %" (v19.0.2.1.22) '
              'rather than a designation rule — paid IN ADDITION to whatever else this '
              'employee earns on the sale, not carved from the 100%% split.',
+    )
+    source_employee_id = fields.Many2one(
+        'hr.employee', string='Extra Commission Entitled To',
+        help='Extra Commission rows only (v19.0.2.1.29). Whose personal Extra '
+             'Commission %% entitlement this row came from — may differ from '
+             '``employee_id`` (who was actually paid) when that employee has '
+             'Extra Commission Recipients configured. Empty for non-Extra-Commission rows.',
     )
 
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company)

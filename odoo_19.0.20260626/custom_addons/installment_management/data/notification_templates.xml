@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- noupdate="1" on purpose: the owner said "I can edit template". Without
+         it every module upgrade would overwrite their wording with these
+         defaults, which is the one thing that would make the feature useless. -->
+    <data noupdate="1">
+
+        <!-- ══════════════ SMS templates ══════════════ -->
+        <record id="sms_tmpl_investment_funded_customer" model="installment.sms.template">
+            <field name="name">Investment Funded → Customer</field>
+            <field name="template_type">investment_funded_customer</field>
+            <field name="message">Dear {customer_name}, your investment {plan_name} of BDT {amount} in {project_name} is now active. Tenure {tenure} year(s), royalty {royalty_percent}%. Maturity {end_date}. Thank you. - {company_name}</field>
+        </record>
+
+        <record id="sms_tmpl_investment_funded_employee" model="installment.sms.template">
+            <field name="name">Investment Funded → Employee</field>
+            <field name="template_type">investment_funded_employee</field>
+            <field name="message">Dear {employee_name}, investment {plan_name} for {customer_name} (BDT {amount}, {project_name}) has been funded. Your commission has been generated. - {company_name}</field>
+        </record>
+
+        <record id="sms_tmpl_investment_matured_customer" model="installment.sms.template">
+            <field name="name">Investment Matured → Customer</field>
+            <field name="template_type">investment_matured_customer</field>
+            <field name="message">Dear {customer_name}, your investment {plan_name} in {project_name} has matured on {end_date}. Please contact us regarding your settlement. - {company_name}</field>
+        </record>
+
+        <record id="sms_tmpl_investment_matured_employee" model="installment.sms.template">
+            <field name="name">Investment Matured → Employee</field>
+            <field name="template_type">investment_matured_employee</field>
+            <field name="message">Dear {employee_name}, investment {plan_name} for {customer_name} has matured on {end_date}. - {company_name}</field>
+        </record>
+
+        <record id="sms_tmpl_withdrawal_paid_employee" model="installment.sms.template">
+            <field name="name">Withdrawal Paid → Employee</field>
+            <field name="template_type">withdrawal_paid_employee</field>
+            <field name="message">Dear {employee_name}, your commission withdrawal {reference} of BDT {amount} was paid on {payment_date}. - {company_name}</field>
+        </record>
+
+        <record id="sms_tmpl_royalty_withdrawal_paid_customer" model="installment.sms.template">
+            <field name="name">Royalty Withdrawal Paid → Investor</field>
+            <field name="template_type">royalty_withdrawal_paid_customer</field>
+            <field name="message">Dear {customer_name}, your royalty withdrawal {reference} of BDT {amount} was paid on {payment_date}. - {company_name}</field>
+        </record>
+
+        <!-- ══════════════ Email templates ══════════════
+             Plain, readable HTML rather than a heavy layout: these get edited
+             by a non-technical owner, and a wall of nested tables is not
+             something they can safely change. -->
+        <record id="mail_template_investment_funded_customer" model="mail.template">
+            <field name="name">Investment Funded → Customer</field>
+            <field name="model_id" ref="model_investment_record"/>
+            <field name="subject">Your investment {{ object.name }} is now active</field>
+            <field name="email_from">{{ (object.company_id.email or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">
+                    <p>Dear <t t-out="object.partner_id.name or ''"/>,</p>
+                    <p>Your investment has been funded and is now active.</p>
+                    <table style="border-collapse:collapse;" cellpadding="6">
+                        <tr><td><b>Reference</b></td><td><t t-out="object.name or ''"/></td></tr>
+                        <tr><td><b>Project</b></td><td><t t-out="object.project_id.display_name or ''"/></td></tr>
+                        <tr><td><b>Product</b></td><td><t t-out="object.product_id.display_name or ''"/></td></tr>
+                        <tr><td><b>Amount</b></td><td><t t-out="format_amount(object.amount, object.currency_id)"/></td></tr>
+                        <tr><td><b>Tenure</b></td><td><t t-out="object.duration_years or ''"/> year(s)</td></tr>
+                        <tr><td><b>Royalty rate</b></td><td><t t-out="object.royalty_percentage or 0"/>%</td></tr>
+                        <tr><td><b>Maturity date</b></td><td><t t-out="object.end_date or ''"/></td></tr>
+                    </table>
+                    <p>Thank you for investing with us.</p>
+                    <p><t t-out="object.company_id.name or ''"/></p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+        <record id="mail_template_investment_funded_employee" model="mail.template">
+            <field name="name">Investment Funded → Employee</field>
+            <field name="model_id" ref="model_investment_record"/>
+            <field name="subject">Investment {{ object.name }} funded — commission generated</field>
+            <field name="email_from">{{ (object.company_id.email or user.email_formatted) }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">
+                    <p>Hello,</p>
+                    <p>An investment you are credited on has been funded, and the commission
+                       cascade has run.</p>
+                    <table style="border-collapse:collapse;" cellpadding="6">
+                        <tr><td><b>Reference</b></td><td><t t-out="object.name or ''"/></td></tr>
+                        <tr><td><b>Investor</b></td><td><t t-out="object.partner_id.name or ''"/></td></tr>
+                        <tr><td><b>Project</b></td><td><t t-out="object.project_id.display_name or ''"/></td></tr>
+                        <tr><td><b>Amount</b></td><td><t t-out="format_amount(object.amount, object.currency_id)"/></td></tr>
+                        <tr><td><b>Referred by</b></td><td><t t-out="object.referrer_employee_id.name or ''"/></td></tr>
+                    </table>
+                    <p>Your commission stays Pending until the related royalty payment is posted.</p>
+                    <p><t t-out="object.company_id.name or ''"/></p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+        <record id="mail_template_investment_matured_customer" model="mail.template">
+            <field name="name">Investment Matured → Customer</field>
+            <field name="model_id" ref="model_investment_record"/>
+            <field name="subject">Your investment {{ object.name }} has matured</field>
+            <field name="email_from">{{ (object.company_id.email or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">
+                    <p>Dear <t t-out="object.partner_id.name or ''"/>,</p>
+                    <p>Your investment <b><t t-out="object.name or ''"/></b> in
+                       <t t-out="object.project_id.display_name or ''"/> reached maturity on
+                       <b><t t-out="object.end_date or ''"/></b>.</p>
+                    <p>Please contact us to arrange your settlement.</p>
+                    <p><t t-out="object.company_id.name or ''"/></p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+        <record id="mail_template_investment_matured_employee" model="mail.template">
+            <field name="name">Investment Matured → Employee</field>
+            <field name="model_id" ref="model_investment_record"/>
+            <field name="subject">Investment {{ object.name }} has matured</field>
+            <field name="email_from">{{ (object.company_id.email or user.email_formatted) }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">
+                    <p>Hello,</p>
+                    <p>Investment <b><t t-out="object.name or ''"/></b> for
+                       <t t-out="object.partner_id.name or ''"/> matured on
+                       <b><t t-out="object.end_date or ''"/></b>.</p>
+                    <p><t t-out="object.company_id.name or ''"/></p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+        <record id="mail_template_withdrawal_paid_employee" model="mail.template">
+            <field name="name">Withdrawal Paid → Employee</field>
+            <field name="model_id" ref="model_commission_withdrawal"/>
+            <field name="subject">Your commission withdrawal {{ object.name }} has been paid</field>
+            <field name="email_from">{{ (object.company_id.email or user.email_formatted) }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">
+                    <p>Dear <t t-out="object.employee_id.name or ''"/>,</p>
+                    <p>Your commission withdrawal has been paid.</p>
+                    <table style="border-collapse:collapse;" cellpadding="6">
+                        <tr><td><b>Reference</b></td><td><t t-out="object.name or ''"/></td></tr>
+                        <tr><td><b>Amount</b></td><td><t t-out="format_amount(object.withdrawal_amount, object.currency_id)"/></td></tr>
+                        <tr><td><b>Payment date</b></td><td><t t-out="object.payment_date or ''"/></td></tr>
+                    </table>
+                    <p><t t-out="object.company_id.name or ''"/></p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+        <record id="mail_template_royalty_withdrawal_paid_customer" model="mail.template">
+            <field name="name">Royalty Withdrawal Paid → Investor</field>
+            <field name="model_id" ref="model_investment_royalty_withdrawal"/>
+            <field name="subject">Your royalty withdrawal {{ object.name }} has been paid</field>
+            <field name="email_from">{{ (object.company_id.email or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family:Arial,sans-serif;font-size:14px;color:#333;">
+                    <p>Dear <t t-out="object.partner_id.name or ''"/>,</p>
+                    <p>Your royalty withdrawal <b><t t-out="object.name or ''"/></b> of
+                       <b><t t-out="format_amount(object.amount, object.currency_id)"/></b>
+                       was paid on <t t-out="object.date or ''"/>.</p>
+                    <p><t t-out="object.company_id.name or ''"/></p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

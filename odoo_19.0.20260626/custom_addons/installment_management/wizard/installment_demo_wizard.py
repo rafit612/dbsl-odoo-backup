@@ -336,7 +336,10 @@ class InstallmentDemoWizard(models.TransientModel):
         return out
 
     def _ensure_designation_rules(self, env, project, levels):
-        Rule = env['designation.commission.rule']
+        # v19.0.2.1.37: designation.commission.rule is Admin-only ACL now —
+        # this wizard's menu is Manager-gated, so a Manager running Demo
+        # Data needs .sudo() here to create/search these rows.
+        Rule = env['designation.commission.rule'].sudo()
         PayType = env['installment.payment.type']
 
         # Look up payment types by code (seeded in data/installment_payment_types.xml)
@@ -1101,7 +1104,7 @@ class InstallmentDemoWizard(models.TransientModel):
         summary['Promotion Rules'] = self._safe_unlink(
             env['promotion.rule'].search([('name', 'like', DEMO_TAG + '%')]))
         summary['Designation Rules'] = self._safe_unlink(
-            env['designation.commission.rule'].search([
+            env['designation.commission.rule'].sudo().search([
                 ('designation_level_id.name', 'like', DEMO_TAG + '%'),
             ]))
         summary['Hierarchy Levels'] = self._safe_unlink(

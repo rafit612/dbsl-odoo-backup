@@ -716,37 +716,579 @@ comment.
       views remain a real, separate backlog item — both models are
       installed and usable via Settings > Technical.
 
-## Phase 8 — fresh-install test discipline
+## Phase 8 — completion pass + test suite (done, fresh-install + full test run verified 2026-08-21)
 
-- [ ] Fresh `-i` install on a scratch DB after every phase above, not just
-      at the end — the menu-load-order bug found in both source modules this
-      session was invisible under `-u` and only surfaced under `-i`
-- [ ] Full manual smoke test: create one ZK device, one Hikvision device,
-      run both transfer wizards, run payroll for an employee clocked by
-      both device types, view both dashboards
+**The gap this phase actually found.** Phases 1-7 were each scoped from what
+the phase was *about*. Running a basename-level diff of every `.py`/`.xml`/
+`.csv` in both source modules against this one turned up **44 files that no
+phase had ever claimed** — not stragglers of a known area, whole features:
+the settings layer, the employee form, six vendor wizards, the raw-punch and
+ADMS-command views, the cron jobs, and both sources' entire test suites.
+Nothing in Phases 1-7 was wrong; the phases just never asked "what is left
+over?" as a mechanical question. **Do that diff before declaring any merge
+complete** — it costs one command and it is the only check that finds a
+feature nobody remembered to miss.
 
-## Phase 9 — docs & pricing (only after Phase 8 is green)
+**Batch A — core-model extensions, settings, cron, payroll menus:**
 
-- [ ] `docs/ISAPI_REFERENCE.md` carried over from Hikvision module, updated
-      module-name references
-- [ ] New `BIOMETRIC_TRANSFER.md` (or equivalent) explaining both
-      vendors' transfer features honestly, same-vendor-only, in one doc
-- [ ] `static/description/index.html` — combined feature set, honest
-      "works with ZKTeco AND Hikvision, one database" headline, both
-      transfer features documented per the pattern already used in both
-      source modules
-- [ ] Manifest price bump (+$20 over the higher of the two source modules,
-      per version) — only once functionally complete, not before
-- [ ] Decide and document what happens to the two standalone modules going
-      forward (deprecated? kept for single-vendor customers? — this needs a
-      user decision, not an assumption)
+- [x] `models/hr_employee_public.py`, `hr_leave_type.py`,
+      `res_config_settings.py` (all ~60 `dotbd_hr_zkteco_hikvision.*` config
+      keys the already-ported models/controllers read), `res_users.py`,
+      `ir_ui_menu.py` (payroll-menu visibility), `dotbd_payslip_wizard.py`
+      — de-duplicated single copies, module strings repointed.
+      `device_id_num`'s label de-branded ("ZK Device User ID"/"Hikvision
+      Device User ID" → "Device User ID").
+- [x] `data/ir_cron_biometric.xml` — the ZKTeco superset (5 jobs; the extra
+      one is the ADMS stale-command sweeper, a no-op on a Hikvision-only
+      site). Every job targets a vendor-dispatching method, so one file
+      serves both vendors. `data/hr_leave_type_default_codes.xml`.
+- [x] `views/res_config_settings_views.xml`, `res_users_views.xml`,
+      `hr_leave_type_views.xml`, `dotbd_payslip_wizard_views.xml`.
+- [x] `views/dotbd_payroll_menus.xml` — the Phase 1 blocker is closed: all
+      nine actions it references now exist. `dotbd_attendance_statement_views.xml`
+      and `attendance_report_wizard_views.xml` (parent repointed from the
+      ZK-only `biometric_device_details_menu` to `menu_biometric_device_root`)
+      landed with it, closing the last three Phase 1/5 backlog items.
+- [x] 2 new `ir.model.access.csv` rows for `dotbd.payslip.generator.wizard`.
+
+**Batch B — the six vendor wizards that already-ported code called:**
+
+- [x] ZKTeco: `biometric_template_wizard.py`, `bulk_template_wizard.py`,
+      `adms_template_wizard.py` (+ views). **These were not optional**: the
+      Phase 5 device form's template download/upload buttons create records
+      in all three, so every one of those buttons raised `KeyError` at click
+      time. Each got `domain=[('vendor','=','zk')]` on its device picker,
+      and `bulk.template.wizard` a real `@api.constrains` — a fingerprint
+      template file is ZKTeco data a Hikvision terminal cannot store.
+- [x] Hikvision: `hikvision_card_enroll_wizard.py`,
+      `hikvision_face_upload_wizard.py`, `hikvision_push_config_wizard.py`
+      (+ views), each with `('vendor','=','hikvision')` and, on the push
+      wizard, a matching `@api.constrains`.
+- [x] 10 new `ir.model.access.csv` rows.
+- [x] `tools/configure_push.py` (+ `.sh`/`.bat`) — the standalone
+      set-push-by-hand script for sites whose Odoo cannot reach the device.
+
+**Batch C — the employee form and its enrolment actions:**
+
+- [x] `models/hr_employee.py` was missing **everything except payroll**:
+      roster count/shift-template fields and actions, late-check-in
+      count/action, `fp_template_count`, and all five enrolment actions.
+      Brought in with vendor filtering added to each — ZK's
+      `action_enroll_fingerprint` now searches `('vendor','=','zk')` (a
+      Hikvision device can also be `hybrid`, but has no ADMS queue), and
+      `_isapi_capable_device` searches `('vendor','=','hikvision')` (a ZK
+      device can also be `direct`, but speaks pyzk not ISAPI). Both bugs
+      were live and silent until the filter was added.
+- [x] New `has_zk_device`/`has_hikvision_device` computes gate the two
+      enrolment blocks on `views/hr_employee_views.xml`, so a single-vendor
+      site sees exactly what it saw before the merge.
+- [x] `views/daily_attendance_views.xml`, `zk_machine_attendance_views.xml`,
+      `hikvision_machine_attendance_views.xml`, `adms_device_command_views.xml`
+      (ADMS queue + stored-biometrics views) and a new
+      `biometric_device_attendance_menus.xml` — closing the Phase 7 backlog.
+      Two separate raw-punch menus, one per vendor: the merged read of both
+      is what "Attendance Analysis" (the `daily.attendance` UNION) already is.
+- [x] `data/salary_rule_data.xml` + `views/hr_payslip_views.xml` +
+      `models/hr_payslip.py` — **not dead files**, as first assumed from
+      their absence in the manifest: `post_init_hook` loads the first two
+      conditionally when `hr_payroll_community` is installed, and the hook
+      would have logged "could not load" on every such site. `hr_payslip.py`
+      stays deliberately un-imported (documented in its own docstring).
+
+**Batch D — model-layer gaps found by AST diff, not by reading:**
+
+Running a field/method/class-attribute diff of both source models against
+every merged model (`scratchpad/alldiff.py`, `constdiff.py`) found real
+omissions that no view or install error would ever have surfaced:
+
+- [x] `device_tz_readable` field + 8 Hikvision methods
+      (`push_addressing_for`, `push_xml_body`, `push_config_defaults`,
+      `apply_push_config`, `_configured_timezone`, `_utc_offset_hours`,
+      `_compute_device_tz_readable`, `_push_log_details`) were missing from
+      `biometric.device.details`. Four of them are called by the push config
+      wizard; `_push_log_details` exists specifically so `_()` can resolve a
+      language from a model frame, which a controller cannot.
+- [x] `_MINOR_EVENT_VERIFY_METHOD` — a plain class-level dict, so **neither
+      the field diff nor the method diff saw it**. It was referenced but
+      undefined, so every pushed punch raised `AttributeError` inside
+      `_ingest_punch`'s savepoint and was silently logged as a duplicate:
+      **event push stored nothing at all**. Audit plain class attributes too.
+- [x] `action_backup_templates` (a ZKTeco backwards-compatibility alias)
+      restored for the same reason.
+- [x] `_compute_device_tz_warning` replaced with the Hikvision source's
+      version — the merged copy had lost its `@api.depends` entirely (so the
+      warning never recomputed), warned only above a 0.5h gap (half-hour
+      zones sit exactly on it), and reported an unsigned difference.
+- [x] `_TZ_OFFSET_MAP` replaced with the Hikvision source's `Etc/GMT` map.
+      The ZKTeco-era city-name map (`America/Chicago` for -6.0, …) mapped a
+      **fixed** detected offset onto **DST-observing** zones, moving every
+      device by an hour for half the year. Applies to both vendors.
+- [x] `action_configure_push` replaced with the wizard-opening version; the
+      inherited inline version could only work when Odoo can reach the
+      device, and raised on Odoo.sh/NAT with no way to see the settings.
+- [x] `port_number` now defaults per vendor at `create()` time, not only via
+      the form's onchange — closing the Phase 3/5 backlog item. An onchange
+      never fires for a record created from code, an import, the API, or a
+      test, which is exactly how a Hikvision device kept getting ZKTeco's
+      port 4370.
+- [x] `action_open_transfer_wizard` now dispatches on vendor (found by the
+      new test suite — the device form gated its two buttons correctly, so
+      the bug was only reachable from a server action, menu or the API).
+- [x] The 8 duplicate ADMS/Push field labels relabelled "ADMS: …"/"Push: …"
+      — closing the last Phase 2/3 cosmetic item. Install log is now clean
+      of the "Two fields … have the same label" warnings.
+
+**Test suite (the real Phase 8 ask):**
+
+- [x] Both source modules' test suites: only the Hikvision module had any
+      (the ZK module has none — Phase 4's note was right that there was
+      nothing to re-run). All five files ported: 153 tests covering ISAPI
+      client behaviour, device config, attendance backfill, event push and
+      enrolment. Every device fixture needed `'vendor': 'hikvision'` added,
+      since this module defaults to `'zk'` — a good forcing function: the
+      first run's 24 failures are what surfaced most of Batch D above.
+- [x] New `tests/test_vendor_dispatch.py` — 26 tests for the behaviour that
+      only exists because of the merge, and is untestable in either source
+      module: per-vendor defaults and the `connection_mode` constraint,
+      dispatch (`_raw_attendance_model`, attendance-records action, transfer
+      wizard, push config), all the cross-vendor guards asserted at
+      `create()` rather than through the form (a Many2one domain is a UI
+      hint Odoo never enforces), the per-vendor enrolment actions, and the
+      `daily.attendance` UNION including a check that ids from the two
+      vendor tables do not collide in the view.
+- [x] **179 tests, 0 failed, 0 errors** on a fresh scratch DB
+      (`--test-tags /dotbd_hr_zkteco_hikvision`).
+- [x] Fresh `-i` install verified clean on scratch DBs `zkhik_c1` … `zkhik_t6`
+      after each batch — not once at the end.
+
+**Live verification, not just install + unit tests (kept from Phase 7's
+lesson — the things that install perfectly and fail on first click):**
+
+- [x] Real HTTP server, real authenticated session: all four merged
+      controller routes answer (`/attendance/main/dashboard/filters`,
+      `/payroll/dashboard/filters`, `/attendance/export/status`,
+      `/attendance/anomaly/dashboard/data`), `/biometric/device/map` and
+      `/biometric/attendance/map` return 200 with Leaflet resolving, and
+      both dashboards' JS assets serve. (The anomaly route 403s until the
+      user is in this module's own `Attendance: Administrator` group —
+      correct behaviour, and unchanged from the source modules, which also
+      assign nobody to those groups on install.)
+- [x] `routing_map()` confirms both vendor-only route families are
+      registered: `/iclock/*` (ZKTeco ADMS) and `/hikvision/event`.
+- [x] **The Phase 8 end-to-end smoke test, scripted rather than clicked**:
+      one ZKTeco and one Hikvision device (correct per-vendor default port),
+      one employee punching *in* on the ZKTeco door and *out* on the
+      Hikvision door for five days → 10 rows in the `daily.attendance`
+      UNION → payslip generated through `dotbd.payslip.generator.wizard`
+      with 5 present days / 45 worked hours / 6 salary lines / gross 60,501
+      / net 57,501 → confirmed → PDF rendered (45 KB). Both transfer
+      wizard buttons open their own vendor's wizard. This is the scenario
+      the whole module exists for, and it works.
+      *Note for whoever repeats it:* `dotbd.employee.salary.basic_wage` is
+      computed and non-stored, read from the employee's `hr.version.wage`
+      (Odoo 19 replaced `hr.contract`) — passing `basic_wage` to `create()`
+      is silently ignored and yields a zero payslip. Not a bug, but it
+      wastes an hour if you assume otherwise.
+
+## Phase 8b — live hardware test (done 2026-08-21)
+
+Tested against the user's **real** devices, both in one database
+(`zkhik_live`, installed with the instance's own `odoo.conf` addons path so
+every other custom module was loaded too — no conflicts):
+
+| | Device | Result |
+| --- | --- | --- |
+| ZKTeco | F18, fw Ver 6.60, ZMM210_TFT, `103.187.24.80:4370`, direct/pyzk | connected; serial BAY5234201363, MAC 00:17:61:12:1b:30, **17 users, 11,434 attendance records** |
+| Hikvision | DS-K1T320EFWX, fw V3.9.50 build 260130, `103.107.240.76:443`, ISAPI direct over HTTPS | connected; serial DS-K1T320EFWX20260130V030950ENFG1948136, MAC 04:03:12:2d:03:23, **7 users** |
+
+- [x] `action_test_connection` dispatches correctly per vendor against real
+      hardware — the ZKTeco went over pyzk/TCP, the Hikvision over ISAPI
+      HTTPS with digest auth, from the same button on the same model.
+- [x] Two Phase 8 fixes proved themselves on real hardware rather than in a
+      test: the Hikvision device reports its clock as `CST-6:00:00`, and the
+      restored `device_tz_readable` decoded it correctly as
+      **`UTC+6 — "CST-6:00:00" is POSIX, sign inverted`**, while the
+      replaced `_compute_device_tz_warning` produced the signed gap and both
+      remedies: *"Device clock runs at UTC+6 while Odoo interprets its
+      punches as UTC+0 — every punch would be off by +6 hours. Either press
+      Sync Time… or set Custom Timezone…"*. The old ZKTeco-inherited version
+      would have said "2.0 hour(s)" with no `@api.depends` to recompute it.
+- [x] `action_import_employees_from_device` pulled real rosters through both
+      transports into one employee list: 17 ZKTeco + 6 new Hikvision = **23
+      employees**.
+- [x] Found a pyzk2-only install bug while doing it:
+      `wizard/biometric_transfer_wizard.py` only tried `from zk import ZK`,
+      with no `pyzk2` fallback — so on this machine (which has pyzk2, not
+      pyzk) the device layer worked but the ZKTeco transfer wizard was
+      silently disabled, logging "pyzk library not installed" while the
+      library sat right there under its other name.
+      `biometric_device_details.py` already had the fallback; the wizard now
+      does too. **The same bug is in `dotbd_hr_zk_attendance_suite`** — add
+      it to the back-port list above.
+
+### The real finding: cross-vendor Device User ID collision
+
+**Both devices number their users independently, so they collide.** The
+ZKTeco F18's user **12** is *Md Junayed Hasan*; the Hikvision's employeeNo
+**12** is *kabir*. `hr.employee.device_id_num` is UNIQUE per company and
+shared by both vendors, so the importer reported kabir as "Already in Odoo",
+linked him to Md Junayed Hasan's employee record, and every punch kabir made
+from then on would have been recorded against the wrong person — silently.
+
+This is the one failure mode that **cannot exist in either standalone
+module**, so no amount of reviewing them would have found it. It took real
+hardware from both vendors in one database.
+
+- [x] `_import_line_status()` on `biometric.device.details` now returns
+      `new` / `exists` / **`conflict`**, deciding by a loose name comparison
+      (casefolded alphanumerics, prefix match) for the same reason the ZKTeco
+      transfer wizard's conflict check is loose: devices truncate names to
+      ~24 chars and drop punctuation, so an exact match would flag nearly
+      every real employee and the warning would get clicked through.
+      A device user with no name is never called a conflict — with nothing to
+      compare, that would be a guess.
+- [x] Both import wizards gained the `conflict` status, a `conflict_count`,
+      a red banner explaining the cause and the fix, a red badge per row, no
+      import checkbox on those rows, and a `UserError` naming each clashing
+      ID with both names if someone gets one selected anyway.
+- [x] 7 new tests in `tests/test_vendor_dispatch.py`
+      (`TestCrossVendorIdCollision`), including that the *ordinary* paths
+      still work — re-importing the same roster stays quiet, truncated and
+      punctuated names still match, and a genuinely new user still imports.
+- [x] **The import guard was not enough — attendance download had the same
+      bug, and it was already doing damage.** The import wizard is the
+      *optional* path; `download_attendance` matched `device_id_num`
+      directly, with no name check, so the first live download of both
+      devices put **158 real punches on the wrong people**:
+
+      | ID | device says | Odoo had | punches |
+      | --- | --- | --- | --- |
+      | 1 | rafit | Hasnat Azam | 109 |
+      | 12 | kabir | Md Junayed Hasan | 49 |
+      | 2 | md | M.KamrulIslam | 1 |
+
+      Attendance drives payroll, so this is a mis-paid person, not a
+      cosmetic issue. Both vendors already hand over a name to check
+      against, so the fix costs no extra device round-trip:
+      - **ZKTeco bulk download** — `user_map` (the device's own
+        `get_users()` roster) is already fetched before the loop starts;
+        the punch is now dropped if that roster calls the ID somebody other
+        than the employee holding it.
+      - **Hikvision** — every event carries the person's name inline, so
+        both the bulk download and `_ingest_punch` (push) check per punch.
+        Per-event names turned out to matter: IDs 1 and 2 are no longer
+        enrolled on the device, so a roster lookup could not have judged
+        them, but their historical events still carry "rafit" and "md".
+      - New `_device_identity_matches()`; `_ingest_punch` gained a
+        `'conflict'` outcome, handled by the push controller and both
+        download paths.
+      - **Conservative by design**: a dropped punch is visible in the device
+        log with both names and the fix; a mis-attributed one is invisible
+        forever. An empty name on either side is never treated as a
+        collision, so devices that store IDs without names are unaffected.
+- [x] Verified on the real devices, not just in tests. Hikvision punches
+      wiped and re-downloaded with the check active: **219 stored, all
+      correct**; the three colliding IDs dropped with the log naming both
+      names; ID 999 ("John", nobody in Odoo) correctly reported as *unmapped*
+      rather than conflict. ZKTeco: all 17 roster IDs still attribute
+      cleanly — **0 dropped**, so the check does not cost a single real
+      punch on a correctly-numbered site.
+- [x] 5 more tests (`TestCrossVendorPunchAttribution`), including the two
+      that stop the fix becoming its own bug: a truncated device name still
+      attributes, and a nameless punch still attributes.
+- [x] Documented as a deployment rule in `docs/BIOMETRIC_TRANSFER.md`:
+      give each brand a disjoint ID range before enrolling anybody (Hikvision
+      `employeeNo` is a 1–32 char *string*, so a letter prefix like `H001` is
+      the clearest option; ZKTeco PINs are numeric). **The module can detect
+      the collision but cannot renumber hardware** — that has to be fixed on
+      the device, followed by re-enrolling that person's biometrics.
+
+## Phase 8c — per-device identity: resolve the collision, don't just guard it (done 2026-08-21)
+
+Phase 8b's guard-and-drop was the safe stopgap, but it left the only fix as
+"renumber the hardware and re-enrol biometrics" — expensive on a Hikvision
+terminal, and unnecessary, since `device_id_num` reusing "12" for two people
+across two independently-numbered vendors is the *normal* case, not an error
+to eliminate.
+
+- [x] New model `biometric.device.enrollment`: `(device, device_user_id) ->
+      employee`, per device. `_employee_for_device_user()` on
+      `biometric.device.details` resolves the mapping first, `device_id_num`
+      (name-checked, as before) second — so one person with one ID
+      everywhere still needs zero mapping rows, and every existing
+      single-vendor database is untouched.
+- [x] Both import wizards' `action_import_selected()` now **import a
+      conflicting row instead of refusing it** — it becomes a separate
+      employee, mapped to that device only — and write a mapping row for
+      every "Already in Odoo" line too, so a later rename can't turn a
+      settled match back into a guess. Wizard views updated: conflict rows
+      are selectable, badge downgraded from danger to warning, banner text
+      rewritten to explain the resolution instead of demanding a renumber.
+- [x] Both attendance-download paths (ZKTeco bulk, Hikvision bulk,
+      `_ingest_punch`/push) consult the mapping before falling back to
+      `device_id_num`. Log messages rewritten: point at "Import Employees
+      from Device" and the new Device User Mapping menu instead of "give one
+      of them a different ID on its device."
+- [x] New menu `Biometric Devices → Device User Mapping` for the case the
+      importer can't solve on its own — a user already **deleted** from a
+      device, so their ID has no roster entry to import, but their punch
+      history is still stored on the device.
+- [x] 8 new tests (`TestPerDeviceIdentity`): the same ID resolving to two
+      people on two devices, a mapping beating a matching `device_id_num`,
+      one person mapped on both devices (the *other* legitimate case —
+      badging in on either door), the unique-per-device constraint, and that
+      importing a conflict actually produces a separate, correctly-mapped
+      employee. One earlier test
+      (`TestCrossVendorIdCollision.test_a_conflicting_line_cannot_be_imported`)
+      was rewritten — refusing import was the old, now-superseded behaviour.
+      **199 tests, 0 failures.**
+- [x] **Verified end-to-end on the real devices**, not just in tests. Wiped
+      the Hikvision punches and re-downloaded twice:
+      1. After re-importing the still-enrolled roster (which auto-mapped 6
+         of 7 users, kabir included): 268 of 469 events stored correctly,
+         kabir's 49 punches landing on kabir, not on Md Junayed Hasan. Only
+         `rafit` (109) and `md` (1) — both **deleted from the device** —
+         still dropped, since the importer had nothing to import.
+      2. After hand-mapping those two via Device User Mapping: **all 378
+         Hikvision punches stored against the correct person**. The one
+         remaining drop, ID 999 ("John"), is correctly *unmapped* — nobody
+         in Odoo claims that ID at all, which is a different situation from
+         a collision and was never touched by this fix.
+      ZKTeco (9,155 punches, no mapping needed) was unaffected throughout.
+- [x] `tools/merge_audit/model_diff.py` / `class_attr_diff.py` re-run after
+      landing this — no new unexplained gaps against either source module.
+- [x] Manifest version bumped `19.0.1.0.0` → `19.0.1.1.0`.
+
+## Phase 9b — unique brand assets + repricing (done 2026-08-21)
+
+`static/description/icon.png` and `banner.png` were, until now, straight
+copies of the ZKTeco module's own files — nothing about them represented the
+Hikvision half of this product.
+
+- [x] `icon.png` rebuilt (512×512): a single badge combining a ZKTeco-style
+      fingerprint ridge pattern (left) and a Hikvision-style face-scan
+      outline with corner brackets (right), split by a connecting ring and
+      a small attendance-clock badge at the bottom — one symbol, not either
+      vendor's mark. Rendered from SVG via headless Chrome
+      (`tools/` scratch assets not kept in the repo; the source SVG is
+      reproducible from this file's own description if it needs regenerating).
+- [x] `banner.png` rebuilt (1600×800): "ZKTeco + HIKVISION" brand row, a
+      combined headline and feature grid (Dual Device Layer, Real-Time
+      Attendance, Native Payroll, No Cross-Vendor Mixups — the last one
+      calling out Phase 8c by name), and two device mockups side by side
+      (a fingerprint reader labelled ZKTeco, a face-match reader labelled
+      HIKVISION) rather than either source banner's single-vendor hero shot.
+- [x] Manifest `'images'` already pointed at `static/description/banner.png`
+      — no manifest change needed for the App Store thumbnail to update.
+- [x] **Price changed to a flat $299** (user decision, 2026-08-21),
+      replacing the earlier $89.99 "+$20 over one source module" figure —
+      see the manifest's own comment and the correction logged under Phase 9
+      below for what changed and why. `README.md`'s pricing table updated to
+      match; the two standalone modules' prices are unchanged.
+- [x] Fresh `-i` install verified clean after the asset/price change.
+
+## Phase 8d — ADMS feature gaps closed: user provisioning + manual retry (done 2026-08-22)
+
+User asked, after watching a competing module's demo, whether this module
+covers "create user in device from Odoo" / "download" / "retry" the way
+other ZKTeco ADMS integrations do. Investigated before writing anything —
+findings and what was actually missing:
+
+- **Download**: already solid (Phase 3/8), no change needed.
+- **Create user in device**: existed only as a device-level bulk action
+  (`action_adms_sync_users`, "Sync Users" button) — no per-employee action,
+  unlike the Hikvision side which already has one-employee enrolment
+  actions. **And the bulk action had a real bug**: it queued a
+  `sync_user` command for every employee in the *entire database* with any
+  Device User ID, not just this device's company — a multi-company site
+  would push a stranger's name onto a device nobody in that company can
+  even see.
+- **Retry**: existed only as an unattended cron sweeper
+  (`_cron_requeue_stale_commands`) that re-queues a command stuck in `sent`
+  past a timeout. It **never** touches a command the device explicitly
+  rejected (`/iclock/devicecmd` reports `Return != 0`) — that command is
+  marked `failed` immediately and sits there forever with no way to retry
+  it from the UI at all.
+
+Closed, in both this module and the standalone `dotbd_hr_zk_attendance_suite`
+(user approved back-porting):
+
+- [x] `hr.employee.action_sync_to_zk_device()` — one-employee "Create/Sync
+      User on Device" action, queuing `DATA UPDATE USERINFO` to every
+      ADMS/hybrid device the employee's own company can see. New button on
+      the employee form's Biometric Data page, next to Enroll Fingerprint.
+      New `_adms_capable_zk_devices()` helper (company-scoped) backs both
+      this and the existing `action_enroll_fingerprint`, which had the same
+      unscoped-search bug and is now fixed too.
+- [x] Same bug fixed on the Hikvision side while touching this pattern:
+      `_isapi_capable_device()` had no company filter either — added.
+- [x] `action_adms_sync_users` on `biometric.device.details` — added the
+      missing `('company_id', '=', self.company_id.id)` filter.
+- [x] `adms.device.command.action_retry()` — resets a `failed` command to
+      `pending` with `dispatch_attempts` reset to 0 (a fresh dispatch
+      budget, so it isn't immediately re-failed by the sweeper's
+      `_MAX_DISPATCH_ATTEMPTS`), and a new `manual_retries` counter that is
+      never reset — so the record's history shows how many times a human
+      intervened, separate from the automatic dispatch count. Deliberately
+      **not** folded into the automatic sweeper: an explicit device
+      rejection can be a real, unfixed data problem (bad PIN, template too
+      large, device full), and retrying that forever unattended would just
+      waste getrequest cycles — a human decision is the right gate.
+      Retry button added to both the command list (per row) and form
+      (header, when `status == 'failed'`), plus a new search view with
+      Failed/Pending/Sent filters and group-bys.
+- [x] 11 new tests in the combined module
+      (`TestAdmsUserProvisioning`, `TestAdmsCommandRetry`) — company-scoping
+      on both the per-employee and bulk sync paths, the retry state
+      transition, that `manual_retries` and `dispatch_attempts` are tracked
+      separately, and — the one that matters most — that the automatic
+      sweeper genuinely never touches an explicit failure.
+      **210 tests, 0 failures.**
+- [x] Verified live on the real F18 (`zkhik_live`, temporarily flipped to
+      `hybrid` mode inside a rolled-back transaction so nothing was
+      permanently changed): single-employee sync queued the correct
+      `DATA UPDATE USERINFO PIN=1 Name=Hasnat Azam Pri=0` command; bulk sync
+      queued exactly 23 commands for the 23 ZK-numbered employees in that
+      company (not more); retry correctly reset a simulated `Return=-1`
+      failure to `pending` with a fresh attempt budget.
+- [x] Standalone `dotbd_hr_zk_attendance_suite` (Odoo 19 only — the other
+      six version folders are NOT yet updated, see below): identical
+      `action_retry`/`manual_retries`, `action_sync_to_zk_device`, and the
+      `action_adms_sync_users` company-scope fix, ported and verified live
+      via `odoo shell` against a fresh scratch install (no test suite
+      exists for this module — none did before either).
+      No test suite exists for this module (confirmed again — none did
+      before either), so live shell verification is what stands in for it,
+      same as everywhere else in this module family.
+
+**Deliberately not done, scope call for one session:**
+- [ ] The retry/provisioning fixes were **not** back-ported to the other six
+      `dotbd_hr_zk_attendance_suite` copies (15, 16, 17, 18, 18e, 19e) — a
+      real feature addition (new field, new views, new methods) is a bigger
+      back-port than the two-bug DST/pyzk2 patch from Phase 9's correction,
+      and doing it well for five more Odoo-version API surfaces was more
+      than fit in this pass. Ask if you want it done for the rest.
+- [ ] Still not implemented (see PLAN.md's ADMS feature-coverage note): a
+      real audit-log model for `OPERLOG` (currently read only for clock-drift
+      detection, then discarded), and the rest of the ADMS command
+      vocabulary (`CLEAR PHOTO`, `CLEAR ADMIN`, `TESTVOICE`, `POWEROFF`,
+      workcode). Neither was part of this ask.
+
+## Phase 9 — docs & pricing (done 2026-08-21)
+
+- [x] `docs/ISAPI_REFERENCE.md` carried over, module references repointed.
+- [x] Transfer docs: rather than fusing two vendor-specific documents into
+      one blurred doc, `docs/BIOMETRIC_TRANSFER.md` is a new short index that
+      states the same-vendor-only rule and *why* it is not a roadmap item,
+      lists every wizard and what it is restricted to, and points at
+      `BIOMETRIC_TRANSFER_ZKTECO.md` and `BIOMETRIC_TRANSFER_HIKVISION.md`
+      for the per-vendor detail (each carried over intact — both contain
+      hardware-verified specifics that would be lost in a merge).
+- [x] `README.md` rewritten for the combined module.
+- [x] `static/description/index.html` — built from the ZKTeco listing (the
+      more complete of the two, and already sanitizer-safe per
+      `ODOO_APP_STORE_HTML_GUIDE.md`), rebranded, with a new "Two Vendors,
+      One Database" section stating plainly what is shared and what is
+      deliberately not, a Hikvision ISAPI capability table (including an
+      explicit "ISUP: not implemented, and not needed" row), and the
+      connection-mode lists rewritten for four modes across two vendors.
+      All screenshots from both source modules carried over.
+- [x] Manifest: version `19.0.1.0.0` (later `19.0.1.1.0` for the per-device
+      identity feature), rewritten summary/description, `pytz` added to
+      `external_dependencies`, `images` key added.
+      **Price set to $89.99 at Phase 9, repriced to a flat $299 on
+      2026-08-21 (user decision)** — reflects the combined device layer, the
+      per-device identity mapping (Phase 8c) that resolves cross-vendor ID
+      collisions, and one payroll engine over mixed hardware, rather than a
+      "+$20 over one source module" delta. The two standalone modules keep
+      their own prices ($69.99 ZKTeco, $54.99 Hikvision) — this is a third,
+      independently-priced product, not a bundle discount calculation.
+- [x] `hooks.py`: the stale NOTE about needing to copy the source modules'
+      raw `ir_model` bootstrap for `biometric.device.log` is resolved and
+      documented — this module does not need it, verified by fresh install,
+      and deliberately does not copy it.
+- [x] **Decided by the user (2026-08-21): the two standalone modules are
+      NOT deprecated.** They stay on the store as individual products for
+      single-vendor customers; this combined module is a third product for
+      sites that actually run both brands. Consequences to keep in mind
+      whenever any of the three changes:
+      - All three `pre_init_hook` guards stay exactly as they are. They are
+        now permanent, not a transitional measure — do not "simplify" them
+        away.
+      - A fix made in one module has to be considered for the other two.
+        This session found the cost of letting them drift: the ZKTeco copy
+        of `_TZ_OFFSET_MAP` was **older** than the Hikvision copy, and that
+        bug came into this module with it. Back-ported 2026-08-21 — see the
+        note below.
+      - Pricing stays a three-tier ladder: ZKTeco $69.99, Hikvision $54.99,
+        combined $299 (repriced 2026-08-21, see Phase 9).
+- [x] **Back-ported to the standalone ZKTeco module (2026-08-21, on the
+      user's go-ahead).** Two real bugs, not three — see the correction
+      below. Applied to **every** copy, not just the Odoo 19 one, because
+      the module ships for 15/16/17/18/18e/19/19e:
+
+      1. **DST-unsafe `_TZ_OFFSET_MAP`** — a detected device offset is a
+         fixed number of hours and carries no daylight-saving rule, but it
+         was mapped onto DST-observing city zones (`-6.0 →
+         America/Chicago`, `+9.5 → Australia/Adelaide`), so an affected
+         device reads an hour out for half the year. Replaced with the fixed
+         `Etc/GMT` map the Hikvision module already had. **All 7 copies were
+         affected; all 7 fixed**, each verified DST-free across January and
+         July for every entry.
+      2. **Transfer wizard had no `pyzk2` fallback** — it imported only
+         `from zk import ZK`, so on a normal install (`requirements.txt`
+         asks for `pyzk2`, not `pyzk`) the module's device layer worked
+         while the transfer wizard silently set `ZK = None` and logged "pyzk
+         library not installed". **4 copies have that wizard (17, 18, 19,
+         19e); all 4 fixed**; 15/16/18e do not ship it.
+
+      Versions bumped on all 7 (required, or Odoo.sh raises
+      `UndefinedColumn`), and a dated `##### FIX` entry added to each
+      `doc/RELEASE_NOTES.md`.
+
+      **Verified, not assumed**: fresh `-i` install of the patched Odoo 19
+      copy is clean; in `odoo shell` the offset map has 33 entries with zero
+      DST drift and the wizard's `ZK`/`Finger`/`User` resolve to the
+      `pyzk2` classes; and against the **real F18** (`103.187.24.80:4370`)
+      the wizard imported the 17-user roster, pulled **23 real fingerprint
+      templates**, and read the target device's user list to report "No user
+      ID conflicts found" — the exact code path that was dead before.
+
+- [x] **Correction to an earlier claim in this file.** It previously said
+      the ZKTeco module also carried a `_compute_device_tz_warning` with no
+      `@api.depends`. **That was wrong.** Checked before patching: the ZKTeco
+      module has no `device_tz_warning` field and no such compute at all —
+      zero references in any of the 7 copies. That compute is Hikvision-only,
+      and the missing `@api.depends` was introduced in **this merged
+      module** during Phase 2/3, not inherited. The lesson is the one
+      CLAUDE.md rule 10 already states, turned on itself: verify which copy
+      has what before asserting it, including when the assertion is your own.
+
+      **Explicitly NOT for back-porting**: the cross-vendor ID-collision
+      guards (`_device_identity_matches`, the `conflict` import status). That
+      bug requires two vendors sharing one `device_id_num` namespace, which
+      the standalone modules structurally cannot do — adding the check there
+      would only risk dropping legitimate punches for no benefit.
 
 ## Phase 10 — migration for existing single-vendor customers
 
-- [ ] Write `migrations/19.0.0.1.0/pre-migrate.py` or post-migrate script
-      that backfills `vendor` on existing `biometric.device.details` rows
-      when a customer switches from a standalone module
-- [ ] XML-ID remapping so switching modules doesn't cascade-delete existing
-      data
-- [ ] Test the actual upgrade path on a copy of a real standalone-module
-      database, not just a fresh scratch DB
+- [x] `migrations/19.0.1.0.0/pre-migrate.py` — backfills `vendor` on
+      existing `biometric.device.details` rows from **evidence already in
+      the database**, in four escalating passes: Hikvision-only columns
+      carrying a value → which raw-punch table holds the device's rows →
+      `connection_mode` at its vendor-exclusive values (`adms`/`push`) →
+      finally, which standalone module is installed. Devices that reach the
+      last pass with no evidence at all are logged as a **warning naming the
+      count**, because a wrong vendor points pyzk at an ISAPI terminal.
+      Deliberately not a "which vendor were you on?" flag: that is one
+      question with two wrong answers and no way to check.
+- [x] The XML-ID re-homing procedure is documented step by step at the
+      bottom of that file, including the ordering that matters (re-home
+      first, install, uninstall last — uninstalling first cascade-deletes
+      the devices, punches and payslips).
+- [ ] **Not done, and cannot be done here**: running the actual upgrade path
+      against a copy of a real standalone-module database. No such database
+      exists in this workspace — every scratch DB used in this project was a
+      fresh install of this module. The script's own docstring says to run
+      it on a restored copy and verify counts before touching production;
+      that verification is still owed by whoever has a real database.

@@ -10,11 +10,14 @@ non-negotiable rules and [PLAN.md](PLAN.md) has the architecture reasoning.
    don't understand why this module can't just `depends` on the two source
    modules, don't start writing code yet — that misunderstanding will
    produce the exact model-collision bug this whole project exists to fix.
-2. Check TODO.md for what phase is in progress. The phases are ordered on
-   purpose (payroll de-duplication → device model redesign → vendor-specific
-   layer → wizards → view → controllers → frontend → testing → docs/pricing
-   → migration) — later phases assume earlier ones are done correctly. Don't
-   jump ahead.
+2. Check TODO.md for what phase is in progress. **All ten phases have
+   landed** (2026-08-21); the module installs clean, passes 179 tests, and
+   is priced and documented. Two items remain open and are named at the
+   bottom of TODO.md: a positioning decision about the two standalone
+   modules (user's call, not an engineering one), and running the migration
+   script against a real standalone-module database, which nothing in this
+   workspace can stand in for. If you are adding something new, the phase
+   order still tells you what depends on what.
 3. If a task touches a model that's in the 36-model collision list
    (PLAN.md), the work is "de-duplicate and repoint," not "copy from
    whichever source module looks more current."
@@ -42,11 +45,23 @@ non-negotiable rules and [PLAN.md](PLAN.md) has the architecture reasoning.
   sign the merge boundary is wrong — raise it rather than patching around it
   silently.
 
-## Definition of done for a phase
+## Definition of done
 
-A phase in TODO.md is not done until:
+Work here is not done until:
 1. The code/view/controller change is in place.
 2. A fresh `-i` scratch-DB install passes with no tracebacks.
-3. TODO.md checkboxes for that phase are updated.
-4. Any new challenge or design decision discovered along the way is added to
+3. **The test suite passes** — `-u dotbd_hr_zkteco_hikvision --test-enable
+   --test-tags /dotbd_hr_zkteco_hikvision`, currently 179 tests, 0 failures.
+   A clean install proves much less than it looks like it does: the
+   silently-discard-every-pushed-punch bug found in Phase 8 installed
+   perfectly and only the tests caught it.
+4. **The three merge audits in `tools/merge_audit/` report nothing new**
+   beyond the deliberate leftovers their README lists.
+5. TODO.md checkboxes are updated.
+6. Any new challenge or design decision discovered along the way is added to
    PLAN.md, not left undocumented in a commit message only.
+
+If the change touches vendor-specific behaviour, add a test to
+`tests/test_vendor_dispatch.py` asserting **both** branches — that file
+exists because a dispatcher exercised on one vendor is a dispatcher that
+works for whichever vendor you tested last.

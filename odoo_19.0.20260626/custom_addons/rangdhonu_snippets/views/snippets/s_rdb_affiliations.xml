@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- Native Odoo/Bootstrap carousel so the builder shows "Slide (n/m)" with
+     Add / Remove / Re-order. Each slide is a row of partner logos; every logo
+     is a plain <img>, so it can be replaced from the builder like any image. -->
+<template id="s_rdb_affiliations" name="Rongdhanu Affiliations">
+<section class="s_rdb_affiliations rdb-site rdb-aff s_carousel_wrapper" id="rdb-affiliations" data-snippet="s_rdb_affiliations" data-name="Rongdhanu Affiliations">
+        <div class="rdb-aff-header">
+            <span class="rdb-aff-kicker">Trusted Partners</span>
+            <span class="rdb-aff-title">Affiliations &amp; <em>Suppliers</em></span>
+            <span class="rdb-aff-sub">Banks, financiers and premium material partners powering every Rongdhanu home.</span>
+        </div>
+        <t t-set="auniq" t-value="datetime.datetime.now().microsecond"/>
+        <div t-attf-id="rdbAffCarousel{{auniq}}" class="s_carousel carousel slide carousel-fade rdb-aff-carousel" data-bs-ride="carousel" data-bs-interval="4000">
+            <div class="carousel-inner">
+                    <div class="carousel-item active" data-name="Slide">
+                        <div class="rdb-aff-row">
+                        <a class="rdb-aff-item" href="https://thepremierbankplc.com/" target="_blank" rel="noopener noreferrer" aria-label="The Premier Bank PLC">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/408" alt="The Premier Bank PLC" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">Premier Bank</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://dhakabank.com.bd/" target="_blank" rel="noopener noreferrer" aria-label="Dhaka Bank PLC">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/407" alt="Dhaka Bank PLC" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">Dhaka Bank</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://www.sc.com/bd/" target="_blank" rel="noopener noreferrer" aria-label="Standard Chartered Bangladesh">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/406" alt="Standard Chartered Bangladesh" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">Standard Chartered</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://www.bracbank.com/en" target="_blank" rel="noopener noreferrer" aria-label="BRAC Bank">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/405" alt="BRAC Bank" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">BRAC Bank</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://www.communitybankbd.com/" target="_blank" rel="noopener noreferrer" aria-label="Community Bank Bangladesh">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/403" alt="Community Bank Bangladesh" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">Community Bank</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://www.mutualtrustbank.com/" target="_blank" rel="noopener noreferrer" aria-label="Mutual Trust Bank PLC">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/402" alt="Mutual Trust Bank PLC" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">Mutual Trust Bank</span>
+                        </a>
+                        </div>
+                    </div>
+                    <div class="carousel-item" data-name="Slide">
+                        <div class="rdb-aff-row">
+                        <a class="rdb-aff-item" href="https://www.ebl.com.bd/" target="_blank" rel="noopener noreferrer" aria-label="Eastern Bank PLC">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/401" alt="Eastern Bank PLC" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">Eastern Bank</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://ipdc.com/" target="_blank" rel="noopener noreferrer" aria-label="IPDC Finance PLC">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/400" alt="IPDC Finance PLC" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">IPDC Finance</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://hatil.com/" target="_blank" rel="noopener noreferrer" aria-label="HATIL">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/399" alt="HATIL" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">HATIL</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://alibabadoors.com/" target="_blank" rel="noopener noreferrer" aria-label="Alibaba Door and Home Solution">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/398" alt="Alibaba Door and Home Solution" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">Alibaba Doors</span>
+                        </a>
+                        <a class="rdb-aff-item" href="https://crowncement.com/" target="_blank" rel="noopener noreferrer" aria-label="Crown Cement PLC">
+                            <div class="rdb-aff-logo">
+                                <img src="/web/image/397" alt="Crown Cement PLC" loading="lazy"/>
+                            </div>
+                            <span class="rdb-aff-label">Crown Cement</span>
+                        </a>
+                        </div>
+                    </div>
+            </div>
+            <button class="carousel-control-prev o_not_editable" contenteditable="false" t-attf-data-bs-target="#rdbAffCarousel{{auniq}}" data-bs-slide="prev" aria-label="Previous" title="Previous">
+                <span class="carousel-control-prev-icon" aria-hidden="true"/>
+                <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next o_not_editable" contenteditable="false" t-attf-data-bs-target="#rdbAffCarousel{{auniq}}" data-bs-slide="next" aria-label="Next" title="Next">
+                <span class="carousel-control-next-icon" aria-hidden="true"/>
+                <span class="visually-hidden">Next</span>
+            </button>
+            <div class="carousel-indicators o_not_editable">
+                    <button type="button" t-attf-data-bs-target="#rdbAffCarousel{{auniq}}" data-bs-slide-to="0" class="active" aria-label="Slide 1"/>
+                    <button type="button" t-attf-data-bs-target="#rdbAffCarousel{{auniq}}" data-bs-slide-to="1" aria-label="Slide 2"/>
+            </div>
+        </div>
+    </section>
+</template>
+
+</odoo>

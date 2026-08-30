@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'A2Z Employee Information (Client Edition)',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'category': 'Human Resources/Employees',
     'summary': 'A2Z Employee Information Form | Legacy Agent Code | MLM Designation & Commission on PDF | Installment Integration',
     'description': """

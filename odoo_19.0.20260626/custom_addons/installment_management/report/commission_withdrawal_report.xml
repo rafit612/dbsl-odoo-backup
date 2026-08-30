@@ -3,7 +3,7 @@
 
     <!-- Commission Withdrawal Slip -->
     <record id="action_report_commission_withdrawal" model="ir.actions.report">
-        <field name="name">Withdrawal Slip</field>
+        <field name="name">Withdrawal Slip (Employee)</field>
         <field name="model">commission.withdrawal</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">installment_management.report_commission_withdrawal</field>
@@ -11,6 +11,24 @@
         <field name="binding_model_id" ref="model_commission_withdrawal"/>
         <field name="binding_type">report</field>
         <field name="print_report_name">'Withdrawal Slip - %s' % (object.name)</field>
+    </record>
+
+    <!-- Internal / admin copy — same slip plus gross earnings and the
+         company/agency retention. Sales Manager, Investment Manager and the
+         Administrators they imply only. -->
+    <record id="action_report_withdrawal_internal" model="ir.actions.report">
+        <field name="name">Withdrawal Slip (Internal — with Deductions)</field>
+        <field name="model">commission.withdrawal</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.report_withdrawal_internal</field>
+        <field name="report_file">installment_management.report_withdrawal_internal</field>
+        <field name="binding_model_id" ref="model_commission_withdrawal"/>
+        <field name="binding_type">report</field>
+        <field name="print_report_name">'Withdrawal Slip (Internal) - %s' % (object.name)</field>
+        <field name="group_ids" eval="[(6, 0, [
+            ref('installment_management.group_investment_manager'),
+            ref('installment_management.group_installment_manager'),
+        ])]"/>
     </record>
 
 </odoo>

@@ -109,6 +109,15 @@ class InstallmentPaymentRefund(models.Model):
 
         if self.state != 'draft':
             raise UserError(_('Only draft refunds can be confirmed.'))
+        # Defense in depth (v19.0.2.1.37): the wizard already checks these,
+        # but this model's own create/write ACL allows a caller to bypass
+        # the wizard entirely — a negative amount here would INCREASE
+        # schedule.paid_amount below (fabricating a payment), and nothing
+        # else stops a receipt from being refunded twice.
+        if self.currency_id.compare_amounts(self.amount, 0.0) <= 0:
+            raise UserError(_('Refund amount must be greater than zero.'))
+        if self.receipt_id.is_refunded:
+            raise UserError(_('Receipt %s has already been refunded.') % self.receipt_id.name)
 
         # Update receipt
         self.receipt_id.write({

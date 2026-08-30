@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_map" name="Rongdhanu Map">
+<section class="s_rdb_map rdb-site" data-snippet="s_rdb_map" data-name="Rongdhanu Map"><section class="rdb-sec rdb-map-sec" id="rdb-map" aria-labelledby="rdb-map-h">
+        <div class="rdb-wrap">
+            <div class="rdb-map-header rdb-reveal" data-anim="up">
+                <p class="rdb-kicker">Our Locations</p>
+                <h2 class="rdb-h2" id="rdb-map-h">Find our projects <em>on the map.</em></h2>
+                <p class="rdb-lead" style="margin-top:14px">Every Rongdhanu address is thoughtfully chosen — well-connected and positioned for lasting value across Dhaka.</p>
+            </div>
+            <!-- Project pins. To add a location: duplicate one of these rows in
+                 the builder, then swap its photo and edit the name/address.
+                 The map reads the name/address from the text and the
+                 coordinates from data-lat / data-lng.
+                 data-status: hq | completed | ongoing | upcoming
+                 data-pin:    hq | gold | black -->
+            <ul class="rdb-map-locations">
+                <li data-lat="23.8103" data-lng="90.4256" data-status="hq" data-pin="hq"><span class="rdb-loc-thumb is-hq"><img src="/rangdhonu_snippets/static/src/img/brand/rdb-logo-on-light.png" alt="Rongdhanu Commercial Complex" loading="lazy"/></span><span class="rdb-loc-txt"><b>Rongdhanu Commercial Complex</b><span>Level 11, Block C, Plot 1447, Pragati Sarani, Dhaka 1229</span></span></li>
+                <li data-lat="23.7509" data-lng="90.4260" data-status="completed" data-pin="gold"><span class="rdb-loc-thumb"><img src="/rangdhonu_snippets/static/src/img/projects/rdb-alim-nibash.jpg" alt="Alim Nibash" loading="lazy"/></span><span class="rdb-loc-txt"><b>Alim Nibash</b><span>Khilgaon, Dhaka</span></span></li>
+                <li data-lat="23.7486" data-lng="90.4291" data-status="completed" data-pin="black"><span class="rdb-loc-thumb"><img src="/rangdhonu_snippets/static/src/img/projects/rdb-khandaker-villa.jpg" alt="Khandaker Villa" loading="lazy"/></span><span class="rdb-loc-txt"><b>Khandaker Villa</b><span>Khilgaon, Dhaka</span></span></li>
+                <li data-lat="23.7104" data-lng="90.4074" data-status="upcoming" data-pin="gold"><span class="rdb-loc-thumb"><img src="/rangdhonu_snippets/static/src/img/projects/rdb-ruzi-garden.jpg" alt="Ruzi Garden" loading="lazy"/></span><span class="rdb-loc-txt"><b>Ruzi Garden</b><span>Bongshal, Dhaka</span></span></li>
+                <li data-lat="23.8041" data-lng="90.4256" data-status="completed" data-pin="black"><span class="rdb-loc-thumb"><img src="/rangdhonu_snippets/static/src/img/projects/rdb-bepari-lodge.jpg" alt="Bepari Lodge" loading="lazy"/></span><span class="rdb-loc-txt"><b>Bepari Lodge</b><span>East Baridhara, Dhaka</span></span></li>
+                <li data-lat="23.7332" data-lng="90.4142" data-status="ongoing" data-pin="gold"><span class="rdb-loc-thumb"><img src="/rangdhonu_snippets/static/src/img/projects/rdb-paltan-icon-trade-center.jpg" alt="Paltan Icon Trade Center" loading="lazy"/></span><span class="rdb-loc-txt"><b>Paltan Icon Trade Center</b><span>Purana Paltan Line, Dhaka</span></span></li>
+                <li data-lat="24.3745" data-lng="88.6042" data-status="ongoing" data-pin="black"><span class="rdb-loc-thumb"><img src="/rangdhonu_snippets/static/src/img/projects/rdb-ab-tower.jpg" alt="A B Tower" loading="lazy"/></span><span class="rdb-loc-txt"><b>A B Tower</b><span>Rajshahi</span></span></li>
+            </ul>
+            <div class="rdb-map-box rdb-reveal rdb-j-map-container" data-anim="zoom">
+                <div class="rdb-j-leaf-map"/>
+                <div class="rdb-map-fallback d-none">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(231,163,37,.5)" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <p>Map could not load.<br/>Check your internet connection.</p>
+                    <a href="https://www.openstreetmap.org/?mlat=23.7351&amp;mlon=90.4253#map=15/23.7351/90.4253" target="_blank" rel="noopener">View on OpenStreetMap</a>
+                </div>
+                <div class="rdb-map-card rdb-j-map-card">
+                    <button class="rdb-map-card-close rdb-j-map-card-close" aria-label="Close">×</button>
+                    <p class="rdb-map-card-label rdb-j-mc-label">Project</p>
+                    <p class="rdb-map-card-name rdb-j-mc-name"/>
+                    <p class="rdb-map-card-addr rdb-j-mc-addr"/>
+                    <span class="rdb-map-card-badge rdb-j-mc-badge"/>
+                </div>
+            </div>
+            <div class="rdb-map-legend">
+                <div class="rdb-map-legend-left">
+                    <span class="rdb-map-legend-dot"><i class="hq"/>HQ</span>
+                    <span class="rdb-map-legend-dot"><i class="gold"/>Gold pin</span>
+                    <span class="rdb-map-legend-dot"><i class="black"/>Black pin</span>
+                </div>
+                <a href="https://www.google.com/maps/search/Pragati+Sarani+Dhaka+1229" target="_blank" rel="noopener" class="rdb-map-legend-link">Open in Google Maps <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+            </div>
+        </div>
+    </section>
+
+    </section>
+</template>
+
+</odoo>

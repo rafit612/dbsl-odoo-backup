@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_film" name="Rongdhanu Film Band">
+<section class="s_rdb_film rdb-site" data-snippet="s_rdb_film" data-name="Rongdhanu Film Band"><section class="rdb-sec rdb-film" id="rdb-film" aria-labelledby="rdb-film-h" style="padding:0;min-height:90vh;display:flex;align-items:center;justify-content:center;">
+        <div class="rdb-film-bg">
+            <video class="rdb-film-vid rdb-j-bg-vid" autoplay="" muted="" loop="" playsinline="" preload="auto" src="/web/content/395" style="filter:brightness(1.6) contrast(1.1) saturate(1.2);"/>
+        </div>
+        <div class="rdb-film-glow" aria-hidden="true"/>
+        <div class="rdb-wrap rdb-film-in" style="padding-top:clamp(80px,12vh,140px);padding-bottom:clamp(80px,12vh,140px);">
+            <p class="rdb-kicker rdb-reveal" data-anim="up">Our work in motion</p>
+            <h2 class="rdb-h2 rdb-reveal" data-anim="up" id="rdb-film-h" style="text-shadow:0 2px 20px rgba(0,0,0,.9);">See how we <em>build.</em></h2>
+            <p class="rdb-lead rdb-reveal" data-anim="up">Step onto our sites and inside our homes — a short film on the craft, care and people behind every Rongdhanu address.</p>
+        </div>
+    </section>
+
+    </section>
+</template>
+
+</odoo>

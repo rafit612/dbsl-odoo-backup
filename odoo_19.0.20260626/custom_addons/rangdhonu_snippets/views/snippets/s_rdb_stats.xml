@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_stats" name="Rongdhanu Stats Band">
+<section class="s_rdb_stats rdb-site" data-snippet="s_rdb_stats" data-name="Rongdhanu Stats Band"><div class="rdb-statsband">
+        <div class="rdb-statsband-in">
+            <div class="rdb-sbanditem rdb-reveal" data-anim="up"><b data-count="7">0</b><small>Projects Completed</small></div>
+            <div class="rdb-sbanditem rdb-reveal" data-anim="up"><b>100<i style="font-style:normal;color:var(--gold-l)">+</i></b><small>Happy Families</small></div>
+            <div class="rdb-sbanditem rdb-reveal" data-anim="up"><b data-count="2016" data-plain="1">2016</b><small>Founded</small></div>
+            <div class="rdb-sbanditem rdb-reveal" data-anim="up"><b>100<i style="font-style:normal;color:var(--gold-l)">%</i></b><small>Transparent</small></div>
+        </div>
+    </div>
+
+    </section>
+</template>
+
+</odoo>

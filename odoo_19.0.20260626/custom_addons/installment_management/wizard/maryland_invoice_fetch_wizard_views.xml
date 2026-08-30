@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_maryland_invoice_fetch_wizard_form" model="ir.ui.view">
+        <field name="name">maryland.invoice.fetch.wizard.form</field>
+        <field name="model">maryland.invoice.fetch.wizard</field>
+        <field name="arch" type="xml">
+            <form string="New Investment from A2Z">
+                <field name="state" invisible="1"/>
+                <field name="can_create_masters" invisible="1"/>
+                <field name="product_resolved" invisible="1"/>
+                <field name="journal_resolved" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+
+                <!-- Stage 1 -->
+                <group invisible="state != 'search'">
+                    <field name="lookup_mode" widget="radio"/>
+                    <field name="voucher" invisible="lookup_mode != 'invoice'"
+                           required="lookup_mode == 'invoice'" placeholder="e.g. 1323 or INSV-001323"/>
+                    <field name="search_value" invisible="lookup_mode != 'contact'"
+                           required="lookup_mode == 'contact'"/>
+                </group>
+                <div class="text-muted" invisible="state != 'search'">
+                    The invoice number is looked up in the A2Z software. Customer, funding
+                    date, amount, tenure, product and journal all come from there.
+                </div>
+
+                <!-- Stage 2 -->
+                <div invisible="state != 'review'">
+                    <field name="notice" nolabel="1"/>
+                    <group>
+                        <group string="From the A2Z Software">
+                            <field name="api_voucher"/>
+                            <field name="api_customer_id"/>
+                            <field name="api_customer_name"/>
+                            <field name="api_collection_type"/>
+                            <field name="api_status"/>
+                        </group>
+                        <group string="Money">
+                            <field name="api_amount"/>
+                            <field name="api_collection_date"/>
+                            <field name="api_collection_method"/>
+                            <field name="api_tenure"/>
+                            <field name="api_cheque_no" invisible="not api_cheque_no"/>
+                            <field name="api_bank_name" invisible="not api_bank_name"/>
+                        </group>
+                    </group>
+                    <group string="Links">
+                        <field name="partner_id" readonly="1"/>
+                        <field name="partner_is_new" invisible="1"/>
+                        <field name="referrer_employee_id" required="1"
+                               options="{'no_create': True}"/>
+                        <label for="product_id"/>
+                        <div class="o_row">
+                            <field name="product_id" required="1"/>
+                            <button name="action_create_product" type="object"
+                                    string="Create Product" class="btn-link"
+                                    invisible="product_resolved or not can_create_masters"/>
+                        </div>
+                        <label for="journal_id"/>
+                        <div class="o_row">
+                            <field name="journal_id" required="1"/>
+                            <button name="action_create_journal" type="object"
+                                    string="Create Journal" class="btn-link"
+                                    invisible="journal_resolved or not can_create_masters"/>
+                        </div>
+                    </group>
+                </div>
+
+                <footer>
+                    <button name="action_fetch" type="object" string="Fetch"
+                            class="btn-primary" invisible="state != 'search'"/>
+                    <button name="action_create_investment" type="object"
+                            string="Create Investment" class="btn-primary"
+                            invisible="state != 'review'"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_maryland_invoice_fetch_wizard" model="ir.actions.act_window">
+        <field name="name">New Investment (A2Z Invoice)</field>
+        <field name="res_model">maryland.invoice.fetch.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

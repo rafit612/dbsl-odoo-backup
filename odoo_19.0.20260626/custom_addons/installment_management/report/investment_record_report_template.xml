@@ -45,6 +45,10 @@
                                         <td width="30%"><strong>Name:</strong></td>
                                         <td><span t-field="o.partner_id"/></td>
                                     </tr>
+                                    <tr t-if="o.partner_id.customer_code">
+                                        <td><strong>Customer ID:</strong></td>
+                                        <td><span t-field="o.partner_id.customer_code"/></td>
+                                    </tr>
                                     <tr t-if="o.partner_id.email">
                                         <td><strong>Email:</strong></td>
                                         <td><span t-field="o.partner_id.email"/></td>

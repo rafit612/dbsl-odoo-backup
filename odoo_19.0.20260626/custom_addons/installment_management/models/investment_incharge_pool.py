@@ -22,6 +22,14 @@ class InvestmentInchargePool(models.Model):
         'investment.record', string='Investment', required=True,
         ondelete='restrict', index=True, tracking=True,
     )
+
+    # Invoice traceability: every money record that hangs off an investment
+    # carries the A2Z voucher, so anything derived from a collection —
+    # royalty, commission, journal entry, company/agency/administration split,
+    # deduction — can be traced back to the invoice it came from.
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     partner_id = fields.Many2one(related='record_id.partner_id', store=True)
     project_id = fields.Many2one(related='record_id.project_id', store=True)
     product_id = fields.Many2one(related='record_id.product_id', store=True)
@@ -172,6 +180,9 @@ class InvestmentInchargePoolAllocation(models.Model):
         'investment.incharge.pool', required=True, ondelete='restrict', index=True,
     )
     record_id = fields.Many2one(related='pool_id.record_id', store=True)
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='pool_id.record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     recipient_type = fields.Selection([
         ('employee', 'Employee'),
         ('company', 'Company'),

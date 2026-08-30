@@ -2959,19 +2959,29 @@ class InstallmentPlan(models.Model):
             for level, employee in chain:
                 if not employee.extra_commission_percent:
                     continue
+                # v19.0.2.1.32: Extra Commission is only ever paid to
+                # Recipients — never to the entitled employee themselves. No
+                # recipient lines configured means nothing is paid for this
+                # employee on this plan (see investment_record.py's identical
+                # branch for the full rationale).
+                recipient_lines = employee.extra_commission_line_ids
+                if not recipient_lines:
+                    continue
                 for payment_type_id in used_payment_type_ids:
-                    rows.append({
-                        'plan_id': self.id,
-                        'cascade_level': level,
-                        'employee_id': employee.id,
-                        'designation_id': employee.job_id.id,
-                        'payment_type_id': payment_type_id,
-                        'rate_type': 'percent',
-                        'rate': employee.extra_commission_percent,
-                        'is_extra_commission': True,
-                        'company_id': self.company_id.id,
-                        'currency_id': self.currency_id.id,
-                    })
+                    for line in recipient_lines:
+                        rows.append({
+                            'plan_id': self.id,
+                            'cascade_level': level,
+                            'employee_id': line.employee_id.id,
+                            'source_employee_id': employee.id,
+                            'designation_id': line.employee_id.job_id.id,
+                            'payment_type_id': payment_type_id,
+                            'rate_type': 'percent',
+                            'rate': line.percent,
+                            'is_extra_commission': True,
+                            'company_id': self.company_id.id,
+                            'currency_id': self.currency_id.id,
+                        })
                 extra_recipients.append(employee)
 
         if rows:

@@ -32,8 +32,12 @@ class InstallmentRefundWizard(models.TransientModel):
         """Process refund"""
         self.ensure_one()
 
+        if self.amount <= 0:
+            raise UserError(_('Refund amount must be greater than zero.'))
         if self.amount > self.receipt_id.amount:
             raise UserError(_('Refund amount cannot exceed receipt amount.'))
+        if self.receipt_id.is_refunded:
+            raise UserError(_('Receipt %s has already been refunded.') % self.receipt_id.name)
 
         # Create refund record
         refund = self.env['installment.payment.refund'].create({

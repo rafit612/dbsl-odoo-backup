@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Investor royalty payout voucher: proof of what the INVESTOR was paid,
+         with the journal and the payment entry so accounts can trace it. -->
+    <template id="report_investment_royalty_withdrawal_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang or 'en_US')"/>
+            <div class="page">
+                <h2 class="text-center mb-1">Investor Royalty Payout</h2>
+                <div class="text-center text-muted mb-4">
+                    <span t-field="o.name"/>
+                </div>
+
+                <table class="table table-sm table-bordered mb-4">
+                    <tr>
+                        <td width="25%"><strong>Investor</strong></td>
+                        <td width="25%"><span t-field="o.partner_id"/></td>
+                        <td width="25%"><strong>Date</strong></td>
+                        <td width="25%"><span t-field="o.date" t-options="{'widget': 'date'}"/></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Amount Paid</strong></td>
+                        <td>
+                            <strong><span t-field="o.amount"
+                                t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></strong>
+                        </td>
+                        <td><strong>Status</strong></td>
+                        <td><span t-field="o.state"/></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Paid From (Journal)</strong></td>
+                        <td>
+                            <span t-field="o.journal_id"/>
+                            <t t-if="o.journal_id.is_mfs"><span class="text-muted"> (MFS wallet)</span></t>
+                        </td>
+                        <td><strong>Payment Entry</strong></td>
+                        <td><span t-esc="o.payment_move_id.name or '—'"/></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Balance Remaining</strong></td>
+                        <td>
+                            <span t-field="o.available_balance"
+                                  t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                        </td>
+                        <td><strong>Note</strong></td>
+                        <td><span t-esc="o.note or '—'"/></td>
+                    </tr>
+                </table>
+
+                <div class="row mt-5">
+                    <div class="col-6">
+                        <div style="border-top:1px solid #000; padding-top:4px;">Received By (Investor)</div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <div style="border-top:1px solid #000; padding-top:4px;">Authorised Signature</div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_investment_royalty_withdrawal">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="installment_management.report_investment_royalty_withdrawal_document"/>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_investment_royalty_withdrawal" model="ir.actions.report">
+        <field name="name">Royalty Payout Voucher</field>
+        <field name="model">investment.royalty.withdrawal</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.report_investment_royalty_withdrawal</field>
+        <field name="report_file">installment_management.report_investment_royalty_withdrawal</field>
+        <field name="binding_model_id" ref="model_investment_royalty_withdrawal"/>
+        <field name="binding_type">report</field>
+        <field name="print_report_name">'Royalty Payout - %s' % (object.name)</field>
+    </record>
+
+</odoo>

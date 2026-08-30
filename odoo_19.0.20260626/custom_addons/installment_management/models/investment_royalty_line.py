@@ -32,9 +32,25 @@ class InvestmentRoyaltyLine(models.Model):
         index=True,
         help='Product snapshot for this royalty line.',
     )
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='record_id.maryland_voucher',
+        store=True, index=True, readonly=True,
+        help='Invoice/voucher of the investment this came from, so it can be '
+             'found by the same number used everywhere else.')
+
     partner_id = fields.Many2one(
         'res.partner',
         string='Investor',
+        index=True,
+    )
+    # Who sold this investment. Related (not a snapshot) so the royalty page
+    # always shows the current referrer, and stored so it can be searched,
+    # grouped and filtered like any other column.
+    referrer_employee_id = fields.Many2one(
+        'hr.employee',
+        related='record_id.referrer_employee_id',
+        string='Referred By',
+        store=True,
         index=True,
     )
 
@@ -303,6 +319,17 @@ class InvestmentRoyaltyLine(models.Model):
         return self.action_create_withdrawal_payment()
 
     def action_skip(self):
+        # v19.0.2.1.37 FIX: no permission check at all — group_investment_user
+        # has full write on investment.royalty.line with no ir.rule scoping
+        # it to "own" records, so any Salesman could Hold ANY investor's
+        # royalty period. Both the year's commission-approval check
+        # (_get_backing_royalty_lines) and _process_year_one_commissions()
+        # exclude 'skipped' lines from "still owed" — Holding enough
+        # periods lets a partially-paid year's commissions approve in
+        # full. Matches the Manager-only gate its sibling
+        # action_release_hold already has (and the view's own groups=).
+        if not self.env.user.has_group('installment_management.group_investment_manager'):
+            raise UserError(_('Only an Investment Manager can put a royalty schedule on hold.'))
         if self.filtered(lambda line: line.state == 'paid'):
             raise UserError(_('Paid royalty schedules cannot be put on hold. Reverse the payment first.'))
         self.write({'state': 'skipped'})
@@ -326,7 +353,25 @@ class InvestmentRoyaltyLine(models.Model):
                     'Enter a Reversal Reason before reversing this royalty payment. '
                     'The reason is required for the financial audit trail.'
                 ))
-            blocked = line.commission_record_ids.filtered(
+            # v19.0.2.1.37 FIX: year-1 commissions are anchored to the LAST
+            # year-1 line at approval time (_process_year_one_commissions),
+            # not to whichever line is being reversed here — checking only
+            # `line.commission_record_ids` missed an already-withdrawn/paid
+            # commission anchored on a DIFFERENT year-1 line of the same
+            # year, letting a payment be reversed even though its payout
+            # already happened downstream.
+            check_commissions = line.commission_record_ids
+            if line.year_number == 1:
+                year1_lines = line.record_id.royalty_line_ids.filtered(
+                    lambda l: l.active and l.state not in ('cancelled', 'skipped')
+                    and l.year_number == 1
+                )
+                check_commissions |= self.env['commission.record'].sudo().search([
+                    ('investment_record_id', '=', line.record_id.id),
+                    ('renewal_line_id', '=', False),
+                    ('royalty_line_id', 'in', year1_lines.ids),
+                ])
+            blocked = check_commissions.filtered(
                 lambda commission: commission.withdrawal_id
                 or commission.balance_adjustment_id
                 or commission.state == 'paid'
@@ -543,13 +588,22 @@ class InvestmentRoyaltyLine(models.Model):
         )
         if not year1_lines:
             return approved
+        # v19.0.2.1.37 FIX: also catch already-'approved' year-1 commissions
+        # (anchored on one of this year's own lines, via the '|' below) that
+        # are not yet withdrawn/paid. Without this, reversing an EARLIER
+        # year-1 period (not the anchor line the commissions were linked to
+        # at approval time) left them stuck 'approved' forever — this
+        # method only ever demoted 'partial', never 'approved', because
+        # before this fix 'approved' wasn't in the state filter at all.
         commissions = self.env['commission.record'].sudo().search([
             ('investment_record_id', '=', record.id),
             ('renewal_line_id', '=', False),
-            ('royalty_line_id', '=', False),
             ('incharge_pool_allocation_id', '=', False),
             ('employee_id', '!=', False),
-            ('state', 'in', ('forecast', 'new', 'pending', 'partial')),
+            '|', ('royalty_line_id', '=', False), ('royalty_line_id', 'in', year1_lines.ids),
+            ('state', 'in', ('forecast', 'new', 'pending', 'partial', 'approved')),
+            ('withdrawal_id', '=', False),
+            ('balance_adjustment_id', '=', False),
         ])
         if not commissions:
             return approved
@@ -560,12 +614,16 @@ class InvestmentRoyaltyLine(models.Model):
                 commissions.filtered(lambda commission: commission.state != 'partial') \
                     .write({'state': 'partial'})
             else:
-                commissions.filtered(lambda commission: commission.state == 'partial') \
+                commissions.filtered(lambda commission: commission.state in ('partial', 'approved')) \
                     .write({'state': 'pending'})
             return approved
         anchor = year1_lines.sorted('due_date')[-1:]
         commissions.write({'royalty_line_id': anchor.id})
-        commissions.action_approve()
+        # Only the not-yet-approved subset needs action_approve() — the
+        # 'approved' rows caught by the broadened search above (a normal,
+        # never-reversed year re-confirms as already correctly approved and
+        # just gets its royalty_line_id refreshed to the current anchor).
+        commissions.filtered(lambda commission: commission.state != 'approved').action_approve()
         record.message_post(body=_(
             'Year-1 royalty fully paid: %(count)d year-1 commission record(s) approved '
             '(Investment Sale / referral / in-charge), total %(total).2f.'

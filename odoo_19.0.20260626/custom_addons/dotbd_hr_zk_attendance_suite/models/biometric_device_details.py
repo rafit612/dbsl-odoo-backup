@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 ################################################################################
 #
 #    Dot BD Solutions Limited
@@ -901,40 +901,29 @@ class BiometricDeviceDetails(models.Model):
             return self.custom_timezone or 'UTC'
 
     # ─── Timezone offset → common timezone name mapping ───────────────────────
+    # A detected offset is a FIXED number of hours; it carries no DST rule.
+    # Mapping it onto a DST-observing zone silently moves the device by an
+    # hour for half the year — -6.0 used to map to America/Chicago, which is
+    # UTC-6 in January and UTC-5 in July. Etc/GMT zones are fixed offsets.
+    # NOTE the POSIX sign inversion in their NAMES: Etc/GMT+6 is UTC-6.
     _TZ_OFFSET_MAP = {
-        -12.0: 'Etc/GMT+12',
-        -11.0: 'Pacific/Midway',
-        -10.0: 'Pacific/Honolulu',
-        -9.0:  'America/Anchorage',
-        -8.0:  'America/Los_Angeles',
-        -7.0:  'America/Denver',
-        -6.0:  'America/Chicago',
-        -5.0:  'America/New_York',
-        -4.0:  'America/Halifax',
-        -3.5:  'America/St_Johns',
-        -3.0:  'America/Sao_Paulo',
-        -2.0:  'Etc/GMT+2',
-        -1.0:  'Atlantic/Azores',
-         0.0:  'UTC',
-         1.0:  'Europe/Paris',
-         2.0:  'Europe/Helsinki',
-         3.0:  'Asia/Riyadh',
-         3.5:  'Asia/Tehran',
-         4.0:  'Asia/Dubai',
-         4.5:  'Asia/Kabul',
-         5.0:  'Asia/Karachi',
-         5.5:  'Asia/Kolkata',
-         5.75: 'Asia/Kathmandu',
-         6.0:  'Asia/Dhaka',
-         6.5:  'Asia/Rangoon',
-         7.0:  'Asia/Bangkok',
-         8.0:  'Asia/Shanghai',
-         9.0:  'Asia/Tokyo',
-         9.5:  'Australia/Adelaide',
-        10.0:  'Australia/Sydney',
-        11.0:  'Pacific/Guadalcanal',
-        12.0:  'Pacific/Auckland',
+        float(_h): ('UTC' if _h == 0 else 'Etc/GMT%+d' % -_h)
+        for _h in range(-12, 15)
     }
+    # Half-hour and quarter-hour zones have no Etc/GMT equivalent, so these
+    # stay as the canonical city zone. None of them observes DST.
+    _TZ_OFFSET_MAP.update({
+        3.5: 'Asia/Tehran',
+        4.5: 'Asia/Kabul',
+        5.5: 'Asia/Kolkata',
+        5.75: 'Asia/Kathmandu',
+        6.5: 'Asia/Yangon',
+        9.5: 'Australia/Darwin',
+        # -3.5 (Newfoundland) is deliberately absent: America/St_Johns is the
+        # only half-hour zone that observes DST, so listing it would put the
+        # DST drift straight back. An unmatched offset falls through to the
+        # nearest entry instead (see _suggest_timezone_if_mismatch).
+    })
 
     def _suggest_timezone_if_mismatch(self, fresh_punches_utc):
         """Called after ADMS processing with a list of (device_naive_dt, server_utc_naive_dt)
@@ -5244,13 +5233,23 @@ class BiometricDeviceDetails(models.Model):
         }
 
     def action_adms_sync_users(self):
-        """Queue user sync commands for all mapped employees."""
+        """Queue user sync commands for every employee this device's
+        company can see.
+
+        Scoped by company: without this filter, syncing device A queued a
+        DATA UPDATE USERINFO command for every employee in the whole
+        database that has any Device User ID at all — including ones that
+        belong to a completely different company's ZKTeco terminal, wasting
+        a command slot and, once dispatched, writing a stranger's name onto
+        this device's user table for no reason.
+        """
         self.ensure_one()
         if self.connection_mode not in ('adms', 'hybrid'):
             raise UserError(_('ADMS commands are only available in Cloud (ADMS) or Hybrid mode.'))
         employees = self.env['hr.employee'].search([
             ('device_id_num', '!=', False),
             ('device_id_num', '!=', ''),
+            ('company_id', '=', self.company_id.id),
         ])
         count = 0
         for emp in employees:

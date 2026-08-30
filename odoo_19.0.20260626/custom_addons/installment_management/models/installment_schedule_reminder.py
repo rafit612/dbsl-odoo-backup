@@ -302,7 +302,14 @@ class InstallmentSchedule(models.Model):
         """
         self.ensure_one()
 
-        if not getattr(self.partner_id, 'mobile', False):
+        # v19.0.2.1.37 FIX: this Odoo build has no `mobile` field on
+        # res.partner (merged into `phone` — AGENTS.md gotcha #16), so
+        # `getattr(partner, 'mobile', False)` always fell through to False
+        # and every reminder silently no-op'd, forever, with the cron
+        # reporting success. Matches the pattern already used correctly in
+        # installment_payment_hybrid.py.
+        recipient_phone = self.partner_id.phone or getattr(self.partner_id, 'mobile', False)
+        if not recipient_phone:
             return False
 
         try:
@@ -330,7 +337,7 @@ class InstallmentSchedule(models.Model):
             # Send SMS
             sms_log = self.env['installment.sms.log'].create({
                 'partner_id': self.partner_id.id,
-                'phone_number': getattr(self.partner_id, 'mobile', False),
+                'phone_number': recipient_phone,
                 'message': sms_message,
                 'sms_type': 'reminder',
                 'state': 'draft',

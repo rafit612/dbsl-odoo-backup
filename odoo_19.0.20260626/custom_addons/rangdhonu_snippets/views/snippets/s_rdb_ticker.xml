@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_ticker" name="Rongdhanu Ticker">
+<section class="s_rdb_ticker rdb-site" data-snippet="s_rdb_ticker" data-name="Rongdhanu Ticker"><div class="rdb-ticker" aria-hidden="true">
+        <div class="rdb-ticker-track rdb-j-ticker">
+            <span class="rdb-ticker-item">Rongdhanu Builders Limited</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">7 Landmark Projects</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Premium Residences in Dhaka</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Khilgaon · Baridhara · Purana Paltan · Rajshahi</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Building Since 2016</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">100% Transparent Process</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">On-Time Handover Guaranteed</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">RAJUK Approved Projects</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Your Dream Address, Elevated</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Rongdhanu Builders Limited</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">7 Landmark Projects</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Premium Residences in Dhaka</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Khilgaon · Baridhara · Purana Paltan · Rajshahi</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Building Since 2016</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">100% Transparent Process</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">On-Time Handover Guaranteed</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">RAJUK Approved Projects</span><span class="rdb-ticker-dot"/>
+            <span class="rdb-ticker-item">Your Dream Address, Elevated</span><span class="rdb-ticker-dot"/>
+        </div>
+    </div>
+
+    </section>
+</template>
+
+</odoo>

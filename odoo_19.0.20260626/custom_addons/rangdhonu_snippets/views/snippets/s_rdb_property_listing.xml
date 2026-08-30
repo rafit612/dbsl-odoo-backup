@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_property_listing" name="Rongdhanu Property Listing">
+<section class="s_rdb_property_listing rdb-prop-pg" data-snippet="s_rdb_property_listing" data-name="Rongdhanu Property Listing"><section class="rdb-listing">
+    <div class="rdb-pw">
+
+      
+      <div class="rdb-pf rdb-rev">
+        <div class="rdb-pf-field">
+          <label for="rdbFLoc">Location</label>
+          <select class="rdb-j-f-loc" data-field="loc">
+            <option value="all">All locations</option>
+            <option value="Khilgaon">Khilgaon</option>
+            <option value="Bongshal">Bongshal</option>
+            <option value="East Baridhara">East Baridhara</option>
+            <option value="Purana Paltan">Purana Paltan</option>
+            <option value="Rajshahi">Rajshahi</option>
+          </select>
+        </div>
+        <div class="rdb-pf-field">
+          <label for="rdbFPhase">Phase</label>
+          <select class="rdb-j-f-phase" data-field="phase">
+            <option value="all">All Phases</option>
+            <option value="completed">Completed</option>
+            <option value="ongoing">Ongoing</option>
+            <option value="upcoming">Upcoming</option>
+          </select>
+        </div>
+        <div class="rdb-pf-field">
+          <label for="rdbFType">Property Type</label>
+          <select class="rdb-j-f-type" data-field="type">
+            <option value="all">All Property Types</option>
+            <option value="Residential">Residential</option>
+          </select>
+        </div>
+        <button class="rdb-pf-reset rdb-j-f-reset">
+          <svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5"/></svg>
+          Reset
+        </button>
+      </div>
+
+      <p class="rdb-pf-count rdb-rev">Showing <b class="rdb-j-count">7</b> of 7 properties</p>
+
+      
+      <div class="rdb-pgrid rdb-j-p-grid">
+
+        
+        <article class="rdb-pc rdb-rev" data-loc="Khilgaon" data-phase="completed" data-type="Residential">
+          <div class="rdb-pc-img">
+            <span class="rdb-badge completed">Completed</span>
+            <img src="/rangdhonu_snippets/static/src/img/projects/rdb-alim-nibash.jpg" alt="Alim Nibash, Khilgaon" loading="lazy"/>
+          </div>
+          <div class="rdb-pc-cap">
+            <h3>Alim Nibash</h3>
+            <div class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Khilgaon, Dhaka</div>
+          </div>
+          <div class="rdb-pc-body"><span>Residential</span><a href="tel:+8801709991721">Enquire ›</a></div>
+        </article>
+
+        
+        <article class="rdb-pc rdb-rev" data-loc="Rajshahi" data-phase="ongoing" data-type="Residential">
+          <div class="rdb-pc-img">
+            <span class="rdb-badge ongoing">Ongoing</span>
+            <img src="/rangdhonu_snippets/static/src/img/projects/rdb-ab-tower.jpg" alt="A B Tower, Khilgaon" loading="lazy"/>
+          </div>
+          <div class="rdb-pc-cap">
+            <h3>A B Tower</h3>
+            <div class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Rajshahi</div>
+          </div>
+          <div class="rdb-pc-body"><span>Residential</span><a href="tel:+8801709991721">Enquire ›</a></div>
+        </article>
+
+        
+        <article class="rdb-pc rdb-rev" data-loc="Purana Paltan" data-phase="ongoing" data-type="Residential">
+          <div class="rdb-pc-img">
+            <span class="rdb-badge ongoing">Ongoing</span>
+            <img src="/rangdhonu_snippets/static/src/img/projects/rdb-paltan-icon-trade-center.jpg" alt="Paltan Icon Trade Center, Khilgaon" loading="lazy"/>
+          </div>
+          <div class="rdb-pc-cap">
+            <h3>Paltan Icon Trade Center</h3>
+            <div class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Purana Paltan Line, Dhaka</div>
+          </div>
+          <div class="rdb-pc-body"><span>Residential</span><a href="tel:+8801709991721">Enquire ›</a></div>
+        </article>
+
+        
+        <article class="rdb-pc rdb-rev" data-loc="East Baridhara" data-phase="completed" data-type="Residential">
+          <div class="rdb-pc-img">
+            <span class="rdb-badge completed">Completed</span>
+            <img src="/rangdhonu_snippets/static/src/img/projects/rdb-bepari-lodge.jpg" alt="Bepari Lodge, Baridhara J Block" loading="lazy"/>
+          </div>
+          <div class="rdb-pc-cap">
+            <h3>Bepari Lodge</h3>
+            <div class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>East Baridhara, Dhaka</div>
+          </div>
+          <div class="rdb-pc-body"><span>Residential</span><a href="tel:+8801709991721">Enquire ›</a></div>
+        </article>
+
+        
+        <article class="rdb-pc rdb-rev" data-loc="Bongshal" data-phase="upcoming" data-type="Residential">
+          <div class="rdb-pc-img">
+            <span class="rdb-badge upcoming">Upcoming</span>
+            <img src="/rangdhonu_snippets/static/src/img/projects/rdb-ruzi-garden.jpg" alt="Ruzi Garden, Agamachi Lane" loading="lazy"/>
+          </div>
+          <div class="rdb-pc-cap">
+            <h3>Ruzi Garden</h3>
+            <div class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Bongshal, Dhaka</div>
+          </div>
+          <div class="rdb-pc-body"><span>Residential</span><a href="tel:+8801709991721">Enquire ›</a></div>
+        </article>
+
+        
+        <article class="rdb-pc rdb-rev" data-loc="Khilgaon" data-phase="completed" data-type="Residential">
+          <div class="rdb-pc-img">
+            <span class="rdb-badge completed">Completed</span>
+            <img src="/rangdhonu_snippets/static/src/img/projects/rdb-khandaker-villa.jpg" alt="Khandaker Villa, Khilgaon" loading="lazy"/>
+          </div>
+          <div class="rdb-pc-cap">
+            <h3>Khandaker Villa</h3>
+            <div class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Khilgaon, Dhaka</div>
+          </div>
+          <div class="rdb-pc-body"><span>Residential</span><a href="tel:+8801709991721">Enquire ›</a></div>
+        </article>
+
+        
+        <article class="rdb-pc rdb-rev" data-loc="Khilgaon" data-phase="ongoing" data-type="Residential">
+          <div class="rdb-pc-img">
+            <span class="rdb-badge ongoing">Ongoing</span>
+            <img src="/rangdhonu_snippets/static/src/img/projects/rdb-khandaker-villa.jpg" alt="Khandaker Villa, Khilgaon" loading="lazy"/>
+          </div>
+          <div class="rdb-pc-cap">
+            <h3>New Project</h3>
+            <div class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Khilgaon, Dhaka</div>
+          </div>
+          <div class="rdb-pc-body"><span>Residential</span><a href="tel:+8801709991721">Enquire ›</a></div>
+        </article>
+
+      </div>
+      <p class="rdb-pempty rdb-j-empty">No properties match these filters.
+        <button style="color:var(--gold-l);font-weight:600;text-decoration:underline;" class="rdb-j-f-reset2">Reset filters</button>
+      </p>
+
+    </div>
+  </section>
+
+  
+  </section>
+</template>
+
+</odoo>

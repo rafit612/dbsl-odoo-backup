@@ -152,6 +152,28 @@ dd_renewal_rates = sorted(round(by_emp_renewal_rate[e], 2) for e in (masud, jama
 assert round(sum(by_emp_renewal_rate[e] for e in (masud, jamal, anwar)), 4) == 0.6, by_emp_renewal_rate  # DD renewal rate 0.6, not 1.0
 ok('renewal year freezes sb_renewal_rate (Kasem 0.3%%, DD group totals 0.6%%) — different from the Year-1 rates')
 
+# ══════════════════ 6b. REGRESSION: renewal-year distribution must not double-pay Special
+# Bonus. Real production bug (found 2026-08-11 on live investments 21-25): distribute_renewal()'s
+# "legacy" branch checked only `record.sb_line_ids` truthiness, not whether those lines were
+# ACTUALLY legacy (share_percent) rows — so for every v19.0.2.1.27+ investment (whose
+# record.sb_line_ids are the new-style, sb_rate-populated Year-1 rows), that branch ALSO fired,
+# re-paying Special Bonus at the renewal using Year-1's rate on top of the correct
+# renewal_line.sb_line_ids distribution using Year-2's own rate — two full sets of commission
+# records in the SAME distribute_renewal() call (already invoked once automatically by
+# action_confirm() above, per the module's "whole tenure visible from day one" design — do NOT
+# call distribute_renewal() again here, that would be a second, genuinely-legitimate call and
+# defeat the point of this regression test). ══════════════════
+renewal_sb_comm = Comm.search([
+    ('investment_record_id', '=', inv.id), ('stream_type', '=', 'special_bonus'),
+    ('renewal_line_id', '=', renewal_line.id)])
+assert len(renewal_sb_comm) == 4, \
+    'expected exactly 4 SB records at renewal (Kasem + 3 DD group members), got %d — SB paid more than once' % len(renewal_sb_comm)
+by_emp_renewal_amount = {c.employee_id: c.commission_amount for c in renewal_sb_comm}
+assert round(by_emp_renewal_amount[kasem], 2) == 300.0, by_emp_renewal_amount  # 0.3%% of 100000, NOT 0.6%% (Year-1's rate)
+assert round(sum(by_emp_renewal_amount.get(e, 0.0) for e in (masud, jamal, anwar)), 2) == 600.0, by_emp_renewal_amount  # 0.6%%, NOT 1.0%%
+ok('renewal-year Special Bonus distributes EXACTLY ONCE (4 records, Kasem 300 + DD group 600 — the '
+   'renewal rate, not Year-1\'s rate doubled on top) — regression test for the production duplication bug')
+
 # ══════════════════ 7. Unresolved designation -> 0%% + non-blocking chatter note ══════════════════
 job_extra = env['hr.job'].create({'name': 'SBRule NoRule Manager', 'hierarchy_level': 45})
 extra_winner = env['hr.employee'].create({'name': 'SBRule Extra Winner', 'job_id': job_extra.id, 'enable_commission': True})

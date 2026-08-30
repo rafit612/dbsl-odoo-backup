@@ -3,6 +3,647 @@
 Reverse-chronological log of delivered features/fixes with the files they touched.
 All items were verified on a scratch DB (module suite 0 failed + functional shell tests).
 
+## 2026-08-30 — Fetch moved onto the invoice; wipe; invoice mandatory [v19.0.2.1.83-84]
+
+Owner: *"why customer id, I am using invoice — get fetch will be there, customer id will be just a
+field; when I fetch from invoice it also fetches customer id and puts there. customer id api was
+old api."*
+
+* Fetch widget moved from Customer ID to the A2Z Invoice field (`maryland_invoice_fetch`);
+  Customer ID is now read-only and filled by the fetch. Header button becomes
+  "Re-fetch from Invoice".
+* Invoice number **mandatory** (`require_invoice_number`, enforced at confirm like the Customer ID
+  rule so old records stay openable), and **autocompleted** to `INSV-######` in the form, on write
+  and in JS.
+* **maryland_live investment data wiped** on the owner's explicit instruction: 40 investments,
+  10,736 commissions, 1,580 royalty lines, 117 journal entries, 28 of 31 investor contacts.
+  3 contacts kept because they are linked to employees. Accounting unwound through the ORM
+  (unreconcile -> draft -> unlink) so reconciliation integrity held; the module's audit-trail and
+  commission guards were SATISFIED (links removed first), not bypassed.
+  Backup: `maryland_live-BEFORE-INVESTMENT-WIPE-20260830-180514.dump`.
+
+Trap worth remembering: the funding-receipt SETTLEMENT entries carry no `investment_record_id` —
+they only name the investment in `ref`. Missing them left every investor contact undeletable
+("used in Accounting") and would have left the books holding half the story.
+
+## 2026-08-30 — Month-end phantom royalty period [v19.0.2.1.82]
+
+Surfaced by `test_royalty_approval` failing only because the calendar reached the 30th. Royalty
+due dates were stepped from the previous date, so the first February clamp stuck and the schedule
+never reached its maturity date — the residual became an extra royalty period (৳30,000 on a
+৳500,000 / 12% investment, plus its commissions). Now anchored on the royalty start
+(`base_start + n × interval`).
+
+Verified no production impact BEFORE deploying: 0 of 40 maryland_live investments have a stub
+period, and all funded on the 18th/22nd/23rd. No migration needed — existing lines are never
+regenerated.
+
+Files: `models/investment_record.py` (`_generate_royalty_schedule`),
+`tests/shell/test_royalty_schedule_month_end.py` (NEW, 6 scenarios).
+
+## 2026-08-30 — Demo API + three fixes it exposed [v19.0.2.1.81]
+
+Owner: *"my senior will create later.. just implement it with a demo api"* — the real system still
+has no Investment Collection voucher, so a stand-in endpoint now serves the happy path.
+
+`/opt/a2z-demo-api/serve.py` (systemd `a2z-demo-api`, bound to 127.0.0.1 only) mimics
+`get-collection.php` including its quirks — string numbers, null cheque fields, exact voucher
+matching, and `success:true` + empty `data` on a miss. Six vouchers (900001–900006) cover
+create+auto-confirm, cheque/bank matching with contact reuse, pending-stays-draft, unmapped
+product, blocked installment, unknown bank. odoo192 points at it; maryland_live stays on the real
+endpoint.
+
+Running the flow over real HTTP (rather than a mock) exposed three genuine problems, all fixed:
+1. **Journal resolution nagged** whenever several journals of the right type existed. Now falls
+   back to the configured `investment_receipt_journal_id` — but never when a specific bank was
+   named and could not be matched.
+2. **A failed auto-confirm destroyed the whole fetch.** Now the investment survives as a draft
+   with the reason in chatter.
+3. **Chatter HTML was double-escaped** — `message_post()` escapes a plain str, so every `<b>`
+   showed as `&lt;b&gt;`. Bodies are now `Markup`; a regression test asserts it.
+
+Files: `models/maryland_collection_sync.py`, `wizard/maryland_invoice_fetch_wizard.py`,
+`tests/shell/test_invoice_lookup.py` (39 scenarios), plus the server-side demo API + unit.
+
+## 2026-08-30 — Invoice traceability + A2Z Invoices smart button [v19.0.2.1.78]
+
+Owner: *"every royalty, commission, account, agency account, administration cost, agency record,
+company record, deduction that are related with invoice should link/trace, so we can trace it in
+our system"* — plus an invoice-list smart button on the customer, and invoice search everywhere.
+
+`investment_voucher` (stored, indexed related) added to 12 tables: royalty + renewal lines,
+commission records, commission structures, amount splits (company/agency/administration/
+deductions), in-charge lines + pools + pool allocations, SB lines + candidates, account moves and
+transfers. Search added on investment plans, royalty, commissions, splits, contacts and journal
+entries; commission withdrawals and royalty withdrawals have no direct investment link, so they
+get search-through fields (through their commission lines, and through the investor).
+
+Also relaxed the field lock after the owner clarified *"I just put amount of investment from API,
+all will work according my system"* — tenure, product, project and journal are OUR configuration
+and are editable again; amount, funding date, investor, customer ID and voucher stay frozen.
+
+Files: `models/` — investment_royalty_line, investment_renewal_line, commission_record,
+investment_amount_split, investment_commission_structure, incharge_line, investment_incharge_pool,
+sb_line, account_move, investment_transfer, commission_withdrawal, investment_royalty_withdrawal,
+res_partner (smart button + voucher search), investment_record (lock relaxed);
+`views/` — commission_views, commission_withdrawal_views, investment_royalty_withdrawal_views,
+investment_amount_split_views, account_move_inherit_views (incl. core list/search inherits),
+res_partner_views, investment_views; `tests/shell/test_invoice_traceability.py` (NEW, 23).
+
+## 2026-08-30 — Start an investment from an A2Z invoice number [v19.0.2.1.77]
+
+The mother software exposed a second lookup, keyed by the collection **voucher** instead of the
+Customer ID. "Get by Invoice" is now the default way to start an investment; the Customer ID route
+stays available and the default is switchable in Settings.
+
+**Discovered before writing any code** (the endpoint URL was not supplied, so 7 candidates were
+probed from the server):
+* `get-collection.php?secret_key=…&voucher=INSV-001323` — the parameter is `voucher`.
+* The endpoint does NOT normalise the voucher: `1323`, `001323`, `INSV1323`, `INSV-1323` all
+  return empty. Prefix/padding handling had to be client-side.
+* A missing voucher returns `success: true` with an empty `data` array — checking `success` alone
+  would treat a wrong invoice as a successful fetch of nothing.
+* Every number arrives as a string; `cheque_no`/`cheque_date`/`bank` arrive as `null`.
+* **Every voucher probed in the live INSV- series (12 across 000200–002100) is
+  `Installment Payment` / `Plot Sales` with tenure 0** — the "Investment Collection" sample the
+  owner supplied does not match what that voucher actually returns. Flagged to the owner; the
+  happy path is covered by mocked fixtures until a real Investment Collection voucher exists.
+
+Files: `models/maryland_api_sync.py` (collection endpoint + `normalise_voucher`),
+`models/maryland_collection_sync.py` (NEW — the whole mapping/resolution/permission layer),
+`models/investment_record.py` (`maryland_voucher`/`maryland_source`/`maryland_locked`, the
+server-side lock in `write()`, funding uses the A2Z collection date),
+`wizard/maryland_invoice_fetch_wizard.py` + views (NEW — two-stage fetch/review),
+`models/res_config_settings.py` + views (endpoint URL + default lookup method),
+`views/investment_views.xml` (voucher field, list column, search, field locks),
+`views/investment_menu.xml`, `security/ir.model.access.csv`, `__manifest__.py`,
+`tests/shell/test_invoice_lookup.py` (NEW — 34 scenarios).
+
+Two gaps in the API that needed a decision rather than a guess: it sends no **Referred By** (asked
+in the wizard, pre-filled from the logged-in user's employee record, because confirmation refuses
+without it), and `collection_type` does double duty as both the investment-vs-installment gate and
+the product name (gate is a substring match on "investment" so `Investment Collection (GBC)`
+still works).
+
+## 2026-08-20 — Rank-based direct-sale stacking + Commissions button fix [v19.0.2.1.63]
+
+Owner reported INV/2026/00020 paying its Deputy Director seller only DD+AD (3%) while the
+Marketing Manager 5% stayed with the company. Diagnosed on production: stacking qualified
+designations by ORG DOWNLINE MEMBERSHIP, and that seller has exactly one subordinate (an AD), so
+MM had nobody to fold from. Changed to RANK-based (`hierarchy_level`), added a per-project
+toggle defaulting ON, and confirmed with the owner before touching payout logic.
+
+Also fixed, found while reproducing: the investment form's "Commissions" smart button named no
+views, so Odoo served the lowest-priority list — the Investor Royalty one — which is why the
+owner's screenshot had no Designation/Type/Rate/Deduction columns. Views are now explicit and
+the royalty list is priority 99.
+
+Worth remembering: the old stacking test only passed because its fixture left `hierarchy_level`
+at 0 on every job, which disabled the rank-inversion check entirely. Files:
+`models/mlm_commission_engine.py`, `models/project_project.py`, `models/investment_record.py`,
+`views/project_project_views.xml`, `views/commission_views.xml`,
+`tests/shell/test_rank_based_direct_stacking.py` (11, new),
+`tests/shell/test_direct_sale_designation_stacking.py` (fixture + one regression corrected).
+
+## 2026-08-20 — Lifecycle notifications + dashboard download cards [v19.0.2.1.61]
+
+Six SMS templates + six email templates covering Post Funding / Maturity / Withdrawal Paid, each
+with separate customer and employee wording, driven by six Settings toggles that all default OFF.
+New `installment.notification.engine` AbstractModel holds the resolve/render/send/log logic once;
+`installment.sms.log` was extended with a `channel` so SMS and email share one log rather than
+splitting the answer to "was this person told?" across two places. All templates are
+`noupdate="1"` so client edits survive upgrades.
+
+The safety design earned itself immediately: the first run hit `res.partner` having no `mobile`
+field in this Odoo build (the same gotcha as the Maryland API work), and because every send is
+savepointed and swallowed, funding completed normally with the failure logged instead of rolling
+back a posted payment.
+
+Dashboard: added only the two Download cards, group-gated, after the owner said the dashboard
+should not be cluttered. Files: `models/notification_engine.py` (new),
+`data/notification_templates.xml` (new), `models/installment_sms_log.py`,
+`models/installment_sms_template.py`, `models/investment_record.py`,
+`models/commission_withdrawal.py`, `models/investment_royalty_withdrawal.py`,
+`models/res_config_settings.py`, `views/res_config_settings_views.xml`,
+`views/installment_menu.xml`, `views/installment_sms_template_views.xml`,
+`static/src/js/dashboard/commission_dashboard.js`, `static/src/xml/dashboard_templates.xml`,
+`tests/shell/test_lifecycle_notifications.py` (16, green).
+
+## 2026-08-20 — "Own documents only" for investment plans [v19.0.2.1.60]
+
+Owner asked for a per-user checkbox, unticked by default, so a salesman does not see other
+people's investment plans — explicitly modelled on Sales "Own Documents Only". Implemented as a
+new `user_id` (Salesperson) field plus `group_feature_investment_see_all` enforced through
+`ir.rule` on `investment.record` AND on its royalty lines, renewal lines and amount splits (a
+rule on the parent alone would have left the child records readable). Migration backfills
+`user_id` from `create_uid` and grants the right to Manager/Admin tier holders only, so managers
+are unaffected while plain Users get the new restricted default.
+
+Two things worth remembering: the rules had to live in `installment_feature_groups.xml` because
+`installment_security.xml` loads first and cannot reference the new group; and the "read it
+directly by ID" test only fails correctly after `env.invalidate_all()`, because Odoo shares the
+field cache across environments within a transaction. Files:
+`models/investment_record.py`, `views/investment_views.xml`,
+`security/installment_feature_groups.xml`, `security/installment_security.xml`,
+`migrations/19.0.2.1.60/post-grant-see-all.py`,
+`tests/shell/test_own_documents_only.py` (17, green) + 3 existing fixtures updated.
+
+## 2026-08-20 — PDF size guard on the batch downloads [v19.0.2.1.59]
+
+Post-deploy verification of v58 against the LIVE database (not the test fixture) showed the
+unfiltered commission PDF at 152 MB for 2,198 records. Capped PDF at 1,000 commission records
+/ 500 investment plans with a message pointing at Excel and the filters; Excel uncapped
+(250 KB for the same 2,198 rows). Refusal rather than truncation. Files:
+`wizard/commission_records_export_wizard.py`, `wizard/investment_records_export_wizard.py`,
+`tests/shell/test_batch_exports.py` (37 scenarios, green).
+
+## 2026-08-20 — Confirm/Post-Funding rights, admin-only withdrawal deductions, two withdrawal PDFs, batch PDF + Excel downloads [v19.0.2.1.58]
+
+Owner asked for four things in two messages: Confirm and Post Funding as rights that are
+"by default permission is given, then admin can remove it"; the withdrawal
+company/agency deduction fields visible only to admin/sales manager, "and also in pdf";
+two withdrawal PDF buttons (normal employee vs admin); and then "commission record pdf,
+there will be excel download also, pdf handle should be batch handle... in list view or
+investment plan sub menu or wizard I can download all investment plan records with
+details and information, only admin and sales manager can do it, also particular
+permissions."
+
+**The core design problem** was that "granted by default" and "admin can remove it" are
+contradictory in Odoo: a group in a tier's `implied_ids` is granted automatically but
+renders ticked-AND-DISABLED, so it can never be taken away. Resolved by keeping the
+groups standalone and having `migrations/19.0.2.1.58/post-grant-workflow-rights.py`
+hand them out once — to every existing tier holder and to `base.default_user_group`
+(Odoo's own new-user template) — guarded by one config-parameter flag PER right, so
+re-upgrading never re-grants something an admin deliberately revoked, while a right
+added later still rolls out.
+
+**Two real bugs surfaced while testing rather than by reading the code:**
+1. An investment USER could not confirm even holding the new right, because the
+   confirmation cascade CREATES `investment.royalty.line`, `investment.renewal.line`
+   and `commission.record`, and the v56 read-only base tier grants no create on those.
+   Found by probing empirically (grant-on-AccessError loop) rather than guessing. The
+   three ACL rows now hang off `group_feature_investment_confirm` itself, so revoking
+   the right revokes the underlying access too.
+2. Both new exports crashed for a Sales Manager, because they print journal names and
+   invoice numbers and a real Sales Manager has no Accounting access. First fixed with
+   `sudo()`; owner pushed back ("why are you using sudo for accounting invoicing, just
+   accounting module permission, I will give it manually if needed, or it will auto
+   change") and was right — reworked to a plain `has_access('read')` check: those
+   columns come back blank with a visible note explaining why, and fill in the moment
+   the user is given Accounting > Billing. Verified in the test by granting the group
+   mid-run and re-rendering.
+
+**Files:** `security/installment_feature_groups.xml` (4 new groups, no privilege so they
+render as checkboxes), `security/ir.model.access.csv` (+5 rows),
+`migrations/19.0.2.1.58/post-grant-workflow-rights.py` (new),
+`models/investment_record.py` (`_check_workflow_right`, wired into `action_confirm` and
+`action_register_funding`), `views/investment_views.xml` (buttons gated),
+`views/commission_withdrawal_views.xml` (deduction figures gated),
+`report/commission_withdrawal_report_template.xml` (split into core + employee + internal),
+`report/commission_withdrawal_report.xml`, `report/commission_withdrawal_report.py` (new),
+`report/commission_records_list_report.py`/`.xml` (rewritten for nested grouping),
+`report/investment_records_list_report.py`/`.xml` (new),
+`wizard/commission_records_export_wizard.py`/`_views.xml` (new),
+`wizard/investment_records_export_wizard.py`/`_views.xml` (new),
+`views/commission_menu.xml`, `views/investment_menu.xml`, `report/__init__.py`,
+`wizard/__init__.py`, `__manifest__.py`.
+
+**Verification:** new `tests/shell/test_workflow_rights_and_withdrawal_pdf.py` (22) and
+`tests/shell/test_batch_exports.py` (35), both green; a real rewound 57→58 migration
+rehearsal on the scratch DB (module version reset, grants and flags deleted, upgrade
+re-run, log confirms all four rights granted); full shell suite re-run with no new
+failures (the three long-standing pre-existing failures —
+`test_commission_balance_split`, `test_followup_fixes`, `test_permission_split` —
+remain, unrelated). `test_investment_only_user.py` fixture updated to grant the two
+default-granted rights explicitly, which a UI-created user gets from
+`base.default_user_group`.
+
+## 2026-08-17 — Pre-deployment security audit: 14 bugs fixed [v19.0.2.1.37]
+
+Owner asked for a full module audit ("all py xml csv html css js file should be check")
+right after the permission overhaul shipped. Ran 5 parallel audits (security, commission
+engine, investment lifecycle, installment+dashboard, views/wizards/frontend); one agent
+(installment+dashboard) stalled mid-task waiting on its own sub-agents and had to be
+explicitly resumed to finish. Findings were reported to the owner in priority order as
+each audit landed; owner said "yes" to fixing everything found, including a follow-up
+batch surfaced by a background sub-pass of the investment-lifecycle audit that came in
+after the first "yes."
+
+Fixed 4 pre-existing critical issues that had nothing to do with today's permission
+work (public unauthenticated enumeration on the portal lookup routes, commission
+withdrawal self-approval via RPC, refund wizard accepting negative amounts/double
+refunds, and a silently-dead SMS reminder feature caused by an Odoo-build field that
+no longer exists), plus 6 regressions the permission overhaul itself introduced
+(Job Position form breaking for non-admins, unreachable accountant withdrawal
+buttons, a demo-wizard sudo gap, a res.partner ir.rule that OR'd itself into
+uselessness for dual-role staff, and action_mature/action_terminate having no
+server-side check at all), plus 4 more found in a follow-up sub-pass (a royalty-line
+Hold action with no permission check, a genuine commission-engine correctness bug
+where reversing a non-final royalty period left already-approved commissions
+approved, a missing import causing a raw crash, and two core-model fields that broke
+for any non-installment/investment user). Full list and exact fix per item in
+CHANGELOG.md's 19.0.2.1.37 entry — including what was reported but deliberately NOT
+fixed this pass (dashboard-wide commission visibility is a policy question, not
+just a bug; org-chart bypass is an Odoo-build limitation already documented; a couple
+of low-severity conventions).
+
+One self-inflicted regression caught before it shipped: the year-1 royalty-reversal
+fix initially broke the NORMAL (non-reversal) approval path, because broadening the
+query to include already-`approved` commissions meant `action_approve()` was then
+called on rows that were already approved, which raises `ValidationError`. Caught by
+re-running the master shell suite immediately after the fix (28/28 → 1 failure →
+scoped the `action_approve()` call to the not-yet-approved subset → 28/28 again),
+not by a design review — a reminder that "broaden a search filter" changes need the
+same re-test discipline as any other change, even when the fix reads as obviously
+correct in isolation.
+
+Verified: full module upgrade clean; master suite 28/28; test_commission_permissions,
+test_special_bonus (27/27), test_extra_commission (11/11),
+test_master_audit_full_lifecycle (12/12), test_balance_adjustment (13/13),
+test_royalty_approval (26/26), test_commission_balance_split (11/11),
+test_qa_fixes_maryland2 (13/13) all re-ran clean. **Not yet deployed to production.**
+
+## 2026-08-17 — Investment-side Sales User / Manager / Admin permission overhaul [v19.0.2.1.36]
+
+Owner sent a full audit request ("check all py files, xml files... full audit before
+deployment... investment part, investment part minor [installment], also dashboard
+part") followed by an explicit 22-point role permission spec for the Investment side
+before any deployment. Session's five parallel audit agents (security/permissions,
+commission engine, investment lifecycle, installment+dashboard, views/wizards) had
+all failed on launch (hit the account's usage limit, reset ~1hr later) before the
+owner sent the 22-point spec directly — proceeded straight to implementing the spec
+rather than re-running the stale audit, since it fully superseded "just tell me what
+you find."
+
+Read `security/installment_security.xml` + `ir.model.access.csv` first to confirm the
+existing group model: `group_investment_user` (Salesman) → `_manager` (Sales Manager)
+→ `_admin` (Admin), each implying the one before it (Admin has Manager has User).
+Mapped every one of the owner's 22 items onto this hierarchy — see CHANGELOG.md
+19.0.2.1.36 for the full mapping and the one flagged conflict with a prior explicit
+decision (`test_permission_split.py` says tenure/interval should stay Manager-editable;
+today's spec said Admin-only for the whole Royalty Rule section — implemented today's
+instruction, flagged the conflict, did not silently pick one).
+
+**Real bug caught while implementing, not by the audit**: two of the "only Admin can
+see" items (`designation.commission.rule`/`.line`, `designation.sb.rule`) are read
+directly by the commission engine (`mlm_commission_engine.py`, plus
+`project_project.py`/`product_template.py`'s informational status badges,
+`commission_dashboard.py`'s hierarchy builder) with NO `.sudo()`, because until today
+every role could read them. Tightening the ACL to Admin-only without also adding
+`.sudo()` at those ~11 call sites would have broken `action_confirm()` — the single
+most important button in the whole module — for every Salesman and Manager. Caught
+this BEFORE deploying anywhere by tracing every read site and grep-confirming full
+coverage, not by a test catching it after the fact (none of the existing shell tests
+run as a non-admin user through the UI layer). Added `.sudo()` at every site; the
+master shell suite (28/28) plus 8 more targeted test files re-ran clean afterward.
+
+Two OTHER "only Admin" items (`investment.amount.split`, `investment.commission.structure`)
+were **deliberately left with their original, unrestricted ACL** — the exact same
+audit turned up far more (~10+) internal call sites reading these two models via
+plain One2many field access (`record.commission_structure_ids`,
+`tmpl.amount_split_ids`, etc.) scattered across `investment_record.py`,
+`mlm_commission_engine.py`, `res_partner.py`, `hr_employee.py`, `product_template.py`,
+`project_project.py` — high risk of missing one in a single pass and silently
+breaking funding/renewal in production. "Only Admin can see it" is enforced at the
+view layer only for these two (smart buttons + menus hidden); a future session should
+finish the `.sudo()` sweep before tightening the ACL for real.
+
+Also discovered mid-task: `ir.actions.client` has no `groups_id` field in this Odoo
+19 build (`ValueError: Invalid field 'groups_id' in 'ir.actions.client'` on upgrade,
+confirmed by testing it) — unlike `ir.actions.act_window`, which... also turned out
+not to have it in this build either (same error). Both Organization Chart actions
+rely on menu-level `groups=` only; the dashboard's JS quick-nav card that opens the
+client action directly has no server-side gate — flagged as a residual gap, not
+silently fixed with something untested.
+
+New `res.partner` ir.rule pair (Installment + Investment axes) added for "sales man
+reads customers, manager/admin edits them" — deliberately scoped to partners that
+already have an `investment_ids`/`installment_plan_ids` link, not every contact in
+the database, so new-customer onboarding and unrelated Contacts-app use (vendors,
+banks, delivery addresses) are unaffected.
+
+Verified: full local module upgrade (`-u installment_management --stop-after-init`)
+clean on `test_fresh_full`; master shell suite 28/28; `test_commission_permissions.py`,
+`test_special_bonus.py` (27/27), `test_extra_commission.py` (11/11),
+`test_rank_inversion_sb.py` (12/12), `test_sb_designation_rules.py` (18/18),
+`test_agency_deduction_rename_and_sb_records.py` (11/11),
+`test_qa_fixes_maryland2.py` (13/13), `test_master_audit_full_lifecycle.py` (12/12),
+`test_balance_adjustment.py` (13/13), `test_royalty_approval.py` (26/26),
+`test_commission_balance_split.py` (11/11) all re-ran clean. Only the two
+already-documented pre-existing failures remain
+(`test_permission_split.py`, `test_followup_fixes.py`), unchanged from before this
+work. **Not yet deployed to production `maryland2`** — pending the owner's review of
+the flagged conflict and residual gaps above.
+
+## 2026-08-11 — Fix: Extra Commission Year 2+ was silently forced identical to Year 1 [v19.0.2.1.35]
+
+Owner reported: "extra commission, 1st year rate is different and 2nd year is different... I think
+you make it fixed" — suspecting Extra Commission's every-year repeat was hardcoding one rate for
+both years. Checked production database first (`select ... from hr_employee where
+extra_commission_percent > 0` — SSH auth failed twice at that moment, a transient/lockout issue, not
+pursued further since the root cause was confirmed directly in code instead) then read
+`_snapshot_commission_structure()`'s every_year branch: `dict(extra_row, payment_type_id=trail_type.id,
+year_number=2, repeat_from_year=True)` — a plain dict copy with no `rate=` override, so Year 2 always
+got the exact Year-1 rate. Confirmed real bug, not a misunderstanding — every other per-year mechanism
+in this module (Special Bonus, designation commission) already supports two different rates; Extra
+Commission was the one gap.
+
+Fixed by adding `extra_commission_renewal_percent` (on `hr.employee`) and `renewal_percent` (on
+`hr.employee.extra.commission.line`), both falling back to the Year-1 value when left at 0 — zero
+migration, matching this module's established pattern everywhere else a new per-year field was added
+this session. The snapshot's Year-2 row now reads `rate=line.renewal_percent or line.percent`.
+
+Tested live before touching code: confirmed the exact bug (a manual scenario with `renewal_percent`
+naturally couldn't exist yet, but reading the code made the "always identical" behavior undeniable).
+After the fix: a fresh scenario with Year 1 = 2%, Year 2 = 5% on a 100000 sale produced 2000 and 5000
+respectively (previously would have produced 2000 both years). A second scenario with `renewal_percent`
+left unset produced identical amounts both years, proving zero-migration. Added as a permanent
+regression scenario in `tests/shell/test_extra_commission.py`. Full 27-file shell suite re-run — 0
+regressions outside the same two pre-existing unrelated failures noted in every prior entry this
+session (`test_followup_fixes.py`, `test_permission_split.py`).
+
+## 2026-08-11 — Change: Extra Commission is a real Agency deduction, frozen at confirm [v19.0.2.1.34]
+
+Owner clarified exactly how Extra Commission should interact with Agency: "extra commission basically
+deduct from agency... if agency percent is 5 and extra commission total is 2, then agency amount
+will be 3 percent, then when investment confirm it will split according to new agency amount
+percentage, that is 3, not 5... if extra commission is more than 5 it will show soft warning." Asked
+directly whether this was already how it worked.
+
+Checked: **no** — the existing v19.0.2.1.29 mechanism only showed Extra Commission as an
+*informational* deduction (a separate `extra_commission_adjustment` split row with a negative
+Agency amount) next to an Agency amount that stayed at its full configured percentage. The real
+100% split never actually shrank Agency. Confirmed via clarifying questions: Agency should floor at
+0% (never go negative) if Extra Commission exceeds it, with a soft non-blocking warning; and the old
+informational row should be removed now that the real split reflects the deduction directly (no more
+double-explaining the same thing two ways).
+
+Implemented:
+- New `investment_record._resolve_raw_agency_percent()` (isolates just the Agency-bucket half of
+  `_get_amount_split_percents()`'s project-wins-over-product source resolution) and
+  `_freeze_extra_commission_agency_deduction(chain)` (sums `extra_commission_percent` for every
+  chain employee who actually has Recipients configured — i.e., who actually gets paid — and freezes
+  both the raw base % and the deduction % onto the investment record).
+- Wired into `_snapshot_commission_structure()` (runs at confirm, well before funding), reusing the
+  `chain` variable already computed there for the Extra Commission recipient-line loop.
+- `_get_amount_split_percents()` now applies `max(0, base - deduction)` to the `agency` bucket for
+  any confirmed record, using the FROZEN numbers, not a live project/product lookup — so it's
+  immune to later admin changes, matching this module's "paid as sold" convention everywhere else.
+  Company (the remainder bucket in `investment.amount.split._create_for_investment()`) naturally
+  absorbs whatever percentage Agency gives up — no other bucket needed adjusting.
+- Removed `_record_extra_commission_agency_adjustment()` and its call from `action_register_funding()`
+  entirely — real production risk check first: queried whether any real investment already had an
+  `extra_commission_adjustment` row (none did, since Extra Commission Recipients hadn't yet been
+  configured for real on any production employee at the time of this change), so nothing needed a
+  migration.
+- `extra_commission_agency_status` (kept, same field name, recomputed from the two new frozen
+  percent fields instead of comparing against a static Agency rupee amount) now explains the
+  reduction directly: "Agency reduced from 5.00% to 3.00% because of 2.00% Extra Commission..." or,
+  over the limit, "...EXCEEDS Agency (X%) — Agency floored at 0%... Shortfall: Y%."
+- `tests/shell/test_extra_commission_recipient_lines.py` scenarios 5-6 rewritten: proves the real
+  3000/3%% Agency amount (not the old unchanged 5000), proves the old adjustment row no longer gets
+  created, proves the floor-at-0%% behavior on a 20%% Extra Commission case, and — the critical new
+  regression — proves that raising the project's Agency %% AND the employee's Extra Commission %%
+  after confirmation does NOT change the already-confirmed sale's frozen numbers at all.
+
+Full local suite re-run: 27 shell test files (including the new one) all pass, plus the same two
+pre-existing unrelated failures already noted in earlier entries (`test_followup_fixes.py`,
+`test_permission_split.py`).
+
+Also built a live, real-data proof script (`full_scenario_proof.py`, run against a local scratch
+copy, not production) demonstrating the complete "paid as sold" guarantee across ALL FOUR commission
+types at once on one investment: Direct/Hierarchical, In-charge, Special Bonus, and Extra
+Commission all frozen identically at confirm; three different rates (Director's Extra Commission,
+the Special Bonus rule, Manager's designation rate) changed live immediately after confirmation; Year
+1 commission re-read from the database afterward and found byte-identical to before the changes.
+Used to build the visual report's "One real investment" walkthrough section with real captured
+numbers, not hypothetical ones.
+
+## 2026-08-11 — Add: Commission Balance Split + per-category cadence + Loan receipt [v19.0.2.1.33]
+
+Owner asked to verify royalty-maturity commission approval/balance flow, then requested the balance
+itself split into 4 tracked categories (Direct/Normal, In-charge, Special Bonus, Extra Commission),
+each independently withdrawable on its own admin-configurable cadence (their own examples: In-charge
+monthly, normal commission anytime, SB/extra "like this" — i.e. also admin-configurable), a
+receipt/voucher for loans taken against balance, and a global toggle to collapse everything back to
+one combined balance. Went through Plan Mode with 4 AskUserQuestion clarifications (all
+"Recommended" chosen): cadence fully admin-configurable per category, not hardcoded; "connected with
+accounting journal" means keep the existing shared GL accounts and just label entries by category
+(no new accounts); the loan/receipt request turned out to already exist as a full feature
+(`commission.balance.adjustment`, category='loan') — only a printable receipt was missing, so that's
+all that was added, and loan recovery stays category-agnostic; the single-balance toggle is one
+global setting defaulting to today's combined behavior (zero migration).
+
+Implementation, in dependency order:
+1. Extracted the balance formula (previously duplicated independently in
+   `hr.employee._compute_commission_balance` and `commission.withdrawal._compute_available_balance`
+   — an existing AGENTS.md-flagged issue) into one shared `commission.record._read_balance_totals()`,
+   parameterized by an optional `stream_type` filter. Verified byte-identical against
+   `test_master_audit_full_lifecycle.py`/`test_balance_adjustment.py` before adding anything new.
+2. Added `hr.employee.commission_balance_direct/_incharge/_special_bonus/_extra_commission` (always
+   computed, sum to the existing grand total exactly — tested as an explicit invariant),
+   `commission.withdrawal.balance_category`, and 9 new `res.config.settings` fields (1 toggle + 4×
+   cadence Selection + 4× custom-days Integer), all defaulting to preserve today's exact behavior.
+3. Wired `action_approve()`'s commission search to filter by category when set, and added
+   `_check_balance_cadence()` (called from `action_submit()`) enforcing the configured cadence with
+   a clear next-eligible-date error message.
+4. Updated `cron_auto_create_withdrawals()` to loop per category in split mode (skipping categories
+   still in cooldown) and to call `action_submit()` instead of writing state directly, so cron and
+   manual withdrawals share the exact same cadence gate. Also gave it per-employee-per-category
+   savepoint isolation it didn't have before (a bonus reliability fix, not requested but low-risk).
+5. Added a printable "Balance Adjustment Voucher" report for `commission.balance.adjustment` — the
+   one real gap in the existing Loan/Advance feature.
+6. Views: employee form gets a conditionally-visible "Balance by Category" group; withdrawal form
+   gets `balance_category` (required only in split mode) plus list/search/groupby additions; Settings
+   gets a new "Commission Balance Split" block.
+
+**Real production data check before shipping**: queried `maryland2` directly — confirmed the
+combined-balance default change affects zero real behavior (the toggle defaults to exactly today's
+pooled behavior); no real withdrawal or employee data needed migration.
+
+New `tests/shell/test_commission_balance_split.py` (11 scenarios): combined-mode-is-default
+regression proof, split-mode 4-category sum invariant (incl. open credit adjustments), monthly
+cadence blocking a repeat In-charge withdrawal with the exact next-eligible-date in the error, a
+different category unaffected in the same run, custom-days boundary (day 6 blocked / day 7 allowed),
+Loan/Advance settlement proven category-agnostic even in split mode, the new receipt report
+rendering, and withdrawn-by-category correctness. Full existing 26-file shell suite re-run — 0
+regressions outside the same two pre-existing, unrelated failures already noted in the v19.0.2.1.32
+entry (`test_followup_fixes.py`, `test_permission_split.py` — `royalty_percentage`/permission checks,
+untouched by this change). One implementation snag worth recording: `@api.constrains('balance_category')`
+alone never fired on `create()` when `balance_category` was omitted entirely from the vals (Odoo only
+re-validates fields that were actually part of the create/write) — fixed by also listing
+`'employee_id'` (always present) in the constrains decorator.
+
+## 2026-08-11 — Change: Extra Commission never paid to the entitled employee [v19.0.2.1.32]
+
+Follow-up to the v19.0.2.1.29 Recipient Lines redesign. Owner spotted, on real production data
+(investment INV/2026/00026), that Md. Babul Hossain — who has a 2% Extra Commission entitlement —
+was still being paid directly. Diagnosed via direct production query: this was not a bug, it was
+the designed zero-migration fallback (no Recipients configured → pay the entitled employee, exactly
+like every sale before Recipients existed). Only two employees on all of production had
+`extra_commission_percent > 0`: Kasem Sikder (already had 3 real Recipients configured — working
+correctly, proved by the same commission list the owner was looking at) and Md. Babul Hossain (zero
+Recipients — the one still self-paying).
+
+Owner's explicit instruction: "extra commission is only for recipient... if there is no recipient,
+he will not get it either" — remove the fallback entirely, for every employee, not just Babul.
+Implemented in `_snapshot_commission_structure()` (`investment_record.py` and `installment_plan.py`
+identically): the branch that created a self-paying row when `extra_commission_line_ids` was empty
+is gone — that case now creates no row at all. Updated the employee-form status message
+(`hr_employee.py::_compute_extra_commission_lines_status`) to explicitly warn when a percentage is
+set but no Recipients exist ("NOT being paid to anyone"), and updated the view help text
+accordingly. Updated `test_extra_commission.py`, `test_extra_commission_recipient_lines.py`, and
+`test_master_audit_full_lifecycle.py` for the new rule (all previously asserted the old
+pay-self-when-empty fallback); full local suite re-run — 0 regressions outside two pre-existing,
+unrelated failures (`test_followup_fixes.py`'s `royalty_percentage` reset-at-confirm assertion and
+`test_permission_split.py`'s royalty-percent permission check, both failing independently of this
+change, traced to `_sync_product_defaults(preserve_royalty=True)` from earlier in this session —
+noted for a separate follow-up, not touched here).
+
+Did NOT touch real recipient data on production — the demo/placeholder recipients used earlier to
+prove the feature (Field Agent 1-4, Regional Agent 1-3) only ever existed on a local test copy.
+Real Recipients for Md. Babul Hossain still need to be added on production once the owner provides
+the actual names.
+
+## 2026-08-11 — Fix: Special Bonus paid twice at every renewal year [v19.0.2.1.31]
+
+Client reported (from a real investment on production): "1st year commission gives once, that's
+correct, but I see it happening more than once." Traced to `mlm.commission.engine.distribute_renewal()`:
+its two Special Bonus branches (LEGACY pre-v19.0.2.1.27 flat-pool, NEW per-designation) were `if`/`if`,
+not `if`/`elif`, and the LEGACY branch's guard checked only that `record.sb_line_ids` was non-empty —
+true for every v19.0.2.1.27+ investment too (those are the Year-1 per-designation rows). So both
+branches fired on every renewal year: the correct one at Year-2's own rate, and a phantom second one
+misreading the Year-1 rows as "legacy" and re-applying Year-1's rate to the renewal. Year 1 itself
+was unaffected (only one distribution path exists there). Fixed by filtering the legacy branch to
+genuinely-legacy lines (`not line.designation_id`), matching the existing marker-field convention
+(AGENTS.md gotcha #31, now #34 for this specific case).
+
+Identified via a read-only SQL scan (every `special_bonus` commission.record whose `renewal_line_id`
+is set and whose `commission_rate` doesn't match the corresponding frozen
+`investment_renewal_sb_line.sb_rate`) across the ENTIRE production database, not just the investment
+the client pointed at — found the bug affects every investment confirmed since v19.0.2.1.27 that had
+Special Bonus configured and reached a renewal year: **124 phantom duplicate commission.record rows
+across investments 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 21, 22, 23, 24, 25**. Verified every one was
+still `state='pending'` and unlinked to any withdrawal (`withdrawal_id IS NULL`) before removing —
+none had been approved or paid, so this was a pending-liability correction only, not a claw-back.
+Deleted via Odoo's ORM (`commission.record.unlink()`, not raw SQL, so any model-level integrity
+logic still applies) on production directly, then re-ran the same scan to confirm zero remain.
+
+Also shipped in the same deploy (client follow-up requests):
+- **Special Bonus Rules now editable inline on the project form** (new `project.project.sb_rule_ids`
+  one2many, under a new "Special Bonus Rules (this project)" group) instead of only reachable via
+  the separate MLM Configuration menu.
+- **Extra Commission Recipients section is always visible** on the employee's Extra Commission tab
+  (removed the `invisible="not extra_commission_percent"` guard that hid it until a percent was
+  already typed, which was confusing the owner into thinking the feature didn't exist).
+
+New regression scenario in `tests/shell/test_sb_designation_rules.py` (#6b) locks in the fix: asserts
+the renewal year's SB commission-record count and per-employee amount match the renewal rate exactly.
+Full local suite re-verified on two independent scratch DBs before deploying.
+
+Files: `models/mlm_commission_engine.py`, `models/project_project.py`, `views/project_project_views.xml`,
+`views/hr_employee_commission_views.xml`, `tests/shell/test_sb_designation_rules.py`.
+
+## 2026-08-10 — Rename: "Administration Amount/Account" → "Administration Cost" [v19.0.2.1.30]
+
+Client follow-up request after the Extra Commission redesign shipped: rename the "Administration"
+split bucket to "Administration Cost" everywhere it's shown as a label. Display-string-only change —
+`split_administration_percent`/`administration_percent`/`administration_amount` field labels, the
+Skipped-Designation-Destination selection option label, the amount-split list column, and every
+user-facing chatter/status message that names the bucket. Deliberately left unchanged: "Administration
+Payable Account," "Administration Retention Income Account," and "Administration Deduction %" — these
+name a specific configured GL account or a distinct deduction mechanism, not the split bucket the
+rename was about. No field/technical name or database column renamed, zero migration.
+
+Deployed to production `maryland2` in the same pass as v19.0.2.1.29 (Extra Commission). Deploy hit a
+real production blocker worth recording: the pre-upgrade module-code backup was copied to
+`/opt/odoo19/custom/installment_management_OLD_19.0.2.1.28_<timestamp>` — INSIDE the addons path — and
+Odoo's module scanner rejects any addons-path subfolder whose name isn't a valid Python identifier
+(dots from the version number), so `ir_module_module.update_list()` crashed with `FileNotFoundError:
+Invalid module name` on every upgrade attempt, all silently logged only to `/var/log/odoo/odoo19.log`
+(not the SSH session's stdout/stderr, since `logfile` is configured) — recorded as AGENTS.md gotcha
+addition. Fixed by moving the backup to `/home/adminuser/` (outside the addons path) before retrying;
+upgrade then completed cleanly (`ir_module_module.latest_version` confirmed `19.0.2.1.30`, `state`
+`installed`), service restarted, HTTP 200 verified.
+
+Files: `models/investment_amount_split.py`, `models/project_project.py`, `models/product_template.py`,
+`models/investment_record.py`, `models/investment_commission_structure.py`, `models/res_config_settings.py`,
+`views/investment_amount_split_views.xml`, `views/project_project_views.xml`,
+`views/product_template_views.xml`, `views/res_config_settings_views.xml`.
+
+## 2026-08-10 — Extra Commission redesign: split to recipient lines, Agency deduction shown [v19.0.2.1.29]
+
+Owner's request: Extra Commission's declared % on an employee should no longer be paid to that
+employee personally — instead split across other people the admin explicitly adds (searchable by
+name/mobile/agent code, which already worked everywhere via `hr.employee.name_search` — confirmed,
+no new search code needed), added once on the employee and reused on every future sale. Also: Extra
+Commission paid on a sale should show as a deduction against that sale's Agency amount (informational
+only, no journal entry, mirroring the existing Special Bonus unsettled-adjustment pattern), with a
+non-blocking warning if it exceeds that sale's own Agency amount. Clarified via AskUserQuestion before
+implementation: recipient lines live on the employee (not re-entered per sale); the Agency deduction
+is a split-adjustment row, not a real accounting entry; the warning compares against this one sale's
+Agency amount, not a running balance; the line-total check is soft, never blocking; applies to both
+Investment and Installment Plan sides (the Agency-deduction part is necessarily Investment-only —
+plans have no Company/Agency/Administration split concept at all).
+
+Built additively, zero migration (same pattern as the Special Bonus redesign, AGENTS.md #30/#32): new
+`hr.employee.extra.commission.line` model, new `source_employee_id` field on the structure/snapshot/
+commission-record models to keep "who earned it" separate from "who got paid" — an employee with no
+recipient lines configured (the default, and every already-confirmed sale) keeps paying themselves
+directly, byte-for-byte unchanged. New `extra_commission_adjustment` amount-split type, backfilled at
+funding time (same timing as the SB backfill, since Agency's amount doesn't exist until
+`action_register_funding()`). New per-sale (not per-template) soft-warning field
+`extra_commission_agency_status`. Full local regression suite re-verified on two independent scratch
+DBs (a fresh install, and a real-data restore) — zero regressions; `test_extra_commission.py` needed
+no changes since it configures no recipient lines anywhere, doubling as the backward-compatibility
+proof.
+
+Files: `models/hr_employee.py`, `models/investment_commission_structure.py`,
+`models/commission_structure_snapshot.py`, `models/investment_record.py`, `models/installment_plan.py`,
+`models/investment_amount_split.py`, `models/mlm_commission_engine.py`, `models/commission_record.py`,
+`views/hr_employee_commission_views.xml`, `views/investment_views.xml`,
+`security/ir.model.access.csv`, `tests/shell/test_extra_commission_recipient_lines.py` (new).
+
 ## 2026-08-10 — Designation Commission Rules: remove hard balance block, add universal total [v19.0.2.1.28]
 
 Owner hit the hard "Commission % must equal designation rules total" block while trying to raise a

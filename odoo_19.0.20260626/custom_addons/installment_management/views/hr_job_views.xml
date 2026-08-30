@@ -29,7 +29,16 @@
                         are configured under <b>MLM Configuration → Designation Rules</b>. The rules below are linked to this Job Position.
                     </div>
 
-                    <group string="Commission Rules" invisible="not enable_commission">
+                    <!-- v19.0.2.1.37 FIX: designation.commission.rule is now
+                         Admin-only (see AGENTS.md #39/#40) — this group MUST
+                         use groups= (which strips the field from the arch
+                         entirely) rather than relying on invisible= alone
+                         (which still fetches the field's data), or every
+                         non-admin opening ANY Job Position — including from
+                         core HR menus, not just this module's own — hit a
+                         hard AccessError. -->
+                    <group string="Commission Rules" invisible="not enable_commission"
+                           groups="installment_management.group_investment_admin,installment_management.group_installment_admin">
                         <field name="designation_rule_ids" nolabel="1">
                             <list>
                                 <field name="project_id"/>

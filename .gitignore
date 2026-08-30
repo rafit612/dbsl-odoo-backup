@@ -12,6 +12,10 @@
 # --- Odoo source trees (community + enterprise, every version) --------------
 # e.g. odoo_19.0.20260626/odoo-19.0.post20260626/, odoo_18.0+e.20260626/odoo-18.0+e.20260626/
 odoo_*/odoo-1*/
+# top-level upstream checkouts (odoo-master 1.2 GB, enterprise-master 777 MB):
+# same policy — source, not module work, and re-downloadable.
+odoo-master/
+enterprise-master/
 
 # --- Python virtual environments --------------------------------------------
 venv/

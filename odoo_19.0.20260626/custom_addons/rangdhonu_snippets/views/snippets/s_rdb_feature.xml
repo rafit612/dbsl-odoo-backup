@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- Native Odoo/Bootstrap carousel (same structure as website.s_carousel), so the
+     builder shows "Slide (n/m)" with Add / Remove / Re-order.
+     Every slide carries BOTH media:
+       * the slide background  -> Background option = Image OR Video
+                                  (YouTube / Vimeo / Dailymotion / Instagram)
+       * the inset card        -> its own <video>, replaceable per slide
+     plus its own category, title, location and link. -->
+<template id="s_rdb_feature" name="Rongdhanu Featured">
+<section class="s_rdb_feature rdb-site rdb-feature s_carousel_wrapper p-0" id="rdb-projects" data-snippet="s_rdb_feature" data-name="Rongdhanu Featured" aria-label="Featured projects">
+        <t t-set="funiq" t-value="datetime.datetime.now().microsecond"/>
+        <div t-attf-id="rdbFeatureCarousel{{funiq}}" class="s_carousel s_carousel_default carousel slide carousel-fade rdb-feature-carousel" data-bs-ride="true" data-bs-interval="5500">
+            <div class="carousel-inner">
+
+                <div class="carousel-item active oe_img_bg o_bg_img_center o_bg_img_origin_border_box rdb-fslide" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-alim-nibash.jpg');" data-name="Slide">
+                    <div class="rdb-fov" aria-hidden="true"/>
+                    <div class="rdb-wrap rdb-feature-in">
+                        <p class="rdb-kicker">Featured Projects</p>
+                        <p class="rdb-fcat">Residential · Completed</p>
+                        <h2 class="rdb-fname">Alim Nibash</h2>
+                        <p class="rdb-floc">Khilgaon, Dhaka</p>
+                        <a class="rdb-fview" href="/projects">
+                            <span class="ic"><svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>View Project
+                        </a>
+                    </div>
+                    <div class="rdb-finset">
+                        <video src="/web/content/395" autoplay="autoplay" muted="muted" loop="loop" playsinline="playsinline"/>
+                    </div>
+                </div>
+
+                <div class="carousel-item oe_img_bg o_bg_img_center o_bg_img_origin_border_box rdb-fslide" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-khandaker-villa.jpg');" data-name="Slide">
+                    <div class="rdb-fov" aria-hidden="true"/>
+                    <div class="rdb-wrap rdb-feature-in">
+                        <p class="rdb-kicker">Featured Projects</p>
+                        <p class="rdb-fcat">Residential · Completed</p>
+                        <h2 class="rdb-fname">Khandaker Villa</h2>
+                        <p class="rdb-floc">Khilgaon, Dhaka</p>
+                        <a class="rdb-fview" href="/projects">
+                            <span class="ic"><svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>View Project
+                        </a>
+                    </div>
+                    <div class="rdb-finset">
+                        <video src="/web/content/395" autoplay="autoplay" muted="muted" loop="loop" playsinline="playsinline"/>
+                    </div>
+                </div>
+
+                <div class="carousel-item oe_img_bg o_bg_img_center o_bg_img_origin_border_box rdb-fslide" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-bepari-lodge.jpg');" data-name="Slide">
+                    <div class="rdb-fov" aria-hidden="true"/>
+                    <div class="rdb-wrap rdb-feature-in">
+                        <p class="rdb-kicker">Featured Projects</p>
+                        <p class="rdb-fcat">Residential · Completed</p>
+                        <h2 class="rdb-fname">Bepari Lodge</h2>
+                        <p class="rdb-floc">East Baridhara, Dhaka</p>
+                        <a class="rdb-fview" href="/projects">
+                            <span class="ic"><svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>View Project
+                        </a>
+                    </div>
+                    <div class="rdb-finset">
+                        <video src="/web/content/395" autoplay="autoplay" muted="muted" loop="loop" playsinline="playsinline"/>
+                    </div>
+                </div>
+
+                <div class="carousel-item oe_img_bg o_bg_img_center o_bg_img_origin_border_box rdb-fslide" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-ruzi-garden.jpg');" data-name="Slide">
+                    <div class="rdb-fov" aria-hidden="true"/>
+                    <div class="rdb-wrap rdb-feature-in">
+                        <p class="rdb-kicker">Featured Projects</p>
+                        <p class="rdb-fcat">Residential · Upcoming</p>
+                        <h2 class="rdb-fname">Ruzi Garden</h2>
+                        <p class="rdb-floc">Bongshal, Dhaka</p>
+                        <a class="rdb-fview" href="/projects">
+                            <span class="ic"><svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>View Project
+                        </a>
+                    </div>
+                    <div class="rdb-finset">
+                        <video src="/web/content/395" autoplay="autoplay" muted="muted" loop="loop" playsinline="playsinline"/>
+                    </div>
+                </div>
+
+                <div class="carousel-item oe_img_bg o_bg_img_center o_bg_img_origin_border_box rdb-fslide" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-ab-tower.jpg');" data-name="Slide">
+                    <div class="rdb-fov" aria-hidden="true"/>
+                    <div class="rdb-wrap rdb-feature-in">
+                        <p class="rdb-kicker">Featured Projects</p>
+                        <p class="rdb-fcat">Residential · Ongoing</p>
+                        <h2 class="rdb-fname">A B Tower</h2>
+                        <p class="rdb-floc">Rajshahi</p>
+                        <a class="rdb-fview" href="/projects">
+                            <span class="ic"><svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>View Project
+                        </a>
+                    </div>
+                    <div class="rdb-finset">
+                        <video src="/web/content/395" autoplay="autoplay" muted="muted" loop="loop" playsinline="playsinline"/>
+                    </div>
+                </div>
+
+                <div class="carousel-item oe_img_bg o_bg_img_center o_bg_img_origin_border_box rdb-fslide" style="background-image: url('/rangdhonu_snippets/static/src/img/projects/rdb-paltan-icon-trade-center.jpg');" data-name="Slide">
+                    <div class="rdb-fov" aria-hidden="true"/>
+                    <div class="rdb-wrap rdb-feature-in">
+                        <p class="rdb-kicker">Featured Projects</p>
+                        <p class="rdb-fcat">Commercial · Ongoing</p>
+                        <h2 class="rdb-fname">Paltan Icon Trade Center</h2>
+                        <p class="rdb-floc">Purana Paltan Line, Dhaka</p>
+                        <a class="rdb-fview" href="/projects">
+                            <span class="ic"><svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>View Project
+                        </a>
+                    </div>
+                    <div class="rdb-finset">
+                        <video src="/web/content/395" autoplay="autoplay" muted="muted" loop="loop" playsinline="playsinline"/>
+                    </div>
+                </div>
+
+            </div>
+            <button class="carousel-control-prev o_not_editable" contenteditable="false" t-attf-data-bs-target="#rdbFeatureCarousel{{funiq}}" data-bs-slide="prev" aria-label="Previous project" title="Previous">
+                <span class="carousel-control-prev-icon" aria-hidden="true"/>
+                <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next o_not_editable" contenteditable="false" t-attf-data-bs-target="#rdbFeatureCarousel{{funiq}}" data-bs-slide="next" aria-label="Next project" title="Next">
+                <span class="carousel-control-next-icon" aria-hidden="true"/>
+                <span class="visually-hidden">Next</span>
+            </button>
+            <div class="carousel-indicators o_not_editable">
+                <button type="button" t-attf-data-bs-target="#rdbFeatureCarousel{{funiq}}" data-bs-slide-to="0" class="active" aria-label="Slide 1"/>
+                <button type="button" t-attf-data-bs-target="#rdbFeatureCarousel{{funiq}}" data-bs-slide-to="1" aria-label="Slide 2"/>
+                <button type="button" t-attf-data-bs-target="#rdbFeatureCarousel{{funiq}}" data-bs-slide-to="2" aria-label="Slide 3"/>
+                <button type="button" t-attf-data-bs-target="#rdbFeatureCarousel{{funiq}}" data-bs-slide-to="3" aria-label="Slide 4"/>
+                <button type="button" t-attf-data-bs-target="#rdbFeatureCarousel{{funiq}}" data-bs-slide-to="4" aria-label="Slide 5"/>
+                <button type="button" t-attf-data-bs-target="#rdbFeatureCarousel{{funiq}}" data-bs-slide-to="5" aria-label="Slide 6"/>
+            </div>
+        </div>
+    </section>
+</template>
+
+</odoo>

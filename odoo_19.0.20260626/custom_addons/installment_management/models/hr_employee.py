@@ -2,9 +2,63 @@
 
 from odoo import models, fields, api, _
 from odoo.osv import expression
+from odoo.exceptions import ValidationError
 import logging
 
+from .precision_utils import rate_compare, rate_round
+from .commission_record import BALANCE_CATEGORY_STREAM_TYPES
+
 _logger = logging.getLogger(__name__)
+
+
+class HrEmployeeExtraCommissionLine(models.Model):
+    """One recipient of a slice of ``source_employee_id``'s Extra Commission %
+    (v19.0.2.1.29). Lives on the EMPLOYEE, not on any one sale — configured
+    once, reused on every future sale where ``source_employee_id`` is in the
+    referral chain. If an employee has no lines here, the module falls back
+    to today's original behavior (the employee is paid directly) — this is
+    what makes the redesign zero-migration; see AGENTS.md gotcha #30/#31."""
+    _name = 'hr.employee.extra.commission.line'
+    _description = 'Extra Commission Recipient'
+
+    source_employee_id = fields.Many2one(
+        'hr.employee', string='Extra Commission Owner',
+        required=True, index=True, ondelete='cascade',
+    )
+    employee_id = fields.Many2one(
+        'hr.employee', string='Recipient', required=True,
+        help='Who actually receives this slice of the Extra Commission. '
+             'Searchable by name, mobile, or agent code, same as every '
+             'other employee field in this module.',
+    )
+    percent = fields.Float('Percent (Year 1)', digits='Commission Rate', default=0.0)
+    # v19.0.2.1.35: this recipient's share for Year 2 onward, when the owner's
+    # extra_commission_scope is 'every_year'. 0/unset falls back to `percent`
+    # (this recipient's Year-1 share repeats unchanged) — zero-migration
+    # default, matching how extra_commission_renewal_percent falls back on
+    # the owner record itself.
+    renewal_percent = fields.Float(
+        'Percent (Year 2+)', digits='Commission Rate', default=0.0,
+        help='This recipient\'s share from Year 2 onward. Leave at 0 to reuse '
+             'the Year 1 percent every year (only relevant when the owner\'s '
+             '"Applies To" is Every Renewal/Royalty Year).',
+    )
+    company_id = fields.Many2one(
+        'res.company', default=lambda self: self.env.company, required=True,
+    )
+
+    _no_self_recipient = models.Constraint(
+        'CHECK(source_employee_id != employee_id)',
+        'An Extra Commission recipient cannot be the same employee it is split from.',
+    )
+
+    @api.constrains('percent', 'renewal_percent')
+    def _check_percent_range(self):
+        for line in self:
+            if line.percent < 0 or line.percent > 100:
+                raise ValidationError(_('Extra Commission recipient percent must be between 0 and 100.'))
+            if line.renewal_percent < 0 or line.renewal_percent > 100:
+                raise ValidationError(_('Extra Commission recipient Year 2+ percent must be between 0 and 100.'))
 
 
 class HrEmployee(models.Model):
@@ -23,18 +77,33 @@ class HrEmployee(models.Model):
 
         extra_fields = ['mobile_phone', 'work_phone', 'work_email']
         if self.env.user.has_group('hr.group_hr_user'):
-            # These two are group-restricted on the field itself (HR-only);
-            # only add them to the search when the user could see them anyway,
-            # to avoid an AccessError for ordinary sales users.
+            # private_email is group-restricted on the field itself (HR-only),
+            # so only search it when the user could see it anyway.
             extra_fields.append('private_email')
-            if 'legacy_agent_code' in self._fields:
-                extra_fields.append('legacy_agent_code')
 
         or_domain = expression.OR([[(fname, operator, name)] for fname in extra_fields])
         name_domain = expression.OR([[('display_name', operator, name)], or_domain])
         full_domain = expression.AND([name_domain, list(domain or [])])
-
         employees = self.search(full_domain, limit=limit)
+
+        # Agent ID search for EVERYONE, not just HR users.
+        #
+        # legacy_agent_code carries groups="hr.group_hr_user", so searching it
+        # directly raises AccessError for a Sales Manager — which is why
+        # "search employee by agent ID" did not work on the commission
+        # withdrawal picker. Resolved with sudo() to obtain IDs only, then
+        # re-searched through the caller's own rights, so no restricted VALUE
+        # is ever exposed: the same pattern res_partner.name_search already
+        # uses to find a customer via their agent.
+        if 'legacy_agent_code' in self._fields and len(employees) < limit:
+            agent_domain = expression.AND([
+                [('legacy_agent_code', operator, name)], list(domain or [])])
+            agent_ids = self.sudo().search(agent_domain).ids
+            extra_ids = [i for i in agent_ids if i not in employees.ids]
+            if extra_ids:
+                employees |= self.search(
+                    [('id', 'in', extra_ids)], limit=max(limit - len(employees), 0))
+
         return [(employee.id, employee.display_name) for employee in employees.sudo()]
 
     # MLM designation == Job Position. Drives commission cascade and promotion
@@ -116,11 +185,12 @@ class HrEmployee(models.Model):
         string='Extra Commission %',
         digits='Commission Rate',
         default=0.0,
-        help='Personal commission override, independent of designation/project '
-             'rules. When this employee is anywhere in a sale\'s referral upline '
-             'chain, they receive this percentage of the sale amount as an '
-             'ADDITIONAL commission — on top of their normal designation '
-             'commission (if any). 0 = no extra commission.',
+        help='Entitlement size only — NOT paid to this employee. When this '
+             'employee is anywhere in a sale\'s referral upline chain, this '
+             'percentage of the sale amount is generated as an ADDITIONAL '
+             'commission and split among the Recipients below. Add at least '
+             'one Recipient for this percentage to actually be paid to '
+             'anyone — with no Recipients, nobody receives it.',
     )
     extra_commission_scope = fields.Selection([
         ('initial', 'Initial Sale Only'),
@@ -132,6 +202,94 @@ class HrEmployee(models.Model):
              'life of the investment (Installment Plans have no renewal concept, '
              'so this only affects Investments).',
     )
+    # v19.0.2.1.35: Year 2+ can now have its own rate, same idea as Special
+    # Bonus's sb_rate/sb_renewal_rate and designation commission's
+    # rate/next_rate — previously every_year scope silently repeated the
+    # EXACT Year-1 percentage forever, with no way to configure a different
+    # renewal rate (real bug: the owner has a real employee where Year 1 and
+    # Year 2 are genuinely supposed to differ). 0/unset falls back to
+    # extra_commission_percent (today's exact behavior) — zero migration.
+    extra_commission_renewal_percent = fields.Float(
+        string='Extra Commission % (Year 2+)',
+        digits='Commission Rate',
+        default=0.0,
+        help='Only used when "Applies To" is Every Renewal/Royalty Year. The '
+             'percentage used from Year 2 onward — can differ from the Year 1 '
+             'percentage above. Leave at 0 to reuse the Year 1 percentage '
+             'every year (today\'s behavior).',
+    )
+    # v19.0.2.1.32: Extra Commission is only ever paid to Recipients, never
+    # to this employee — see extra_commission_percent's help text. (Until
+    # v19.0.2.1.31, an employee with no Recipients was paid directly; that
+    # fallback was removed at the owner's explicit request.)
+    extra_commission_line_ids = fields.One2many(
+        'hr.employee.extra.commission.line', 'source_employee_id',
+        string='Extra Commission Recipients',
+        help='This employee\'s Extra Commission percentage is split among '
+             'these people. Required for the percentage to be paid at all — '
+             'with no Recipients, nobody receives it, not even this employee.',
+    )
+    extra_commission_lines_total = fields.Float(
+        string='Recipient Lines Total % (Year 1)',
+        compute='_compute_extra_commission_lines_status',
+        digits='Commission Rate',
+    )
+    extra_commission_lines_renewal_total = fields.Float(
+        string='Recipient Lines Total % (Year 2+)',
+        compute='_compute_extra_commission_lines_status',
+        digits='Commission Rate',
+    )
+    extra_commission_lines_status = fields.Char(
+        string='Extra Commission Recipients Status',
+        compute='_compute_extra_commission_lines_status',
+        help='Informational only — does not block saving.',
+    )
+
+    @api.depends('extra_commission_percent', 'extra_commission_renewal_percent',
+                 'extra_commission_scope', 'extra_commission_line_ids.percent',
+                 'extra_commission_line_ids.renewal_percent')
+    def _compute_extra_commission_lines_status(self):
+        """Non-blocking informational status: sum of the recipient lines'
+        percents vs the employee's own declared Extra Commission %, for both
+        Year 1 and (when relevant) Year 2+. Mirrors
+        project.project._compute_designation_commission_status exactly —
+        display-only, never blocks saving."""
+        for employee in self:
+            total = rate_round(employee.env, sum(employee.extra_commission_line_ids.mapped('percent')))
+            renewal_total = rate_round(employee.env, sum(
+                (line.renewal_percent or line.percent) for line in employee.extra_commission_line_ids))
+            employee.extra_commission_lines_total = total
+            employee.extra_commission_lines_renewal_total = renewal_total
+            if not employee.extra_commission_line_ids:
+                employee.extra_commission_lines_status = _(
+                    'No Recipients added — this %(pct)s%% Extra Commission is NOT being '
+                    'paid to anyone (not even this employee). Add Recipients below to '
+                    'activate it.'
+                ) % {'pct': employee.extra_commission_percent} if employee.extra_commission_percent else ''
+                continue
+
+            def _year_message(label, declared, lines_total):
+                diff = rate_round(employee.env, declared - lines_total)
+                comparison = rate_compare(employee.env, diff, 0.0)
+                if comparison == 0:
+                    return _('%(label)s: Recipient lines total %(total)s%%, matching exactly.') % {
+                        'label': label, 'total': lines_total}
+                elif comparison > 0:
+                    return _(
+                        '%(label)s: Recipient lines total %(total)s%%, %(diff)s%% BELOW the '
+                        '%(pct)s%% declared.') % {
+                        'label': label, 'total': lines_total, 'diff': diff, 'pct': declared}
+                else:
+                    return _(
+                        '%(label)s: Recipient lines total %(total)s%%, %(diff)s%% ABOVE the '
+                        '%(pct)s%% declared.') % {
+                        'label': label, 'total': lines_total, 'diff': -diff, 'pct': declared}
+
+            messages = [_year_message(_('Year 1'), employee.extra_commission_percent or 0.0, total)]
+            if employee.extra_commission_scope == 'every_year' and employee.extra_commission_renewal_percent:
+                messages.append(_year_message(
+                    _('Year 2+'), employee.extra_commission_renewal_percent, renewal_total))
+            employee.extra_commission_lines_status = '  |  '.join(messages)
 
     # Related fields from Job Position for easy display
     job_hierarchy_level = fields.Integer(
@@ -170,6 +328,40 @@ class HrEmployee(models.Model):
         compute='_compute_commission_balance',
         currency_field='commission_currency_id',
         help='Commission pending approval'
+    )
+
+    # v19.0.2.1.33: per-category available balance — only shown/used once an
+    # admin disables "Use Combined Commission Balance" (Settings >
+    # Installment Management). `commission_balance` above always stays the
+    # unrestricted grand total; these 4 always sum back to it exactly.
+    commission_balance_direct = fields.Monetary(
+        string='Direct/Normal Commission Balance',
+        compute='_compute_commission_balance_by_category',
+        currency_field='commission_currency_id',
+        help='Available balance from Direct/Normal designation commission '
+             '(booking, down payment, installment, referral, investment sale, '
+             'renewal, royalty).',
+    )
+    commission_balance_incharge = fields.Monetary(
+        string='In-charge Balance',
+        compute='_compute_commission_balance_by_category',
+        currency_field='commission_currency_id',
+    )
+    commission_balance_special_bonus = fields.Monetary(
+        string='Special Bonus Balance',
+        compute='_compute_commission_balance_by_category',
+        currency_field='commission_currency_id',
+    )
+    commission_balance_extra_commission = fields.Monetary(
+        string='Extra Commission Balance',
+        compute='_compute_commission_balance_by_category',
+        currency_field='commission_currency_id',
+    )
+    use_combined_commission_balance = fields.Boolean(
+        compute='_compute_use_combined_commission_balance',
+        help='Mirrors Settings > Installment Management > Use Combined '
+             'Commission Balance — drives whether the Balance by Category '
+             'breakdown is shown on this form.',
     )
 
     # Commission Counts (Computed)
@@ -226,69 +418,52 @@ class HrEmployee(models.Model):
     )
 
     def _compute_commission_balance(self):
-        """Calculate commission balance and totals (batch-optimized)"""
-        pending_data = {}
-        earned_data = {}
-        withdrawn_data = {}
-        available_data = {}
+        """Calculate commission balance and totals (batch-optimized).
 
+        v19.0.2.1.33: delegates to commission.record._read_balance_totals(),
+        the single shared formula also used by
+        commission.withdrawal._compute_available_balance — unrestricted here
+        (stream_types=None), so this stays the exact grand total across every
+        commission type, unaffected by the balance-category split."""
         stored_employees = self.filtered(lambda e: e.id)
+        totals = self.env['commission.record']._read_balance_totals(stored_employees.ids)
+        for employee in self:
+            t = totals.get(employee.id, {})
+            employee.total_commission_pending = t.get('pending', 0.0)
+            employee.total_commission_earned = t.get('earned', 0.0)
+            employee.total_commission_withdrawn = t.get('withdrawn', 0.0)
+            employee.commission_balance = t.get('available', 0.0)
+
+    def _compute_commission_balance_by_category(self):
+        """v19.0.2.1.33: available balance split into the 4 balance
+        categories. Always computed (cheap — 4 extra _read_balance_totals
+        calls), regardless of the combined-balance toggle; the view's
+        invisible= is what gates whether this is actually shown. Open
+        balance adjustments (loans/bonuses aren't stream_type-tagged) are
+        attributed entirely to the 'direct' bucket, so these 4 fields always
+        sum back to commission_balance exactly."""
+        stored_employees = self.filtered(lambda e: e.id)
+        per_category = {}
         if stored_employees:
             CommissionRecord = self.env['commission.record']
-            CommissionWithdrawal = self.env['commission.withdrawal']
-
-            # Pending commissions (1 query)
-            for employee, amount_sum in CommissionRecord._read_group(
-                [('employee_id', 'in', stored_employees.ids), ('state', '=', 'pending')],
-                ['employee_id'],
-                ['commission_amount:sum'],
-            ):
-                pending_data[employee.id] = amount_sum
-
-            # Earned commissions (1 query)
-            for employee, amount_sum in CommissionRecord._read_group(
-                [('employee_id', 'in', stored_employees.ids), ('state', 'in', ['approved', 'paid'])],
-                ['employee_id'],
-                ['commission_amount:sum'],
-            ):
-                earned_data[employee.id] = amount_sum
-
-            # Withdrawn amounts (1 query)
-            for employee, amount_sum in CommissionWithdrawal._read_group(
-                [('employee_id', 'in', stored_employees.ids), ('state', '=', 'paid')],
-                ['employee_id'],
-                ['withdrawal_amount:sum'],
-            ):
-                withdrawn_data[employee.id] = amount_sum
-
-            # Available balance - approved without withdrawal (1 query).
-            # NET of the company deduction — this is what is actually
-            # withdrawable, consistent with commission.withdrawal.
-            for employee, amount_sum in CommissionRecord._read_group(
-                [('employee_id', 'in', stored_employees.ids), ('state', '=', 'approved'),
-                 ('withdrawal_id', '=', False), ('balance_adjustment_id', '=', False)],
-                ['employee_id'],
-                ['net_amount:sum'],
-            ):
-                available_data[employee.id] = amount_sum
-
-            # Balance adjustments: open credits raise, open debits (negative
-            # balance from loans/purchases) lower the available balance.
-            Adjustment = self.env['commission.balance.adjustment'].sudo()
-            for adjustment_type, sign in (('credit', 1), ('debit', -1)):
-                for employee, amount_sum in Adjustment._read_group(
-                    [('employee_id', 'in', stored_employees.ids),
-                     ('adjustment_type', '=', adjustment_type), ('state', '=', 'confirmed')],
-                    ['employee_id'],
-                    ['open_amount:sum'],
-                ):
-                    available_data[employee.id] = available_data.get(employee.id, 0.0) + sign * amount_sum
-
+            for category, stream_types in BALANCE_CATEGORY_STREAM_TYPES.items():
+                totals = CommissionRecord._read_balance_totals(
+                    stored_employees.ids, stream_types=stream_types,
+                    include_adjustments=(category == 'direct'),
+                )
+                per_category[category] = {eid: t.get('available', 0.0) for eid, t in totals.items()}
         for employee in self:
-            employee.total_commission_pending = pending_data.get(employee.id, 0.0)
-            employee.total_commission_earned = earned_data.get(employee.id, 0.0)
-            employee.total_commission_withdrawn = withdrawn_data.get(employee.id, 0.0)
-            employee.commission_balance = available_data.get(employee.id, 0.0)
+            employee.commission_balance_direct = per_category.get('direct', {}).get(employee.id, 0.0)
+            employee.commission_balance_incharge = per_category.get('incharge', {}).get(employee.id, 0.0)
+            employee.commission_balance_special_bonus = per_category.get('special_bonus', {}).get(employee.id, 0.0)
+            employee.commission_balance_extra_commission = per_category.get('extra_commission', {}).get(employee.id, 0.0)
+
+    def _compute_use_combined_commission_balance(self):
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.use_combined_commission_balance', 'True')
+        combined = str(value).lower() in ('true', '1')
+        for employee in self:
+            employee.use_combined_commission_balance = combined
 
     def _compute_commission_counts(self):
         """Count commission records and withdrawals (batch-optimized)"""
@@ -394,7 +569,7 @@ class HrEmployee(models.Model):
     amount_split_count = fields.Integer(compute='_compute_amount_split_count')
 
     def _compute_amount_split_count(self):
-        Split = self.env['investment.amount.split']
+        Split = self.env['investment.amount.split'].sudo()
         for employee in self:
             employee.amount_split_count = Split.search_count([
                 ('referrer_employee_id', '=', employee.id),

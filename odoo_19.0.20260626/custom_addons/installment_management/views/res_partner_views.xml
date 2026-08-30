@@ -10,12 +10,29 @@
                 <button name="action_view_installment_plans" type="object" class="oe_stat_button" icon="fa-calendar-check-o" invisible="installment_plan_count == 0">
                     <field name="installment_plan_count" widget="statinfo" string="Installment Plans"/>
                 </button>
-                <button name="action_view_amount_splits" type="object" class="oe_stat_button" icon="fa-pie-chart" invisible="amount_split_count == 0">
+                <button name="action_view_amount_splits" type="object" class="oe_stat_button" icon="fa-pie-chart" invisible="amount_split_count == 0"
+                        groups="installment_management.group_investment_admin">
                     <field name="amount_split_count" widget="statinfo" string="Amount Splits"/>
                 </button>
                 <button name="action_view_royalty_withdrawals" type="object" class="oe_stat_button" icon="fa-money" invisible="royalty_withdrawal_count == 0">
                     <field name="royalty_withdrawal_count" widget="statinfo" string="Royalty Withdrawals"/>
                 </button>
+                <button name="action_view_a2z_invoices" type="object" class="oe_stat_button"
+                        icon="fa-file-text-o" invisible="a2z_invoice_count == 0">
+                    <field name="a2z_invoice_count" widget="statinfo" string="A2Z Invoices"/>
+                </button>
+            </xpath>
+            <!-- Customer ID, right under the name so it is the first thing
+                 read on the card and can be quoted over the phone. -->
+            <!-- "Customer ID" here is the A2Z (mother software) ID, not Odoo's
+                 own reference — that is what staff quote and search by. Left
+                 EDITABLE so an existing contact can be given its ID and then
+                 refreshed from A2Z. -->
+            <xpath expr="//field[@name='vat']" position="after">
+                <field name="maryland_customer_id" string="Customer ID"
+                       placeholder="e.g. U0ZOKP09N1"/>
+                <field name="customer_code" string="Odoo Ref" readonly="1"
+                       invisible="not customer_code" groups="base.group_no_one"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Investment" name="investment_settings">
@@ -25,7 +42,70 @@
                         </group>
                     </group>
                 </page>
+                <!-- Always available. It used to be hidden unless the contact
+                     already had a Maryland ID, which meant every legacy investor
+                     showed no KYC tab at all and there was nowhere to enter the
+                     ID that would have revealed it. -->
+                <page string="A2Z Customer Info" name="maryland_kyc">
+                    <div class="alert alert-info" role="status"
+                         invisible="maryland_customer_id">
+                        Enter the <b>Customer ID</b> above and press
+                        <b>Fetch from A2Z</b> to pull this customer's details from the
+                        mother software. If the ID does not exist there, register the
+                        customer in the A2Z panel first.
+                    </div>
+                    <button name="action_fetch_from_maryland" type="object"
+                            string="Fetch from A2Z" class="btn-primary"
+                            icon="fa-cloud-download"
+                            invisible="not maryland_customer_id"/>
+                    <group>
+                        <group>
+                            <field name="maryland_customer_id" readonly="1"/>
+                            <field name="maryland_last_synced" readonly="1"/>
+                            <field name="date_of_birth"/>
+                            <field name="nid"/>
+                            <field name="occupation"/>
+                            <field name="religion"/>
+                            <field name="nationality"/>
+                        </group>
+                        <group>
+                            <field name="fathers_name"/>
+                            <field name="mothers_name"/>
+                            <field name="present_address"/>
+                            <field name="permanent_address"/>
+                            <field name="district"/>
+                        </group>
+                    </group>
+                </page>
             </xpath>
         </field>
     </record>
+
+    <!-- Show it in the contact list and make it searchable from the search bar. -->
+    <record id="view_partner_tree_customer_code" model="ir.ui.view">
+        <field name="name">res.partner.list.customer.code</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='display_name']" position="after">
+                <field name="maryland_customer_id" string="Customer ID" optional="show"/>
+                <field name="customer_code" string="Odoo Ref" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_customer_code" model="ir.ui.view">
+        <field name="name">res.partner.search.customer.code</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="maryland_customer_id" string="Customer ID"
+                       filter_domain="[('maryland_customer_id', 'ilike', self)]"/>
+                <field name="investment_voucher_search" string="A2Z Invoice / Voucher"
+                       filter_domain="[('investment_voucher_search', 'ilike', self)]"/>
+            </xpath>
+        </field>
+    </record>
+
 </odoo>

@@ -782,7 +782,7 @@ class CommissionDashboard(models.Model):
         # Commission rates from dynamic commission lines
         commission_rates = []
         if designation:
-            Rule = self.env['designation.commission.rule']
+            Rule = self.env['designation.commission.rule'].sudo()
             rule = Rule.find_rule(designation, False)  # Global rule
             if rule and rule.commission_line_ids:
                 for line in rule.commission_line_ids.sorted('sequence'):

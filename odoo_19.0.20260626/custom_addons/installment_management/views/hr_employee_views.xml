@@ -53,7 +53,8 @@
                 </button>
                 <button name="action_view_amount_splits" type="object"
                         class="oe_stat_button" icon="fa-pie-chart"
-                        invisible="amount_split_count == 0">
+                        invisible="amount_split_count == 0"
+                        groups="installment_management.group_investment_admin">
                     <field name="amount_split_count" widget="statinfo" string="Amount Splits"/>
                 </button>
                 <button name="action_view_balance_adjustments" type="object"

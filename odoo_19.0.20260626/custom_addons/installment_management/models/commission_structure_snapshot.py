@@ -41,6 +41,13 @@ class InstallmentPlanCommissionStructure(models.Model):
              'rather than a designation rule — paid IN ADDITION to whatever else this '
              'employee earns on the sale.',
     )
+    source_employee_id = fields.Many2one(
+        'hr.employee', string='Extra Commission Entitled To',
+        help='Extra Commission rows only (v19.0.2.1.29). Whose personal Extra '
+             'Commission %% entitlement this row came from — may differ from '
+             '``employee_id`` (who was actually paid) when that employee has '
+             'Extra Commission Recipients configured. Empty for non-Extra-Commission rows.',
+    )
 
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company)
     currency_id = fields.Many2one(

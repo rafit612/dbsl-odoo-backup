@@ -28,9 +28,13 @@ invest_pt = env['installment.payment.type'].search([('code', '=', 'INVEST')], li
 book_pt = env['installment.payment.type'].search([('code', '=', 'BOOK')], limit=1)
 
 # ── Hierarchy: Deputy Director referrer, own downline = 2x Marketing Manager ──
-job_mm = env['hr.job'].create({'name': 'Stack Marketing Manager'})
-job_dd = env['hr.job'].create({'name': 'Stack Deputy Director'})
-job_jd = env['hr.job'].create({'name': 'Stack Joint Director'})
+# hierarchy_level matters since v63: direct-sale stacking is RANK-based, so the
+# ladder has to be real here the way it is in production. Existing levels are
+# cleared first because the module enforces one designation per level.
+env['hr.job'].with_context(active_test=False).search([]).write({'hierarchy_level': 0})
+job_jd = env['hr.job'].create({'name': 'Stack Joint Director', 'hierarchy_level': 7, 'enable_commission': True})
+job_dd = env['hr.job'].create({'name': 'Stack Deputy Director', 'hierarchy_level': 8, 'enable_commission': True})
+job_mm = env['hr.job'].create({'name': 'Stack Marketing Manager', 'hierarchy_level': 10, 'enable_commission': True})
 
 manager = env['hr.employee'].create({'name': 'Stack JD Manager', 'job_id': job_jd.id, 'enable_commission': True})
 referrer = env['hr.employee'].create({
@@ -44,7 +48,7 @@ sub2 = env['hr.employee'].create({
     'parent_id': referrer.id})
 # A deeper grandchild to confirm the downline walk is recursive, not just
 # direct children — different designation, must also be picked up.
-job_exec = env['hr.job'].create({'name': 'Stack Executive'})
+job_exec = env['hr.job'].create({'name': 'Stack Executive', 'hierarchy_level': 9, 'enable_commission': True})
 subsub = env['hr.employee'].create({
     'name': 'Stack Exec Grandchild', 'job_id': job_exec.id, 'enable_commission': True,
     'parent_id': sub1.id})
@@ -134,9 +138,18 @@ struct2 = inv2.commission_structure_ids.filtered(lambda s: s.payment_type_id == 
 assert len(struct2) == 1 and struct2.rate == 3.0, struct2.mapped('rate')
 ok('regression: a Marketing Manager with no downline never gets extra stacked rows (only their own 3%%)')
 
-# ── Regression: a designation already present in the actual referral chain is never double-paid ──
-# referrer2's manager IS a Marketing Manager (same rank as referrer2's downline) —
-# it must be paid normally, NOT also stacked a second time onto referrer2.
+# ── A lower-ranked "manager" is a RANK INVERSION, not a normal claimant ──
+# referrer2 (Deputy Director, level 8) reports to a Marketing Manager (level 10).
+# A manager who ranks BELOW their own report cannot claim that designation's
+# commission — the module marks them skipped/rank-inversion and pays them
+# Special Bonus instead, leaving the Marketing Manager rate unclaimed in the
+# chain, which direct-sale stacking then folds onto the person who actually
+# sold it.
+#
+# NOTE: before v63 this block asserted the opposite, but only because the test
+# fixture created its job positions with NO hierarchy_level — with every level
+# at 0 the inversion check (which needs both levels) silently never fired. With
+# a realistic ladder it does, and this is the behaviour production shows.
 mm_manager = env['hr.employee'].create({
     'name': 'Stack MM As Manager', 'job_id': job_mm.id, 'enable_commission': True})
 referrer2 = env['hr.employee'].create({
@@ -153,8 +166,14 @@ inv3 = env['investment.record'].create({
 inv3.action_confirm()
 struct3 = inv3.commission_structure_ids.filtered(lambda s: s.payment_type_id == invest_pt)
 mm_rows = struct3.filtered(lambda s: s.designation_id == job_mm)
-assert len(mm_rows) == 1 and mm_rows.employee_id == mm_manager, mm_rows.mapped('employee_id.name')
-ok('regression: Marketing Manager rate paid ONLY to the real upline Marketing Manager (mgr), never also stacked onto the referrer, since it already appears in the chain')
+assert len(mm_rows) == 1, mm_rows.mapped('employee_id.name')
+assert mm_rows.employee_id == referrer2, mm_rows.mapped('employee_id.name')
+# ...and the inverted manager is not simply ignored: they become SB-eligible.
+assert mm_manager in inv3.sb_candidate_ids.mapped('employee_id'), \
+    inv3.sb_candidate_ids.mapped('employee_id.name')
+ok('rank inversion: the Marketing Manager rate is paid ONCE, to the Deputy Director who '
+   'actually sold it, and the lower-ranked "manager" is made Special Bonus eligible '
+   'instead of silently losing out')
 
 
 # ══════════════════ INSTALLMENT PLAN SIDE ══════════════════

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_overview" name="Rongdhanu Overview">
+<section class="s_rdb_overview rdb-about-pg" data-snippet="s_rdb_overview" data-name="Rongdhanu Overview"><section class="rdb-sec rdb-ov">
+    <div class="rdb-aw">
+      <div class="rdb-ov-grid">
+        <div class="rdb-ov-body rdb-rev">
+          <p class="rdb-kick">Who we are</p>
+          <h2 class="rdb-h2">Building trust, <em>since 2016.</em></h2>
+          <p>Founded in 2016, <strong>Rongdhanu Builders Ltd.</strong> has grown into one of the most respected conglomerates in Bangladesh, actively involved in the design and development of luxurious residential and commercial projects. Beyond real estate, the company also has a strong presence in tourism, construction services, healthcare, and agriculture — contributing to the nation's growth on multiple fronts.</p>
+          <p>As one of the leading real estate companies in Bangladesh, Rongdhanu Builders Ltd. envisions setting benchmarks in the sector by aligning with modern industry standards and becoming a source of inspiration for others in the field.</p>
+          <p>From the very beginning, our mission has been to create better, more meaningful living environments for the people of Bangladesh. Every project we undertake reflects a perfect harmony of peaceful surroundings, comfort, safety, and thoughtful design. This dedication has helped us earn the trust of countless clients who eagerly anticipate our upcoming ventures.</p>
+          <p>For more than a decade, we have delivered iconic projects that have redefined the landscape of real estate in Bangladesh. Today, our communities are home to thousands of happy families enjoying vibrant, secure, and enriching lifestyles.</p>
+        </div>
+        <div class="rdb-ov-side rdb-rev">
+          <figure class="rdb-ov-fig"><img src="/rangdhonu_snippets/static/src/img/projects/rdb-khandaker-villa.jpg" alt="A Rongdhanu development" loading="lazy"/></figure>
+          <div class="rdb-stats">
+            <div class="rdb-stat"><b>2016</b><span>Established</span></div>
+            <div class="rdb-stat"><b>10+</b><span>Years building</span></div>
+            <div class="rdb-stat"><b>5</b><span>Sectors of work</span></div>
+            <div class="rdb-stat"><b>1000s</b><span>Happy families</span></div>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="rdb-sectors rdb-rev">
+        <h3>A diversified conglomerate</h3>
+        <p class="sub">Contributing to the nation's growth across five sectors.</p>
+        <div class="rdb-sec-grid">
+          <div class="rdb-sec-card">
+            <span class="ic"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M6 21V7l6-4 6 4v14M10 21v-5h4v5"/></svg></span>
+            <b>Real Estate</b><span>Luxury residential &amp; commercial</span>
+          </div>
+          <div class="rdb-sec-card">
+            <span class="ic"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 16l8-2 4-9 2 1-2 8 6-1 1 2-19 4z"/></svg></span>
+            <b>Tourism</b><span>Hospitality &amp; travel</span>
+          </div>
+          <div class="rdb-sec-card">
+            <span class="ic"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V10l7-4 7 4v11M9 14h2M13 14h2M9 18h2M13 18h2"/></svg></span>
+            <b>Construction</b><span>Engineering services</span>
+          </div>
+          <div class="rdb-sec-card">
+            <span class="ic"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-4.5-7-10a4 4 0 017-2 4 4 0 017 2c0 5.5-7 10-7 10z"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
+            <b>Healthcare</b><span>Wellbeing &amp; care</span>
+          </div>
+          <div class="rdb-sec-card">
+            <span class="ic"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20c0-7 5-12 12-12 0 7-5 12-12 12zM4 20c2-4 5-6 9-7"/></svg></span>
+            <b>Agriculture</b><span>Cultivating the land</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  </section>
+</template>
+
+</odoo>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_projects" name="Rongdhanu Projects">
+<section class="s_rdb_projects rdb-site" data-snippet="s_rdb_projects" data-name="Rongdhanu Projects"><section class="rdb-sec rdb-allprojects" aria-labelledby="rdb-allproj-h">
+        <div class="rdb-wrap">
+            <div class="rdb-proj-top rdb-reveal" data-anim="up">
+                <div>
+                    <p class="rdb-kicker">All Projects</p>
+                    <h2 class="rdb-h2" id="rdb-allproj-h">Every address, <em>every story.</em></h2>
+                </div>
+                <a href="/projects" class="rdb-viewall">View all <svg width="16" height="16" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            </div>
+            <div class="rdb-filters rdb-reveal" data-anim="up">
+                <button class="rdb-filter active" data-filter="all">All</button>
+                <button class="rdb-filter" data-filter="ongoing">Ongoing</button>
+                <button class="rdb-filter" data-filter="completed">Completed</button>
+                <button class="rdb-filter" data-filter="upcoming">Upcoming</button>
+            </div>
+            <div class="rdb-grid rdb-j-proj-grid">
+                <div class="rdb-card rdb-reveal" data-anim="up" data-status="completed">
+                    <div class="rdb-card-img"><span class="rdb-badge completed">Completed</span><img src="/rangdhonu_snippets/static/src/img/projects/rdb-alim-nibash.jpg" alt="Alim Nibash" loading="lazy"/><div class="rdb-card-cap"><h3>Alim Nibash</h3><p class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Khilgaon, Dhaka</p></div></div>
+                    <div class="rdb-card-body"><span>Residential · Completed</span><a href="/projects">Details <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+                </div>
+                <div class="rdb-card rdb-reveal" data-anim="up" data-status="ongoing">
+                    <div class="rdb-card-img"><span class="rdb-badge ongoing">Ongoing</span><img src="/rangdhonu_snippets/static/src/img/projects/rdb-ab-tower.jpg" alt="A B Tower" loading="lazy"/><div class="rdb-card-cap"><h3>A B Tower</h3><p class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Rajshahi</p></div></div>
+                    <div class="rdb-card-body"><span>Residential · Ongoing</span><a href="/projects">Details <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+                </div>
+                <div class="rdb-card rdb-reveal" data-anim="up" data-status="ongoing">
+                    <div class="rdb-card-img"><span class="rdb-badge ongoing">Ongoing</span><img src="/rangdhonu_snippets/static/src/img/projects/rdb-paltan-icon-trade-center.jpg" alt="Paltan Icon Trade Center" loading="lazy"/><div class="rdb-card-cap"><h3>Paltan Icon Trade Center</h3><p class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Purana Paltan Line, Dhaka</p></div></div>
+                    <div class="rdb-card-body"><span>Residential · Ongoing</span><a href="/projects">Details <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+                </div>
+                <div class="rdb-card rdb-reveal" data-anim="up" data-status="completed">
+                    <div class="rdb-card-img"><span class="rdb-badge completed">Completed</span><img src="/rangdhonu_snippets/static/src/img/projects/rdb-bepari-lodge.jpg" alt="Bepari Lodge" loading="lazy"/><div class="rdb-card-cap"><h3>Bepari Lodge</h3><p class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>East Baridhara, Dhaka</p></div></div>
+                    <div class="rdb-card-body"><span>Residential · Completed</span><a href="/projects">Details <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+                </div>
+                <div class="rdb-card rdb-reveal" data-anim="up" data-status="upcoming">
+                    <div class="rdb-card-img"><span class="rdb-badge upcoming">Upcoming</span><img src="/rangdhonu_snippets/static/src/img/projects/rdb-ruzi-garden.jpg" alt="Ruzi Garden" loading="lazy"/><div class="rdb-card-cap"><h3>Ruzi Garden</h3><p class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Bongshal, Dhaka</p></div></div>
+                    <div class="rdb-card-body"><span>Residential · Upcoming</span><a href="/projects">Details <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+                </div>
+                <div class="rdb-card rdb-reveal" data-anim="up" data-status="completed">
+                    <div class="rdb-card-img"><span class="rdb-badge completed">Completed</span><img src="/rangdhonu_snippets/static/src/img/projects/rdb-khandaker-villa.jpg" alt="Khandaker Villa" loading="lazy"/><div class="rdb-card-cap"><h3>Khandaker Villa</h3><p class="loc"><svg viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Khilgaon, Dhaka</p></div></div>
+                    <div class="rdb-card-body"><span>Residential · Completed</span><a href="/projects">Details <svg width="12" height="12" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    </section>
+</template>
+
+</odoo>

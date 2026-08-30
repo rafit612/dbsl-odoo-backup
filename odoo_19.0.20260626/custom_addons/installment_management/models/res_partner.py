@@ -11,6 +11,41 @@ _logger = logging.getLogger(__name__)
 class ResPartner(models.Model):
     _inherit = 'res.partner'
 
+    # Makes the code match in Odoo's own generic search paths as well, not
+    # only through the name_search override below.
+    _rec_names_search = ['complete_name', 'email', 'ref', 'vat',
+                         'company_registry', 'customer_code']
+
+    customer_code = fields.Char(
+        string='Customer ID',
+        index=True, copy=False, readonly=True,
+        help='Unique ID issued when the contact is created (A2Z + year + month '
+             '+ a running number, e.g. A2Z202610201). Searchable anywhere a '
+             'customer or investor is picked, and printed on their paperwork.',
+    )
+
+    _customer_code_uniq = models.Constraint(
+        'unique (customer_code)',
+        'This Customer ID is already used by another contact.',
+    )
+
+    @api.model
+    def _next_customer_code(self):
+        return self.env['ir.sequence'].sudo().next_by_code('res.partner.customer.code')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            # Only real contacts get an ID. An address line under a company
+            # ('invoice'/'delivery'/'private') is not a customer in its own
+            # right, and issuing codes for those would make the numbering
+            # meaningless. Never overwrite one supplied by an import.
+            if not vals.get('customer_code') and vals.get('type', 'contact') == 'contact':
+                code = self._next_customer_code()
+                if code:
+                    vals['customer_code'] = code
+        return super().create(vals_list)
+
     @api.model
     def name_search(self, name='', domain=None, operator='ilike', limit=100):
         """Widen customer search: also match a customer via their REFERRING
@@ -18,7 +53,22 @@ class ResPartner(models.Model):
         investment.record.referrer_employee_id and installment.plan.employee_id).
         Never narrows the normal name/phone/email match; only adds results."""
         base_pairs = super().name_search(name=name, domain=domain, operator=operator, limit=limit)
-        if not name or len(base_pairs) >= limit:
+        if not name:
+            return base_pairs
+
+        # Customer ID first: typing A2Z202610201 into ANY partner picker
+        # (investor, customer, royalty, withdrawal) must find that contact.
+        # Merged into the base result rather than replacing it, so the normal
+        # name/phone/email matches are never lost.
+        base_ids = {pid for pid, _dn in base_pairs}
+        code_domain = expression.AND([
+            [('customer_code', operator, name)], list(domain or [])])
+        for partner in self.search(code_domain, limit=limit):
+            if partner.id not in base_ids:
+                base_pairs.append((partner.id, partner.display_name))
+                base_ids.add(partner.id)
+
+        if len(base_pairs) >= limit:
             return base_pairs
 
         Employee = self.env['hr.employee']
@@ -40,7 +90,6 @@ class ResPartner(models.Model):
             + self.env['installment.plan'].sudo().search([('employee_id', 'in', agents.ids)])
             .mapped('partner_id').ids
         )
-        base_ids = {pid for pid, _dn in base_pairs}
         referred_partner_ids -= base_ids
         if not referred_partner_ids:
             return base_pairs
@@ -102,10 +151,54 @@ class ResPartner(models.Model):
             'target': 'current',
         }
 
+    # ── A2Z invoices held by this customer ───────────────────────────────
+    a2z_invoice_count = fields.Integer(
+        string='A2Z Invoices', compute='_compute_a2z_invoice_count')
+    investment_voucher_search = fields.Char(
+        string='A2Z Invoice', store=False, search='_search_investment_voucher',
+        help='Search-only: finds the customer by the invoice/voucher number of '
+             'any of their investments.')
+
+    def _compute_a2z_invoice_count(self):
+        counts = {}
+        if self.ids:
+            grouped = self.env['investment.record']._read_group(
+                [('partner_id', 'in', self.ids), ('maryland_voucher', '!=', False)],
+                groupby=['partner_id'], aggregates=['__count'])
+            counts = {partner.id: count for partner, count in grouped}
+        for partner in self:
+            partner.a2z_invoice_count = counts.get(partner.id, 0)
+
+    @api.model
+    def _search_investment_voucher(self, operator, value):
+        """Let a voucher typed in the Contacts search find its customer.
+
+        The employee knows the invoice number, not necessarily the customer —
+        so searching contacts by voucher has to reach through the investments.
+        """
+        if operator in ('=', 'ilike', 'like', '=like', '=ilike') and isinstance(value, str):
+            value = self.env['res.partner'].normalise_voucher(value) or value
+        investments = self.env['investment.record'].sudo().search(
+            [('maryland_voucher', operator, value)])
+        return [('id', 'in', investments.mapped('partner_id').ids)]
+
+    def action_view_a2z_invoices(self):
+        """The invoice list behind the smart button."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('A2Z Invoices — %s') % self.display_name,
+            'res_model': 'investment.record',
+            'domain': [('partner_id', '=', self.id), ('maryland_voucher', '!=', False)],
+            'view_mode': 'list,form',
+            'context': {'default_partner_id': self.id, 'search_default_group_by_voucher': 0},
+            'target': 'current',
+        }
+
     amount_split_count = fields.Integer(compute='_compute_amount_split_count')
 
     def _compute_amount_split_count(self):
-        Split = self.env['investment.amount.split']
+        Split = self.env['investment.amount.split'].sudo()
         for partner in self:
             partner.amount_split_count = Split.search_count([
                 ('partner_id', '=', partner.id),

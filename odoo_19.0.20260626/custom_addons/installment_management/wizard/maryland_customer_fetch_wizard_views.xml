@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_maryland_customer_fetch_wizard_form" model="ir.ui.view">
+        <field name="name">maryland.customer.fetch.wizard.form</field>
+        <field name="model">maryland.customer.fetch.wizard</field>
+        <field name="arch" type="xml">
+            <form string="New Investment — Maryland Lookup">
+                <sheet>
+                    <div class="alert alert-info" role="status">
+                        Type a Customer ID, mobile number, or name. If that customer
+                        already exists in Contacts, it's used directly (no API call).
+                        Otherwise it's looked up on the Maryland mother software and a
+                        new Contact + Investment (draft) are created from the result.
+                    </div>
+                    <group>
+                        <field name="search_value" placeholder="e.g. U0ZOKP09N1 or 01679822086"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_fetch" type="object" string="Search / Fetch" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_maryland_customer_fetch_wizard" model="ir.actions.act_window">
+        <field name="name">New Investment (Maryland Lookup)</field>
+        <field name="res_model">maryland.customer.fetch.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

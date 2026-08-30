@@ -216,10 +216,10 @@ class ProductTemplate(models.Model):
         help='Share of the invested amount paid to the agency/agent. Project value overrides this if set.',
     )
     split_administration_percent = fields.Float(
-        string='Administration Amount %',
+        string='Administration Cost %',
         digits='Commission Rate',
-        help='Share of the invested amount retained for Administration. Part of the '
-             '100%% split (Company + Agency + Administration + Commission + In-charge '
+        help='Share of the invested amount retained for Administration Cost. Part of the '
+             '100%% split (Company + Agency + Administration Cost + Commission + In-charge '
              '+ SB = 100). Posted to its own Administration Payable account at '
              'funding. Project value overrides this if set.',
     )
@@ -228,7 +228,7 @@ class ProductTemplate(models.Model):
         digits='Commission Rate',
         compute='_compute_split_commission_percent', store=True, readonly=False,
         help='Designation commission pool — auto-computed as the remainder '
-             '(100 - Company - Agency - Administration - In-charge - Special '
+             '(100 - Company - Agency - Administration Cost - In-charge - Special '
              'Bonus), recomputed on every save regardless of how the record was '
              'edited (form, import, script). The designation commission rates '
              'must add up to this %. Project value overrides this if set.',
@@ -331,7 +331,7 @@ class ProductTemplate(models.Model):
         ('system', 'Use System Default'),
         ('employee', 'The Employee Who Bridges The Gap'),
         ('company', 'Company'),
-        ('administration', 'Administration'),
+        ('administration', 'Administration Cost'),
         ('agency', 'Agency'),
     ], string='Skipped Designation Destination', default='system',
         help='Where a stacked/level-gap-bridged designation\'s commission goes when '
@@ -703,7 +703,7 @@ class ProductTemplate(models.Model):
         project, or the designation rule side blocks saving on this mismatch
         (v19.0.2.1.28: the previous hard balance constraint was removed;
         owner's explicit instruction: "don't block them, just soft warning")."""
-        Rule = self.env['designation.commission.rule']
+        Rule = self.env['designation.commission.rule'].sudo()
         for tmpl in self:
             if not tmpl.real_estate_project_id:
                 tmpl.designation_commission_total = 0.0
@@ -733,7 +733,7 @@ class ProductTemplate(models.Model):
                 tmpl.designation_commission_status = _(
                     'Designation Commission Rules total %(total)s%%, which is '
                     '%(diff)s%% ABOVE Commission %% (%(commission)s%%). Lower the rules '
-                    'by %(diff)s%%, or raise Company/Agency/Administration/In-charge/SB to reduce '
+                    'by %(diff)s%%, or raise Company/Agency/Administration Cost/In-charge/SB to reduce '
                     'Commission %% further.%(universal)s'
                 ) % {'total': total, 'diff': -diff, 'commission': tmpl.split_commission_percent,
                      'universal': universal_note}
@@ -744,7 +744,7 @@ class ProductTemplate(models.Model):
         Special Bonus rate (designation.sb.rule) vs the flat Special Bonus %
         ceiling. Mirrors _compute_designation_commission_status exactly —
         display-only, never blocks saving."""
-        Rule = self.env['designation.sb.rule']
+        Rule = self.env['designation.sb.rule'].sudo()
         for tmpl in self:
             if not tmpl.real_estate_project_id:
                 tmpl.sb_designation_total = 0.0
@@ -777,7 +777,7 @@ class ProductTemplate(models.Model):
         """Commission % is the remainder of the 100% split — computed (not just
         onchange-suggested) so the admin sets Company / Agency / Administration /
         In-charge / Special Bonus and the total always makes 100:
-        Commission = 100 - Company - Agency - Administration - In-charge - SB.
+        Commission = 100 - Company - Agency - Administration Cost - In-charge - SB.
 
         A REAL stored compute field (not a plain field + onchange): the ORM
         recomputes it on every write/create regardless of how the record is
@@ -837,7 +837,7 @@ class ProductTemplate(models.Model):
 
     def _compute_amount_split_count(self):
         for tmpl in self:
-            tmpl.amount_split_count = len(tmpl.amount_split_ids)
+            tmpl.amount_split_count = len(tmpl.sudo().amount_split_ids)
 
     def action_view_amount_splits(self):
         self.ensure_one()

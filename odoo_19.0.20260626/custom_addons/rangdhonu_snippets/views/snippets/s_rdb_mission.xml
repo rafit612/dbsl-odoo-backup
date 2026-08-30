@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_mission" name="Rongdhanu Mission">
+<section class="s_rdb_mission rdb-about-pg" data-snippet="s_rdb_mission" data-name="Rongdhanu Mission"><section class="rdb-sec rdb-mv">
+    <div class="rdb-aw">
+      <p class="rdb-kick rdb-rev">What drives us</p>
+      <div class="rdb-mv-grid">
+        <div class="rdb-mv-card rdb-rev">
+          <span class="tag">Our Vision</span>
+          <h3>Setting the benchmark for the sector.</h3>
+          <p>To set benchmarks in real estate by aligning with modern industry standards — and to become a source of inspiration for others in the field.</p>
+        </div>
+        <div class="rdb-mv-card rdb-rev">
+          <span class="tag">Our Mission</span>
+          <h3>Better living environments for Bangladesh.</h3>
+          <p>To create meaningful living environments in perfect harmony of peaceful surroundings, comfort, safety and thoughtful design — earning the trust of every family we serve.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  </section>
+</template>
+
+</odoo>

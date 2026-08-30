@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Customer ID: A2Z + YYYYMM + running number, e.g. A2Z202610201.
+             noupdate so the running number is never reset by a module upgrade —
+             re-issuing a code that is already printed on a customer's paperwork
+             would be worse than a gap in the numbering. -->
+        <record id="seq_partner_customer_code" model="ir.sequence">
+            <field name="name">Customer ID</field>
+            <field name="code">res.partner.customer.code</field>
+            <field name="prefix">A2Z%(year)s%(month)s</field>
+            <field name="padding">3</field>
+            <field name="number_next">1</field>
+            <field name="number_increment">1</field>
+            <field name="implementation">standard</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

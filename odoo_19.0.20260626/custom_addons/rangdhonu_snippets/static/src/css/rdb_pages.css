@@ -1,0 +1,172 @@
+/* Light ("Apple white") skin for pages built from NATIVE Odoo snippets
+   (Projects, Interior). The markup is stock Odoo — s_cover, s_three_columns,
+   s_card, s_numbers, s_call_to_action — so the whole page stays editable with
+   the normal builder options; this file only re-colours it.
+
+   Contrast note: brand gold #E7A325 only reaches ~2.2:1 on white, so small
+   text uses the deeper --rdb-gold-ink instead and the bright gold is reserved
+   for button fills and large display accents. */
+
+.rdb-native-page {
+    --rdb-bg: #F5F5F7;          /* page ground */
+    --rdb-surface: #FFFFFF;     /* cards + alternating bands */
+    --rdb-ink: #1D1D1F;         /* headings */
+    --rdb-body: #4B4B50;        /* body copy */
+    --rdb-muted: #6E6E73;       /* secondary */
+    --rdb-line: #E3E3E6;        /* hairlines */
+    --rdb-gold: #E7A325;        /* brand accent (fills, large text) */
+    --rdb-gold-ink: #8A5E10;    /* accent that is legible as small text */
+    --rdb-black: #0E0E12;
+
+    background: var(--rdb-bg);
+    color: var(--rdb-body);
+    font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Neutralise Odoo's colour combinations and alternate white / off-white. */
+.rdb-native-page section { background-color: var(--rdb-bg); color: var(--rdb-body); }
+.rdb-native-page section.o_cc1,
+.rdb-native-page section.o_cc3,
+.rdb-native-page section.o_cc5 { background-color: var(--rdb-surface); }
+.rdb-native-page section.o_cc2,
+.rdb-native-page section.o_cc4 { background-color: var(--rdb-bg); }
+
+/* Headings. Odoo's o_cc* classes set their own heading colour on the section,
+   which wins on specificity — hence the explicit override. */
+.rdb-native-page h1,
+.rdb-native-page h2,
+.rdb-native-page h3,
+.rdb-native-page h4,
+.rdb-native-page .card .card-title,
+.rdb-native-page .s_card .card-title,
+.rdb-native-page section.o_cc h1,
+.rdb-native-page section.o_cc h2,
+.rdb-native-page section.o_cc h3,
+.rdb-native-page section.o_cc .card-title {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    color: var(--rdb-ink) !important;
+    letter-spacing: -.022em;
+}
+.rdb-native-page h1 em,
+.rdb-native-page h2 em,
+.rdb-native-page h3 em { font-style: normal; color: var(--rdb-gold-ink) !important; }
+
+.rdb-native-page p,
+.rdb-native-page .card-text,
+.rdb-native-page li { color: var(--rdb-body); line-height: 1.72; }
+.rdb-native-page .lead { color: var(--rdb-muted); }
+.rdb-native-page a { color: var(--rdb-gold-ink); }
+
+/* ---- Cover: a photo behind a dark filter, so its text stays light ---- */
+.rdb-native-page .s_cover { border-bottom: 1px solid var(--rdb-line); }
+.rdb-native-page .s_cover h1,
+.rdb-native-page .s_cover h2,
+.rdb-native-page .s_cover h3,
+.rdb-native-page .s_cover p,
+.rdb-native-page .s_cover .lead { color: #FFFFFF !important; }
+.rdb-native-page .s_cover h1 em,
+.rdb-native-page .s_cover h2 em { color: #F6C04C !important; }
+
+/* ---- Cards ---- */
+.rdb-native-page .card,
+.rdb-native-page .s_card,
+.rdb-native-page .s_card.o_cc,
+.rdb-native-page .card.o_cc1,
+.rdb-native-page .s_card.o_cc1 {
+    background-color: var(--rdb-surface) !important;
+    border: 1px solid var(--rdb-line);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    transition: transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s ease;
+}
+.rdb-native-page .card:hover,
+.rdb-native-page .s_card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0,0,0,.10); }
+/* the theme puts a translucent tint on card bodies — clear it */
+.rdb-native-page .card-body,
+.rdb-native-page .card .card-body { background-color: transparent !important; }
+.rdb-native-page .o_card_img_wrapper { background: #EDEDF0; }
+.rdb-native-page .o_card_img { object-fit: cover; width: 100%; height: 100%; }
+
+/* ---- Buttons ---- */
+.rdb-native-page .btn-primary,
+.rdb-native-page .btn-secondary {
+    background: linear-gradient(135deg, #E7A325, #F6C04C);
+    border-color: transparent;
+    color: #17130A !important;
+    font-weight: 700;
+    border-radius: 40px;
+    padding: 12px 26px;
+}
+.rdb-native-page .btn-primary:hover,
+.rdb-native-page .btn-secondary:hover { filter: brightness(1.05); }
+.rdb-native-page .btn-outline-secondary,
+.rdb-native-page .btn-outline-primary {
+    border-color: rgba(0,0,0,.22);
+    color: var(--rdb-ink) !important;
+    border-radius: 40px;
+    padding: 12px 26px;
+    font-weight: 600;
+    background: transparent;
+}
+.rdb-native-page .btn-outline-secondary:hover,
+.rdb-native-page .btn-outline-primary:hover {
+    background: rgba(0,0,0,.05);
+    border-color: var(--rdb-gold-ink);
+}
+/* over the dark-filtered cover, outline buttons need light text */
+.rdb-native-page .s_cover .btn-outline-secondary,
+.rdb-native-page .s_cover .btn-outline-primary {
+    border-color: rgba(255,255,255,.6);
+    color: #FFFFFF !important;
+}
+.rdb-native-page .s_cover .btn-outline-secondary:hover,
+.rdb-native-page .s_cover .btn-outline-primary:hover { background: rgba(255,255,255,.14); border-color: #fff; }
+
+/* ---- Big numbers ---- */
+.rdb-native-page .s_number { color: var(--rdb-gold-ink); font-family: 'Space Grotesk', sans-serif; }
+
+/* ---- Status pill on project cards ---- */
+.rdb-native-page .rdb-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 30px;
+    border: 1px solid var(--rdb-line);
+    color: var(--rdb-gold-ink);
+    background: rgba(231,163,37,.12);
+    margin-bottom: 10px;
+}
+.rdb-native-page .rdb-pill.is-completed { color: #17663B; border-color: rgba(23,102,59,.25); background: rgba(23,102,59,.10); }
+.rdb-native-page .rdb-pill.is-ongoing   { color: #8A5E10; border-color: rgba(138,94,16,.25); background: rgba(231,163,37,.12); }
+.rdb-native-page .rdb-pill.is-upcoming  { color: #17457A; border-color: rgba(23,69,122,.25); background: rgba(23,69,122,.08); }
+
+/* ---- Spec list inside a project card ---- */
+.rdb-native-page .rdb-spec { list-style: none; padding: 0; margin: 14px 0 0; }
+.rdb-native-page .rdb-spec li {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 8px 0; border-top: 1px solid var(--rdb-line);
+    font-size: 14px; color: var(--rdb-muted);
+}
+.rdb-native-page .rdb-spec li b { color: var(--rdb-ink); font-weight: 600; }
+
+/* ---- Call to action band: keep it dark for contrast against the white page ---- */
+.rdb-native-page .s_call_to_action { background-color: var(--rdb-black) !important; }
+.rdb-native-page .s_call_to_action h1,
+.rdb-native-page .s_call_to_action h2,
+.rdb-native-page .s_call_to_action h3 { color: #F5F0E6 !important; }
+.rdb-native-page .s_call_to_action p,
+.rdb-native-page .s_call_to_action .lead { color: #B8B2A8; }
+
+/* The generic heading rule above matches `.rdb-native-page section.o_cc h2`,
+   which out-specifies a plain `.s_call_to_action h2`. Match the section class
+   too so the dark CTA band keeps its light heading. */
+.rdb-native-page section.s_call_to_action h1,
+.rdb-native-page section.s_call_to_action h2,
+.rdb-native-page section.s_call_to_action h3,
+.rdb-native-page section.o_cc.s_call_to_action h1,
+.rdb-native-page section.o_cc.s_call_to_action h2,
+.rdb-native-page section.o_cc.s_call_to_action h3 { color: #F5F0E6 !important; }

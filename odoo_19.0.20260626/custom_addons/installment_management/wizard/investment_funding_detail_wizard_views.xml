@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_investment_funding_detail_wizard_form" model="ir.ui.view">
+        <field name="name">investment.funding.detail.wizard.form</field>
+        <field name="model">investment.funding.detail.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Funding Details">
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not warning_text">
+                        <strong>Payment details are incomplete.</strong>
+                        <field name="warning_text" nolabel="1" readonly="1" widget="text"
+                               class="mb-0" style="white-space:pre-line; background:transparent; border:0;"/>
+                        <div class="text-muted mt-1">
+                            You can fill them in below, or post the funding anyway —
+                            this is only a reminder, it will not stop you.
+                        </div>
+                    </div>
+                    <div class="alert alert-success" role="status" invisible="warning_text">
+                        Payment details look complete. Posting will record them on the
+                        journal entry and the investor receipt.
+                    </div>
+                    <group>
+                        <group string="Investment">
+                            <field name="investment_id" readonly="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="amount" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Money Received In">
+                            <field name="receipt_journal_id"
+                                   options="{'no_create': True}"
+                                   placeholder="e.g. Dutch-Bangla Bank Limited / bKash"/>
+                            <field name="receipt_journal_is_mfs" invisible="1"/>
+                            <field name="receipt_journal_type" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Bank Transfer Details"
+                           invisible="receipt_journal_is_mfs or receipt_journal_type != 'bank'">
+                        <field name="funding_bank_method"/>
+                        <field name="funding_account_number" placeholder="e.g. 1234567890123"/>
+                        <field name="funding_branch_name" placeholder="e.g. Gulshan Branch"/>
+                        <field name="funding_account_holder" placeholder="Name on the account"/>
+                    </group>
+                    <group string="Mobile Financial Service Details"
+                           invisible="not receipt_journal_is_mfs">
+                        <field name="funding_mfs_txn_id" placeholder="e.g. 9F7X2K1QAB"/>
+                        <field name="funding_mfs_sender_number" placeholder="e.g. 01712345678"/>
+                    </group>
+                    <group>
+                        <field name="funding_payment_note"
+                               placeholder="Cheque no., deposit slip no., or any note for the accounts officer"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_post_funding" type="object" string="Post Funding"
+                            class="btn-primary"/>
+                    <button name="action_save_details" type="object" string="Save Details Only"
+                            class="btn-secondary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

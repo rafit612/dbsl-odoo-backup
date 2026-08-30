@@ -1,7 +1,15 @@
 # -*- coding: utf-8 -*-
 
+import logging
+
+from dateutil.relativedelta import relativedelta
+
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError, UserError
+
+from .commission_record import BALANCE_CATEGORY_STREAM_TYPES
+
+_logger = logging.getLogger(__name__)
 
 
 class CommissionWithdrawal(models.Model):
@@ -38,6 +46,64 @@ class CommissionWithdrawal(models.Model):
         ('partial', 'Partial Withdrawal'),
         ('full', 'Full Withdrawal'),
     ], string='Withdrawal Type', required=True, default='partial', tracking=True)
+
+    # v19.0.2.1.33: which of the 4 commission balance categories this
+    # withdrawal draws from. Only meaningful when combined balance mode is
+    # off (Settings > Installment Management) — kept False/empty for every
+    # withdrawal while combined mode is on, so this feature is fully inert
+    # (byte-identical to today) until an admin explicitly opts into split
+    # mode. See commission_record.BALANCE_CATEGORY_STREAM_TYPES.
+    balance_category = fields.Selection([
+        ('direct', 'Direct / Normal Commission'),
+        ('incharge', 'In-charge'),
+        ('special_bonus', 'Special Bonus'),
+        ('extra_commission', 'Extra Commission'),
+    ], string='Balance Category', tracking=True,
+        help='Which commission balance category this withdrawal draws from. '
+             'Only used when combined balance mode is off (Settings > '
+             'Installment Management) — determines the withdrawal cadence '
+             'rule applied and restricts which commission records back '
+             'this withdrawal.')
+    use_combined_commission_balance = fields.Boolean(
+        compute='_compute_use_combined_commission_balance',
+        help='Mirrors Settings > Installment Management > Use Combined '
+             'Commission Balance — drives whether Balance Category is '
+             'shown/required on this form.',
+    )
+
+    @api.model
+    def _get_use_combined_commission_balance(self):
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'installment_management.use_combined_commission_balance', 'True')
+        return str(value).lower() in ('true', '1')
+
+    def _compute_use_combined_commission_balance(self):
+        combined = self._get_use_combined_commission_balance()
+        for record in self:
+            record.use_combined_commission_balance = combined
+
+    # 'employee_id' is included so this fires on every create() even when
+    # balance_category is omitted entirely from vals — @api.constrains only
+    # re-validates fields that were actually part of the create/write, and
+    # employee_id is always required/present, unlike balance_category.
+    @api.constrains('balance_category', 'employee_id')
+    def _check_balance_category_required(self):
+        combined = self._get_use_combined_commission_balance()
+        for record in self:
+            if not combined and not record.balance_category:
+                raise ValidationError(_(
+                    'Select a Balance Category for this withdrawal — combined '
+                    'commission balance is disabled (Settings > Installment '
+                    'Management), so every withdrawal must specify which '
+                    'balance category it draws from.'
+                ))
+            if combined and record.balance_category:
+                raise ValidationError(_(
+                    'Balance Category cannot be set while combined commission '
+                    'balance mode is enabled (Settings > Installment '
+                    'Management). Clear it, or ask an administrator to switch '
+                    'to split balance mode first.'
+                ))
 
     # Available Balance
     available_balance = fields.Monetary(
@@ -82,6 +148,22 @@ class CommissionWithdrawal(models.Model):
     )
 
     # Commission Records
+    # A withdrawal aggregates many commission records, so it has no single
+    # investment. Searching by invoice therefore reaches THROUGH the
+    # commission lines — the owner needs to trace a payout back to the
+    # collection that produced it.
+    investment_voucher_search = fields.Char(
+        string='A2Z Invoice', store=False, search='_search_investment_voucher',
+        help='Search-only: finds withdrawals containing commission from this invoice.')
+
+    @api.model
+    def _search_investment_voucher(self, operator, value):
+        if operator in ('=', 'ilike', 'like', '=like', '=ilike') and isinstance(value, str):
+            value = self.env['res.partner'].normalise_voucher(value) or value
+        commissions = self.env['commission.record'].sudo().search(
+            [('investment_voucher', operator, value)])
+        return [('id', 'in', commissions.mapped('withdrawal_id').ids)]
+
     commission_record_ids = fields.One2many(
         'commission.record',
         'withdrawal_id',
@@ -117,6 +199,49 @@ class CommissionWithdrawal(models.Model):
         ('mobile', 'Mobile Banking'),
     ], string='Payment Method', tracking=True)
     payment_reference = fields.Char(string='Payment Reference')
+
+    # ── Which bank / wallet / cash box the money actually goes OUT of ──────
+    # Mirrors investment.record.receipt_journal_id on the money-in side, so
+    # both ends of the module ask the same questions and both write the
+    # answers onto the accounting. Defaults to Cash (owner's request).
+    payment_journal_id = fields.Many2one(
+        'account.journal',
+        string='Pay From (Bank / MFS / Cash)',
+        domain="[('type', 'in', ('bank', 'cash'))]",
+        default=lambda self: self._default_payment_journal(),
+        tracking=True,
+        help='Journal the payment is posted from. Used to auto-register the payment '
+             'when the withdrawal is marked Paid.',
+    )
+    payment_journal_is_mfs = fields.Boolean(
+        related='payment_journal_id.is_mfs', readonly=True)
+    payment_journal_type = fields.Selection(
+        related='payment_journal_id.type', readonly=True)
+    payment_bank_method = fields.Selection([
+        ('npsb', 'NPSB'),
+        ('bftn', 'BFTN'),
+        ('rtgs', 'RTGS'),
+        ('cheque', 'Cheque'),
+        ('other', 'Other'),
+    ], string='Transfer Method', tracking=True,
+        help='Bangladesh interbank transfer method used (optional).')
+    payment_account_number = fields.Char(string='Account Number')
+    payment_branch_name = fields.Char(string='Branch Name')
+    payment_account_holder = fields.Char(string='Account Holder Name')
+    payment_mfs_txn_id = fields.Char(string='MFS Transaction ID')
+    payment_mfs_receiver_number = fields.Char(string='Receiver Number')
+
+    @api.model
+    def _default_payment_journal(self):
+        """Cash by default (owner's request) — the most common payout channel
+        here, and it guarantees the journal is never blank on a fresh record."""
+        company = self.env.company
+        # sudo() for the same reason as investment.record._default_receipt_journal:
+        # a default must not require accounting read access, or the form cannot
+        # even be opened by a non-accounting user.
+        return self.env['account.journal'].sudo().search([
+            ('type', '=', 'cash'), ('company_id', '=', company.id),
+        ], limit=1)
 
     # Invoice & Receipt
     invoice_id = fields.Many2one(
@@ -192,49 +317,38 @@ class CommissionWithdrawal(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('commission.withdrawal') or 'New'
         return super(CommissionWithdrawal, self).create(vals_list)
 
-    @api.depends('employee_id')
+    @api.depends('employee_id', 'balance_category')
     def _compute_available_balance(self):
+        """v19.0.2.1.33: delegates to commission.record._read_balance_totals(),
+        the same shared formula hr.employee._compute_commission_balance uses —
+        restricted to this withdrawal's balance_category's stream types when
+        set (split mode), unrestricted when not (combined mode, byte-identical
+        to the pre-refactor formula)."""
         for record in self:
-            if record.employee_id:
-                # Get all approved commission records not yet withdrawn.
-                # Available balance is NET (after the company deduction) —
-                # that is what can actually be requested/paid out.
-                approved_commissions = self.env['commission.record'].search([
-                    ('employee_id', '=', record.employee_id.id),
-                    ('state', '=', 'approved'),
-                    ('withdrawal_id', '=', False),
-                    ('balance_adjustment_id', '=', False),
-                ])
-                total_approved = sum(approved_commissions.mapped('net_amount'))
-
-                # Balance adjustments: open credits (bonuses not yet paid out)
-                # raise the balance; open debits (unrecovered loans/purchases —
-                # the negative-balance portion) lower it.
-                Adjustment = self.env['commission.balance.adjustment'].sudo()
-                open_credits = sum(Adjustment.search([
-                    ('employee_id', '=', record.employee_id.id),
-                    ('adjustment_type', '=', 'credit'),
-                    ('state', '=', 'confirmed'),
-                ]).mapped('open_amount'))
-                open_debits = sum(Adjustment.search([
-                    ('employee_id', '=', record.employee_id.id),
-                    ('adjustment_type', '=', 'debit'),
-                    ('state', '=', 'confirmed'),
-                ]).mapped('open_amount'))
-                total_approved += open_credits - open_debits
-
-                # Subtract pending/submitted withdrawal amounts (not yet approved or paid)
-                pending_withdrawals = self.env['commission.withdrawal'].search([
-                    ('employee_id', '=', record.employee_id.id),
-                    ('state', 'in', ['draft', 'submitted']),
-                    ('id', '!=', record.id)  # Exclude current record to avoid recursion
-                ])
-                pending_amount = sum(pending_withdrawals.mapped('withdrawal_amount'))
-
-                # Available balance = approved commissions (net) - pending withdrawals
-                record.available_balance = total_approved - pending_amount
-            else:
+            if not record.employee_id:
                 record.available_balance = 0.0
+                continue
+
+            stream_types = BALANCE_CATEGORY_STREAM_TYPES.get(record.balance_category) \
+                if record.balance_category else None
+            include_adjustments = not record.balance_category or record.balance_category == 'direct'
+            totals = self.env['commission.record']._read_balance_totals(
+                [record.employee_id.id], stream_types=stream_types,
+                include_adjustments=include_adjustments,
+            )
+            total_approved = totals.get(record.employee_id.id, {}).get('available', 0.0)
+
+            # Subtract pending/submitted withdrawal amounts of the SAME
+            # category (they compete for the same pool of commissions).
+            pending_withdrawals = self.env['commission.withdrawal'].search([
+                ('employee_id', '=', record.employee_id.id),
+                ('state', 'in', ['draft', 'submitted']),
+                ('id', '!=', record.id),  # Exclude current record to avoid recursion
+                ('balance_category', '=', record.balance_category),
+            ])
+            pending_amount = sum(pending_withdrawals.mapped('withdrawal_amount'))
+
+            record.available_balance = total_approved - pending_amount
 
     @api.depends('employee_id')
     def _compute_commission_summary(self):
@@ -375,27 +489,102 @@ class CommissionWithdrawal(models.Model):
                     record.state = 'in_payment'
                     record.message_post(body=_('Payment initiated. Status changed to In Payment.'))
 
+    def _check_withdrawal_approver_access(self):
+        """Raise unless the CURRENT user is a Manager (either axis) or an
+        Accountant. v19.0.2.1.37: the approve/reject/invoice/mark-paid
+        buttons were already restricted to these groups in the view, but
+        the underlying methods themselves had no server-side check — any
+        employee with base write access to commission.withdrawal (every
+        Installment/Investment "User" role) could call action_approve()/
+        action_create_invoice() directly via RPC and self-approve their own
+        withdrawal, matching hiding a button is not real access control."""
+        user = self.env.user
+        if not (user.has_group('installment_management.group_installment_manager')
+                or user.has_group('installment_management.group_investment_manager')
+                or user.has_group('account.group_account_user')):
+            raise UserError(_(
+                'Only a Sales Manager or an Accountant may approve, reject, '
+                'invoice, or mark a commission withdrawal as paid.'))
+
     def action_submit(self):
         """Submit withdrawal request for approval"""
         for record in self:
             if record.state != 'draft':
                 raise ValidationError(_('Only draft withdrawals can be submitted!'))
+            record._check_balance_cadence()
             record.state = 'submitted'
             record.message_post(body=_('Withdrawal request submitted for approval'))
 
+    def _check_balance_cadence(self):
+        """v19.0.2.1.33: hard-block a withdrawal if its balance_category is
+        still within its admin-configured cooldown window for this employee.
+        No-op when combined balance mode is on or balance_category is falsy —
+        this check is entirely inert until an admin opts into split mode."""
+        self.ensure_one()
+        if not self.balance_category:
+            return
+        ICP = self.env['ir.config_parameter'].sudo()
+        cadence = ICP.get_param(
+            'installment_management.balance_cadence_%s' % self.balance_category, 'anytime')
+        if cadence == 'anytime':
+            return
+
+        if cadence == 'custom':
+            custom_days = int(ICP.get_param(
+                'installment_management.balance_cadence_%s_custom_days' % self.balance_category,
+                '1') or 1)
+            delta_kwargs = {'days': custom_days}
+        else:
+            delta_kwargs = {
+                'daily': {'days': 1},
+                'weekly': {'weeks': 1},
+                'monthly': {'months': 1},
+            }.get(cadence, {'days': 1})
+
+        last_paid = self.search([
+            ('employee_id', '=', self.employee_id.id),
+            ('balance_category', '=', self.balance_category),
+            ('state', '=', 'paid'),
+            ('id', '!=', self.id),
+        ], order='payment_date desc, id desc', limit=1)
+        if not last_paid or not last_paid.payment_date:
+            return  # never withdrawn this category before -> always eligible
+
+        next_eligible_date = last_paid.payment_date + relativedelta(**delta_kwargs)
+        today = fields.Date.context_today(self)
+        if today < next_eligible_date:
+            category_label = dict(self._fields['balance_category'].selection).get(self.balance_category)
+            cadence_label = dict(self.env['res.config.settings']._fields['balance_cadence_direct'].selection).get(cadence, cadence)
+            raise UserError(_(
+                'You cannot withdraw %(category)s commission yet — the last '
+                '%(category)s withdrawal was paid on %(last_date)s and the '
+                'configured cadence (%(cadence)s) means the next eligible '
+                'date is %(next_date)s.'
+            ) % {
+                'category': category_label,
+                'last_date': last_paid.payment_date,
+                'cadence': cadence_label,
+                'next_date': next_eligible_date,
+            })
+
     def action_approve(self):
         """Approve withdrawal request"""
+        self._check_withdrawal_approver_access()
         for record in self:
             if record.state != 'submitted':
                 raise ValidationError(_('Only submitted withdrawals can be approved!'))
 
             # Link commission records to this withdrawal
-            approved_commissions = self.env['commission.record'].search([
+            commission_domain = [
                 ('employee_id', '=', record.employee_id.id),
                 ('state', '=', 'approved'),
                 ('withdrawal_id', '=', False),
                 ('balance_adjustment_id', '=', False),
-            ], order='date asc')
+            ]
+            if record.balance_category:
+                commission_domain.append(
+                    ('stream_type', 'in', list(BALANCE_CATEGORY_STREAM_TYPES[record.balance_category])))
+            approved_commissions = self.env['commission.record'].search(commission_domain, order='date asc')
 
             # Matching is done on NET amount — withdrawal_amount is what the
             # employee will actually receive, and available_balance (which it
@@ -493,20 +682,152 @@ class CommissionWithdrawal(models.Model):
 
     def action_reject(self):
         """Reject withdrawal request"""
+        self._check_withdrawal_approver_access()
         for record in self:
             if record.state != 'submitted':
                 raise ValidationError(_('Only submitted withdrawals can be rejected!'))
             record.state = 'rejected'
             record.message_post(body=_('Withdrawal rejected: %s') % (record.rejection_reason or 'No reason provided'))
 
+    def _get_payment_detail_warnings(self):
+        """SOFT check on the payout paperwork — same idea as the investment
+        funding side. Never blocks: the accounts officer may know the money
+        went out and fill the reference in later."""
+        self.ensure_one()
+        warnings = []
+        journal = self.payment_journal_id
+        if not journal:
+            warnings.append(_(
+                'No "Pay From" journal selected — pick the bank, wallet or cash box '
+                'the money is actually paid out of, so the payment lands in the right account.'
+            ))
+            return warnings
+        if journal.is_mfs:
+            if not self.payment_mfs_txn_id:
+                warnings.append(_('%s Transaction ID (TrxID) is empty.') % journal.name)
+            if not self.payment_mfs_receiver_number:
+                warnings.append(_('Receiver wallet number is empty.'))
+        elif journal.type == 'bank':
+            if not self.payment_account_number:
+                warnings.append(_('Account Number is empty.'))
+            if not self.payment_branch_name:
+                warnings.append(_('Branch Name is empty.'))
+            if not self.payment_account_holder:
+                warnings.append(_('Account Holder Name is empty.'))
+            # Transfer Method (NPSB/BFTN/RTGS/Cheque) is deliberately NOT
+            # warned about — the owner specified it as optional.
+        return warnings
+
+    def _get_payment_narration(self):
+        """Payout paperwork written onto the bill and the payment entry, so
+        the accounts officer can trace it without opening the withdrawal."""
+        self.ensure_one()
+        rows = [
+            _('<b>Commission Withdrawal Payout</b>'),
+            _('Withdrawal: %s') % self.name,
+            _('Employee: %s') % (self.employee_id.name or ''),
+        ]
+        journal = self.payment_journal_id
+        if journal:
+            rows.append(_('Paid From: %s (%s)') % (journal.name, journal.code or journal.type))
+        if journal and journal.is_mfs:
+            if self.payment_mfs_txn_id:
+                rows.append(_('MFS Transaction ID: %s') % self.payment_mfs_txn_id)
+            if self.payment_mfs_receiver_number:
+                rows.append(_('Receiver Number: %s') % self.payment_mfs_receiver_number)
+        else:
+            if self.payment_bank_method:
+                rows.append(_('Transfer Method: %s') % dict(
+                    self._fields['payment_bank_method'].selection).get(self.payment_bank_method))
+            if self.payment_account_number:
+                rows.append(_('Account Number: %s') % self.payment_account_number)
+            if self.payment_branch_name:
+                rows.append(_('Branch: %s') % self.payment_branch_name)
+            if self.payment_account_holder:
+                rows.append(_('Account Holder: %s') % self.payment_account_holder)
+        if self.payment_reference:
+            rows.append(_('Reference: %s') % self.payment_reference)
+        missing = self._get_payment_detail_warnings()
+        if missing:
+            rows.append(_('<i>Payment details not fully recorded at payout time: %s</i>')
+                        % ' '.join(missing))
+        return '<br/>'.join(rows)
+
+    def action_mark_paid_ui(self):
+        """What the "Mark as Paid" button calls. Runs the SOFT paperwork check
+        first and opens a popup with the fields when something is missing —
+        the user may fill them in or ignore them and pay anyway. Kept separate
+        from action_mark_paid() so crons/tests keep a pure programmatic API."""
+        self.ensure_one()
+        if self.state == 'approved' and self._get_payment_detail_warnings():
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Confirm Payment Details'),
+                'res_model': 'commission.withdrawal.payment.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {'default_withdrawal_id': self.id},
+            }
+        return self.action_mark_paid()
+
+    def _register_withdrawal_payment(self):
+        """Pay the withdrawal bill automatically from the selected journal.
+
+        Owner's rule: clicking "Mark as Paid" should be the ONLY step — the
+        accountant should not have to open the bill and register a payment by
+        hand. Uses Odoo's own payment-register wizard so the money moves
+        through a real account.payment and the bill reaches In Payment / Paid
+        exactly as a manual payment would."""
+        self.ensure_one()
+        invoice = self.invoice_id
+        if not invoice:
+            return False
+        # The bill is created in DRAFT by action_create_invoice. Post it here
+        # so "Mark as Paid" really is the only click the accountant needs —
+        # otherwise they would still have to open the bill and confirm it by
+        # hand, which is exactly what the owner asked to remove.
+        if invoice.state == 'draft':
+            invoice.action_post()
+        if invoice.state != 'posted':
+            return False
+        currency = invoice.currency_id or self.currency_id
+        if currency.compare_amounts(invoice.amount_residual, 0.0) <= 0:
+            return False  # already settled
+        journal = self.payment_journal_id or self._default_payment_journal()
+        if not journal:
+            raise UserError(_(
+                'Select the bank / wallet / cash journal to pay %s from before marking it paid.'
+            ) % self.name)
+        register = self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids,
+        ).create({
+            'journal_id': journal.id,
+            'payment_date': self.payment_date or fields.Date.context_today(self),
+            'amount': invoice.amount_residual,
+            'communication': self.payment_reference or self.name,
+        })
+        register.action_create_payments()
+        invoice.invalidate_recordset(['payment_state', 'amount_residual'])
+        if invoice.narration:
+            invoice.narration = invoice.narration + '<br/>' + self._get_payment_narration()
+        else:
+            invoice.narration = self._get_payment_narration()
+        return True
+
     def action_mark_paid(self):
         """Mark withdrawal as paid"""
+        self._check_withdrawal_approver_access()
         for record in self:
             if record.state != 'approved':
                 raise ValidationError(_('Only approved withdrawals can be marked as paid!'))
 
             if not record.invoice_id:
                 raise UserError(_('Create and pay the withdrawal bill before marking the withdrawal as paid.'))
+
+            if not record.payment_date:
+                record.payment_date = fields.Date.context_today(record)
+            # Auto-settle the bill instead of demanding a manual payment first.
+            record._register_withdrawal_payment()
 
             currency = record.invoice_id.currency_id or record.currency_id
             is_operationally_paid = (
@@ -517,7 +838,11 @@ class CommissionWithdrawal(models.Model):
                 )
             )
             if not is_operationally_paid:
-                raise UserError(_('The withdrawal bill is not fully paid yet.'))
+                raise UserError(_(
+                    'The withdrawal bill %s could not be settled automatically '
+                    '(status: %s, still owing %s). Check the "Pay From" journal, then try again.'
+                ) % (record.invoice_id.name, record.invoice_id.payment_state,
+                     record.invoice_id.amount_residual))
 
             if not record.payment_date:
                 record.payment_date = fields.Date.today()
@@ -528,6 +853,30 @@ class CommissionWithdrawal(models.Model):
 
             record.state = 'paid'
             record.message_post(body=_('Withdrawal marked as paid'))
+            # Last, and unable to raise — the payment is already posted.
+            record._notify_withdrawal_paid()
+
+    def _notify_withdrawal_paid(self):
+        """Tell the employee their withdrawal has been paid (see
+        installment.notification.engine — off until enabled in Settings)."""
+        self.ensure_one()
+        self.env['installment.notification.engine'].notify(
+            'withdrawal', self,
+            customer=None,
+            employees=self.employee_id,
+            values={
+                'reference': self.name or '',
+                'amount': '%.2f' % (self.withdrawal_amount or 0.0),
+                'payment_date': str(self.payment_date or ''),
+                'payment_method': dict(
+                    self._fields['payment_method']._description_selection(self.env)
+                ).get(self.payment_method, '') if 'payment_method' in self._fields else '',
+                'invoice_number': self.invoice_id.name or '',
+                'company_name': self.env.company.name or '',
+            },
+            log_base={'commission_withdrawal_id': self.id,
+                      'company_id': self.company_id.id},
+        )
 
     def action_cancel(self):
         """Cancel withdrawal"""
@@ -564,6 +913,7 @@ class CommissionWithdrawal(models.Model):
     def action_create_invoice(self):
         """Create invoice for withdrawal"""
         self.ensure_one()
+        self._check_withdrawal_approver_access()
 
         if self.invoice_id:
             raise UserError(_('Invoice already created for this withdrawal!'))
@@ -633,10 +983,17 @@ class CommissionWithdrawal(models.Model):
             normal_gross = self.withdrawal_amount
             gross_total = normal_gross
 
+        # v19.0.2.1.33: no new accounts — when this withdrawal is tagged with
+        # a balance_category (split mode), just label the lines/reference
+        # with it for readability. Real account resolution is unchanged.
+        category_label = dict(self._fields['balance_category'].selection).get(self.balance_category) \
+            if self.balance_category else False
+        line_suffix = f' [{category_label}]' if category_label else ''
+
         invoice_line_ids = []
         if normal_gross:
             invoice_line_ids.append((0, 0, {
-                'name': f'Commission Withdrawal - {self.name}',
+                'name': f'Commission Withdrawal - {self.name}{line_suffix}',
                 'quantity': 1,
                 'price_unit': normal_gross,
                 'account_id': commission_account.id,
@@ -721,6 +1078,7 @@ class CommissionWithdrawal(models.Model):
             'company_id': self.company_id.id,  # Explicitly set company
             'journal_id': purchase_journal.id,  # Explicitly set journal for this company
             'invoice_line_ids': invoice_line_ids,
+            'ref': f'{self.name}{line_suffix}',
         }
 
         invoice = self.env['account.move'].create(invoice_vals)
@@ -859,9 +1217,18 @@ class CommissionWithdrawal(models.Model):
     def cron_auto_create_withdrawals(self):
         """
         Auto-create withdrawals for employees with approved unwithdrawn commissions.
-        Groups commissions by employee and creates one withdrawal per employee.
+
+        v19.0.2.1.33: when combined balance mode is on (default), behavior is
+        unchanged — one pooled withdrawal per employee. When an admin has
+        disabled combined mode, this loops per employee PER CATEGORY instead,
+        so each of Direct/In-charge/Special Bonus/Extra Commission gets its
+        own withdrawal, independently subject to its own cadence — a category
+        still in its cooldown window is simply skipped this run (not an
+        error). Calls action_submit() (not a direct state write) so the
+        cadence gate is enforced identically for cron and manual withdrawals.
         """
         CommissionRecord = self.env['commission.record']
+        combined = self._get_use_combined_commission_balance()
 
         # Find all approved commissions not yet linked to a withdrawal
         unwithdrawn = CommissionRecord.search([
@@ -883,29 +1250,45 @@ class CommissionWithdrawal(models.Model):
                 employee_commissions[emp_id] = self.env['commission.record']
             employee_commissions[emp_id] |= comm
 
+        config = self.env['commission.config'].get_active_config()
+        categories = [None] if combined else list(BALANCE_CATEGORY_STREAM_TYPES.keys())
         created = 0
+
         for emp_id, commissions in employee_commissions.items():
-            # withdrawal_amount is NET (post company-deduction) — the split
-            # logic in action_approve matches against net_amount too.
-            total = sum(commissions.mapped('net_amount'))
-            if total <= 0:
-                continue
+            for category in categories:
+                if category is None:
+                    cat_commissions = commissions
+                else:
+                    cat_commissions = commissions.filtered(
+                        lambda c, cat=category: c.stream_type in BALANCE_CATEGORY_STREAM_TYPES[cat])
 
-            # Check minimum withdrawal from config
-            config = self.env['commission.config'].get_active_config()
-            if total < config.min_withdrawal_amount:
-                continue
+                # withdrawal_amount is NET (post company-deduction) — the
+                # split logic in action_approve matches against net_amount too.
+                total = sum(cat_commissions.mapped('net_amount'))
+                if total <= 0 or total < config.min_withdrawal_amount:
+                    continue
 
-            withdrawal = self.create({
-                'employee_id': emp_id,
-                'withdrawal_type': 'full',
-                'withdrawal_amount': total,
-                'payment_date': fields.Date.today(),
-                'notes': _('Auto-created by scheduled action'),
-                'state': 'draft',
-            })
-            withdrawal.state = 'submitted'
-            withdrawal.action_approve()
-            created += 1
+                try:
+                    with self.env.cr.savepoint():
+                        withdrawal = self.create({
+                            'employee_id': emp_id,
+                            'withdrawal_type': 'full',
+                            'withdrawal_amount': total,
+                            'balance_category': category,
+                            'payment_date': fields.Date.today(),
+                            'notes': _('Auto-created by scheduled action'),
+                            'state': 'draft',
+                        })
+                        withdrawal.action_submit()
+                        withdrawal.action_approve()
+                        created += 1
+                except UserError as e:
+                    _logger.info(
+                        'Skipping auto-withdrawal for employee %s category %s: %s',
+                        emp_id, category, e)
+                except Exception:
+                    _logger.exception(
+                        'Auto-withdrawal creation failed for employee %s category %s',
+                        emp_id, category)
 
         return created

@@ -4,6 +4,7 @@ import { registry } from "@web/core/registry";
 import { Component, useState, onWillStart } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { rpc } from "@web/core/network/rpc";
+import { user } from "@web/core/user";
 import { CommissionChart } from "./chart_component";
 import { Sparkline, ProgressRing, Funnel, Gauge } from "./primitives";
 
@@ -37,10 +38,33 @@ export class CommissionDashboard extends Component {
             dateTo: null,
             loading: true,
             theme: this._readSavedTheme(),
+            // Accounting shortcut cards are shown per the user's ACCOUNTING
+            // access level (Odoo's own account.* groups), not our
+            // installment/investment groups — so a Sales Manager who has also
+            // been given accounting rights sees them, and one who hasn't
+            // doesn't. All false until _loadAccountingAccess() resolves, so
+            // the row never flashes into view for someone without access.
+            accounting: {
+                any: false,       // can see the accounting section at all
+                invoicing: false, // account.group_account_invoice - Billing
+                accountant: false,// account.group_account_user - full Accountant
+                adviser: false,   // account.group_account_manager - Adviser/Manager
+            },
+            // Batch-download cards, shown only to a user who actually holds the
+            // matching download right. False until resolved so the card never
+            // flashes into view for someone who would only get an AccessError.
+            downloads: {
+                commission: false,
+                investment: false,
+            },
         });
 
         onWillStart(async () => {
-            await this.loadData();
+            await Promise.all([
+                this.loadData(),
+                this._loadAccountingAccess(),
+                this._loadDownloadAccess(),
+            ]);
         });
     }
 
@@ -66,6 +90,40 @@ export class CommissionDashboard extends Component {
             window.localStorage.setItem('dbsl_dashboard_theme', this.state.theme);
         } catch (_) {
             /* ignore */
+        }
+    }
+
+    async _loadAccountingAccess() {
+        // Read-only group probe. Wrapped so a failure here can never stop the
+        // rest of the dashboard from rendering — worst case the accounting
+        // row stays hidden, which is the safe direction.
+        try {
+            const [invoicing, accountant, adviser, readonly] = await Promise.all([
+                user.hasGroup('account.group_account_invoice'),
+                user.hasGroup('account.group_account_user'),
+                user.hasGroup('account.group_account_manager'),
+                user.hasGroup('account.group_account_readonly'),
+            ]);
+            Object.assign(this.state.accounting, {
+                invoicing, accountant, adviser,
+                any: Boolean(invoicing || accountant || adviser || readonly),
+            });
+        } catch (error) {
+            console.warn('Could not resolve accounting access level:', error);
+        }
+    }
+
+    async _loadDownloadAccess() {
+        // Same read-only probe pattern as the accounting row: a failure here
+        // hides the cards rather than breaking the dashboard.
+        try {
+            const [commission, investment] = await Promise.all([
+                user.hasGroup('installment_management.group_feature_export_commission_records'),
+                user.hasGroup('installment_management.group_feature_export_investment_records'),
+            ]);
+            Object.assign(this.state.downloads, { commission, investment });
+        } catch (error) {
+            console.warn('Could not resolve download access level:', error);
         }
     }
 

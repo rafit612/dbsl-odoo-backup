@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <!--    Inherited hr employee for adding new field and smart button-->
     <record id="view_employee_form" model="ir.ui.view">
@@ -35,6 +35,12 @@
                                     type="object"
                                     class="btn-secondary"
                                     icon="fa-list"/>
+                            <button name="action_sync_to_zk_device"
+                                    string="Create/Sync User on Device"
+                                    type="object"
+                                    class="btn-secondary"
+                                    icon="fa-user-plus"
+                                    help="Queue this employee's PIN and name to be created (or updated) on their ADMS device(s) — do this before enrolling a fingerprint if this employee is not on the device yet"/>
                             <button name="action_enroll_fingerprint"
                                     string="Enroll Fingerprint (ADMS)"
                                     type="object"
@@ -49,7 +55,9 @@
                         <h5><i class="fa fa-hand-pointer-o" title="Hand pointer o" aria-label="Hand pointer o"/> Fingerprint Enrollment Workflow (ADMS)</h5>
                         <ol style="margin-bottom: 0;">
                             <li><strong>Set Device User ID</strong> above (e.g., 1, 2, 3...)</li>
-                            <li>Go to <strong>Biometric Device → Sync Users (ADMS)</strong> to push user to device</li>
+                            <li>Click <strong>"Create/Sync User on Device"</strong> above to push just this
+                                employee, or go to <strong>Biometric Device → Sync Users</strong> to
+                                push everyone at once</li>
                             <li>Click <strong>"Enroll Fingerprint (ADMS)"</strong> button above → select device and finger</li>
                             <li>Employee places finger on device sensor <strong>3 times</strong></li>
                             <li>Template is automatically saved back to Odoo ✅</li>

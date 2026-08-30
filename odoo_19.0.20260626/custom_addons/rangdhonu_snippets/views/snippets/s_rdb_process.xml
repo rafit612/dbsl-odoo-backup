@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_process" name="Rongdhanu Process">
+<section class="s_rdb_process rdb-site" data-snippet="s_rdb_process" data-name="Rongdhanu Process"><section class="rdb-sec rdb-process" id="rdb-process" aria-labelledby="rdb-proc-h">
+        <div class="rdb-wrap">
+            <div class="rdb-reveal" data-anim="up" style="max-width:640px">
+                <p class="rdb-kicker">How we build</p>
+                <h2 class="rdb-h2" id="rdb-proc-h">From first visit to <em>handover.</em></h2>
+                <p class="rdb-lead" style="margin-top:18px">A clear, transparent path — so you always know exactly where your home stands.</p>
+            </div>
+            <div class="rdb-steps rdb-stagger">
+                <div class="rdb-step rdb-reveal" data-anim="up" style="--sd:.05s"><div class="n">01</div><h3>Consultation</h3><p>We listen to your needs, study the land and share an honest, upfront plan.</p></div>
+                <div class="rdb-step rdb-reveal" data-anim="up" style="--sd:.1s"><div class="n">02</div><h3>Design &amp; Approval</h3><p>Architectural design and full RAJUK-compliant approvals before a single brick is laid.</p></div>
+                <div class="rdb-step rdb-reveal" data-anim="up" style="--sd:.15s"><div class="n">03</div><h3>Quality Construction</h3><p>Engineered structures, certified materials and milestone updates at every stage.</p></div>
+                <div class="rdb-step rdb-reveal" data-anim="up" style="--sd:.2s"><div class="n">04</div><h3>Handover &amp; Care</h3><p>On-time delivery, transparent paperwork and after-care that lasts beyond the keys.</p></div>
+            </div>
+        </div>
+    </section>
+
+
+
+</section>
+</template>
+
+</odoo>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_video_band" name="Rongdhanu Video Band">
+<section class="s_rdb_video_band rdb-prop-pg" data-snippet="s_rdb_video_band" data-name="Rongdhanu Video Band"><section class="rdb-vband">
+    <div class="rdb-vband-media">
+      <video autoplay="" muted="" loop="" playsinline="" preload="auto" src="/web/content/395" style="filter:brightness(1.3) contrast(1.05) saturate(1.1);">
+      </video>
+    </div>
+    <div class="rdb-pw rdb-vband-in rdb-rev">
+      <p class="rdb-kick">Life at Rongdhanu</p>
+      <h2>Homes designed for the way you <em>live.</em></h2>
+      <p>Peaceful surroundings, comfort and safety — thoughtfully designed spaces your family will be proud to call home.</p>
+    </div>
+  </section>
+
+  
+  </section>
+</template>
+
+</odoo>

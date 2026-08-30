@@ -17,6 +17,43 @@
                         </setting>
                     </block>
 
+                    <block title="Investor Royalty" name="investor_royalty"
+                           groups="installment_management.group_investment_admin">
+                        <setting id="first_year_royalty_setting"
+                                 string="Different Royalty Rate for First Year"
+                                 help="Lets each project declare a separate FIRST-YEAR royalty % for investors. Year 1 pays that rate, year 2 onward pays the project's normal rate. Already-confirmed investments never change.">
+                            <field name="enable_first_year_royalty"/>
+                        </setting>
+                    </block>
+
+                    <block title="Maryland API Sync" name="maryland_api_sync"
+                           groups="installment_management.group_investment_admin">
+                        <setting id="maryland_api_enabled_setting" string="Enable Maryland API Sync"
+                                 help="Turn off to block all &quot;Fetch from Maryland&quot; lookups on Investment records.">
+                            <field name="maryland_api_enabled"/>
+                        </setting>
+                        <setting id="maryland_api_url_setting" string="API URL"
+                                 help="Base URL of the mother-software customer/investment lookup endpoint.">
+                            <field name="maryland_api_url" class="oe_inline" style="width:100%"/>
+                        </setting>
+                        <setting id="maryland_api_secret_key_setting" string="API Secret Key"
+                                 help="Sent as the X-Secret-Key header on every lookup request.">
+                            <field name="maryland_api_secret_key" password="True" class="oe_inline"/>
+                        </setting>
+                        <setting id="maryland_collection_api_url_setting" string="Invoice Lookup URL"
+                                 help="Endpoint used by &quot;Get by Invoice&quot;. Takes secret_key and voucher.">
+                            <field name="maryland_collection_api_url" class="oe_inline" style="width:100%"/>
+                        </setting>
+                        <setting id="maryland_lookup_mode_setting" string="Default Lookup Method"
+                                 help="Which option is pre-selected when starting a new investment. Both stay available.">
+                            <field name="maryland_lookup_mode" widget="radio"/>
+                        </setting>
+                        <setting id="require_invoice_number_setting" string="Invoice Number Mandatory"
+                                 help="An investment cannot be confirmed without an A2Z invoice number.">
+                            <field name="require_invoice_number"/>
+                        </setting>
+                    </block>
+
                     <!-- Digital Signature and Document Management blocks live in
                          `installment_management_enterprise` (Odoo Sign / Documents). -->
 
@@ -471,7 +508,7 @@
                                 Default (unchanged behavior): the employee who bridges the gap keeps it —
                                 either the direct seller (their own downline designation is missing) or
                                 whoever directly reports to the missing rank (a hierarchy-level gap).
-                                Choosing Company/Administration/Agency instead routes that commission to
+                                Choosing Company/Administration Cost/Agency instead routes that commission to
                                 the Amount Splits page (no employee payout, no journal entry — the
                                 destination simply keeps commission that would otherwise be paid out).
                                 A project or product can override this per Amount Split.
@@ -564,6 +601,47 @@
                                 <field name="employee_advance_account_id"/>
                                 <label string="Balance Clearing" for="employee_balance_clearing_account_id" class="col-lg-3 o_light_label"/>
                                 <field name="employee_balance_clearing_account_id"/>
+                            </div>
+                        </setting>
+
+                        <setting id="commission_balance_split" string="Commission Balance Split"
+                                 help="Split each employee's commission balance into 4 independently-withdrawable categories, each on its own cadence">
+                            <field name="use_combined_commission_balance"/>
+                            <div class="text-muted">
+                                Use Combined Commission Balance (default: on) — all commission types share one
+                                pooled balance and withdrawal, exactly as before this feature existed. Turn off
+                                to split each employee's balance into Direct/Normal, In-charge, Special Bonus,
+                                and Extra Commission, each shown and withdrawn separately below.
+                            </div>
+                            <div class="content-group mt16" invisible="use_combined_commission_balance">
+                                <div class="row mt16">
+                                    <label string="Direct/Normal Cadence" for="balance_cadence_direct" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-3"><field name="balance_cadence_direct"/></div>
+                                    <div class="col-lg-3" invisible="balance_cadence_direct != 'custom'">
+                                        <field name="balance_cadence_direct_custom_days"/> days
+                                    </div>
+                                </div>
+                                <div class="row mt16">
+                                    <label string="In-charge Cadence" for="balance_cadence_incharge" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-3"><field name="balance_cadence_incharge"/></div>
+                                    <div class="col-lg-3" invisible="balance_cadence_incharge != 'custom'">
+                                        <field name="balance_cadence_incharge_custom_days"/> days
+                                    </div>
+                                </div>
+                                <div class="row mt16">
+                                    <label string="Special Bonus Cadence" for="balance_cadence_special_bonus" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-3"><field name="balance_cadence_special_bonus"/></div>
+                                    <div class="col-lg-3" invisible="balance_cadence_special_bonus != 'custom'">
+                                        <field name="balance_cadence_special_bonus_custom_days"/> days
+                                    </div>
+                                </div>
+                                <div class="row mt16">
+                                    <label string="Extra Commission Cadence" for="balance_cadence_extra_commission" class="col-lg-3 o_light_label"/>
+                                    <div class="col-lg-3"><field name="balance_cadence_extra_commission"/></div>
+                                    <div class="col-lg-3" invisible="balance_cadence_extra_commission != 'custom'">
+                                        <field name="balance_cadence_extra_commission_custom_days"/> days
+                                    </div>
+                                </div>
                             </div>
                         </setting>
 
@@ -892,6 +970,35 @@
                                     </div>
                                 </div>
                             </div>
+                        </setting>
+                    </block>
+                    <block title="Investment Notifications" name="investment_notifications">
+                        <div class="text-muted mb-3" colspan="2">
+                            Send the customer and the commission employees an SMS and/or an email
+                            when an investment is funded, when it matures, and when a withdrawal is
+                            paid. Each audience has its OWN template, editable under
+                            <b>Configuration &gt; SMS Templates</b> (SMS) and
+                            <b>Configuration &gt; Notification Emails</b> (email).
+                            <br/>
+                            Everything below is OFF until you switch it on — nothing is sent to a
+                            real customer before you have reviewed the wording. Every send is
+                            recorded under <b>Configuration &gt; SMS Log</b>, and a failed message
+                            is logged there rather than blocking the funding or the payment.
+                        </div>
+                        <setting id="notify_funding_setting" string="Post Funding"
+                                 help="Sent when Post Funding is pressed: the investor gets a confirmation, each commission employee is told their commission was generated.">
+                            <field name="notify_funding_sms"/>
+                            <field name="notify_funding_email"/>
+                        </setting>
+                        <setting id="notify_maturity_setting" string="Maturity"
+                                 help="Sent when an investment is marked matured.">
+                            <field name="notify_maturity_sms"/>
+                            <field name="notify_maturity_email"/>
+                        </setting>
+                        <setting id="notify_withdrawal_setting" string="Withdrawal Paid"
+                                 help="Sent when a commission withdrawal is marked paid (to the employee) and when a royalty withdrawal is paid (to the investor).">
+                            <field name="notify_withdrawal_sms"/>
+                            <field name="notify_withdrawal_email"/>
                         </setting>
                     </block>
                     <block title="Customer Validation" name="customer_validation">

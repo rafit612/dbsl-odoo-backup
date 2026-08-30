@@ -21,7 +21,8 @@
                 </button>
                 <button name="action_view_amount_splits" type="object"
                         class="oe_stat_button" icon="fa-pie-chart"
-                        invisible="amount_split_count == 0">
+                        invisible="amount_split_count == 0"
+                        groups="installment_management.group_investment_admin">
                     <field name="amount_split_count" widget="statinfo" string="Amount Splits"/>
                 </button>
             </xpath>
@@ -347,7 +348,7 @@
                             <field name="split_agency_percent"/>
                             <field name="split_administration_percent"/>
                             <field name="split_commission_percent" readonly="1"
-                                   help="Auto-filled: 100 - Company - Agency - Administration - In-charge. Set the designation commission rates to add up to this."/>
+                                   help="Auto-filled: 100 - Company - Agency - Administration Cost - In-charge. Set the designation commission rates to add up to this."/>
                             <label for="renewal_start_value"/>
                             <div class="o_row">
                                 <field name="renewal_start_value"/>

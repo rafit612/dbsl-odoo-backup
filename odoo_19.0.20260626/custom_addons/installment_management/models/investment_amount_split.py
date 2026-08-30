@@ -31,6 +31,14 @@ class InvestmentAmountSplit(models.Model):
         index=True,
         tracking=True,
     )
+
+    # Invoice traceability: every money record that hangs off an investment
+    # carries the A2Z voucher, so anything derived from a collection —
+    # royalty, commission, journal entry, company/agency/administration split,
+    # deduction — can be traced back to the invoice it came from.
+    investment_voucher = fields.Char(
+        string='A2Z Invoice', related='investment_record_id.maryland_voucher',
+        store=True, index=True, readonly=True)
     partner_id = fields.Many2one(
         'res.partner',
         string='Investor',
@@ -82,6 +90,7 @@ class InvestmentAmountSplit(models.Model):
         ('renewal_adjustment', 'Renewal-Year Company Adjustment'),
         ('sb_adjustment', 'Special Bonus Unsettled Adjustment'),
         ('skipped_designation_adjustment', 'Skipped Designation Adjustment'),
+        ('extra_commission_adjustment', 'Extra Commission Agency Adjustment'),
     ], string='Type', default='initial', required=True, index=True,
         help='Initial Split: the funding-time Company/Agency/Commission/In-charge split. '
              'Renewal-Year Company Adjustment: in renewal years the commission and '
@@ -93,7 +102,9 @@ class InvestmentAmountSplit(models.Model):
              'Adjustment: commission for a designation rank missing from the actual '
              'referral chain (stacked or level-gap-bridged), routed to Company/'
              'Administration/Agency instead of an employee (per the Skipped Designation '
-             'Destination setting) — recorded as an addition to that bucket\'s amount.')
+             'Destination setting) — recorded as an addition to that bucket\'s amount. '
+             'Extra Commission Agency Adjustment: informational only, no journal entry — '
+             'shows Extra Commission paid on this sale as a reduction of the Agency amount.')
     year_number = fields.Integer(
         string='Year',
         help='Investment year for renewal-year adjustments (year 1 is the initial split).',
@@ -110,7 +121,7 @@ class InvestmentAmountSplit(models.Model):
 
     company_percent = fields.Float(string='Company %', digits='Commission Rate', readonly=True)
     agency_percent = fields.Float(string='Agency %', digits='Commission Rate', readonly=True)
-    administration_percent = fields.Float(string='Administration %', digits='Commission Rate', readonly=True)
+    administration_percent = fields.Float(string='Administration Cost %', digits='Commission Rate', readonly=True)
     commission_percent = fields.Float(string='Commission %', digits='Commission Rate', readonly=True)
     incharge_percent = fields.Float(string='In-charge %', digits='Commission Rate', readonly=True)
     special_bonus_percent = fields.Float(string='Special Bonus %', digits='Commission Rate', readonly=True)
@@ -126,7 +137,7 @@ class InvestmentAmountSplit(models.Model):
         readonly=True,
     )
     administration_amount = fields.Monetary(
-        string='Administration Amount',
+        string='Administration Cost Amount',
         currency_field='currency_id',
         readonly=True,
         help='Reclassified into the Administration Payable account at funding.',

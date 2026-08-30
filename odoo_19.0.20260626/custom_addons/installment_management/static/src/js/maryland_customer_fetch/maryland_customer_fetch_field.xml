@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="installment_management.MarylandCustomerFetchField">
+        <div class="position-relative" style="width:100%;">
+            <div class="d-flex align-items-center" style="gap:4px;">
+                <input type="text"
+                       class="o_input flex-grow-1"
+                       t-att-value="value"
+                       t-on-input="onInput"
+                       t-on-blur="onBlur"
+                       t-att-readonly="props.readonly"
+                       placeholder="Mobile / Name / Agent ID (search) or Customer ID (fetch)"/>
+                <button type="button"
+                        class="btn btn-secondary btn-sm"
+                        title="Fetch from Maryland API"
+                        t-on-click="onFetchClick"
+                        t-att-disabled="props.readonly">
+                    <i class="fa fa-search"/> Fetch
+                </button>
+            </div>
+            <div t-if="state.hint and !state.showDropdown" class="text-muted small mt-1">
+                <t t-esc="state.hint"/>
+            </div>
+            <ul t-if="state.showDropdown"
+                class="list-group position-absolute shadow-sm"
+                style="z-index:1000; max-height:220px; overflow-y:auto; width:100%;">
+                <li t-foreach="state.suggestions" t-as="partner" t-key="partner.id"
+                    class="list-group-item list-group-item-action py-1"
+                    style="cursor:pointer;"
+                    t-on-click="() => this.selectSuggestion(partner)">
+                    <t t-esc="partner.display_name"/>
+                </li>
+            </ul>
+        </div>
+    </t>
+</templates>

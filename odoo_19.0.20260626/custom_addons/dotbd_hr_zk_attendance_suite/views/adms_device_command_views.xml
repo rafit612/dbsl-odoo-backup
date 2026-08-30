@@ -19,10 +19,16 @@
                        decoration-danger="status == 'failed'"
                        decoration-info="status == 'pending'"
                        decoration-warning="status == 'sent'"/>
+                <field name="dispatch_attempts" optional="hide" string="Attempts"/>
+                <field name="manual_retries" optional="hide"/>
                 <field name="create_date" string="Created"/>
                 <field name="sent_time" optional="show"/>
                 <field name="done_time" optional="show"/>
                 <field name="result" optional="hide"/>
+                <button name="action_retry" string="Retry" type="object"
+                        icon="fa-refresh" class="btn-link"
+                        invisible="status != 'failed'"
+                        help="Give this command a fresh dispatch budget and re-queue it — for a command the device explicitly rejected, which the automatic sweeper never touches."/>
             </list>
         </field>
     </record>
@@ -34,6 +40,9 @@
         <field name="arch" type="xml">
             <form string="ADMS Command">
                 <header>
+                    <button name="action_retry" string="Retry" type="object"
+                            class="btn-primary" invisible="status != 'failed'"
+                            help="Give this command a fresh dispatch budget and re-queue it."/>
                     <field name="status" widget="statusbar" statusbar_visible="pending,sent,done"/>
                 </header>
                 <sheet>
@@ -57,9 +66,37 @@
                         <field name="result" nolabel="1" colspan="2"/>
                         <field name="sent_time"/>
                         <field name="done_time"/>
+                        <field name="dispatch_attempts"/>
+                        <field name="manual_retries"/>
                     </group>
                 </sheet>
             </form>
+        </field>
+    </record>
+
+    <!-- ADMS Device Command Search View -->
+    <record id="adms_device_command_view_search" model="ir.ui.view">
+        <field name="name">adms.device.command.view.search</field>
+        <field name="model">adms.device.command</field>
+        <field name="arch" type="xml">
+            <search string="ADMS Commands">
+                <field name="device_id"/>
+                <field name="employee_id"/>
+                <field name="command_type"/>
+                <filter name="failed" string="Failed"
+                        domain="[('status', '=', 'failed')]"/>
+                <filter name="pending" string="Pending"
+                        domain="[('status', '=', 'pending')]"/>
+                <filter name="sent" string="Sent — awaiting device"
+                        domain="[('status', '=', 'sent')]"/>
+                <filter name="manually_retried" string="Manually Retried"
+                        domain="[('manual_retries', '&gt;', 0)]"/>
+                <group>
+                    <filter name="by_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="by_device" string="Device" context="{'group_by': 'device_id'}"/>
+                    <filter name="by_type" string="Command Type" context="{'group_by': 'command_type'}"/>
+                </group>
+            </search>
         </field>
     </record>
 

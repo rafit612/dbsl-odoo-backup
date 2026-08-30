@@ -25,15 +25,18 @@
 
     <!-- Installment side -->
     <record id="action_incharge_commissions_installment" model="ir.actions.act_window">
-        <field name="name">In-charge Commissions (Installment)</field>
+        <!-- The COMMISSION menu is the central, cross-module view: it must show
+             in-charge commissions from BOTH installment plans and investments.
+             (The Investments menu keeps its own investment-scoped action above.) -->
+        <field name="name">In-charge Commissions</field>
         <field name="res_model">commission.record</field>
         <field name="view_mode">list,form,pivot,graph</field>
-        <field name="domain">[('stream_type', '=', 'incharge'), ('installment_plan_id', '!=', False)]</field>
+        <field name="domain">[('stream_type', '=', 'incharge')]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No in-charge commissions yet</p>
-            <p>In-charge commissions are generated on every payment of an installment
-               plan that has in-charge lines, splitting the frozen in-charge pool
-               percent of the payment among the in-charge employees by their share %.</p>
+            <p>In-charge commissions from both installment plans and investments,
+               splitting the frozen in-charge pool percent among the in-charge
+               employees by their share %.</p>
         </field>
     </record>
 

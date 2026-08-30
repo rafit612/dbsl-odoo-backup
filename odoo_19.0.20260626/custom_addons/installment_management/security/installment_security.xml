@@ -72,28 +72,38 @@
             <field name="name">User</field>
             <field name="privilege_id" ref="res_groups_privilege_investment"/>
             <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
-            <field name="comment">User can view and create investments, select an administrator-defined
-                Royalty Rate, and adjust the copied interval, tenure, percentage, or fixed amount while
-                the investment is in Draft. Cannot manage Royalty Rate master records or perform
-                manager-level actions (post royalty early, terminate, in-charge pool allocation, funding).</field>
+            <field name="comment">User (Salesman) can view and create investments, set the In-charge split
+                while the investment is Draft, and see (read-only) the Royalty Amount and Special Bonus
+                ceiling. Cannot see or edit the Royalty schedule/tenure/interval, referral upline contact
+                details, Frozen Unsettled Routing, Commission Structure, Amount Splits, Transfers, Real
+                Estate Projects, or Commission/SB Rules — those are Manager/Administrator only
+                (v19.0.2.1.36 permission overhaul). Cannot perform manager-level actions (mark matured,
+                post royalty early, terminate, in-charge pool allocation).</field>
         </record>
 
         <record id="group_investment_manager" model="res.groups">
             <field name="name">Manager</field>
             <field name="privilege_id" ref="res_groups_privilege_investment"/>
             <field name="implied_ids" eval="[(4, ref('group_investment_user'))]"/>
-            <field name="comment">Manager can manage all investment operations: post royalty payments
-                (including early), terminate/reset investments, allocate the unassigned in-charge pool,
-                register funding, and approve transfers. Managers can use and adjust a Royalty Rate on
-                draft investments but cannot create or edit the Royalty Rate master list.</field>
+            <field name="comment">Manager can manage all investment operations: mark matured, post royalty
+                payments (including early), terminate/reset investments (reset only — Terminate itself is
+                Administrator-only), allocate the unassigned in-charge pool, register funding, edit the
+                Royalty Amount (percent/fixed) on draft investments, and approve transfers. Can see the
+                Referral Hierarchy and In-charge tab at any time (not just Draft). Cannot see or edit
+                Royalty schedule/tenure/interval, Frozen Unsettled Routing, Commission Structure, Amount
+                Splits, Real Estate Projects (create/edit), or Commission/SB Rules master lists — those
+                are Administrator only.</field>
         </record>
 
         <record id="group_investment_admin" model="res.groups">
             <field name="name">Administrator</field>
             <field name="privilege_id" ref="res_groups_privilege_investment"/>
             <field name="implied_ids" eval="[(4, ref('group_investment_manager'))]"/>
-            <field name="comment">Everything Investment Manager can do, plus create, edit, archive, and
-                delete reusable Royalty Rate presets and configure product/project royalty defaults.</field>
+            <field name="comment">Everything Investment Manager can do, plus: create/edit/archive/delete
+                Royalty Rate presets, edit Royalty schedule/tenure/interval on an investment, see the
+                referral upline's contact details, see Frozen Unsettled Routing/Commission Structure/
+                Amount Splits, Terminate an investment, and configure product/project royalty defaults,
+                Commission Rules and Special Bonus Rules.</field>
         </record>
 
         <!-- ──────────────────────────────────────────────────────
@@ -223,6 +233,80 @@
             <field name="perm_write" eval="True"/>
             <field name="perm_create" eval="True"/>
             <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- ──────────────────────────────────────────────────────
+             Customer (res.partner) write access — Sales Users can read
+             every customer but may only WRITE a contact that is NOT yet
+             linked to an investment or installment plan (i.e. a brand new
+             prospect they are still onboarding). Once a contact becomes an
+             actual customer (has an investment or a plan), only a Manager
+             or Administrator may edit it. Deliberately scoped to
+             linked-customer records only — not every res.partner in the
+             database (vendors, banks, delivery addresses, a user's own
+             related contact) — to avoid breaking normal Contacts app use
+             for these groups. Managers/Admins are unrestricted because
+             they also carry the *_user group via implied_ids, and Odoo
+             ir.rule OR's every group-rule that applies to the user, so
+             the manager rule below wins for them.
+             ────────────────────────────────────────────────────── -->
+        <record id="res_partner_installment_user_rule" model="ir.rule">
+            <field name="name">Customer: Installment User - No Write on Existing Customers</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <!-- v19.0.2.1.37 FIX: this used to check ONLY
+                 installment_plan_ids, and the Investment-side rule below
+                 checked ONLY investment_ids. Odoo OR's every group-rule
+                 that applies to a user — a staff member holding BOTH
+                 group_installment_user AND group_investment_user (common;
+                 the same salesperson often works both sides) got
+                 (installment_plan_ids=False) OR (investment_ids=False),
+                 which a customer linked to only ONE of the two always
+                 satisfies — silently making them writable again, exactly
+                 the restriction this rule exists to prevent. Both "user"
+                 rules now check BOTH links, so OR-ing two identical
+                 domains changes nothing. -->
+            <field name="domain_force">['&amp;', ('installment_plan_ids', '=', False), ('investment_ids', '=', False)]</field>
+            <field name="groups" eval="[(4, ref('group_installment_user'))]"/>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="res_partner_installment_manager_rule" model="ir.rule">
+            <field name="name">Customer: Installment Manager - Write Any</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_installment_manager'))]"/>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="res_partner_investment_user_rule" model="ir.rule">
+            <field name="name">Customer: Investment User - No Write on Existing Customers</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <!-- Matches the Installment-side rule's domain exactly — see
+                 the comment there (v19.0.2.1.37 fix for the dual-role OR
+                 bug). Must stay identical to that rule's domain_force. -->
+            <field name="domain_force">['&amp;', ('installment_plan_ids', '=', False), ('investment_ids', '=', False)]</field>
+            <field name="groups" eval="[(4, ref('group_investment_user'))]"/>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="res_partner_investment_manager_rule" model="ir.rule">
+            <field name="name">Customer: Investment Manager - Write Any</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_investment_manager'))]"/>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
         </record>
 
     </data>

@@ -10,6 +10,7 @@
                 <field name="date"/>
                 <field name="investment_record_id"/>
                 <field name="partner_id"/>
+                <field name="investment_voucher" string="A2Z Invoice" optional="show"/>
                 <field name="referrer_employee_id" optional="show"/>
                 <field name="project_id" optional="show"/>
                 <field name="product_tmpl_id" optional="hide"/>
@@ -25,7 +26,7 @@
                 <field name="total_amount"/>
                 <field name="company_amount" sum="Company"/>
                 <field name="agency_amount" sum="Agency"/>
-                <field name="administration_amount" sum="Administration" optional="show"/>
+                <field name="administration_amount" sum="Administration Cost" optional="show"/>
                 <field name="commission_amount" sum="Commission"/>
                 <field name="incharge_amount" sum="In-charge" optional="show"/>
                 <field name="renewal_designation_paid" sum="Renewal Designation Paid" optional="hide"/>
@@ -115,6 +116,8 @@
             <search>
                 <field name="name"/>
                 <field name="investment_record_id"/>
+                <field name="investment_voucher" string="A2Z Invoice"
+                       filter_domain="[('investment_voucher', 'ilike', self)]"/>
                 <field name="partner_id"/>
                 <field name="referrer_employee_id"/>
                 <field name="project_id"/>
@@ -172,12 +175,14 @@
     <menuitem id="menu_investment_amount_splits"
               parent="menu_investments_root"
               action="action_investment_amount_split"
-              sequence="25"/>
+              sequence="25"
+              groups="installment_management.group_investment_admin"/>
 
     <menuitem id="menu_investment_split_report"
               name="Amount Split Report"
               parent="menu_investments_root"
               action="action_investment_split_report_wizard"
-              sequence="27"/>
+              sequence="27"
+              groups="installment_management.group_investment_admin"/>
 
 </odoo>

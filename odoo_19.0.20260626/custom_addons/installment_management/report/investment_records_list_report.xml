@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         Investment Plans — batch list. One ROW per plan (not one page), so a
+         few hundred plans print in a handful of pages instead of overwhelming
+         wkhtmltopdf. Sales/Investment Manager and Admin only.
+         ══════════════════════════════════════════════════════════════════ -->
+    <template id="report_investment_records_list">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <h2 class="text-center mb-1">Investment Plans</h2>
+                    <div class="text-center text-muted mb-3" style="font-size:11px;">
+                        Grouped by <span t-esc="group_by_label"/>
+                        <t t-if="date_from or date_to">
+                            —
+                            <t t-if="date_from">from <span t-esc="date_from"/></t>
+                            <t t-if="date_to"> to <span t-esc="date_to"/></t>
+                        </t>
+                        · <span t-esc="len(docs)"/> plan(s)
+                    </div>
+
+                    <!-- Say WHY a column is empty rather than leaving the reader
+                         guessing. Accounting names need accounting rights. -->
+                    <div t-if="show_funding and not can_read_accounting"
+                         class="alert alert-warning" style="font-size:10px; padding:4px 8px;">
+                        The <strong>Journal</strong> column is blank
+                        because your user has no Accounting access. Everything else is complete.
+                        Ask an administrator for Accounting &gt; Billing to see them.
+                    </div>
+
+                    <t t-if="not docs">
+                        <p class="text-center text-muted">No investment plans in this selection.</p>
+                    </t>
+
+                    <t t-foreach="group_rows" t-as="grp">
+                        <div style="margin-top:8px; padding:3px 6px; background:#f2f2f2;
+                                    border-left:3px solid #1F4E79;">
+                            <strong style="font-size:12px;"><t t-esc="grp['label']"/></strong>
+                            <span class="float-end" style="font-size:10px;">
+                                <t t-esc="grp['count']"/> plan(s) ·
+                                <span t-esc="grp['amount']"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/> ·
+                                <t t-esc="'%.1f' % grp['share']"/>% of total
+                            </span>
+                        </div>
+                        <table class="table table-sm table-bordered" style="font-size:9.5px;">
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Investor</th>
+                                    <th>Customer ID</th>
+                                    <th>Project</th>
+                                    <th>Product</th>
+                                    <th>Referred By</th>
+                                    <th class="text-end">Amount</th>
+                                    <th class="text-end">Tenure</th>
+                                    <th class="text-end">Royalty %</th>
+                                    <th class="text-end">Sched.</th>
+                                    <th class="text-end">Royalty Paid</th>
+                                    <th class="text-end">Royalty Due</th>
+                                    <th>Status</th>
+                                    <th>Funding</th>
+                                    <t t-if="show_funding">
+                                        <th>Journal</th>
+                                        <th>Bank / MFS Details</th>
+                                    </t>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="grp['records']" t-as="r">
+                                    <td><span t-field="r.name"/></td>
+                                    <td><span t-esc="r.partner_id.display_name or '—'"/></td>
+                                    <td><span t-esc="r.partner_id.maryland_customer_id or '—'"/></td>
+                                    <td><span t-esc="r.project_id.display_name or '—'"/></td>
+                                    <td><span t-esc="r.product_id.display_name or '—'"/></td>
+                                    <td><span t-esc="r.referrer_employee_id.display_name or '—'"/></td>
+                                    <td class="text-end">
+                                        <span t-field="r.amount"
+                                              t-options="{'widget': 'monetary', 'display_currency': r.currency_id}"/>
+                                    </td>
+                                    <td class="text-end"><span t-esc="r.duration_years"/>y</td>
+                                    <td class="text-end">
+                                        <span t-esc="'%.2f' % r.royalty_percentage"/>
+                                        <!-- A first-year override is a real cash difference, so it
+                                             is spelled out rather than hidden behind one rate. -->
+                                        <t t-if="r.first_year_royalty_enabled and r.first_year_royalty_percentage">
+                                            <br/><small class="text-muted">Y1: <t t-esc="'%.2f' % r.first_year_royalty_percentage"/>%</small>
+                                        </t>
+                                    </td>
+                                    <td class="text-end">
+                                        <span t-esc="len(r.royalty_line_ids.filtered(lambda l: l.state != 'cancelled'))"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <span t-field="r.total_royalty_paid"
+                                              t-options="{'widget': 'monetary', 'display_currency': r.currency_id}"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <span t-field="r.total_royalty_pending"
+                                              t-options="{'widget': 'monetary', 'display_currency': r.currency_id}"/>
+                                    </td>
+                                    <td><span t-field="r.state"/></td>
+                                    <td><span t-field="r.funding_status"/></td>
+                                    <t t-if="show_funding">
+                                        <t t-set="fi" t-value="funding_info.get(r.id, {})"/>
+                                        <td><span t-esc="fi.get('journal') or '—'"/></td>
+                                        <td>
+                                            <t t-if="fi.get('is_mfs')">
+                                                <t t-if="r.funding_mfs_txn_id">TxnID: <span t-esc="r.funding_mfs_txn_id"/><br/></t>
+                                                <t t-if="r.funding_mfs_sender_number">From: <span t-esc="r.funding_mfs_sender_number"/></t>
+                                                <t t-if="not r.funding_mfs_txn_id and not r.funding_mfs_sender_number">—</t>
+                                            </t>
+                                            <t t-else="">
+                                                <t t-if="r.funding_account_number">A/C: <span t-esc="r.funding_account_number"/><br/></t>
+                                                <t t-if="r.funding_account_holder"><span t-esc="r.funding_account_holder"/><br/></t>
+                                                <t t-if="r.funding_branch_name"><span t-esc="r.funding_branch_name"/><br/></t>
+                                                <t t-if="fi.get('method')"><span t-esc="fi.get('method')"/></t>
+                                                <t t-if="not r.funding_account_number and not r.funding_account_holder
+                                                          and not r.funding_branch_name and not fi.get('method')">—</t>
+                                            </t>
+                                        </td>
+
+                                    </t>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr style="background:#fafafa;">
+                                    <th colspan="6" class="text-end">Subtotal — <span t-esc="grp['label']"/></th>
+                                    <th class="text-end">
+                                        <span t-esc="grp['amount']"
+                                              t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    </th>
+                                    <th colspan="3"/>
+                                    <th class="text-end">
+                                        <span t-esc="grp['royalty_paid']"
+                                              t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    </th>
+                                    <th class="text-end">
+                                        <span t-esc="grp['royalty_pending']"
+                                              t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    </th>
+                                    <th t-attf-colspan="{{ 4 if show_funding else 2 }}"/>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </t>
+
+                    <t t-if="docs">
+                        <table class="table table-sm table-bordered mt-4" style="font-size:12px;">
+                            <tr style="background:#eaeaea;">
+                                <th width="46%" class="text-end">GRAND TOTAL (<span t-esc="len(docs)"/> plans)</th>
+                                <th width="18%" class="text-end">
+                                    <span t-esc="grand_amount"
+                                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </th>
+                                <th width="18%" class="text-end">
+                                    <span t-esc="grand_royalty_paid"
+                                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </th>
+                                <th width="18%" class="text-end">
+                                    <span t-esc="grand_royalty_pending"
+                                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </th>
+                            </tr>
+                            <tr>
+                                <td class="text-end text-muted">Invested / Royalty Paid / Royalty Due</td>
+                                <td colspan="3" class="text-muted" style="font-size:10px;">
+                                    Royalty Due is what is still scheduled to be paid to investors on these plans.
+                                </td>
+                            </tr>
+                        </table>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_investment_records_list" model="ir.actions.report">
+        <!-- One document for ALL selected records (grouped bands, subtotals and a
+             grand total), so it must never be split into batches — that would
+             produce several separate tables each with its own totals. -->
+        <field name="batch_render_allowed" eval="False"/>
+        <field name="name">Investment Plans (List)</field>
+        <field name="model">investment.record</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.report_investment_records_list</field>
+        <field name="report_file">installment_management.report_investment_records_list</field>
+        <field name="binding_model_id" ref="model_investment_record"/>
+        <field name="binding_type">report</field>
+        <!-- Printable straight from the list view on a multi-selection — this
+             is the "batch" handling: one table, many plans, one PDF. -->
+        <field name="group_ids" eval="[(6, 0, [
+            ref('installment_management.group_investment_manager'),
+            ref('installment_management.group_installment_manager'),
+        ])]"/>
+    </record>
+
+</odoo>

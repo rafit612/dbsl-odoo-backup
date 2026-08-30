@@ -185,7 +185,7 @@ each failure is collected and reported at the end, with the reason.
 | *"No stored fingerprint templates found for the source device"* | Run **Pull Fingerprints to Database** on the source device first |
 | *"… (no numeric device user ID)"* | Set **ZK Device User ID** on that employee |
 | *"… template(s) skipped because their device user ID does not match any employee"* | The device has users that no Odoo employee claims — set the field, then pull again |
-| *"pyzk … not installed"* | Install `pyzk`/`pyzk2` on the server and restart Odoo |
+| *"Neither 'pyzk' nor 'pyzk2' is installed"* | Install `pyzk2` on the server and restart Odoo. Either library works; `requirements.txt` asks for `pyzk2`. (Before v19.0.8.11.16 the wizard only looked for `pyzk` and reported it missing even when `pyzk2` was installed.) |
 | Transfer reports success, but the finger is not recognised on the device | Almost certainly a **fingerprint algorithm mismatch** — check the compatibility panel; affected employees must re-enrol |
 
 ---

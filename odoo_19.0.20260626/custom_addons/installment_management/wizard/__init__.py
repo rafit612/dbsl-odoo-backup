@@ -15,3 +15,9 @@ from . import installment_transfer_wizard
 from . import investment_split_report_wizard
 from . import incharge_report_wizard
 from . import sb_report_wizard
+from . import maryland_customer_fetch_wizard
+from . import maryland_invoice_fetch_wizard
+from . import investment_funding_detail_wizard
+from . import commission_withdrawal_payment_wizard
+from . import commission_records_export_wizard
+from . import investment_records_export_wizard

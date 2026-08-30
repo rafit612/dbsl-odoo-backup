@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_rdb_property_cta" name="Rongdhanu Property CTA">
+<section class="s_rdb_property_cta rdb-prop-pg" data-snippet="s_rdb_property_cta" data-name="Rongdhanu Property CTA"><section class="rdb-pcta">
+    <div class="rdb-pw rdb-rev">
+      <h2>Found one you love?</h2>
+      <p>Talk to our team about availability, floor plans and a site visit — no pressure, just an honest conversation.</p>
+      <a class="rdb-btn" href="tel:+8801709991721">Call +88 01709 991721
+        <svg width="14" height="14" viewbox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 4h4l2 5-3 2a14 14 0 006 6l2-3 5 2v4a2 2 0 01-2 2A17 17 0 013 6a2 2 0 012-2z"/></svg>
+      </a>
+    </div>
+  </section>
+
+</section>
+</template>
+
+</odoo>

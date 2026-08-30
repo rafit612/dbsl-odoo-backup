@@ -42,6 +42,16 @@ class MlmCommissionEngine(models.AbstractModel):
         if max_levels is None:
             max_levels = int(self.env['ir.config_parameter'].sudo().get_param(
                 'installment_management.max_hierarchy_levels', '0'))
+        # sudo(): the commission cascade must run for whoever triggers the
+        # sale, and walking the referral upline reads hr.employee.parent_id /
+        # job_id. In Odoo 19 job_id resolves through hr.employee.version_id,
+        # which a user without HR rights cannot read — so an investment-only
+        # salesman confirming their own sale hit
+        # "You do not have enough rights to access the field version_id on
+        # Employee". This is internal calculation, not data shown to the
+        # user: only the resulting commission.record rows are exposed, and
+        # those are governed by their own ACLs and record rules.
+        employee = employee.sudo()
         chain = []
         seen = set()
         current = employee
@@ -113,7 +123,7 @@ class MlmCommissionEngine(models.AbstractModel):
           - ``seen_designations``: set of designation ids actually WON
           - ``blocker_by_designation``: ``{designation_id: winning_employee}``
         """
-        Rule = self.env['designation.commission.rule']
+        Rule = self.env['designation.commission.rule'].sudo()
         seen_designations = set()
         blocker_by_designation = {}
         first_claim_by_designation = {}
@@ -156,10 +166,22 @@ class MlmCommissionEngine(models.AbstractModel):
     # member under them doing it), the junior designation's slice of the
     # Commission % pool has no one to pay in THIS particular referral chain.
     # Rather than let it go unclaimed, it is folded onto the direct seller —
-    # they did that role's job themselves this time. Only designations that
-    # exist in the seller's own org downline AND never actually appear in
-    # this sale's referral chain qualify, so nothing already paid (or
-    # skipped for Special Bonus) is ever paid twice.
+    # they did that role's job themselves this time.
+    #
+    # v19.0.2.1.63 — the qualifying set is now RANK-based, not downline-based.
+    # It used to require the seller to actually employ somebody holding that
+    # designation, which produced a result the owner rejected: a Deputy
+    # Director whose only subordinate was an Assistant Director collected
+    # DD + AD, while the Marketing Manager rate (the largest one, 5%) went
+    # unclaimed and silently stayed with the company purely because he
+    # happened to have no MM under him. The business rule is simply "he sold
+    # it himself, so every rank below his is his": a DD direct sale pays
+    # DD + AD + MM. Whether he employs anyone at that rank is irrelevant —
+    # nobody below him did any work on this sale either way.
+    #
+    # Designations already claimed in the chain (paid, or skipped for Special
+    # Bonus) stay out via ``seen_designations``, so nothing is ever paid
+    # twice, and a designation with no configured rule is still skipped.
 
     def _get_downline_designations(self, employee):
         """Unique designations (hr.job) found anywhere in an employee's org
@@ -183,13 +205,32 @@ class MlmCommissionEngine(models.AbstractModel):
             stack.extend(emp.child_ids.ids)
         return designations
 
+    def _get_ranks_below(self, employee):
+        """Every commission-bearing designation ranked BELOW ``employee``'s own.
+
+        `hr.job.hierarchy_level` ranks the ladder with 1 = most senior, so
+        "below" means a strictly greater level. Level 0 means "not on the
+        sales ladder" and is excluded, as is any designation with commission
+        disabled.
+
+        This is what direct-sale stacking uses. It deliberately does NOT look
+        at who the employee actually manages — see the section comment above.
+        """
+        if not employee or not employee.job_id or not employee.job_id.hierarchy_level:
+            return self.env['hr.job'].browse()
+        return self.env['hr.job'].sudo().search([
+            ('hierarchy_level', '>', employee.job_id.hierarchy_level),
+            ('enable_commission', '=', True),
+            ('company_id', 'in', [False, employee.company_id.id]),
+        ], order='hierarchy_level')
+
     def _resolve_missing_designation_lines(self, pairs, project, product):
         """For ``[(employee, designation)]`` pairs, resolve each designation's
         applicable commission rule/lines for ``project``/``product``.
         Returns ``[(employee, designation, commission_line)]`` — designations
         with no applicable rule, or no configured line for a payment type,
         are silently omitted (nothing to stack)."""
-        Rule = self.env['designation.commission.rule']
+        Rule = self.env['designation.commission.rule'].sudo()
         result = []
         for employee, designation in pairs:
             rule = Rule.find_rule(designation, project)
@@ -214,8 +255,20 @@ class MlmCommissionEngine(models.AbstractModel):
         designation is never stacked twice."""
         if not direct_seller or not direct_seller.job_id:
             return []
+        own_level = direct_seller.job_id.hierarchy_level
+        if not own_level:
+            # level 0 = not part of the sales ladder (e.g. Company Account);
+            # there is no "below" to resolve, so never stack.
+            return []
+        # Per-project switch, ON by default. OFF falls back to the pre-v63
+        # behaviour (only ranks the seller actually employs someone at).
+        rank_based = True
+        if project and 'direct_sale_rank_stacking' in project._fields:
+            rank_based = bool(project.direct_sale_rank_stacking)
+        candidates = (self._get_ranks_below(direct_seller) if rank_based
+                      else self._get_downline_designations(direct_seller))
         pairs = []
-        for designation in self._get_downline_designations(direct_seller):
+        for designation in candidates:
             if designation.id in seen_designations:
                 continue
             pairs.append((direct_seller, designation))
@@ -314,7 +367,7 @@ class MlmCommissionEngine(models.AbstractModel):
         if plan.commission_structure_ids:
             return self._cascade_from_snapshot(plan, payment_type_code, base_amount, schedule)
 
-        Rule = self.env['designation.commission.rule']
+        Rule = self.env['designation.commission.rule'].sudo()
         Commission = self.env['commission.record']
         created = self.env['commission.record']
 
@@ -399,6 +452,7 @@ class MlmCommissionEngine(models.AbstractModel):
                 'stream_type': 'extra_commission' if is_extra else self._payment_code_to_stream(payment_type_code),
                 'cascade_level': row.cascade_level,
                 'designation_level': row.designation_id.id,
+                'extra_commission_source_employee_id': row.source_employee_id.id if is_extra else False,
                 'company_id': plan.company_id.id,
                 'currency_id': plan.currency_id.id,
                 'state': 'pending',
@@ -458,10 +512,11 @@ class MlmCommissionEngine(models.AbstractModel):
                     base_amount=base_amount,
                     stream=self._payment_code_to_stream(payment_type_code),
                     is_extra=row.is_extra_commission,
+                    extra_source_employee=row.source_employee_id,
                 ))
             return created
 
-        Rule = self.env['designation.commission.rule']
+        Rule = self.env['designation.commission.rule'].sudo()
         for level, employee in self._get_upline(investment_record.referrer_employee_id):
             designation = self._designation_for(employee)
             rule = Rule.find_rule(designation, investment_record.project_id)
@@ -485,7 +540,8 @@ class MlmCommissionEngine(models.AbstractModel):
 
     def _investment_commission_vals(self, record, employee, designation, level,
                                     amount, rate, base_amount, stream,
-                                    royalty_line=False, is_extra=False):
+                                    royalty_line=False, is_extra=False,
+                                    extra_source_employee=False):
         return {
             'employee_id': employee.id,
             'partner_id': record.partner_id.id,
@@ -501,6 +557,7 @@ class MlmCommissionEngine(models.AbstractModel):
             'stream_type': 'extra_commission' if is_extra else stream,
             'cascade_level': level,
             'designation_level': designation.id if designation else False,
+            'extra_commission_source_employee_id': extra_source_employee.id if (is_extra and extra_source_employee) else False,
             'company_id': record.company_id.id,
             'currency_id': record.currency_id.id,
             'state': 'pending',
@@ -567,7 +624,7 @@ class MlmCommissionEngine(models.AbstractModel):
             designations with no configured rule anywhere (paid 0%) — the
             caller posts a non-blocking chatter note naming them.
         """
-        Rule = self.env['designation.sb.rule']
+        Rule = self.env['designation.sb.rule'].sudo()
         Job = self.env['hr.job']
         groups = {}
         for candidate in candidates:
@@ -748,6 +805,7 @@ class MlmCommissionEngine(models.AbstractModel):
                     base_amount=base_amount,
                     stream='invest_renewal',
                     is_extra=row.is_extra_commission,
+                    extra_source_employee=row.source_employee_id,
                 )
                 vals['renewal_line_id'] = renewal_line.id
                 created |= Commission.create(vals)
@@ -756,7 +814,7 @@ class MlmCommissionEngine(models.AbstractModel):
             # legacy frozen contract with no exact row for this year means the
             # promised rate was zero for that year; do not reinterpret it using
             # the newly configured repeating rate.
-            Rule = self.env['designation.commission.rule']
+            Rule = self.env['designation.commission.rule'].sudo()
             for level, employee in self._get_upline(record.referrer_employee_id):
                 designation = self._designation_for(employee)
                 rule = Rule.find_rule(designation, record.project_id)
@@ -826,9 +884,21 @@ class MlmCommissionEngine(models.AbstractModel):
         # renewal line, split among the investment-level sb_line_ids
         # (share_percent, same lines reused every year). Any undistributed
         # part of the pool stays with the company (SB remainder backfill).
-        if renewal_line.sb_rate and record.sb_line_ids:
+        # Bug fix (found in production, 2026-08-11): `record.sb_line_ids` is
+        # non-empty for EVERY v19.0.2.1.27+ investment too (the Year-1
+        # per-designation rows), and `renewal_line.sb_rate` is always frozen
+        # regardless of mechanism — so this branch used to fire for new-style
+        # investments as well, double-paying Special Bonus at renewal (once
+        # correctly via the NEW branch below using Year-2's own rate, once
+        # again here by mis-treating the Year-1 rows as "legacy" and re-
+        # applying their YEAR-1 rate to the renewal's base amount). Filter to
+        # genuinely legacy lines (no designation_id — the marker the new
+        # mechanism always sets, see AGENTS.md gotcha #31) so this branch is
+        # a no-op for every investment using the new mechanism.
+        legacy_sb_lines = record.sb_line_ids.filtered(lambda line: not line.designation_id)
+        if renewal_line.sb_rate and legacy_sb_lines:
             sb_created = self.distribute_sb_pool(
-                renewal_line.sb_pool_base or 0.0, record.sb_line_ids, {
+                renewal_line.sb_pool_base or 0.0, legacy_sb_lines, {
                     'partner_id': record.partner_id.id,
                     'investment_record_id': record.id,
                     'project_id': record.project_id.id,
@@ -1056,7 +1126,7 @@ class MlmCommissionEngine(models.AbstractModel):
                     vals['is_direct_sale'] = False
                     created |= Commission.create(vals)
             else:
-                Rule = self.env['designation.commission.rule']
+                Rule = self.env['designation.commission.rule'].sudo()
                 for level, employee in self._get_upline(record.referrer_employee_id):
                     designation = self._designation_for(employee)
                     rule = Rule.find_rule(designation, record.project_id)
