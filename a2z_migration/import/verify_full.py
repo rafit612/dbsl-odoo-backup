@@ -327,11 +327,20 @@ head('8. INVOICES AND RECEIPTS')
 inv = Move.search([('move_type', '=', 'out_invoice')])
 row('customer invoices', len(inv))
 row('   posted', len(inv.filtered(lambda m: m.state == 'posted')))
+row('   cancelled by step 103', len(inv.filtered(lambda m: m.state == 'cancel')))
 row('   fully paid', len(inv.filtered(lambda m: m.payment_state == 'paid')))
 row('   partially paid', len(inv.filtered(lambda m: m.payment_state == 'partial')))
-flag('   not paid at all', len(inv.filtered(lambda m: m.payment_state == 'not_paid')))
-row('   value', sum(inv.mapped('amount_total')))
-row('   residual', sum(inv.mapped('amount_residual')))
+# Only count LIVE unpaid invoices. Step 103 cancelled the whole invented layer
+# on purpose, and a cancelled move keeps payment_state 'not_paid' forever — so
+# flagging on payment_state alone reported all 25,862 of them as a problem
+# every single run. A permanent false alarm is worse than no alarm: it teaches
+# whoever reads this to skip the section.
+live = inv.filtered(lambda m: m.state != 'cancel')
+flag('   not paid at all (live invoices only)',
+     len(live.filtered(lambda m: m.payment_state == 'not_paid')))
+row('   value, live invoices', sum(live.mapped('amount_total')))
+row('   value, cancelled layer', sum((inv - live).mapped('amount_total')))
+row('   residual, live invoices', sum(live.mapped('amount_residual')))
 row('schedule lines carrying money', Sched.search_count([('paid_amount', '>', 0)]))
 flag('   still awaiting an invoice',
      Sched.search_count([('paid_amount', '>', 0), ('invoice_id', '=', False)]))
