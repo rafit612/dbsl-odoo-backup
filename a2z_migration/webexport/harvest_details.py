@@ -181,12 +181,24 @@ def rows_of(kind):
 
 
 def done_keys(kind):
+    """What has already been fetched, keyed on the URL — never on `_key`.
+
+    `_key` is a business identifier and several of these are NOT unique: the
+    collections list has 24,413 rows carrying only 1,638 distinct installment
+    numbers, because one installment is paid many times (`INS-000129` appears
+    74 times). Resuming on that key would treat 74 different receipts as one
+    already-fetched record and skip 73 of them, silently — 22,775 of 24,413
+    receipts quietly missing, with the run reporting success.
+
+    The detail URL is one per record by construction, so it is the safe key.
+    `_key` stays in the file because it is what a human reads.
+    """
     path = os.path.join(OUT, '%s.csv' % kind)
     if not os.path.exists(path):
         return set(), []
     with open(path, newline='', encoding='utf-8') as fh:
         rows = list(csv.DictReader(fh))
-    return {r.get('_key') for r in rows}, rows
+    return {r.get('_url') for r in rows if r.get('_url')}, rows
 
 
 EXTRACT = {'form': lambda p: ([fields(p)] if fields(p) else []),
@@ -203,7 +215,7 @@ def harvest(session, kind, limit=0):
         print('%-12s nothing to fetch — the list has no usable detail link' % kind)
         return
     have, kept = done_keys(kind)
-    todo = [(k, u) for k, u in todo if k not in have]
+    todo = [(k, u) for k, u in todo if u not in have]
     if limit:
         todo = todo[:limit]
     print('%-12s %6d to fetch (%d already fetched)' % (kind, len(todo), len(have)))
