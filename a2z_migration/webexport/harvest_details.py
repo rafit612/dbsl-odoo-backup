@@ -45,14 +45,28 @@ os.makedirs(OUT, exist_ok=True)
 #            is not
 #   receipt  a printed receipt: no inputs at all, just label:value cells
 #
-# kind -> (list csv, key column, url column, shape)
+# Two of these lists carry a `detail_url` COLUMN that is empty on every row:
+# their Show button is not a plain href, so the list harvest had nothing to
+# record. The page still exists and still opens — the trailing number in the
+# URL is only a cache-buster, and any value works — so those kinds build the
+# URL from the voucher number instead. `url_from` does that when set.
+#
+# kind -> (list csv, key column, url column, shape, url_from or None)
 KINDS = {
-    'customers':    ('list__customers_confirmed.csv',   'Customer No',    'detail_url', 'form'),
-    'sales':        ('list__flatsales_confirmed.csv',   'Customer No',    'detail_url', 'form'),
-    'jvouchers':    ('list__journal_vouchers.csv',      'Voucher No',     'detail_url', 'voucher'),
-    'payvouchers':  ('list__payment_vouchers.csv',      'Voucher No',     'detail_url', 'voucher'),
-    'rcptvouchers': ('list__receipt_vouchers.csv',      'Voucher No',     'detail_url', 'voucher'),
-    'collections':  ('list__collections_collected.csv', 'Installment No', 'detail_url', 'receipt'),
+    'customers':    ('list__customers_confirmed.csv',   'Customer No',    'detail_url', 'form',    None),
+    # The flat-sales list's own Show link, /sales/showentry/<code>/<token>,
+    # returns HTTP 500 for every record on the live site — an application
+    # fault, not a scraping one. The same records open fine through the
+    # customer route, which is the same form with the same fields, so this
+    # ignores the broken link and uses the door that works.
+    'sales':        ('list__flatsales_confirmed.csv',   'Customer No',    '_none_',     'form',
+                     BASE + '/customers/showcustomer/%s/1'),
+    'jvouchers':    ('list__journal_vouchers.csv',      'Voucher No',     'detail_url', 'voucher', None),
+    'payvouchers':  ('list__payment_vouchers.csv',      'Voucher No',     'detail_url', 'voucher',
+                     BASE + '/glpayvou/showentry/%s/1'),
+    'rcptvouchers': ('list__receipt_vouchers.csv',      'Voucher No',     'detail_url', 'voucher',
+                     BASE + '/glrcptvou/showentry/%s/1'),
+    'collections':  ('list__collections_collected.csv', 'Installment No', 'detail_url', 'receipt', None),
 }
 
 
@@ -146,18 +160,22 @@ def receipt_pairs(page):
 
 
 def rows_of(kind):
-    listfile, keycol, urlcol, _shape = KINDS[kind]
+    listfile, keycol, urlcol, _shape, url_from = KINDS[kind]
     path = os.path.join(LISTS, listfile)
     if not os.path.exists(path):
-        print('   no list file %s — skipping' % listfile)
+        print('%-12s no list file %s' % (kind, listfile))
         return []
     out = []
     with open(path, newline='', encoding='utf-8') as fh:
         for r in csv.DictReader(fh):
+            key = (r.get(keycol) or '').strip() if keycol else ''
             url = (r.get(urlcol) or '').strip()
+            if not url and url_from and key:
+                url = url_from % key
             if not url:
                 continue
-            key = (r.get(keycol) or '').strip() if keycol else url.rsplit('/', 1)[-1]
+            if not key:
+                key = url.rsplit('/', 1)[-1]
             out.append((key, url))
     return out
 
@@ -180,6 +198,9 @@ def harvest(session, kind, limit=0):
     shape = KINDS[kind][3]
     todo = rows_of(kind)
     if not todo:
+        # Returning quietly here is how payvouchers and rcptvouchers were
+        # skipped for a whole run without one line of output saying so.
+        print('%-12s nothing to fetch — the list has no usable detail link' % kind)
         return
     have, kept = done_keys(kind)
     todo = [(k, u) for k, u in todo if k not in have]
@@ -222,6 +243,14 @@ def harvest(session, kind, limit=0):
 
 
 def write(path, rows):
+    """Rewrite the file atomically.
+
+    Writing in place truncates it first, so anything reading it mid-write sees
+    a half file — and a kill at that moment leaves a half file on disk, which
+    `done_keys` then treats as everything fetched so far. The lost records are
+    never re-requested and nothing says so. Writing to a temp file and renaming
+    means the path always points at a complete file.
+    """
     cols, seen = [], set()
     for r in rows:
         for k in r:
@@ -229,10 +258,14 @@ def write(path, rows):
                 seen.add(k)
                 cols.append(k)
     cols = ['_key', '_url'] + [c for c in cols if c not in ('_key', '_url')]
-    with open(path, 'w', newline='', encoding='utf-8') as fh:
+    tmp = path + '.tmp'
+    with open(tmp, 'w', newline='', encoding='utf-8') as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction='ignore')
         w.writeheader()
         w.writerows(rows)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
 
 
 def main():

@@ -1,0 +1,13 @@
+_key,_url,xvoucher,xdate,xnarration,line_sl,account,account_name,sub_account,sub_account_name,debit,credit
+RCPT68300001,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300001/1,RCPT68300001,09/09/2021,Received from Stamp Fees from Customer no # 7,1,1029,Cash,,,1000,0
+RCPT68300001,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300001/1,RCPT68300001,09/09/2021,Received from Stamp Fees from Customer no # 7,2,3016,Stamp Fees,,,0,1000
+RCPT68300003,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300003/1,RCPT68300003,20/09/2021,Received Stamp Fees,1,1029,Cash,,,1000,0
+RCPT68300003,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300003/1,RCPT68300003,20/09/2021,Received Stamp Fees,2,3016,Stamp Fees,,,0,1000
+RCPT68300004,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300004/1,RCPT68300004,20/09/2021,Commission Received (Ag-39),1,1029,Cash,,,20000,0
+RCPT68300004,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300004/1,RCPT68300004,20/09/2021,Commission Received (Ag-39),2,5120,Commission received,,,0,20000
+RCPT68300005,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300005/1,RCPT68300005,22/09/2021,Received from Stamp Fees,1,1029,Cash,,,1000,0
+RCPT68300005,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300005/1,RCPT68300005,22/09/2021,Received from Stamp Fees,2,3016,Stamp Fees,,,0,1000
+RCPT68300006,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300006/1,RCPT68300006,17/10/2021,Received from Mr. Muhammad Ali as advance commission which early paid up to his team,1,1029,Cash,,,520000,0
+RCPT68300006,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300006/1,RCPT68300006,17/10/2021,Received from Mr. Muhammad Ali as advance commission which early paid up to his team,2,7069,Advance Commission,,,0,520000
+RCPT68300007,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300007/1,RCPT68300007,19/12/2021,"Cash Received Stamp Fee (127,67)",1,1029,Cash,,,2000,0
+RCPT68300007,https://a2zbusinesssolution.org/glrcptvou/showentry/RCPT68300007/1,RCPT68300007,19/12/2021,"Cash Received Stamp Fee (127,67)",2,3016,Stamp Fees,,,0,2000

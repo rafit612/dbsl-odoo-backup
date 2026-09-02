@@ -631,3 +631,50 @@ the same row count in Odoo as in the dump.
 The lesson worth keeping: a column that answers a question is not the same as
 the column that answers it *well*. Two classification columns existed and I
 checked the coarser one.
+
+
+## The 778,278 in suspense — resolved
+
+`9999 A2Z Migration Suspense` was the one open accounting question. It is not
+a mystery balance: it is **exactly two source vouchers that have a debit and no
+credit at all**, which step 95 balanced by parking the missing side there.
+
+| voucher | amount | the source's own narration |
+|---|---:|---|
+| `JV--68300087` | 614,275 | Being the amount paid for construction material, labours, Noc, Business Development and Baina for land purchase |
+| `JV--68300130` | 164,003 | Being the amount paid to SEL tritend tower as office rent by cheque no 0503976 |
+
+614,275 + 164,003 = **778,278**, and nothing else is in the account.
+
+Confirmed three ways: the live application's own record pages show the same two
+vouchers unbalanced by the same amounts, the dump's `gldetail` carries a debit
+row and no credit row for each, and Odoo's suspense account holds exactly those
+two entries and no others.
+
+Both narrations describe money **paid out**, so the missing credit is almost
+certainly a bank or cash account — the third voucher, `PAY-68807601`, names its
+cheque. The accountant needs to say which account each was paid from; once
+posted, suspense reaches zero.
+
+## Three-way verification of the ledger
+
+Every A2Z voucher was read a third time, from the application's own record
+pages (`webexport/harvest_details.py`), giving 102,807 GL lines across 48,626
+vouchers:
+
+| | debit |
+|---|---:|
+| the 48,553 vouchers the dump also has — record pages | 17,137,327,326 |
+| the same vouchers in the dump | 17,137,327,326 |
+| every voucher on the record pages | 17,186,211,034 |
+| Odoo, posted A2Z journals | 17,186,211,031 |
+
+Exact against the dump; **3 taka** apart from Odoo across 17.19 billion. The 73
+vouchers the dump lacks were entered after it was taken and came in through
+step 97.
+
+Three conventions had to be reconciled first, each of which looked like a data
+fault until it was understood: `gldetail` has one amount column plus a
+Debit/Credit flag rather than two columns; it signs credits negative while the
+record page prints them positive; and every `PAY-` voucher appears on two
+different lists, so reading both counts its lines twice.
