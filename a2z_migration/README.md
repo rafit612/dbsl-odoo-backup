@@ -135,6 +135,8 @@ Where it stands:
 | 103 | cancel the invoice layer we invented |
 | 104 | put back the commission classification step 13 dropped |
 | 105 | delete the chatter of the invoice layer we invented |
+| 106 | attach a sale order to all 2,812 plans, schedule untouched |
+| 107 | cancel the delivery orders step 106 brought with it |
 
 Both 101 and 103 are reversible (`A2Z_REPOST_UNDO=YES`, `A2Z_UNCANCEL=YES`) and
 take a `pg_dump` first.

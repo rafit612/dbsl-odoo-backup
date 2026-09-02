@@ -53,6 +53,23 @@ application's own record pages, and Odoo.
       PostgreSQL restart took 3 seconds; `maryland_live` and both Odoo
       instances came back at HTTP 200.
 
+### Done 2026-09-02, after the owner said to run it on the server
+- [x] **Step 106 — sale orders on all 2,812 migrated plans.** Schedule
+      verifiably untouched: 392,246 lines and 977,422,629 paid, identical
+      before and after, with the step rolling everything back if either moved.
+      No accounting effect — zero invoices generated, trial balance still 0 on
+      debits of 17,186,211,031.
+- [x] **Step 107 — cancelled the 2,812 delivery orders step 106 raised.**
+      Confirming a sale order makes Odoo raise a transfer; harmless to the
+      books (plots are `consu`, so no valuation layer) but wrong as
+      operations, since each was a pending delivery for land sold between 2020
+      and 2026. Cancelled rather than deleted, so each stays readable, and
+      scoped to sale orders belonging to a migrated plan.
+- [!] Two things I got wrong here, both caught by checking after rather than
+      assuming: I documented the new sale orders as **draft** when
+      `_create_sale_order` confirms them, and I did not predict the 2,812
+      transfers at all.
+
 ### Deliberately NOT run — needs a human decision
 - [ ] **The 74 plans short of installment rows (770 rows).** The button exists
       and is tested, but running it CREATES INSTALLMENTS THAT EXIST IN NO
