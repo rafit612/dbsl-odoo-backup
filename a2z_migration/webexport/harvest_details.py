@@ -20,11 +20,13 @@ it never posts a change.
     python3 harvest_details.py                  every kind, resuming
     python3 harvest_details.py customers        just one kind
     python3 harvest_details.py --limit 200      stop early (sampling)
+    python3 harvest_details.py --workers 8      fetch 8 at a time
 
 Resumable: each kind writes `details/<kind>.csv` and re-reads it on start, so a
 killed run continues where it stopped rather than starting over.
 """
-import csv, os, sys, time
+import csv, os, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scrapling.fetchers import FetcherSession
@@ -206,7 +208,23 @@ EXTRACT = {'form': lambda p: ([fields(p)] if fields(p) else []),
            'receipt': receipt_pairs}
 
 
-def harvest(session, kind, limit=0):
+def harvest(session, kind, limit=0, workers=1):
+    """Fetch every outstanding detail page for one kind.
+
+    `workers` > 1 fetches in parallel. The bottleneck is the application, not
+    this end: a collection receipt takes about half a second because the page
+    recomputes that customer's whole installment history on every request. That
+    is server CPU, and separate requests land on separate PHP workers, so N
+    connections give close to N times the throughput.
+
+    Each thread gets its OWN logged-in session (`threading.local`). Sharing one
+    session across threads would interleave writes to the same cookie jar and
+    connection pool, which is how a scraper starts silently returning another
+    request's page.
+
+    Be deliberate about the number: this is the client's production server and
+    every worker is real load on it.
+    """
     shape = KINDS[kind][3]
     todo = rows_of(kind)
     if not todo:
@@ -218,40 +236,72 @@ def harvest(session, kind, limit=0):
     todo = [(k, u) for k, u in todo if u not in have]
     if limit:
         todo = todo[:limit]
-    print('%-12s %6d to fetch (%d already fetched)' % (kind, len(todo), len(have)))
+    print('%-12s %6d to fetch (%d already fetched, %d workers)'
+          % (kind, len(todo), len(have), workers))
     if not todo:
         return
 
     path = os.path.join(OUT, '%s.csv' % kind)
     t0 = time.time()
-    failed = 0
-    for i, (key, url) in enumerate(todo, 1):
+    lock = threading.Lock()
+    state = {'done': 0, 'failed': 0}
+    local = threading.local()
+
+    def session_for():
+        if getattr(local, 'session', None) is None:
+            sess = FetcherSession(impersonate='chrome136').__enter__()
+            sess.post(BASE + '/login/run/100',
+                      data={'login': LOGIN[0], 'password': LOGIN[1]})
+            local.session = sess
+        return local.session
+
+    def fetch(item):
+        key, url = item
         try:
-            page = session.get(url)
+            page = (session_for() if workers > 1 else session).get(url)
             if page.status != 200:
-                failed += 1
-                continue
+                return None
             recs = EXTRACT[shape](page)
             if not recs:
-                failed += 1
-                continue
+                return None
             for rec in recs:
                 rec['_key'] = key
                 rec['_url'] = url
-            kept.extend(recs)
+            return recs
         except Exception as exc:
-            failed += 1
-            if failed <= 3:
-                print('   %s: %s' % (key, str(exc)[:70]))
-        # Write through periodically so a kill costs at most the last block,
-        # not the whole run.
-        if i % 250 == 0 or i == len(todo):
-            write(path, kept)
-            rate = i / max(time.time() - t0, 0.001)
-            print('   %6d / %-6d  %5.1f/s  eta %5.1f min  failed %d'
-                  % (i, len(todo), rate, (len(todo) - i) / max(rate, .001) / 60, failed),
-                  flush=True)
-    print('   %s: %d records, %d failed' % (kind, len(kept), failed))
+            with lock:
+                if state['failed'] < 3:
+                    print('   %s: %s' % (key, str(exc)[:70]))
+            return None
+
+    def absorb(recs, i):
+        with lock:
+            if recs is None:
+                state['failed'] += 1
+            else:
+                kept.extend(recs)
+            state['done'] += 1
+            n = state['done']
+            # Write through periodically so a kill costs at most the last
+            # block, not the whole run.
+            if n % 500 == 0 or n == len(todo):
+                write(path, kept)
+                rate = n / max(time.time() - t0, 0.001)
+                print('   %6d / %-6d  %5.1f/s  eta %5.1f min  failed %d'
+                      % (n, len(todo), rate,
+                         (len(todo) - n) / max(rate, .001) / 60, state['failed']),
+                      flush=True)
+
+    if workers > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for i, recs in enumerate(pool.map(fetch, todo)):
+                absorb(recs, i)
+    else:
+        for i, item in enumerate(todo):
+            absorb(fetch(item), i)
+
+    write(path, kept)
+    print('   %s: %d records, %d failed' % (kind, len(kept), state['failed']))
 
 
 def write(path, rows):
@@ -282,16 +332,21 @@ def write(path, rows):
 
 def main():
     argv = sys.argv[1:]
-    limit, kinds = 0, []
+    limit, workers, kinds = 0, 1, []
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a.startswith('--limit'):
+        if a.startswith('--limit') or a.startswith('--workers'):
+            name = 'limit' if a.startswith('--limit') else 'workers'
             if '=' in a:
-                limit = int(a.split('=', 1)[1])
+                value = int(a.split('=', 1)[1])
             else:
-                limit = int(argv[i + 1])
-                i += 1          # the value is consumed here, not left to be read as a kind
+                value = int(argv[i + 1])
+                i += 1      # the value is consumed here, not left to be read as a kind
+            if name == 'limit':
+                limit = value
+            else:
+                workers = value
         else:
             kinds.append(a)
         i += 1
@@ -306,7 +361,7 @@ def main():
             if kind not in KINDS:
                 print('unknown kind %r — known: %s' % (kind, ', '.join(KINDS)))
                 continue
-            harvest(s, kind, limit)
+            harvest(s, kind, limit, workers)
 
 
 if __name__ == '__main__':
