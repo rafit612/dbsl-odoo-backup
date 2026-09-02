@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         Maps (v19.0.2.1.95)
+
+         Three pages under one menu. Plot Map is live. Flat Map and 3D
+         Building are deliberately shipped as honest placeholders rather
+         than left out: the owner asked to see where they will live, and a
+         menu that says what is coming is more useful than one that hides
+         it. Neither pretends to have data it does not have.
+         ══════════════════════════════════════════════════════════════ -->
+
+    <record id="action_estate_map_page" model="ir.actions.client">
+        <field name="name">Plot Map</field>
+        <field name="tag">estate_map_page_action</field>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_estate_flat_map_page" model="ir.actions.client">
+        <field name="name">Flat Map</field>
+        <field name="tag">estate_flat_map_page_action</field>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_estate_building_3d_page" model="ir.actions.client">
+        <field name="name">3D Building</field>
+        <field name="tag">estate_building_3d_page_action</field>
+        <field name="target">current</field>
+    </record>
+
+    <menuitem id="menu_estate_maps_root"
+              name="Maps"
+              parent="menu_installment_root"
+              sequence="35"/>
+
+    <menuitem id="menu_estate_map_plots"
+              name="Plot Map"
+              parent="menu_estate_maps_root"
+              action="action_estate_map_page"
+              sequence="1"/>
+
+    <menuitem id="menu_estate_map_flats"
+              name="Flat Map"
+              parent="menu_estate_maps_root"
+              action="action_estate_flat_map_page"
+              sequence="2"/>
+
+    <menuitem id="menu_estate_map_3d"
+              name="3D Building"
+              parent="menu_estate_maps_root"
+              action="action_estate_building_3d_page"
+              sequence="3"/>
+
+    <!-- ── project: map setup ──────────────────────────────────── -->
+    <record id="view_project_project_form_estate_map" model="ir.ui.view">
+        <field name="name">project.project.form.estate.map</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Map" name="estate_map" invisible="not is_real_estate">
+                    <div class="alert alert-info" role="status">
+                        <strong>Where the shapes come from.</strong>
+                        There is no survey geometry in the sales data — only block,
+                        road and plot number. <em>Generate Schematic Map</em> places
+                        every plot by that addressing, which gets the order and
+                        grouping right and the boundaries wrong. Upload the approved
+                        survey plan below to check it by eye, and trace real polygons
+                        into each plot's <em>Map Shape</em> to replace the diagram.
+                        A traced shape is never overwritten by the generator.
+                    </div>
+                    <group>
+                        <group string="Canvas">
+                            <field name="map_width"/>
+                            <field name="map_height"/>
+                            <field name="map_plot_count" string="Plots in this project"/>
+                        </group>
+                        <group string="Survey Plan">
+                            <field name="map_background" widget="image"
+                                   filename="map_background_filename"
+                                   options="{'size': [360, 360]}"/>
+                            <field name="map_background_filename" invisible="1"/>
+                            <field name="map_survey_asset"
+                                   placeholder="/installment_management/static/src/img/estate/…"/>
+                        </group>
+                    </group>
+                    <group string="Where this estate is">
+                        <group>
+                            <field name="map_lat" string="Latitude"/>
+                            <field name="map_lng" string="Longitude"/>
+                        </group>
+                        <group>
+                            <field name="map_geo_zoom"/>
+                            <field name="map_geo_span"/>
+                        </group>
+                    </group>
+                    <div class="text-muted" colspan="2">
+                        Coordinates put the estate on OpenStreetMap in the map
+                        page's <em>Location</em> tab. Leave them empty and that
+                        tab simply does not appear — an absent map is better
+                        than a confident map of the wrong place.
+                    </div>
+                    <group>
+                        <button name="action_generate_schematic_map"
+                                type="object"
+                                string="Generate Schematic Map"
+                                class="btn-secondary"
+                                icon="fa-th"/>
+                        <button name="action_open_estate_map"
+                                type="object"
+                                string="Open Plot Map"
+                                class="btn-primary"
+                                icon="fa-map-o"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ── product: geometry ───────────────────────────────────── -->
+    <record id="view_product_template_form_estate_map" model="ir.ui.view">
+        <field name="name">product.template.form.estate.map</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Map Position" name="estate_map_position"
+                      invisible="not real_estate_project_id">
+                    <group>
+                        <group string="Shape">
+                            <field name="map_shape" placeholder="x,y x,y x,y — polygon points in the project's coordinate space"/>
+                            <field name="map_is_schematic" readonly="1"/>
+                            <field name="map_status" readonly="1"/>
+                        </group>
+                        <group string="Real-world position (optional)">
+                            <field name="map_lat"/>
+                            <field name="map_lng"/>
+                            <div class="text-muted" colspan="2">
+                                Only needed for a future tile-based view. The plot
+                                map does not use these — it draws in the project's
+                                own coordinate space, because that is what the
+                                survey plan is drawn in.
+                            </div>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

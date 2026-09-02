@@ -24,6 +24,7 @@ BALANCE_CATEGORY_STREAM_TYPES = {
 class CommissionRecord(models.Model):
     """Commission Record - Track all commission earned by employees"""
     _name = 'commission.record'
+    _check_company_auto = True   # v19.0.2.1.94: refuse cross-company references
     _description = 'Commission Record'
     _order = 'date desc, id desc'
     _inherit = ['mail.thread', 'mail.activity.mixin']
@@ -39,7 +40,8 @@ class CommissionRecord(models.Model):
         'hr.employee',
         string='Employee',
         tracking=True,
-        help='Employee who earned this commission. Empty for partner/investor royalty payouts.'
+        help='Employee who earned this commission. Empty for partner/investor royalty payouts.',
+        check_company=True,
     )
     department_id = fields.Many2one(
         related='employee_id.department_id',
@@ -122,6 +124,20 @@ class CommissionRecord(models.Model):
     hierarchy_level_name = fields.Char(
         string='Level Name',
         help='Name of hierarchy level (e.g., SM, ASM, Manager, GM, CEO)'
+    )
+
+    # The A2Z mother software classified every commission 29 ways in
+    # `agentcommission.xdoctype` — Installment SB Bonus, Down Payment Company
+    # Bonus, Booking Extra Rest Of Money, and so on. `stream_type` above comes
+    # from `xcomtype`, which has only five values, so migrating that alone kept
+    # every taka and lost the reason for it: SB Bonus and Company Bonus became
+    # indistinguishable from ordinary installment commission. This holds the
+    # original classification verbatim so those questions stay answerable.
+    legacy_doctype = fields.Char(
+        string='Legacy Commission Type',
+        index=True,
+        help="The mother software's own `xdoctype` for this commission, "
+             "kept verbatim. Empty for commissions created in Odoo."
     )
 
     # Amounts
@@ -268,6 +284,7 @@ class CommissionRecord(models.Model):
         string='Project',
         index=True,
         help='Real-estate / investment project this commission relates to.',
+        check_company=True,
     )
 
     # Phase B: Multi-stream MLM commission
@@ -707,7 +724,49 @@ class CommissionRecord(models.Model):
         if not employee_ids:
             return result
 
-        base_domain = [('employee_id', 'in', employee_ids)]
+        # Multi-company (v19.0.2.1.94): scope every leg to the EMPLOYEE's own
+        # company, not the reader's active companies. A commission is earned
+        # inside one company and withdrawn through that company's journal, so
+        # the pools must not merge; scoping by the reader instead would make
+        # the same agent's balance change depending on who opened the form.
+        #
+        # Employees of different companies are read in separate passes rather
+        # than one union domain: a union would let an employee of company A
+        # pick up a row stamped company B whenever the same batch happened to
+        # contain a company-B employee. Batches are normally one company, so
+        # this is one pass in practice. A blank company_id (imported history)
+        # counts for whoever the row names.
+        by_company = {}
+        for emp in self.env['hr.employee'].sudo().browse(employee_ids).exists():
+            by_company.setdefault(emp.company_id.id, []).append(emp.id)
+        missing = set(employee_ids) - {e for ids in by_company.values() for e in ids}
+        if missing:
+            by_company.setdefault(False, []).extend(sorted(missing))
+        if len(by_company) > 1:
+            for company_id, ids in by_company.items():
+                for eid, totals in self._read_balance_totals_one_company(
+                        ids, company_id, stream_types, include_adjustments).items():
+                    result[eid] = totals
+            return result
+        company_id = next(iter(by_company), False)
+        return self._read_balance_totals_one_company(
+            employee_ids, company_id, stream_types, include_adjustments)
+
+    @api.model
+    def _read_balance_totals_one_company(self, employee_ids, company_id,
+                                          stream_types=None, include_adjustments=True):
+        """One company's slice of _read_balance_totals. Split out in
+        v19.0.2.1.94 so a mixed-company batch cannot leak one company's
+        commission into another company's balance."""
+        employee_ids = list(employee_ids)
+        result = {eid: {'pending': 0.0, 'earned': 0.0, 'withdrawn': 0.0, 'available': 0.0}
+                   for eid in employee_ids}
+        if not employee_ids:
+            return result
+
+        company_domain = ([('company_id', 'in', (False, company_id))]
+                          if company_id else [])
+        base_domain = [('employee_id', 'in', employee_ids)] + company_domain
         stream_domain = [('stream_type', 'in', list(stream_types))] if stream_types else []
 
         for employee, amount_sum in self._read_group(

@@ -54,6 +54,16 @@ class ResConfigSettings(models.TransientModel):
         default='https://app.marylandhomesltd.com/api/get-collection.php',
         help='Endpoint for the invoice/voucher lookup. Takes ?secret_key=&voucher=.',
     )
+    maryland_default_product_id = fields.Many2one(
+        'product.product',
+        string='Default Investment Product',
+        domain="[('product_tmpl_id.is_investment_product', '=', True)]",
+        related='company_id.installment_maryland_default_product_id', readonly=False,
+        help='Used when the A2Z collection type does not match an investment '
+             'product by name. A2Z sends one collection type for the whole '
+             'product line ("Investment Collection"), so without this the fetch '
+             'asks the user to pick a product every single time.',
+    )
     require_invoice_number = fields.Boolean(
         string='Invoice Number Mandatory',
         config_parameter='installment_management.require_invoice_number',
@@ -245,7 +255,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Commission Expense Account',
         domain="[('account_type', '=', 'expense'), ('active', '=', True)]",
-        config_parameter='installment_management.commission_expense_account_id',
+        related='company_id.installment_commission_expense_account_id', readonly=False,
         help='Default expense account for commission withdrawals'
     )
 
@@ -253,7 +263,7 @@ class ResConfigSettings(models.TransientModel):
         'account.journal',
         string='Commission Purchase Journal',
         domain="[('type', '=', 'purchase')]",
-        config_parameter='installment_management.commission_journal_id',
+        related='company_id.installment_commission_journal_id', readonly=False,
         help='Default journal for commission withdrawal invoices'
     )
 
@@ -261,7 +271,7 @@ class ResConfigSettings(models.TransientModel):
         'account.journal',
         string='Investment Receipt Journal',
         domain="[('type', 'in', ('bank', 'cash'))]",
-        config_parameter='installment_management.investment_receipt_journal_id',
+        related='company_id.installment_investment_receipt_journal_id', readonly=False,
         help='Default cash/bank journal used when investor funding is posted from an investment contract.'
     )
 
@@ -269,7 +279,7 @@ class ResConfigSettings(models.TransientModel):
         'account.journal',
         string='Royalty Payment Journal',
         domain="[('type', 'in', ('bank', 'cash'))]",
-        config_parameter='installment_management.royalty_payment_journal_id',
+        related='company_id.installment_royalty_payment_journal_id', readonly=False,
         help='Default cash/bank journal used when paying royalty to investors.'
     )
 
@@ -277,7 +287,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Investment Liability / Income Account',
         domain="[('active', '=', True)]",
-        config_parameter='installment_management.investment_liability_account_id',
+        related='company_id.installment_investment_liability_account_id', readonly=False,
         help='Account credited when investor funding is received.'
     )
 
@@ -285,7 +295,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Royalty Expense Account',
         domain="[('account_type', '=', 'expense'), ('active', '=', True)]",
-        config_parameter='installment_management.royalty_expense_account_id',
+        related='company_id.installment_royalty_expense_account_id', readonly=False,
         help='Expense account debited when royalty is paid to investors.'
     )
 
@@ -293,7 +303,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Investor Royalty Payable Account',
         domain="[('account_type', 'in', ('liability_current', 'liability_payable')), ('active', '=', True)]",
-        config_parameter='installment_management.investor_royalty_payable_account_id',
+        related='company_id.installment_investor_royalty_payable_account_id', readonly=False,
         help='Liability credited per investor when a royalty payment posts; '
              'debited when the investor collects through Royalty Withdraw.'
     )
@@ -303,7 +313,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Unallocated In-charge Payable Account',
         domain="[('account_type', 'in', ('liability_payable', 'liability_current')), ('active', '=', True)]",
-        config_parameter='installment_management.unallocated_incharge_payable_account_id',
+        related='company_id.installment_unallocated_incharge_payable_account_id', readonly=False,
         help='Liability credited at investment funding when the configured in-charge pool has no assigned recipient.'
     )
 
@@ -311,7 +321,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Employee Commission Payable Account',
         domain="[('account_type', 'in', ('liability_payable', 'liability_current')), ('active', '=', True)]",
-        config_parameter='installment_management.employee_commission_payable_account_id',
+        related='company_id.installment_employee_commission_payable_account_id', readonly=False,
         help='Liability used when an unallocated in-charge pool is later assigned to an employee.'
     )
 
@@ -319,7 +329,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Agency Payable Account',
         domain="[('account_type', 'in', ('liability_payable', 'liability_current')), ('active', '=', True)]",
-        config_parameter='installment_management.agency_payable_account_id',
+        related='company_id.installment_agency_payable_account_id', readonly=False,
         help='Liability used when an unallocated in-charge pool is later assigned to the agency.'
     )
 
@@ -367,7 +377,7 @@ class ResConfigSettings(models.TransientModel):
     # bug hit in production (RPC_ERROR on Settings page) — keep this name.
     unsettled_agency_partner_id = fields.Many2one(
         'res.partner', string='Default Agency Partner',
-        config_parameter='installment_management.unsettled_agency_partner_id',
+        related='company_id.installment_unsettled_agency_partner_id', readonly=False,
         help='Used only when Unsettled Amount Destination is Agency, to post '
              'the automatic In-charge pool allocation to a specific partner ledger.')
 
@@ -388,7 +398,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Agency Retention Income Account',
         domain="[('account_type', '=', 'income'), ('active', '=', True)]",
-        config_parameter='installment_management.commission_retention_income_account_id',
+        related='company_id.installment_commission_retention_income_account_id', readonly=False,
         help='Income account credited with the amount the company retains from '
              'employee/upline commissions at withdrawal payout.'
     )
@@ -406,7 +416,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Administration Payable Account',
         domain="[('account_type', 'in', ('liability_payable', 'liability_current')), ('active', '=', True)]",
-        config_parameter='installment_management.administration_payable_account_id',
+        related='company_id.installment_administration_payable_account_id', readonly=False,
         help='Liability credited with the Administration split amount at investment funding.'
     )
     administration_deduction_percent = fields.Float(
@@ -423,7 +433,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Administration Retention Income Account',
         domain="[('account_type', '=', 'income'), ('active', '=', True)]",
-        config_parameter='installment_management.administration_retention_income_account_id',
+        related='company_id.installment_administration_retention_income_account_id', readonly=False,
         help='Income account credited with the Administration Deduction amount at '
              'commission withdrawal payout.'
     )
@@ -442,7 +452,7 @@ class ResConfigSettings(models.TransientModel):
         'account.journal',
         string='Balance Adjustment Journal',
         domain="[('type', '=', 'general')]",
-        config_parameter='installment_management.commission_adjustment_journal_id',
+        related='company_id.installment_commission_adjustment_journal_id', readonly=False,
         help='Miscellaneous journal used for employee balance adjustment entries '
              '(loans/advances, purchases on the employee\'s behalf, bonuses, penalties).'
     )
@@ -450,7 +460,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Employee Adjustment Expense Account',
         domain="[('account_type', '=', 'expense'), ('active', '=', True)]",
-        config_parameter='installment_management.commission_adjustment_expense_account_id',
+        related='company_id.installment_commission_adjustment_expense_account_id', readonly=False,
         help='Expense account debited for CREDIT adjustments (bonus/correction granted '
              'to the employee).'
     )
@@ -458,7 +468,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Employee Balance Clearing Account',
         domain="[('account_type', '=', 'liability_current'), ('active', '=', True)]",
-        config_parameter='installment_management.employee_balance_clearing_account_id',
+        related='company_id.installment_employee_balance_clearing_account_id', readonly=False,
         help='Clearing account credited when a balance CREDIT (bonus/correction) is '
              'granted and debited when a withdrawal pays it out — nets to zero per '
              'employee once everything is settled.'
@@ -467,7 +477,7 @@ class ResConfigSettings(models.TransientModel):
         'account.account',
         string='Employee Advances Account',
         domain="[('account_type', 'in', ('asset_current', 'asset_receivable')), ('active', '=', True)]",
-        config_parameter='installment_management.employee_advance_account_id',
+        related='company_id.installment_employee_advance_account_id', readonly=False,
         help='Asset account credited for DEBIT adjustments (loans/advances, purchases made '
              'on the employee\'s behalf) — it tracks what the company is owed back.'
     )

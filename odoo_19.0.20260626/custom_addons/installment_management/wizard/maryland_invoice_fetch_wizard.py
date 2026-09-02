@@ -106,8 +106,12 @@ class MarylandInvoiceFetchWizard(models.TransientModel):
 
     @api.model
     def _default_referrer(self):
-        return self.env['hr.employee'].search(
-            [('user_id', '=', self.env.uid)], limit=1).id or False
+        # Only someone who can actually earn commission — see the matching
+        # guard in investment.record._onchange_maryland_voucher_nonce.
+        return self.env['hr.employee'].search([
+            ('user_id', '=', self.env.uid),
+            ('job_id.enable_commission', '=', True),
+        ], limit=1).id or False
 
     @api.depends('lookup_mode')
     def _compute_can_create_masters(self):
@@ -233,14 +237,10 @@ class MarylandInvoiceFetchWizard(models.TransientModel):
                     '<b>You cannot create a new journal.</b> Ask your '
                     'Administrator or Sales Manager if the right one is missing.'))
 
-        if Resolver.is_confirmed_upstream(data):
-            lines.append(_(
-                'The collection is <b>Confirmed</b> upstream, so the investment '
-                'will be confirmed automatically.'))
-        else:
-            lines.append(_(
-                'The collection status is <b>%s</b>, so the investment will be '
-                'left in draft.') % (Resolver._clean(data.get('status')) or _('not set')))
+        lines.append(_(
+            'A2Z status is <b>%s</b>. The investment is created as a <b>draft</b> — '
+            'set "Referred By" and press Confirm yourself.'
+        ) % (Resolver._clean(data.get('status')) or _('not set')))
 
         return '<ul>%s</ul>' % ''.join('<li>%s</li>' % line for line in lines)
 
@@ -303,28 +303,21 @@ class MarylandInvoiceFetchWizard(models.TransientModel):
             'locked on this record.'
         )) % {'voucher': vals.get('maryland_voucher'), 'user': self.env.user.name})
 
+        # NOT auto-confirmed, deliberately. The A2Z status is recorded and
+        # nothing more: "Referred By" is not sent by A2Z, it drives the whole
+        # commission cascade, and Confirm refuses without it — so confirming
+        # here could only ever fail or pick a referrer nobody chose. The user
+        # sets the referrer and presses Confirm.
         if Resolver.is_confirmed_upstream(data):
-            # Upstream says the money is in and confirmed, so confirm here too.
-            # But a confirmation failure (a project missing its designation
-            # commission rules, a permission the user lacks) must NOT throw away
-            # the investment we just built from the invoice — the employee would
-            # lose the work and have to fetch again after someone else fixes the
-            # configuration. Keep the draft and say plainly why it stopped.
-            try:
-                with self.env.cr.savepoint():
-                    investment.action_confirm()
-            except (UserError, ValidationError) as exc:
-                investment.message_post(body=Markup(_(
-                    '<b>Created from A2Z invoice %(voucher)s, but NOT confirmed.</b><br/>'
-                    'The A2Z collection status is "Confirmed", so this investment '
-                    'should have been confirmed automatically. It could not be, '
-                    'and has been left in draft:<br/><br/>%(reason)s<br/><br/>'
-                    'Fix that, then press Confirm on this record — there is no '
-                    'need to fetch the invoice again.'
-                )) % {'voucher': vals.get('maryland_voucher'),
-                      'reason': Markup('<br/>').join(str(exc).split('\n'))})
-                _logger.info('A2Z invoice %s: auto-confirm failed, left in draft: %s',
-                             vals.get('maryland_voucher'), exc)
+            investment.message_post(body=Markup(_(
+                'A2Z reports this collection as <b>Confirmed</b>. Set '
+                '<b>Referred By</b> and press <b>Confirm</b> when you are ready — '
+                'it is not confirmed automatically.'
+            )))
+        else:
+            investment.message_post(body=Markup(_(
+                'A2Z reports this collection as <b>%(status)s</b>.'
+            )) % {'status': Resolver._clean(data.get('status')) or _('not set')})
 
         return {
             'type': 'ir.actions.act_window',

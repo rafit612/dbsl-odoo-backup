@@ -3,6 +3,45 @@
 Ordered by priority. Check PLAN.md for the reasoning behind each; check TASKS.md
 before starting anything to avoid redoing finished work.
 
+## Map (v19.0.2.1.96 shipped the survey sheet and the location)
+
+- [ ] **The plot shapes are still a diagram.** `action_generate_schematic_map()`
+  places every plot by block -> road -> plot number, which gets the adjacency
+  and ordering right and the boundaries wrong. The approved survey sheet is now
+  in the Survey plan tab beside it — tracing polygons from it into each plot's
+  `map_shape` is what replaces the diagram, and the owner has said they will do
+  this by hand rather than have it generated. A traced shape is never
+  overwritten by the generator, so tracing can be done a road at a time.
+
+- [ ] **Only one project has coordinates.** `map_lat`/`map_lng` are stamped on
+  the largest land project by `migrations/19.0.2.1.96/`. Every other project's
+  Location tab is absent until someone fills them in, which is the intended
+  behaviour, not a gap to close automatically.
+
+- [ ] **Flat map and 3D building are still stated placeholders.** They report
+  live readiness counts rather than claiming to work.
+
+## Multi-company follow-ups (v19.0.2.1.94 shipped the correctness half)
+
+- [ ] **78 settings are still system-wide.** 19 of the 97 moved to `res.company`
+  because they name an account, journal, partner or product — records a company
+  owns, so a single global value posted company B into company A's ledger. The
+  other 78 are behaviour toggles (cadences, reminder text, cron switches,
+  feature flags). They name nothing company-owned, so they are not a
+  correctness bug — but two companies cannot yet be configured to *behave*
+  differently. Move them only when a second company actually needs different
+  behaviour; the migration is mechanical but touches every settings reader.
+- [ ] **`installment.project.type` is deliberately shared.** It has
+  `UNIQUE(code)`, and a per-company unique would stop being unique among shared
+  rows because Postgres treats NULLs as distinct. Revisit only if two companies
+  need the same project-type code to mean different things.
+- [ ] **Rows that predate v19.0.2.1.94 have a blank company** on the models that
+  gained their own `company_id` (`investment.tier`, `promotion.rule`,
+  `incharge.year.rate`, `installment.payment.min.max.rule`). Blank reads as
+  "shared by every company", which is the safe outcome and why the upgrade
+  changes no behaviour. Assign them explicitly before onboarding a second
+  company, or that company inherits the first one's tiers and ladders.
+
 ## Waiting on owner's go-ahead (do NOT start unprompted)
 
 - [x] ~~**Special Bonus** (owner: "keep inactive, I will tell")~~ — DONE.

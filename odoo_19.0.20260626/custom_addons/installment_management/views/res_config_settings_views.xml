@@ -52,6 +52,11 @@
                                  help="An investment cannot be confirmed without an A2Z invoice number.">
                             <field name="require_invoice_number"/>
                         </setting>
+                        <setting id="maryland_default_product_setting" string="Default Investment Product"
+                                 help="Used when the A2Z collection type does not match a product by name. Set this and the invoice fetch stops asking.">
+                            <field name="maryland_default_product_id"
+                                   options="{'no_create_edit': True}"/>
+                        </setting>
                     </block>
 
                     <!-- Digital Signature and Document Management blocks live in

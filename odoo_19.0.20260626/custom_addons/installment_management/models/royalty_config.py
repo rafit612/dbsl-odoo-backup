@@ -13,6 +13,13 @@ class RoyaltyConfig(models.Model):
         'project.project', string='Project', required=True, ondelete='cascade',
         domain="[('is_real_estate', '=', True)]",
     )
+
+    # Multi-company (v19.0.2.1.94): a royalty config follows its project.
+    # Left blank when the config is global, which keeps it shared — the
+    # same 'blank means every company' convention the isolation rules use.
+    company_id = fields.Many2one(
+        'res.company', string='Company', related='project_id.company_id',
+        store=True, index=True, readonly=True)
     frequency = fields.Selection([
         ('monthly', 'Monthly'),
         ('quarterly', 'Quarterly'),

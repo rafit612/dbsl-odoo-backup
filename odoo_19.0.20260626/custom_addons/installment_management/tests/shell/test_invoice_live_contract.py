@@ -124,9 +124,13 @@ assert inv.duration_years == 5, inv.duration_years
 assert inv.maryland_customer_id == '3NR73DJA3Q'
 assert inv.maryland_voucher == 'INSV-001323'
 assert inv.receipt_journal_id == cash
+assert inv.state == 'draft', inv.state
+ok('the investment is created as a DRAFT: amount 200,000, funding 2026-08-30, '
+   'tenure 5 years, customer 3NR73DJA3Q — the user confirms it after setting '
+   'Referred By')
+inv.action_confirm()
 assert inv.state == 'confirmed', inv.state
-ok('the investment is created AND auto-confirmed (status "Confirmed"): amount '
-   '200,000, funding 2026-08-30, tenure 5 years, customer 3NR73DJA3Q')
+ok('confirming it by hand works and produces the royalty schedule')
 
 # ══════ 5. the Customer ID arrived without anyone typing it ══════
 assert inv.maryland_customer_id == wiz.partner_id.maryland_customer_id

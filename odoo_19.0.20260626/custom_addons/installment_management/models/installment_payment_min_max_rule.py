@@ -52,6 +52,11 @@ class InstallmentPaymentMinMaxRule(models.Model):
         store=True,
     )
 
+    # Multi-company (v19.0.2.1.94): a min/max override is per company.
+    company_id = fields.Many2one(
+        'res.company', string='Company', index=True,
+        default=lambda self: self.env.company)
+
     @api.depends('parent_project_id', 'parent_product_tmpl_id')
     def _compute_currency_id(self):
         default = self.env.company.currency_id

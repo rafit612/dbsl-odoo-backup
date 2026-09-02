@@ -402,7 +402,24 @@ class CommissionWithdrawal(models.Model):
 
     @api.constrains('withdrawal_amount', 'available_balance')
     def _check_withdrawal_amount(self):
-        """Validate withdrawal amount"""
+        """Validate withdrawal amount.
+
+        `skip_balance_check` exists for ONE purpose: loading historical payouts
+        during a data migration. This guard protects a live withdrawal REQUEST —
+        it stops someone drawing money they have not earned. A payout that
+        happened years ago in the previous system is not a request; it is a
+        fact, and refusing to record it does not un-pay the money.
+
+        It matters in practice: in the A2Z data 291 of ~720 agents were paid
+        more than the agent ledger records as earned, because that ledger is
+        not the complete earnings picture. Blocking those would silently drop
+        real payment history.
+
+        Never set this flag from UI code or a workflow — only from a migration
+        script that is loading the past.
+        """
+        if self.env.context.get('skip_balance_check'):
+            return
         for record in self:
             if record.withdrawal_amount <= 0:
                 raise ValidationError(_('Withdrawal amount must be greater than zero!'))
@@ -584,6 +601,15 @@ class CommissionWithdrawal(models.Model):
             if record.balance_category:
                 commission_domain.append(
                     ('stream_type', 'in', list(BALANCE_CATEGORY_STREAM_TYPES[record.balance_category])))
+            # v19.0.2.1.94: pay this withdrawal out of ITS OWN company's
+            # commission. The record rule filters by the approver's active
+            # companies, which is not the same thing — an approver with two
+            # companies open would otherwise consume company A's commission
+            # into a company B withdrawal. available_balance is already scoped
+            # to the employee's company, so without this the two disagree.
+            if record.company_id:
+                commission_domain.append(
+                    ('company_id', 'in', (False, record.company_id.id)))
             approved_commissions = self.env['commission.record'].search(commission_domain, order='date asc')
 
             # Matching is done on NET amount — withdrawal_amount is what the
@@ -899,13 +925,22 @@ class CommissionWithdrawal(models.Model):
             record.message_post(body=_('Withdrawal reset to draft'))
 
     def _get_config_record(self, key, model_name):
-        value = self.env['ir.config_parameter'].sudo().get_param(key)
-        if not value:
-            return self.env[model_name].browse()
-        try:
-            return self.env[model_name].browse(int(value)).exists()
-        except (TypeError, ValueError):
-            return self.env[model_name].browse()
+        """Resolve an accounting setting for THIS record's company.
+
+        v19.0.2.1.94: delegates to res.company._installment_config_record.
+        The three identical copies of this helper (here,
+        commission.withdrawal and investment.record) all read a single
+        system-wide ir.config_parameter, so in a multi-company database every
+        company posted through the first company's journals and accounts. The
+        company's own setting now wins; the old global value is still the
+        fallback, but only when the record it names belongs to this company.
+        """
+        # self[:1] so a multi-record set cannot raise a singleton error here;
+        # every caller resolves one company's setting at a time.
+        company = self.env.company
+        if 'company_id' in self._fields and self[:1].company_id:
+            company = self[:1].company_id
+        return company._installment_config_record(key, model_name)
 
     def _get_config_account(self, key):
         return self._get_config_record(key, 'account.account')
@@ -1241,20 +1276,25 @@ class CommissionWithdrawal(models.Model):
 
         # Group by employee. Partner/investor royalty records do not have an
         # employee payee yet, so leave them for an explicit payout workflow.
+        # v19.0.2.1.94: grouped by employee AND company. One withdrawal can
+        # only be a claim on one company — action_approve consumes commission
+        # from the withdrawal's own company, so pooling two companies into a
+        # single withdrawal would create one whose amount no longer matches
+        # the records it can actually settle against.
         employee_commissions = {}
         for comm in unwithdrawn:
             if not comm.employee_id:
                 continue
-            emp_id = comm.employee_id.id
-            if emp_id not in employee_commissions:
-                employee_commissions[emp_id] = self.env['commission.record']
-            employee_commissions[emp_id] |= comm
+            key = (comm.employee_id.id, comm.company_id.id or False)
+            if key not in employee_commissions:
+                employee_commissions[key] = self.env['commission.record']
+            employee_commissions[key] |= comm
 
         config = self.env['commission.config'].get_active_config()
         categories = [None] if combined else list(BALANCE_CATEGORY_STREAM_TYPES.keys())
         created = 0
 
-        for emp_id, commissions in employee_commissions.items():
+        for (emp_id, company_id), commissions in employee_commissions.items():
             for category in categories:
                 if category is None:
                     cat_commissions = commissions
@@ -1270,7 +1310,7 @@ class CommissionWithdrawal(models.Model):
 
                 try:
                     with self.env.cr.savepoint():
-                        withdrawal = self.create({
+                        vals = {
                             'employee_id': emp_id,
                             'withdrawal_type': 'full',
                             'withdrawal_amount': total,
@@ -1278,7 +1318,10 @@ class CommissionWithdrawal(models.Model):
                             'payment_date': fields.Date.today(),
                             'notes': _('Auto-created by scheduled action'),
                             'state': 'draft',
-                        })
+                        }
+                        if company_id:
+                            vals['company_id'] = company_id
+                        withdrawal = self.create(vals)
                         withdrawal.action_submit()
                         withdrawal.action_approve()
                         created += 1

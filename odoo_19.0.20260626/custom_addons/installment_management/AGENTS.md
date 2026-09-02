@@ -355,6 +355,55 @@ cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0.20260626/odoo-19.0.post20260626
   ValueError. The investment/plan confirm+funding actions now `clean_context()`
   defensively; keep that in place and don't add new default_state contexts.
 
+- **libsass, not a browser, compiles this module's SCSS — `min()` and `max()` are Sass
+  functions there.** `width: min(720px, 100%)` raised "Incompatible units: '%' and 'px'"
+  and killed the *entire database's* stylesheet, so every page rendered unstyled with a
+  "style compilation failed" banner. Use `width: 100%; max-width: 720px;` instead. CSS
+  grid's `minmax()` is a different name and passes through fine. Compile any new SCSS with
+  the server's own libsass (`/opt/odoo192/venv/bin/python3 -c "import sass; ..."`) before
+  shipping — the failure is invisible until a user loads a page.
+
+- **Look a mapping up by the key the other steps use, never by display name.**
+  `import_11_ledger.py` maps a source document type to a journal by CODE
+  (`A2ZPV`, `A2ZGL`); `import_97_delta.py` looked the same thing up by journal
+  NAME and fell through to whichever A2Z journal sorts first. Seventy-two
+  vouchers landed in "A2Z Booking Extend" and nothing failed. A fallback that
+  silently succeeds is worse than one that raises.
+
+- **A hardcoded control total in a verifier becomes a lie the moment the data
+  is legitimately corrected.** `verify.py` asserted 48,550 journal entries.
+  Importing the three live vouchers that step 11 had rejected made it 48,553,
+  and the suite reported "SOME COUNTS DO NOT TIE" for a fix that was correct.
+  When changing what the migration produces, update the baseline in the same
+  commit and say in a comment why the number moved — a stale expectation is
+  indistinguishable from a regression to the next person reading the output.
+
+- **`vals.get(x) is None` is not `not vals.get(x)` — a deliberate 0.0 walks
+  through it.** `commission.record.create()` fills `deduction_amount`,
+  `administration_deduction_amount` and `net_amount` inside
+  `if vals.get('deduction_percent') is None:`. A caller that passes
+  `deduction_percent = 0.0` on purpose (meaning "nothing was deducted") skips
+  the whole block and gets NULL in all three fields. `net_amount` is what
+  `_read_balance_totals` sums, so 570,480 migrated commissions produced an
+  agent balance of BDT 0 instead of BDT 90.2m — the money was there and
+  invisible. When a caller may legitimately pass zero, test for the key's
+  presence (`'deduction_percent' not in vals`), not its truthiness.
+
+- **A `fields.Binary` has no column — migration SQL cannot test it.**
+  `project.project.map_background` is stored as an `ir.attachment` row
+  (`res_model` / `res_id` / `res_field`), so `WHERE map_background IS NULL` in a
+  migration script raises `UndefinedColumn` and takes the whole registry down
+  with it — the module fails to load and the database will not start. Test
+  `NOT EXISTS (SELECT 1 FROM ir_attachment WHERE res_model=... AND res_field=...)`
+  instead. Learned on 19.0.2.1.96, which left odoo192 refusing to boot until the
+  script was fixed.
+
+- **A map of the wrong place is worse than no map.** `project.project.map_lat/map_lng`
+  gate the map page's Location tab: empty coordinates mean the tab does not render at all.
+  Never fall back to a hardcoded centre, and never apply one estate's survey drawing to
+  every project — `map_survey_asset` is stamped on exactly one project by
+  `migrations/19.0.2.1.96/`, and an uploaded `map_background` always wins over it.
+
 ### The A2Z (Maryland) invoice lookup — verified endpoint behaviour
 `get-collection.php?secret_key=…&voucher=INSV-001323` (parameter is `voucher`;
 `get-investment.php` is the older Customer-ID endpoint). Three traps, all
@@ -856,6 +905,30 @@ A2Z collection date instead of overwriting `funding_date` with today.
     **Whenever a search filter is widened to catch a state it previously
     excluded on purpose, re-check every place that result set is used
     afterward, not just the one broken case being fixed.**
+
+43. **A `company_id` field is not multi-company support; the record rule is.**
+    v19.0.2.1.94: 42 of 61 models already carried a company, defaulted or
+    related to their parent, and every one of them was readable across
+    companies because only 8 models had a rule and those 8 were **group**
+    rules. A group rule is OR-ed with the other rules a user's groups grant,
+    so a user in any group without one sees everything; company isolation has
+    to be a **global** rule (no `groups`), which Odoo AND-s onto everything
+    else. Two consequences worth remembering: `sudo()` bypasses record rules
+    entirely, so every `sudo()` search in a money path still needs its company
+    filtered by hand (three of them did); and a related `company_id` that is
+    not stored cannot appear in a rule domain at all — the rule has to
+    traverse the parent (`plan_id.company_id`).
+
+44. **`ir.config_parameter` is system-wide, so it must never hold an id of
+    something a company owns.** v19.0.2.1.94: 19 of this module's 97 settings
+    named an account, journal, partner or product. With one global value a
+    second company posted into the first company's ledger. Those moved to
+    `res.company` with `res.config.settings` related fields; the old parameter
+    is kept as a fallback so existing databases resolve exactly what they
+    resolved before, but only after checking the record actually belongs to
+    the company asking. Note `account.account` is shared through `company_ids`
+    (many2many) in Odoo 19 while journals and partners use `company_id` —
+    an ownership check has to handle both.
 
 ## Testing checklist for any change
 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Installment EMI Management',
-    'version': '19.0.2.1.85',
+    'version': '19.0.2.1.97',
     'category': 'Sales',
     'summary': 'Installment Plans | EMI | Payment Schedules | Commission | Defaulter Tracking | Analytics Dashboard',
     'description': """
@@ -55,6 +55,10 @@
     'website': 'https://www.dotbdsolutions.com',
     'depends': [
         'base',
+        # res.config.settings.company_id lives in base_setup; the new
+        # per-company accounting settings are related fields through it,
+        # so depend on it directly rather than via account (v19.0.2.1.94).
+        'base_setup',
         'contacts',
         'sale_management',
         'stock',
@@ -69,6 +73,7 @@
         # Security
         'security/installment_security.xml',
         'security/installment_feature_groups.xml',
+        'security/installment_multicompany.xml',
         'security/ir.model.access.csv',
         'data/notification_templates.xml',
         'data/customer_code_sequence.xml',
@@ -161,6 +166,7 @@
         # Load menus LAST (reference actions defined above)
         'views/installment_menu.xml',
         'views/commission_menu.xml',
+        'views/estate_map_views.xml',
         'views/dashboard_assets.xml',
         'views/installment_help_views.xml',
         'views/investment_menu.xml',
@@ -219,6 +225,11 @@
             'installment_management/static/src/js/dashboard/org_chart_page.js',
             'installment_management/static/src/js/dashboard/chart_component.js',
             'installment_management/static/src/xml/dashboard_templates.xml',
+            'installment_management/static/src/scss/estate_map.scss',
+            'installment_management/static/src/js/estate_map/estate_map_page.js',
+            'installment_management/static/src/js/estate_map/estate_map_page.xml',
+            'installment_management/static/src/js/estate_map/estate_map_soon.js',
+            'installment_management/static/src/js/estate_map/estate_map_soon.xml',
         ],
         # Odoo 19 webclient loads backend client actions from web.assets_web in some builds.
         # Keep the original web.assets_backend bundle above, and also expose the
@@ -235,6 +246,11 @@
             'installment_management/static/src/js/dashboard/org_chart_component.js',
             'installment_management/static/src/js/dashboard/org_chart_page.js',
             'installment_management/static/src/xml/dashboard_templates.xml',
+            'installment_management/static/src/scss/estate_map.scss',
+            'installment_management/static/src/js/estate_map/estate_map_page.js',
+            'installment_management/static/src/js/estate_map/estate_map_page.xml',
+            'installment_management/static/src/js/estate_map/estate_map_soon.js',
+            'installment_management/static/src/js/estate_map/estate_map_soon.xml',
         ],
         'web.assets_frontend': [
             'installment_management/static/src/scss/primary_variables.scss',

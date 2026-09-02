@@ -24,6 +24,11 @@ class PromotionRule(models.Model):
         'hr.job', string='To Designation', required=True,
     )
 
+    # Multi-company (v19.0.2.1.94): a promotion ladder is per company.
+    company_id = fields.Many2one(
+        'res.company', string='Company', index=True,
+        default=lambda self: self.env.company)
+
     min_plots_sold = fields.Integer(string='Minimum Plots Sold', default=10)
     min_installments_paid = fields.Integer(
         string='Minimum Installments Paid (per plot)', default=2,
@@ -64,13 +69,22 @@ class PromotionRule(models.Model):
         if self.evaluation_window_months:
             cutoff = fields.Date.today() - relativedelta(months=self.evaluation_window_months)
 
-        candidates = Employee.search([
+        # v19.0.2.1.94: a promotion ladder belongs to one company, so it may
+        # only promote that company's employees. The cron runs with every
+        # company allowed, so without this leg a rule configured for company A
+        # would promote company B's staff onto company A's designation.
+        candidate_domain = [
             ('job_id', '=', self.from_designation_id.id),
             ('active', '=', True),
-        ])
+        ]
+        if self.company_id:
+            candidate_domain.append(('company_id', '=', self.company_id.id))
+        candidates = Employee.search(candidate_domain)
 
         for employee in candidates:
             plan_domain = [('employee_id', '=', employee.id), ('state', 'in', ('confirmed', 'in_progress', 'completed'))]
+            if self.company_id:
+                plan_domain.append(('company_id', '=', self.company_id.id))
             if cutoff:
                 plan_domain.append(('create_date', '>=', fields.Datetime.to_datetime(cutoff)))
             plans = Plan.search(plan_domain)

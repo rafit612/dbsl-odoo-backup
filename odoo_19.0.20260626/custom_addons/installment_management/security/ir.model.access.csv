@@ -239,3 +239,7 @@ access_res_partner_feat_customer_edit,access.res.partner.feat.customer.edit,base
 access_maryland_invoice_fetch_wizard_user_investment,access.maryland.invoice.fetch.wizard.user.investment,model_maryland_invoice_fetch_wizard,group_investment_user,1,1,1,1
 access_maryland_invoice_fetch_wizard_manager_investment,access.maryland.invoice.fetch.wizard.manager.investment,model_maryland_invoice_fetch_wizard,group_investment_manager,1,1,1,1
 access_maryland_invoice_fetch_wizard_user_installment,access.maryland.invoice.fetch.wizard.user.installment,model_maryland_invoice_fetch_wizard,group_installment_user,1,1,1,1
+access_estate_map_user,access.estate.map.user,model_estate_map,group_installment_user,1,0,0,0
+access_estate_map_manager,access.estate.map.manager,model_estate_map,group_installment_manager,1,1,1,1
+access_estate_map_user_investment,access.estate.map.user.investment,model_estate_map,group_investment_user,1,0,0,0
+access_estate_map_manager_investment,access.estate.map.manager.investment,model_estate_map,group_investment_manager,1,1,1,1

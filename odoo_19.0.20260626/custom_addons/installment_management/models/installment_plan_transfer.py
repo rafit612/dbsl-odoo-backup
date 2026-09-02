@@ -19,6 +19,11 @@ class InstallmentPlanTransfer(models.Model):
         ondelete='cascade',
         index=True,
     )
+
+    # Multi-company (v19.0.2.1.94): a transfer follows the plan transferred.
+    company_id = fields.Many2one(
+        'res.company', string='Company', related='plan_id.company_id',
+        store=True, index=True, readonly=True)
     from_partner_id = fields.Many2one(
         'res.partner',
         string='From Customer',

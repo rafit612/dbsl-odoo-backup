@@ -15,6 +15,7 @@
                 <field name="default_royalty_percent"/>
                 <field name="min_duration_years"/>
                 <field name="designation_level_id"/>
+                <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
                 <field name="active" widget="boolean_toggle"/>
             </list>
         </field>
@@ -38,6 +39,7 @@
                         <group>
                             <field name="code"/>
                             <field name="sequence"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
                             <field name="active"/>
                             <field name="designation_level_id"/>
                         </group>
@@ -197,10 +199,10 @@
                             <field name="maryland_voucher_nonce" invisible="1"/>
                             <field name="maryland_voucher" widget="maryland_invoice_fetch"
                                    string="A2Z Invoice / Voucher"
-                                   readonly="maryland_locked"
+                                   readonly="maryland_locked" force_save="1"
                                    required="voucher_required"/>
                             <field name="maryland_product_name" invisible="not maryland_product_name"/>
-                            <field name="partner_id" readonly="maryland_locked"/>
+                            <field name="partner_id" readonly="maryland_locked" force_save="1"/>
                             <field name="product_id"/>
                             <field name="project_id"/>
                             <field name="tier_id" invisible="product_id"/>
@@ -214,9 +216,9 @@
                                    groups="installment_management.group_investment_admin"/>
                         </group>
                         <group>
-                            <field name="amount" readonly="maryland_locked"/>
+                            <field name="amount" readonly="maryland_locked" force_save="1"/>
                             <field name="start_date"/>
-                            <field name="funding_date" readonly="maryland_locked"/>
+                            <field name="funding_date" readonly="maryland_locked" force_save="1"/>
                             <field name="duration_years" invisible="product_id"/>
                             <field name="end_date"/>
                             <field name="funding_status"/>
@@ -1231,6 +1233,7 @@
                             <field name="name"/>
                             <field name="from_designation_id"/>
                             <field name="to_designation_id"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
                             <field name="active"/>
                         </group>
                         <group>

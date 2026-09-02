@@ -74,6 +74,8 @@
                             <field name="present_address"/>
                             <field name="permanent_address"/>
                             <field name="district"/>
+                            <field name="nominee_name"/>
+                            <field name="nominee_relation"/>
                         </group>
                     </group>
                 </page>

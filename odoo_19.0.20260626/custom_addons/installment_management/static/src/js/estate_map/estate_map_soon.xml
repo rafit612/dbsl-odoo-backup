@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="installment_management.EstateMapSoon">
+  <div class="o_estate_map o_estate_soon">
+    <div class="o_estate_map__bar">
+      <span class="o_estate_map__title">
+        <t t-if="mode === '3d'">3D Building</t>
+        <t t-else="">Flat Map</t>
+      </span>
+      <div class="o_estate_map__bar-group o_estate_map__bar-group--push">
+        <button class="o_estate_map__btn" t-on-click="openPlotMap">Open Plot Map</button>
+      </div>
+    </div>
+
+    <div class="o_estate_soon__body">
+      <div class="o_estate_soon__panel">
+        <h2 class="o_estate_soon__head">
+          <t t-if="mode === '3d'">A building you can turn</t>
+          <t t-else="">Every flat, floor by floor</t>
+        </h2>
+
+        <p class="o_estate_soon__lede" t-if="mode === '3d'">
+          The same map, standing up: storeys stacked, each flat coloured by
+          whether it is sold, and the whole thing rotatable so a buyer can see
+          which side their unit faces.
+        </p>
+        <p class="o_estate_soon__lede" t-else="">
+          Pick a building, pick a floor, and see its units laid out — sold,
+          booked and available in the same colours as the plot map, with the
+          same hover card showing the customer and what is still due.
+        </p>
+
+        <div class="o_estate_soon__gap">
+          <h3>What is still missing</h3>
+          <p t-if="mode === '3d'">
+            Storey heights and a massing model. Neither is in the sales data,
+            and inventing them would put a made-up building in front of a
+            buyer. It needs the architectural model, or enough of the drawing
+            to derive one.
+          </p>
+          <p t-else="">
+            A floor plate per building and a unit outline per flat. The unit
+            <em>addressing</em> is already here — floor number and unit number
+            are recorded per flat — so what is missing is only the geometry,
+            the same gap the plot map fills by tracing the survey plan.
+          </p>
+        </div>
+
+        <div class="o_estate_soon__stats" t-if="state.readiness">
+          <div class="o_estate_map__stat">
+            <span class="o_estate_map__stat-value" t-esc="state.readiness.flats"/>
+            <span class="o_estate_map__stat-label">Flats / apartments</span>
+          </div>
+          <div class="o_estate_map__stat">
+            <span class="o_estate_map__stat-value" t-esc="state.readiness.with_floor"/>
+            <span class="o_estate_map__stat-label">Have a floor number</span>
+          </div>
+          <div class="o_estate_map__stat">
+            <span class="o_estate_map__stat-value" t-esc="state.readiness.with_unit"/>
+            <span class="o_estate_map__stat-label">Have a unit number</span>
+          </div>
+          <div class="o_estate_map__stat">
+            <span class="o_estate_map__stat-value" t-esc="state.readiness.with_shape"/>
+            <span class="o_estate_map__stat-label">Have a shape</span>
+          </div>
+        </div>
+        <p class="o_estate_soon__foot" t-if="state.readiness">
+          Read from this database just now — so the gap is a number, not a guess.
+        </p>
+      </div>
+    </div>
+  </div>
+</t>
+
+</templates>

@@ -346,3 +346,16 @@ blocked), and that the whole flow runs on it: contact created with mobile and
 email, Customer ID filled from the invoice alone, 200,000 / 2026-08-30 /
 5 years, auto-confirmed, 5 royalty periods. Also that the same voucher fetched
 twice warns instead of creating a second investment. Last green: 2026-08-30.
+
+### `test_multi_company.py` — multi-company isolation (v19.0.2.1.94, 8 scenarios)
+Creates a second company and proves the three failures this release fixes.
+Accounting: a legacy `ir.config_parameter` account still resolves for its own
+company (the backward-compatibility guarantee), a company's own setting beats
+it, and company B is REFUSED company A's globally-configured account rather
+than handed it. Rates: `find_rule` returns each company its own designation
+rule, and a company with no rule of its own falls back to the SHARED rule, never
+to another company's. Isolation: a user whose only company is B cannot read a
+company-A commission record. Balances: an employee's totals count only their own
+company's commission — including the deliberate case of a company-A row stamped
+onto a company-B employee — and a mixed-company batch reads each employee against
+their own company rather than a union of both.

@@ -142,13 +142,22 @@ class CommissionBalanceAdjustment(models.Model):
     # ==================== HELPERS ====================
 
     def _get_config_record(self, key, model_name):
-        value = self.env['ir.config_parameter'].sudo().get_param(key)
-        if not value:
-            return self.env[model_name].browse()
-        try:
-            return self.env[model_name].browse(int(value)).exists()
-        except (TypeError, ValueError):
-            return self.env[model_name].browse()
+        """Resolve an accounting setting for THIS record's company.
+
+        v19.0.2.1.94: delegates to res.company._installment_config_record.
+        The three identical copies of this helper (here,
+        commission.withdrawal and investment.record) all read a single
+        system-wide ir.config_parameter, so in a multi-company database every
+        company posted through the first company's journals and accounts. The
+        company's own setting now wins; the old global value is still the
+        fallback, but only when the record it names belongs to this company.
+        """
+        # self[:1] so a multi-record set cannot raise a singleton error here;
+        # every caller resolves one company's setting at a time.
+        company = self.env.company
+        if 'company_id' in self._fields and self[:1].company_id:
+            company = self[:1].company_id
+        return company._installment_config_record(key, model_name)
 
     def _get_adjustment_journal(self):
         journal = self._get_config_record(
@@ -310,13 +319,28 @@ class CommissionBalanceAdjustment(models.Model):
     def _available_commission_net(self):
         """Net amount of approved, unconsumed commissions for the employee."""
         self.ensure_one()
-        records = self.env['commission.record'].sudo().search([
+        records = self.env['commission.record'].sudo().search(
+            self._available_commission_domain())
+        return sum(records.mapped('net_amount'))
+
+    def _available_commission_domain(self):
+        """Approved, unconsumed commission this adjustment may draw on.
+
+        v19.0.2.1.94: scoped to the adjustment's own company. sudo() bypasses
+        the company record rule, so without this leg a loan taken in company B
+        would settle itself out of company A's commission. The `False` leg
+        keeps company-less imported history available to whoever it names.
+        """
+        self.ensure_one()
+        domain = [
             ('employee_id', '=', self.employee_id.id),
             ('state', '=', 'approved'),
             ('withdrawal_id', '=', False),
             ('balance_adjustment_id', '=', False),
-        ])
-        return sum(records.mapped('net_amount'))
+        ]
+        if self.company_id:
+            domain.append(('company_id', 'in', (False, self.company_id.id)))
+        return domain
 
     def _settle_debit_from_commissions(self):
         """Consume available approved commissions to cover this debit — a
@@ -338,12 +362,8 @@ class CommissionBalanceAdjustment(models.Model):
             return
         currency = self.currency_id
         Commission = self.env['commission.record'].sudo()
-        records = Commission.search([
-            ('employee_id', '=', self.employee_id.id),
-            ('state', '=', 'approved'),
-            ('withdrawal_id', '=', False),
-            ('balance_adjustment_id', '=', False),
-        ], order='date, id')
+        records = Commission.search(
+            self._available_commission_domain(), order='date, id')
 
         consumed = Commission
         for commission in records:

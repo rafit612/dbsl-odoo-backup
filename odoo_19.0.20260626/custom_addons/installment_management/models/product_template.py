@@ -933,6 +933,11 @@ class ProductTemplate(models.Model):
 
     # ── Plot / Land fields ────────────────────────────────────────
     re_plot_number = fields.Char('Plot / Survey Number')
+    re_road_number = fields.Char(
+        'Road Number',
+        help='Road the plot sits on, e.g. "7/D". Distinct from Road Width. In the '
+             'A2Z source this value lives in the item COLOUR column, so it must be '
+             'mapped by value rather than by column name.')
     re_block_sector = fields.Char('Block / Sector')
     re_land_category = fields.Selection([
         ('residential', 'Residential'),

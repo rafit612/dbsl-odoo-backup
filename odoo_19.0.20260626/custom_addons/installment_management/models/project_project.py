@@ -430,14 +430,8 @@ class Project(models.Model):
 
     @api.model
     def _default_unsettled_agency_partner(self):
-        value = self.env['ir.config_parameter'].sudo().get_param(
-            'installment_management.unsettled_agency_partner_id'
-        )
-        try:
-            partner = self.env['res.partner'].browse(int(value)).exists() if value else False
-        except (TypeError, ValueError):
-            partner = False
-        return partner
+        return self.env.company._installment_config_record(
+            'installment_management.unsettled_agency_partner_id', 'res.partner')
 
     @api.constrains('is_real_estate', 'unsettled_amount_destination',
                     'unsettled_agency_partner_id')

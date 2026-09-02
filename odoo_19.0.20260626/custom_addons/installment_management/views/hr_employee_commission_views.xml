@@ -127,14 +127,38 @@
                             </group>
                         </group>
 
-                        <!-- Action Buttons -->
+                        <!-- Action Buttons.
+                             The balance figures above are totals; these open the
+                             records behind them. Withdrawal history and
+                             loans/advances were reachable only from the menus
+                             before, which meant the one screen an agent actually
+                             looks at could show a balance with no way to see what
+                             made it. -->
                         <group>
                             <group>
                                 <button name="action_view_commission_records"
                                         type="object"
-                                        string="View My Commission Records"
+                                        string="Commission Records"
                                         class="btn-primary"
                                         icon="fa-list"/>
+                                <button name="action_view_commission_withdrawals"
+                                        type="object"
+                                        string="Withdrawal History"
+                                        class="btn-secondary"
+                                        icon="fa-money"/>
+                            </group>
+                            <group>
+                                <button name="action_view_balance_adjustments"
+                                        type="object"
+                                        string="Loans &amp; Advances"
+                                        class="btn-secondary"
+                                        icon="fa-handshake-o"/>
+                                <button name="action_create_withdrawal"
+                                        type="object"
+                                        string="Request Withdrawal"
+                                        class="btn-secondary"
+                                        icon="fa-plus"
+                                        invisible="commission_balance &lt;= 0"/>
                             </group>
                         </group>
 

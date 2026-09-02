@@ -16,6 +16,7 @@ _logger = logging.getLogger(__name__)
 
 class InvestmentRecord(models.Model):
     _name = 'investment.record'
+    _check_company_auto = True   # v19.0.2.1.94: refuse cross-company references
     _description = 'Investor Stake'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'create_date desc'
@@ -161,6 +162,7 @@ class InvestmentRecord(models.Model):
         tracking=True,
         domain="[('is_real_estate', '=', True)]",
         help='Project shown to the investor. Defaults from the selected investment product.',
+        check_company=True,
     )
     original_project_id = fields.Many2one(
         'project.project',
@@ -1570,6 +1572,22 @@ class InvestmentRecord(models.Model):
         vals.pop('maryland_source', None)      # set below, after update()
         self.update({k: v for k, v in vals.items() if v})
         self.maryland_source = 'invoice'
+        # A2Z sends no referrer, but Confirm refuses without one — pre-fill the
+        # logged-in salesperson's own employee record so the user is not sent
+        # back here a moment later. Same default the wizard applies.
+        if not self.referrer_employee_id:
+            # Only pre-fill an employee who can actually EARN commission. An
+            # administrator's own employee record usually has no designation, and
+            # filling it produced a confusing "no designation commission would be
+            # paid" failure at Confirm instead of the clear "set Referred By"
+            # message. Better to leave it blank and let the user pick a real
+            # salesperson.
+            own = self.env['hr.employee'].search([
+                ('user_id', '=', self.env.uid),
+                ('job_id.enable_commission', '=', True),
+            ], limit=1)
+            if own:
+                self.referrer_employee_id = own
 
         missing = []
         if not product:
@@ -3159,13 +3177,22 @@ class InvestmentRecord(models.Model):
         return account
 
     def _get_config_record(self, key, model_name):
-        value = self.env['ir.config_parameter'].sudo().get_param(key)
-        if not value:
-            return self.env[model_name].browse()
-        try:
-            return self.env[model_name].browse(int(value)).exists()
-        except (TypeError, ValueError):
-            return self.env[model_name].browse()
+        """Resolve an accounting setting for THIS record's company.
+
+        v19.0.2.1.94: delegates to res.company._installment_config_record.
+        The three identical copies of this helper (here,
+        commission.withdrawal and investment.record) all read a single
+        system-wide ir.config_parameter, so in a multi-company database every
+        company posted through the first company's journals and accounts. The
+        company's own setting now wins; the old global value is still the
+        fallback, but only when the record it names belongs to this company.
+        """
+        # self[:1] so a multi-record set cannot raise a singleton error here;
+        # every caller resolves one company's setting at a time.
+        company = self.env.company
+        if 'company_id' in self._fields and self[:1].company_id:
+            company = self[:1].company_id
+        return company._installment_config_record(key, model_name)
 
     # ==================== HELPERS ====================
 

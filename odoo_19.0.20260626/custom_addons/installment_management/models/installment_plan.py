@@ -14,6 +14,7 @@ _logger = logging.getLogger(__name__)
 
 class InstallmentPlan(models.Model):
     _name = 'installment.plan'
+    _check_company_auto = True   # v19.0.2.1.94: refuse cross-company references
     _description = 'Installment Plan'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'create_date desc'
@@ -37,7 +38,8 @@ class InstallmentPlan(models.Model):
         string='Customer',
         required=True,
         tracking=True,
-        domain=[('customer_rank', '>', 0)]
+        domain=[('customer_rank', '>', 0)],
+        check_company=True,
     )
     partner_email = fields.Char(
         related='partner_id.email',
@@ -71,7 +73,8 @@ class InstallmentPlan(models.Model):
         'hr.employee',
         string='Sales Representative',
         tracking=True,
-        help='Employee handling this installment plan'
+        help='Employee handling this installment plan',
+        check_company=True,
     )
     referral_upline_ids = fields.Many2many(
         'hr.employee',
@@ -354,6 +357,7 @@ class InstallmentPlan(models.Model):
         domain="[('is_real_estate', '=', True)]",
         help='Real-estate / investment project this plan belongs to. Auto-filled '
              'from the first product line when a project-tagged product is added.',
+        check_company=True,
     )
 
     # ── Selling Price History Link ────────────────────────────────

@@ -24,6 +24,13 @@ class DesignationCommissionYearRate(models.Model):
         ondelete='cascade',
         index=True,
     )
+
+    # Multi-company (v19.0.2.1.94): traverses to the RULE, not the line —
+    # designation.commission.line.company_id is a non-stored related field,
+    # and a stored related cannot chain through one that is not stored.
+    company_id = fields.Many2one(
+        'res.company', string='Company', related='line_id.rule_id.company_id',
+        store=True, index=True, readonly=True)
     year_number = fields.Integer(
         string='Year',
         required=True,

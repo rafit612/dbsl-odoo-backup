@@ -245,16 +245,21 @@ class ResPartner(models.Model):
         'res.currency', compute='_compute_royalty_balance',
     )
 
-    def _get_royalty_payable_account(self):
-        value = self.env['ir.config_parameter'].sudo().get_param(
-            'installment_management.investor_royalty_payable_account_id')
-        account = self.env['account.account'].browse(int(value)) if value else self.env['account.account']
-        return account if account.exists() else self.env['account.account']
+    def _get_royalty_payable_account(self, company=None):
+        """v19.0.2.1.94: resolved per company. `company` defaults to the
+        active one; _get_royalty_payable_balance passes the company it is
+        actually reporting on, so an investor's balance in company A is read
+        from company A's payable account."""
+        company = company or self.env.company
+        return company._installment_config_record(
+            'installment_management.investor_royalty_payable_account_id', 'account.account')
 
     def _get_royalty_payable_balance(self, company=None):
         """Ledger truth: payable credits − debits for this investor."""
         self.ensure_one()
-        account = self._get_royalty_payable_account()
+        # v19.0.2.1.94: read the payable account of the company being reported
+        # on, not whichever company the reader happens to have active.
+        account = self._get_royalty_payable_account(company)
         if not account:
             return 0.0
         domain = [

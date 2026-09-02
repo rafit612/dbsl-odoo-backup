@@ -143,6 +143,7 @@
                     <group string="Plot &amp; Land Details" invisible="not re_is_plot">
                         <group>
                             <field name="re_plot_number" placeholder="e.g. Plot-12"/>
+                            <field name="re_road_number" placeholder="e.g. 7/D"/>
                             <field name="re_block_sector" placeholder="e.g. Block-C, Sector-7"/>
                             <field name="re_land_category"/>
                             <field name="re_mouza" placeholder="Mouza name"/>

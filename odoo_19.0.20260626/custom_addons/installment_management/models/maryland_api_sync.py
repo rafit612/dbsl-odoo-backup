@@ -60,6 +60,11 @@ class ResPartnerMarylandSync(models.Model):
     religion = fields.Char(string='Religion')
     nationality = fields.Char(string='Nationality')
     district = fields.Char(string='District')
+    # Standard Bangladeshi KYC alongside father's and mother's name. The A2Z
+    # customer master carries these as xnoname / xnorelation ("Wife", "Son",
+    # "Husband"), and they had nowhere to land until now.
+    nominee_name = fields.Char(string='Nominee')
+    nominee_relation = fields.Char(string='Nominee Relation')
 
     _sql_constraints = [
         ('maryland_customer_id_uniq', 'unique(maryland_customer_id)',

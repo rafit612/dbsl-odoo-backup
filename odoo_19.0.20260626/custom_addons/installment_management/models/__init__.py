@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 
+from . import res_company  # per-company accounting configuration (v19.0.2.1.94)
 from . import res_config_settings
+from . import estate_map  # interactive plot / flat map (v19.0.2.1.95)
 from . import project_type  # Project category dictionary
 from . import project_project  # Phase A: Project pivot
 from . import product_template  # Investment / royalty tab on product

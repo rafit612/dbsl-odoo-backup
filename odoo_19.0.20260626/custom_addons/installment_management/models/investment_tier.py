@@ -37,6 +37,12 @@ class InvestmentTier(models.Model):
         required=True,
     )
 
+    # Multi-company (v19.0.2.1.94): tiers are per company. Rows that
+    # predate this stay blank and remain shared by every company.
+    company_id = fields.Many2one(
+        'res.company', string='Company', index=True,
+        default=lambda self: self.env.company)
+
     investment_count = fields.Integer(compute='_compute_investment_count')
 
     # Odoo 19 ignores _sql_constraints; table objects must be declared this way.

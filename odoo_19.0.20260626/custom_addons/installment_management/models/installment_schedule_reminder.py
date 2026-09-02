@@ -33,6 +33,11 @@ class InstallmentScheduleReminder(models.Model):
         readonly=True
     )
 
+    # Multi-company (v19.0.2.1.94): a reminder follows the plan it chases.
+    company_id = fields.Many2one(
+        'res.company', string='Company', related='plan_id.company_id',
+        store=True, index=True, readonly=True)
+
     partner_id = fields.Many2one(
         'res.partner',
         related='schedule_id.partner_id',

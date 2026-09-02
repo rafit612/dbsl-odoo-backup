@@ -184,13 +184,12 @@ class InvestmentRoyaltyWithdrawal(models.Model):
 
     def _get_default_journal(self):
         self.ensure_one()
-        journal = False
-        value = self.env['ir.config_parameter'].sudo().get_param(
-            'installment_management.royalty_payment_journal_id')
-        if value:
-            journal = self.env['account.journal'].browse(int(value))
-            if not journal.exists() or journal.type not in ('bank', 'cash'):
-                journal = False
+        # v19.0.2.1.94: resolved through this withdrawal's company, so a
+        # second company cannot be handed the first company's journal.
+        journal = self.company_id._installment_config_record(
+            'installment_management.royalty_payment_journal_id', 'account.journal')
+        if journal and journal.type not in ('bank', 'cash'):
+            journal = False
         if not journal:
             journal = self.env['account.journal'].search([
                 ('type', 'in', ('bank', 'cash')),
@@ -202,10 +201,9 @@ class InvestmentRoyaltyWithdrawal(models.Model):
 
     def _get_payable_account(self):
         self.ensure_one()
-        value = self.env['ir.config_parameter'].sudo().get_param(
-            'installment_management.investor_royalty_payable_account_id')
-        account = self.env['account.account'].browse(int(value)) if value else self.env['account.account']
-        if not account or not account.exists():
+        account = self.company_id._installment_config_record(
+            'installment_management.investor_royalty_payable_account_id', 'account.account')
+        if not account:
             raise UserError(_(
                 'Configure the Investor Royalty Payable account in Settings > '
                 'Installment Management first.'

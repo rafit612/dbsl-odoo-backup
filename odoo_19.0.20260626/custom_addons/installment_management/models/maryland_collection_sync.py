@@ -136,14 +136,7 @@ class MarylandCollectionResolver(models.AbstractModel):
         if customer_id:
             partner = Partner.search([('maryland_customer_id', '=', customer_id)], limit=1)
         if not partner and name:
-            partner = Partner.search([
-                ('maryland_customer_id', 'in', (False, '')),
-                ('name', '=ilike', name),
-            ], limit=1)
-            if partner and customer_id:
-                # Same person, previously created without an A2Z ID — adopt it
-                # rather than making a second contact for them.
-                partner.sudo().write({'maryland_customer_id': customer_id})
+            partner = self._adopt_by_name(data, name, customer_id)
         if partner or not create:
             return partner
 
@@ -174,6 +167,53 @@ class MarylandCollectionResolver(models.AbstractModel):
         })
         return partner
 
+    @api.model
+    def _adopt_by_name(self, data, name, customer_id):
+        """Attach an A2Z customer to an existing contact created before the ID
+        existed — but ONLY when it is safe to believe it is the same person.
+
+        A name alone is not enough. Bangladeshi names repeat constantly, and on
+        maryland_live a fetch for customer V6V3QGZ4EM "Md. Yousuf" adopted the
+        contact of AGENT AG-000627, a different Md. Yousuf (mobile 01601111244
+        vs 01609086804 upstream) and stamped the customer ID onto a
+        salesperson. So:
+
+          * a contact belonging to an EMPLOYEE is never adopted by name — an
+            agent who also invests must be linked deliberately, not guessed;
+          * when A2Z gives a mobile, it has to match;
+          * with no mobile to check against, a bare name match is refused and a
+            new contact is created instead. A duplicate contact is a nuisance;
+            a customer ID on the wrong person corrupts the investor record.
+        """
+        Partner = self.env['res.partner']
+        upstream_mobile = self._digits(self._clean(data.get('mobile'))
+                                       or self._clean(data.get('phone')))
+        candidates = Partner.search([
+            ('maryland_customer_id', 'in', (False, '')),
+            ('name', '=ilike', name),
+        ], limit=20)
+        for candidate in candidates:
+            if self.env['hr.employee'].sudo().search_count([
+                    '|', ('work_contact_id', '=', candidate.id),
+                         ('name', '=ilike', candidate.name)]):
+                _logger.info('A2Z: not adopting %s by name — it belongs to an employee',
+                             candidate.display_name)
+                continue
+            if not upstream_mobile:
+                continue
+            for own in (candidate.phone, getattr(candidate, 'mobile', False)):
+                if own and self._digits(own) == upstream_mobile:
+                    if customer_id:
+                        candidate.sudo().write({'maryland_customer_id': customer_id})
+                    return candidate
+        return Partner.browse()
+
+    @api.model
+    def _digits(self, value):
+        """Bare digits, so 01609086804 and +8801609086804 compare equal."""
+        digits = re.sub(r'\D', '', value or '')
+        return digits[-9:] if len(digits) >= 9 else digits
+
     # ── product ───────────────────────────────────────────────────────────
     @api.model
     def find_product(self, data):
@@ -182,7 +222,7 @@ class MarylandCollectionResolver(models.AbstractModel):
         Returns (product, candidates). An empty product means the caller must
         prompt — create it (admin/manager) or pick an existing one.
         """
-        Product = self.env['product.product']
+        Product = self.env['product.product'].sudo()
         collection_type = self._clean(data.get('collection_type'))
         base_domain = [('product_tmpl_id.is_investment_product', '=', True)]
         if not collection_type:
@@ -193,7 +233,33 @@ class MarylandCollectionResolver(models.AbstractModel):
         candidates = Product.search(base_domain + [('name', 'ilike', collection_type)], limit=20)
         if len(candidates) == 1:
             return candidates, candidates
+        # Nothing matched by name. Before asking the user on EVERY fetch, use the
+        # default investment product from Settings — A2Z sends one collection
+        # type for the whole product line ("Investment Collection"), so a
+        # per-name match will normally miss and the prompt would fire every
+        # single time.
+        default = self._default_investment_product()
+        if default:
+            return default, (candidates | default) or default
+        # Deliberately NO "if there is only one product, use it" shortcut: the
+        # owner's rule is match-by-name and otherwise PROMPT, and silently
+        # booking an unrecognised collection type against whatever single
+        # product happens to exist is exactly the guess that rule forbids.
+        # Settings > Default Investment Product is the explicit, visible way to
+        # stop the prompting.
         return Product.browse(), candidates or Product.search(base_domain, limit=20)
+
+    @api.model
+    def _default_investment_product(self):
+        """The product configured in Settings for A2Z invoice fetches."""
+        product = self.env.company._installment_config_record(
+            'installment_management.maryland_default_product_id', 'product.product')
+        if not product:
+            return self.env['product.product'].browse()
+        # Never hand back something that stopped being an investment product.
+        if product and product.product_tmpl_id.is_investment_product:
+            return product
+        return self.env['product.product'].browse()
 
     @api.model
     def create_product(self, data):
@@ -244,7 +310,14 @@ class MarylandCollectionResolver(models.AbstractModel):
         An empty journal means "not found, or several plausible ones" — the
         owner's "if found or confused, it will prompt to create or link".
         """
-        Journal = self.env['account.journal']
+        # sudo(): resolving WHICH journal an A2Z collection landed in is not a
+        # security decision, and a salesperson holds no account.* group — this
+        # raised AccessError and made the whole invoice fetch unusable for a
+        # normal user. Same reasoning (and same fix) as
+        # investment.record._default_receipt_journal. Only an id is taken; the
+        # field's own domain still governs what the user may pick, and record
+        # rules still apply to anything they open.
+        Journal = self.env['account.journal'].sudo()
         jtype = self.journal_type_for(data)
         candidates = Journal.search([
             ('type', '=', jtype),
@@ -271,15 +344,10 @@ class MarylandCollectionResolver(models.AbstractModel):
         # use the receipt journal this system is already configured to use for
         # investments — that IS the answer, and it is what a manual investment
         # would have defaulted to anyway.
-        configured = self.env['ir.config_parameter'].sudo().get_param(
-            'installment_management.investment_receipt_journal_id')
-        if configured:
-            try:
-                preferred = Journal.browse(int(configured)).exists()
-            except (TypeError, ValueError):
-                preferred = Journal.browse()
-            if preferred and preferred in candidates:
-                return preferred, candidates
+        preferred = self.env.company._installment_config_record(
+            'installment_management.investment_receipt_journal_id', 'account.journal')
+        if preferred and preferred in candidates:
+            return preferred, candidates
         return Journal.browse(), candidates
 
     @api.model

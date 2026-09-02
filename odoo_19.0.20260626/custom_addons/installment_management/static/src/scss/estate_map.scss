@@ -1,0 +1,488 @@
+// Interactive estate map (v19.0.2.1.95).
+//
+// Colour comes from the data, not from here: each plot is filled with the
+// status colour the server sent, so the legend, the plots and any export can
+// never disagree. Everything below is the chrome around that.
+
+.o_estate_map {
+    --em-bg:        #f6f7f9;
+    --em-surface:   #ffffff;
+    --em-border:    #dfe3e8;
+    --em-ink:       #1f2933;
+    --em-ink-soft:  #6b7684;
+    --em-accent:    #17607d;
+
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--em-bg);
+    color: var(--em-ink);
+    overflow: hidden;
+
+    // ── toolbar ──────────────────────────────────────────────────
+    &__bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 16px;
+        background: var(--em-surface);
+        border-bottom: 1px solid var(--em-border);
+    }
+    &__bar-group {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+
+        &--push { margin-left: auto; }
+    }
+    &__title {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: .01em;
+    }
+    &__select,
+    &__search {
+        height: 30px;
+        padding: 0 9px;
+        font-size: 13px;
+        color: var(--em-ink);
+        background: var(--em-surface);
+        border: 1px solid var(--em-border);
+        border-radius: 6px;
+
+        &:focus-visible { outline: 2px solid var(--em-accent); outline-offset: 1px; }
+    }
+    &__search { min-width: 220px; }
+    &__btn {
+        min-width: 32px;
+        height: 30px;
+        padding: 0 10px;
+        font-size: 13px;
+        color: var(--em-ink);
+        background: var(--em-surface);
+        border: 1px solid var(--em-border);
+        border-radius: 6px;
+        cursor: pointer;
+
+        &:hover { border-color: var(--em-accent); color: var(--em-accent); }
+    }
+    &__toggle {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin: 0;
+        font-size: 13px;
+        color: var(--em-ink-soft);
+    }
+
+    // ── stats ────────────────────────────────────────────────────
+    &__stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 16px;
+    }
+    &__stat {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        padding: 8px 14px;
+        font: inherit;
+        background: var(--em-surface);
+        border: 1px solid var(--em-border);
+        border-radius: 8px;
+
+        &--clickable { cursor: pointer; }
+        &--clickable:hover { border-color: var(--em-accent); }
+        &--on {
+            border-color: var(--em-accent);
+            box-shadow: inset 0 0 0 1px var(--em-accent);
+        }
+        &--wide { margin-left: auto; }
+    }
+    &__stat-value {
+        font-size: 16px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+    }
+    &__stat-label {
+        font-size: 12px;
+        color: var(--em-ink-soft);
+    }
+    &__swatch {
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+        align-self: center;
+    }
+
+    // ── honesty notes ────────────────────────────────────────────
+    &__note {
+        margin: 0 16px 8px;
+        padding: 9px 13px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--em-ink-soft);
+        background: var(--em-surface);
+        border: 1px solid var(--em-border);
+        border-left: 3px solid var(--em-accent);
+        border-radius: 6px;
+
+        strong { color: var(--em-ink); }
+        &--warn { border-left-color: #F9A825; }
+    }
+
+    // ── canvas ───────────────────────────────────────────────────
+    &__canvas {
+        position: relative;
+        flex: 1;
+        margin: 0 16px 12px;
+        overflow: hidden;
+        background: var(--em-surface);
+        border: 1px solid var(--em-border);
+        border-radius: 10px;
+        cursor: grab;
+        touch-action: none;
+
+        &:active { cursor: grabbing; }
+    }
+    &__stage {
+        width: 100%;
+        height: 100%;
+        transform-origin: center center;
+        transition: transform .18s ease-out;
+    }
+    &__svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    // ── plots ────────────────────────────────────────────────────
+    &__plot {
+        stroke: rgba(255, 255, 255, .85);
+        stroke-width: 1;
+        opacity: .88;
+        cursor: pointer;
+        transition: opacity .12s, stroke-width .12s, filter .12s;
+
+        &:hover {
+            opacity: 1;
+            stroke-width: 2.2;
+            filter: brightness(1.12);
+        }
+        &--selected {
+            stroke: var(--em-ink);
+            stroke-width: 2.6;
+            opacity: 1;
+        }
+        // A generated shape is drawn hollower than a surveyed one, so the two
+        // are distinguishable at a glance and not just in the tooltip.
+        &--schematic { stroke-dasharray: 3 2; }
+    }
+
+    // First paint: plots rise into place, staggered, so the estate reads as
+    // filling in rather than 2,800 rectangles appearing at once.
+    &__plots .o_estate_map__plot {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    &__plots--in .o_estate_map__plot {
+        animation: o-estate-map-in .34s ease-out forwards;
+        animation-delay: calc(var(--i, 0) * 9ms);
+    }
+
+    // ── hover card ───────────────────────────────────────────────
+    &__card {
+        position: fixed;
+        z-index: 1000;
+        width: 300px;
+        padding: 12px 14px;
+        pointer-events: none;
+        background: var(--em-surface);
+        border: 1px solid var(--em-border);
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(16, 24, 40, .16);
+        animation: o-estate-map-pop .12s ease-out;
+    }
+    &__card-head {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 8px;
+        font-size: 13.5px;
+    }
+    &__card-grid {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 3px 12px;
+        font-size: 12.5px;
+
+        span { color: var(--em-ink-soft); }
+        b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    }
+    &__card-plan {
+        margin-top: 9px;
+        padding-top: 9px;
+        border-top: 1px solid var(--em-border);
+    }
+    &__card-customer {
+        margin-bottom: 5px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    &__card-free {
+        margin-top: 9px;
+        padding-top: 9px;
+        font-size: 12.5px;
+        color: #2E7D32;
+        border-top: 1px solid var(--em-border);
+    }
+    &__card-hint {
+        margin-top: 8px;
+        font-size: 11.5px;
+        font-style: italic;
+        color: var(--em-ink-soft);
+    }
+
+    // ── states ───────────────────────────────────────────────────
+    &__msg {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        font-size: 13px;
+        color: var(--em-ink-soft);
+
+        &--error { color: #C62828; }
+    }
+    &__spinner {
+        width: 26px;
+        height: 26px;
+        border: 2.5px solid var(--em-border);
+        border-top-color: var(--em-accent);
+        border-radius: 50%;
+        animation: o-estate-map-spin .8s linear infinite;
+    }
+    &__foot {
+        padding: 0 16px 12px;
+        font-size: 11.5px;
+        color: var(--em-ink-soft);
+    }
+
+    // ── view tabs ────────────────────────────────────────────────
+    &__tabs {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        background: var(--em-bg);
+        border: 1px solid var(--em-border);
+        border-radius: 8px;
+    }
+    &__tab {
+        padding: 5px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--em-ink-soft);
+        background: transparent;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+
+        &:hover { color: var(--em-ink); }
+        &--on {
+            color: var(--em-surface);
+            background: var(--em-accent);
+        }
+    }
+
+    // ── the survey sheet ─────────────────────────────────────────
+    // A tall drawing on a dark mat, so the sheet's own white edge reads as
+    // the paper it is rather than bleeding into the page.
+    &__canvas--survey {
+        background: #2b3038;
+    }
+    &__survey-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+
+    // ── location ─────────────────────────────────────────────────
+    // Two panes side by side: the map anyone can verify, and the drawing it
+    // is being verified against. Side-by-side, because the comparison is the
+    // whole point — a lone map answers nothing.
+    &__geo {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 12px;
+        flex: 1;
+        min-height: 0;
+        margin: 0 16px 12px;
+    }
+    &__geo-pane {
+        display: flex;
+        flex-direction: column;
+        min-height: 380px;
+        overflow: hidden;
+        background: var(--em-surface);
+        border: 1px solid var(--em-border);
+        border-radius: 10px;
+    }
+    &__geo-head {
+        padding: 8px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: var(--em-ink-soft);
+        border-bottom: 1px solid var(--em-border);
+    }
+    &__geo-frame {
+        flex: 1;
+        width: 100%;
+        border: 0;
+    }
+    &__geo-thumb {
+        flex: 1;
+        min-height: 0;
+        padding: 10px;
+        background: #2b3038;
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    }
+    &__geo-foot {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        padding: 8px 12px;
+        font-size: 12px;
+        border-top: 1px solid var(--em-border);
+
+        a {
+            color: var(--em-accent);
+            font-weight: 600;
+            text-decoration: none;
+
+            &:hover { text-decoration: underline; }
+        }
+    }
+}
+
+@keyframes o-estate-map-in {
+    to { opacity: .88; transform: translateY(0); }
+}
+@keyframes o-estate-map-pop {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes o-estate-map-spin {
+    to { transform: rotate(360deg); }
+}
+
+// Motion is decoration here: the map is just as readable without it.
+@media (prefers-reduced-motion: reduce) {
+    .o_estate_map__stage { transition: none; }
+    .o_estate_map__plots .o_estate_map__plot { opacity: .88; transform: none; }
+    .o_estate_map__plots--in .o_estate_map__plot { animation: none; }
+    .o_estate_map__card { animation: none; }
+    .o_estate_map__spinner { animation-duration: 2s; }
+}
+
+// Dark mode: the Odoo backend can be dark, and a white canvas under a dark
+// shell reads as a bug rather than a choice.
+@media (prefers-color-scheme: dark) {
+    .o_estate_map {
+        --em-bg:       #16191d;
+        --em-surface:  #1e2227;
+        --em-border:   #333a42;
+        --em-ink:      #e6e9ed;
+        --em-ink-soft: #98a2ad;
+        --em-accent:   #4db6d6;
+    }
+    .o_estate_map__plot { stroke: rgba(0, 0, 0, .55); }
+}
+
+// ── Flat Map / 3D Building placeholders ──────────────────────────────
+// Same shell as the live map so the three pages read as one feature, with
+// the body given over to stating the gap rather than drawing invented data.
+.o_estate_soon {
+    &__body {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        flex: 1;
+        padding: 32px 16px;
+        overflow: auto;
+    }
+    &__panel {
+        // NOT `width: min(720px, 100%)`: Odoo compiles this with libsass,
+        // which treats min() as the SASS function and dies on "Incompatible
+        // units: '%' and 'px'" — taking the whole stylesheet with it, so every
+        // page in the database falls back to unstyled.
+        width: 100%;
+        max-width: 720px;
+        padding: 28px 30px;
+        background: var(--em-surface);
+        border: 1px solid var(--em-border);
+        border-radius: 12px;
+    }
+    &__head {
+        margin: 0 0 10px;
+        font-size: 21px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+    }
+    &__lede {
+        margin: 0 0 22px;
+        max-width: 62ch;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--em-ink-soft);
+    }
+    &__gap {
+        padding: 16px 18px;
+        margin-bottom: 22px;
+        background: var(--em-bg);
+        border-left: 3px solid var(--em-accent);
+        border-radius: 8px;
+
+        h3 {
+            margin: 0 0 6px;
+            font-size: 12px;
+            font-weight: 650;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--em-accent);
+        }
+        p {
+            margin: 0;
+            max-width: 62ch;
+            font-size: 13.5px;
+            line-height: 1.6;
+        }
+    }
+    &__stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    &__foot {
+        margin: 12px 0 0;
+        font-size: 11.5px;
+        font-style: italic;
+        color: var(--em-ink-soft);
+    }
+}

@@ -264,23 +264,48 @@ class DesignationCommissionRule(models.Model):
         )[:1]
 
     @api.model
-    def find_rule(self, designation_level, project):
-        """Find the most-specific applicable rule. Project-specific beats global."""
+    def _rule_company(self, project=None, company=None):
+        """Which company's rate table applies (v19.0.2.1.94).
+
+        The project decides, because the project is what the sale belongs to;
+        only when there is no project does the active company decide. Never
+        the user's allowed-company list — a manager with two companies open
+        must still be paid this sale's company rate, not whichever rule the
+        search happened to reach first."""
+        if company:
+            return company
+        if project and project.company_id:
+            return project.company_id
+        return self.env.company
+
+    @api.model
+    def find_rule(self, designation_level, project, company=None):
+        """Find the most-specific applicable rule.
+
+        Precedence, most specific first (v19.0.2.1.94 added the company axis):
+            1. this project, this company
+            2. this project, no company   (shared across companies)
+            3. no project,   this company
+            4. no project,   no company
+
+        Before the company axis existed this searched with no company filter
+        at all, so in a multi-company database a rule belonging to ANOTHER
+        company could win and pay the wrong rate — a money bug, not a
+        visibility one. A blank company still means "every company", which is
+        why every already-configured rule keeps behaving exactly as it does
+        today."""
         if not designation_level:
             return self.browse()
-        rule = self.search([
-            ('designation_level_id', '=', designation_level.id),
-            ('project_id', '=', project.id if project else False),
-            ('active', '=', True),
-        ], limit=1)
-        if rule:
-            return rule
-        # Fall back to global rule
-        return self.search([
-            ('designation_level_id', '=', designation_level.id),
-            ('project_id', '=', False),
-            ('active', '=', True),
-        ], limit=1)
+        company = self._rule_company(project, company)
+        base = [('designation_level_id', '=', designation_level.id), ('active', '=', True)]
+        project_ids = [project.id] if project else []
+        for project_leg in ([('project_id', '=', pid) for pid in project_ids]
+                            + [('project_id', '=', False)]):
+            for company_leg in [('company_id', '=', company.id), ('company_id', '=', False)]:
+                rule = self.search(base + [project_leg, company_leg], limit=1)
+                if rule:
+                    return rule
+        return self.browse()
 
     # ==================== INVESTMENT AMOUNT-SPLIT BALANCE ====================
     # The investment amount split (Company/Agency/Commission %, see
@@ -300,9 +325,14 @@ class DesignationCommissionRule(models.Model):
         """
         if not project:
             return 0.0
+        # sudo() bypasses record rules, so the company isolation rule does NOT
+        # apply here — the company has to be filtered explicitly or this sums
+        # another company's rate table into this project's total.
+        company = self._rule_company(project)
         Rule = self.sudo()
-        global_rules = Rule.search([('project_id', '=', False), ('active', '=', True)])
-        project_rules = Rule.search([('project_id', '=', project.id), ('active', '=', True)])
+        scope = [('company_id', 'in', (False, company.id))]
+        global_rules = Rule.search(scope + [('project_id', '=', False), ('active', '=', True)])
+        project_rules = Rule.search(scope + [('project_id', '=', project.id), ('active', '=', True)])
         by_designation = {rule.designation_level_id.id: rule for rule in global_rules}
         by_designation.update({rule.designation_level_id.id: rule for rule in project_rules})
         total = 0.0
@@ -321,8 +351,10 @@ class DesignationCommissionRule(models.Model):
         project actually resolves to" and "what the universal/global rate
         table alone would give," side by side. Informational only — never
         used to block anything."""
-        Rule = self.sudo()
-        global_rules = Rule.search([('project_id', '=', False), ('active', '=', True)])
+        Rule = self.sudo()   # sudo bypasses the company isolation rule: filter explicitly
+        global_rules = Rule.search([
+            ('company_id', 'in', (False, self.env.company.id)),
+            ('project_id', '=', False), ('active', '=', True)])
         total = 0.0
         for rule in global_rules:
             line = rule.get_commission_line('INVEST')

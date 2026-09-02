@@ -75,6 +75,7 @@ wiz = Wiz.create({'lookup_mode': 'invoice', 'voucher': '4242'})
 wiz.action_fetch()
 wiz.referrer_employee_id = emp
 inv = Inv.browse(wiz.action_create_investment()['res_id'])
+inv.action_confirm()          # no auto-confirm: the user does this
 inv.action_register_funding()
 assert inv.maryland_voucher == VOUCHER
 ok('invoice %s created, confirmed and funded — now every derived record must '
@@ -132,6 +133,7 @@ wiz2 = Wiz.create({'lookup_mode': 'invoice', 'voucher': VOUCHER2})
 wiz2.action_fetch()
 wiz2.referrer_employee_id = emp
 inv2 = Inv.browse(wiz2.action_create_investment()['res_id'])
+inv2.action_confirm()
 inv2.action_register_funding()
 pools = env['investment.incharge.pool'].search([('investment_voucher', '=', VOUCHER2)])
 assert pools, 'no unallocated in-charge pool was frozen for %s' % VOUCHER2

@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <!-- ══════════════════════════════════════════════════════════════
+             MULTI-COMPANY ISOLATION  (v19.0.2.1.94)
+
+             Every model below already STAMPS a company on each record
+             (company_id, defaulted or related to its parent). Nothing was
+             FILTERING by it: the only company rules in the module covered 8
+             models, and they were group rules, not global ones. So in a
+             multi-company database one company's users read another
+             company's commission records, withdrawals, rate tables and
+             configuration — and worse, `find_rule()` style lookups could
+             resolve a rule belonging to a different company and pay the
+             wrong rate.
+
+             These rules are GLOBAL (no `groups`), which is how Odoo core
+             isolates companies: a global rule is AND-ed onto every other
+             rule a user's groups grant, so no group can widen past it. The
+             existing per-group ownership rules stay exactly as they were and
+             keep OR-ing among themselves inside this boundary.
+
+             The `('company_id', '=', False)` leg deliberately keeps
+             company-less records visible to everyone: several config models
+             use a blank company as the "applies to every company" fallback,
+             the same convention as pricelists and fiscal positions in core.
+
+             In a single-company database every one of these is a no-op —
+             company_ids always contains the only company there is.
+             ══════════════════════════════════════════════════════════════ -->
+
+        <record id="commission_balance_adjustment_company_rule" model="ir.rule">
+            <field name="name">commission.balance.adjustment: company isolation</field>
+            <field name="model_id" ref="model_commission_balance_adjustment"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="commission_config_company_rule" model="ir.rule">
+            <field name="name">commission.config: company isolation</field>
+            <field name="model_id" ref="model_commission_config"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="commission_rate_category_company_rule" model="ir.rule">
+            <field name="name">commission.rate.category: company isolation</field>
+            <field name="model_id" ref="model_commission_rate_category"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="commission_rate_product_company_rule" model="ir.rule">
+            <field name="name">commission.rate.product: company isolation</field>
+            <field name="model_id" ref="model_commission_rate_product"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="commission_record_company_rule" model="ir.rule">
+            <field name="name">commission.record: company isolation</field>
+            <field name="model_id" ref="model_commission_record"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="commission_target_company_rule" model="ir.rule">
+            <field name="name">commission.target: company isolation</field>
+            <field name="model_id" ref="model_commission_target"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="commission_withdrawal_company_rule" model="ir.rule">
+            <field name="name">commission.withdrawal: company isolation</field>
+            <field name="model_id" ref="model_commission_withdrawal"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="designation_commission_line_company_rule" model="ir.rule">
+            <!-- company_id here is a non-stored related field: the rule has to traverse -->
+            <field name="name">designation.commission.line: company isolation</field>
+            <field name="model_id" ref="model_designation_commission_line"/>
+            <field name="domain_force">['|', ('rule_id.company_id', '=', False), ('rule_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="designation_commission_rule_company_rule" model="ir.rule">
+            <field name="name">designation.commission.rule: company isolation</field>
+            <field name="model_id" ref="model_designation_commission_rule"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="designation_commission_year_rate_company_rule" model="ir.rule">
+            <field name="name">designation.commission.year.rate: company isolation</field>
+            <field name="model_id" ref="model_designation_commission_year_rate"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="designation_sb_rule_company_rule" model="ir.rule">
+            <field name="name">designation.sb.rule: company isolation</field>
+            <field name="model_id" ref="model_designation_sb_rule"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="hr_employee_extra_commission_line_company_rule" model="ir.rule">
+            <field name="name">hr.employee.extra.commission.line: company isolation</field>
+            <field name="model_id" ref="model_hr_employee_extra_commission_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="hr_employee_hierarchy_level_company_rule" model="ir.rule">
+            <field name="name">hr.employee.hierarchy.level: company isolation</field>
+            <field name="model_id" ref="model_hr_employee_hierarchy_level"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="incharge_year_rate_company_rule" model="ir.rule">
+            <field name="name">incharge.year.rate: company isolation</field>
+            <field name="model_id" ref="model_incharge_year_rate"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_company_earning_company_rule" model="ir.rule">
+            <field name="name">installment.company.earning: company isolation</field>
+            <field name="model_id" ref="model_installment_company_earning"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_interest_rate_company_rule" model="ir.rule">
+            <field name="name">installment.interest.rate: company isolation</field>
+            <field name="model_id" ref="model_installment_interest_rate"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_payment_min_max_rule_company_rule" model="ir.rule">
+            <field name="name">installment.payment.min.max.rule: company isolation</field>
+            <field name="model_id" ref="model_installment_payment_min_max_rule"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_payment_receipt_company_rule" model="ir.rule">
+            <!-- company_id here is a non-stored related field: the rule has to traverse -->
+            <field name="name">installment.payment.receipt: company isolation</field>
+            <field name="model_id" ref="model_installment_payment_receipt"/>
+            <field name="domain_force">['|', ('plan_id.company_id', '=', False), ('plan_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_payment_refund_company_rule" model="ir.rule">
+            <!-- company_id here is a non-stored related field: the rule has to traverse -->
+            <field name="name">installment.payment.refund: company isolation</field>
+            <field name="model_id" ref="model_installment_payment_refund"/>
+            <field name="domain_force">['|', ('plan_id.company_id', '=', False), ('plan_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_payment_structure_company_rule" model="ir.rule">
+            <field name="name">installment.payment.structure: company isolation</field>
+            <field name="model_id" ref="model_installment_payment_structure"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_payment_type_company_rule" model="ir.rule">
+            <field name="name">installment.payment.type: company isolation</field>
+            <field name="model_id" ref="model_installment_payment_type"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_payment_type_share_company_rule" model="ir.rule">
+            <field name="name">installment.payment.type.share: company isolation</field>
+            <field name="model_id" ref="model_installment_payment_type_share"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_penalty_config_company_rule" model="ir.rule">
+            <field name="name">installment.penalty.config: company isolation</field>
+            <field name="model_id" ref="model_installment_penalty_config"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_plan_company_rule" model="ir.rule">
+            <field name="name">installment.plan: company isolation</field>
+            <field name="model_id" ref="model_installment_plan"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_plan_commission_structure_company_rule" model="ir.rule">
+            <field name="name">installment.plan.commission.structure: company isolation</field>
+            <field name="model_id" ref="model_installment_plan_commission_structure"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_plan_incharge_line_company_rule" model="ir.rule">
+            <field name="name">installment.plan.incharge.line: company isolation</field>
+            <field name="model_id" ref="model_installment_plan_incharge_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_plan_line_company_rule" model="ir.rule">
+            <!-- company_id here is a non-stored related field: the rule has to traverse -->
+            <field name="name">installment.plan.line: company isolation</field>
+            <field name="model_id" ref="model_installment_plan_line"/>
+            <field name="domain_force">['|', ('plan_id.company_id', '=', False), ('plan_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_plan_sb_candidate_company_rule" model="ir.rule">
+            <field name="name">installment.plan.sb.candidate: company isolation</field>
+            <field name="model_id" ref="model_installment_plan_sb_candidate"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_plan_sb_line_company_rule" model="ir.rule">
+            <field name="name">installment.plan.sb.line: company isolation</field>
+            <field name="model_id" ref="model_installment_plan_sb_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_plan_transfer_company_rule" model="ir.rule">
+            <field name="name">installment.plan.transfer: company isolation</field>
+            <field name="model_id" ref="model_installment_plan_transfer"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_schedule_company_rule" model="ir.rule">
+            <!-- company_id here is a non-stored related field: the rule has to traverse -->
+            <field name="name">installment.schedule: company isolation</field>
+            <field name="model_id" ref="model_installment_schedule"/>
+            <field name="domain_force">['|', ('plan_id.company_id', '=', False), ('plan_id.company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_schedule_reminder_company_rule" model="ir.rule">
+            <field name="name">installment.schedule.reminder: company isolation</field>
+            <field name="model_id" ref="model_installment_schedule_reminder"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_sms_log_company_rule" model="ir.rule">
+            <field name="name">installment.sms.log: company isolation</field>
+            <field name="model_id" ref="model_installment_sms_log"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="installment_sms_template_company_rule" model="ir.rule">
+            <field name="name">installment.sms.template: company isolation</field>
+            <field name="model_id" ref="model_installment_sms_template"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_amount_split_company_rule" model="ir.rule">
+            <field name="name">investment.amount.split: company isolation</field>
+            <field name="model_id" ref="model_investment_amount_split"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_commission_structure_company_rule" model="ir.rule">
+            <field name="name">investment.commission.structure: company isolation</field>
+            <field name="model_id" ref="model_investment_commission_structure"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_incharge_line_company_rule" model="ir.rule">
+            <field name="name">investment.incharge.line: company isolation</field>
+            <field name="model_id" ref="model_investment_incharge_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_incharge_pool_company_rule" model="ir.rule">
+            <field name="name">investment.incharge.pool: company isolation</field>
+            <field name="model_id" ref="model_investment_incharge_pool"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_incharge_pool_allocation_company_rule" model="ir.rule">
+            <field name="name">investment.incharge.pool.allocation: company isolation</field>
+            <field name="model_id" ref="model_investment_incharge_pool_allocation"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_record_company_rule" model="ir.rule">
+            <field name="name">investment.record: company isolation</field>
+            <field name="model_id" ref="model_investment_record"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_renewal_line_company_rule" model="ir.rule">
+            <field name="name">investment.renewal.line: company isolation</field>
+            <field name="model_id" ref="model_investment_renewal_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_renewal_sb_line_company_rule" model="ir.rule">
+            <field name="name">investment.renewal.sb.line: company isolation</field>
+            <field name="model_id" ref="model_investment_renewal_sb_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_royalty_line_company_rule" model="ir.rule">
+            <field name="name">investment.royalty.line: company isolation</field>
+            <field name="model_id" ref="model_investment_royalty_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_royalty_rate_company_rule" model="ir.rule">
+            <field name="name">investment.royalty.rate: company isolation</field>
+            <field name="model_id" ref="model_investment_royalty_rate"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_royalty_withdrawal_company_rule" model="ir.rule">
+            <field name="name">investment.royalty.withdrawal: company isolation</field>
+            <field name="model_id" ref="model_investment_royalty_withdrawal"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_sb_candidate_company_rule" model="ir.rule">
+            <field name="name">investment.sb.candidate: company isolation</field>
+            <field name="model_id" ref="model_investment_sb_candidate"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_sb_line_company_rule" model="ir.rule">
+            <field name="name">investment.sb.line: company isolation</field>
+            <field name="model_id" ref="model_investment_sb_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_tier_company_rule" model="ir.rule">
+            <field name="name">investment.tier: company isolation</field>
+            <field name="model_id" ref="model_investment_tier"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="investment_transfer_company_rule" model="ir.rule">
+            <field name="name">investment.transfer: company isolation</field>
+            <field name="model_id" ref="model_investment_transfer"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="product_selling_price_history_company_rule" model="ir.rule">
+            <field name="name">product.selling.price.history: company isolation</field>
+            <field name="model_id" ref="model_product_selling_price_history"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="project_incharge_line_company_rule" model="ir.rule">
+            <field name="name">project.incharge.line: company isolation</field>
+            <field name="model_id" ref="model_project_incharge_line"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="promotion_log_company_rule" model="ir.rule">
+            <field name="name">promotion.log: company isolation</field>
+            <field name="model_id" ref="model_promotion_log"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="promotion_rule_company_rule" model="ir.rule">
+            <field name="name">promotion.rule: company isolation</field>
+            <field name="model_id" ref="model_promotion_rule"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="royalty_config_company_rule" model="ir.rule">
+            <field name="name">royalty.config: company isolation</field>
+            <field name="model_id" ref="model_royalty_config"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+    </data>
+</odoo>

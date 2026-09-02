@@ -44,6 +44,12 @@ class InchargeYearRate(models.Model):
     project_id = fields.Many2one(
         'project.project', string='Project', ondelete='cascade', index=True,
     )
+    # Multi-company (v19.0.2.1.94): a renewal-year rate is per company. It can
+    # hang off a product OR a project OR neither, so it carries its own company
+    # rather than following a parent that may not be there.
+    company_id = fields.Many2one(
+        'res.company', string='Company', index=True,
+        default=lambda self: self.env.company)
     year_number = fields.Integer(
         string='Year', required=True, default=2,
         help='Investment year (year 1 is the sale itself; renewals start at year 2).',
@@ -170,6 +176,11 @@ class ProjectInchargeLine(models.Model):
         'project.project', string='Project', required=True,
         ondelete='cascade', index=True,
     )
+    # Multi-company (v19.0.2.1.94): follows the project, exactly as the
+    # investment and plan in-charge lines follow their own parents below.
+    company_id = fields.Many2one(
+        'res.company', string='Company', related='project_id.company_id',
+        store=True, index=True, readonly=True)
 
 
 class InstallmentPlanInchargeLine(models.Model):

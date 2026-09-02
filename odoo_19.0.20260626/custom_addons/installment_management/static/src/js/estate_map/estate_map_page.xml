@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="installment_management.EstateMapPage">
+  <div class="o_estate_map"
+       t-on-pointermove="onPointerMove"
+       t-on-pointerup="onPointerUp"
+       t-on-pointerleave="onPointerUp">
+
+    <!-- ── toolbar ────────────────────────────────────────────── -->
+    <div class="o_estate_map__bar">
+      <div class="o_estate_map__bar-group">
+        <div class="o_estate_map__tabs" role="tablist">
+          <button class="o_estate_map__tab" role="tab"
+                  t-att-class="{'o_estate_map__tab--on': state.view === 'plots'}"
+                  t-on-click="() => this.setView('plots')">Plots</button>
+          <button class="o_estate_map__tab" role="tab"
+                  t-if="state.project and state.project.survey_url"
+                  t-att-class="{'o_estate_map__tab--on': state.view === 'survey'}"
+                  t-on-click="() => this.setView('survey')">Survey plan</button>
+          <button class="o_estate_map__tab" role="tab"
+                  t-if="state.project and state.project.geo"
+                  t-att-class="{'o_estate_map__tab--on': state.view === 'location'}"
+                  t-on-click="() => this.setView('location')">Location</button>
+        </div>
+        <select class="o_estate_map__select" t-on-change="onProjectChange">
+          <t t-foreach="state.projects" t-as="proj" t-key="proj.id">
+            <option t-att-value="proj.id"
+                    t-att-selected="state.project and proj.id === state.project.id">
+              <t t-esc="proj.name"/> (<t t-esc="proj.plot_count"/>)
+            </option>
+          </t>
+        </select>
+      </div>
+
+      <div class="o_estate_map__bar-group" t-if="state.view === 'plots'">
+        <input type="search" class="o_estate_map__search"
+               placeholder="Plot, road, block or customer…"
+               t-model="state.search"/>
+        <select class="o_estate_map__select" t-model="state.blockFilter">
+          <option value="all">All blocks</option>
+          <t t-foreach="blocks" t-as="block" t-key="block">
+            <option t-att-value="block"><t t-esc="block"/></option>
+          </t>
+        </select>
+      </div>
+
+      <div class="o_estate_map__bar-group o_estate_map__bar-group--push"
+           t-if="state.view !== 'location'">
+        <button class="o_estate_map__btn" t-on-click="() => this.zoomBy(1.25)" title="Zoom in">+</button>
+        <button class="o_estate_map__btn" t-on-click="() => this.zoomBy(0.8)" title="Zoom out">−</button>
+        <button class="o_estate_map__btn" t-on-click="resetView" title="Reset view">Reset</button>
+        <label class="o_estate_map__toggle"
+               t-if="state.view === 'plots' and state.project and state.project.has_background">
+          <input type="checkbox" t-model="state.showBackground"/> Survey plan
+        </label>
+      </div>
+    </div>
+
+    <!-- ── loading / error ───────────────────────────────────── -->
+    <div class="o_estate_map__msg" t-if="state.loading">
+      <div class="o_estate_map__spinner"/>
+      <span>Reading the estate…</span>
+    </div>
+    <div class="o_estate_map__msg o_estate_map__msg--error" t-elif="state.error">
+      <t t-esc="state.error"/>
+    </div>
+
+    <t t-else="">
+     <t t-if="state.view === 'plots'">
+      <!-- ── stats strip ─────────────────────────────────────── -->
+      <div class="o_estate_map__stats">
+        <div class="o_estate_map__stat">
+          <span class="o_estate_map__stat-value"><t t-esc="state.stats.total"/></span>
+          <span class="o_estate_map__stat-label">Plots</span>
+        </div>
+        <t t-foreach="state.legend" t-as="item" t-key="item.code">
+          <button class="o_estate_map__stat o_estate_map__stat--clickable"
+                  t-att-class="{'o_estate_map__stat--on': state.statusFilter === item.code}"
+                  t-on-click="() => this.toggleStatus(item.code)">
+            <span class="o_estate_map__swatch" t-attf-style="background: {{item.colour}}"/>
+            <span class="o_estate_map__stat-value"><t t-esc="state.stats[item.code] or 0"/></span>
+            <span class="o_estate_map__stat-label"><t t-esc="item.label"/></span>
+          </button>
+        </t>
+        <div class="o_estate_map__stat o_estate_map__stat--wide">
+          <span class="o_estate_map__stat-value"><t t-esc="money(state.stats.value_available)"/></span>
+          <span class="o_estate_map__stat-label">Unsold, at list price</span>
+        </div>
+      </div>
+
+      <!-- Say plainly when the shapes are a diagram rather than a survey. -->
+      <div class="o_estate_map__note" t-if="state.stats.schematic">
+        <strong>Schematic layout.</strong>
+        <t t-esc="state.stats.schematic"/> of <t t-esc="state.stats.total"/>
+        plots are placed by block, road and plot number — the order and grouping
+        are real, the shapes and distances are not. Trace the survey plan into
+        each plot's Map Shape to replace them.
+      </div>
+      <div class="o_estate_map__note o_estate_map__note--warn" t-if="unshapedCount">
+        <strong><t t-esc="unshapedCount"/> plots have no shape yet</strong>
+        and are not drawn. Open the project and use
+        <em>Generate Schematic Map</em> to place them.
+      </div>
+
+      <!-- ── the map ─────────────────────────────────────────── -->
+      <div class="o_estate_map__canvas" t-on-wheel="onWheel" t-on-pointerdown="onPointerDown">
+        <div class="o_estate_map__stage"
+             t-attf-style="transform: translate({{state.panX}}px, {{state.panY}}px) scale({{state.zoom}});">
+          <svg t-ref="svg" class="o_estate_map__svg"
+               t-att-viewBox="viewBox" preserveAspectRatio="xMidYMid meet">
+
+            <image t-if="state.showBackground and state.project.has_background"
+                   t-att-href="state.project.background_url"
+                   x="0" y="0"
+                   t-att-width="state.project.width"
+                   t-att-height="state.project.height"
+                   t-att-opacity="state.backgroundOpacity"/>
+
+            <g t-att-class="state.revealed ? 'o_estate_map__plots o_estate_map__plots--in' : 'o_estate_map__plots'">
+              <t t-foreach="visiblePlots" t-as="plot" t-key="plot.id">
+                <polygon class="o_estate_map__plot"
+                         t-att-class="{'o_estate_map__plot--selected': state.selected === plot.id,
+                                       'o_estate_map__plot--schematic': plot.schematic}"
+                         t-att-points="plot.shape"
+                         t-att-fill="plot.colour"
+                         t-attf-style="--i: {{plot_index % 60}}"
+                         t-on-mouseenter="(ev) => this.onPlotEnter(plot, ev)"
+                         t-on-mousemove="onPlotMove"
+                         t-on-mouseleave="onPlotLeave"
+                         t-on-click="() => this.onPlotClick(plot)"
+                         t-on-dblclick="() => this.openPlot(plot)"/>
+              </t>
+            </g>
+          </svg>
+        </div>
+
+        <!-- hover card -->
+        <div class="o_estate_map__card" t-if="state.hovered"
+             t-attf-style="left: {{state.hoverX}}px; top: {{state.hoverY}}px;">
+          <div class="o_estate_map__card-head">
+            <span class="o_estate_map__swatch" t-attf-style="background: {{state.hovered.colour}}"/>
+            <strong t-esc="state.hovered.name"/>
+          </div>
+          <div class="o_estate_map__card-grid">
+            <span>Plot</span><b t-esc="state.hovered.plot_no or '—'"/>
+            <span>Road</span><b t-esc="state.hovered.road or '—'"/>
+            <span>Block</span><b t-esc="state.hovered.block or '—'"/>
+            <span>Size</span>
+            <b><t t-esc="state.hovered.size"/> <t t-esc="state.hovered.size_unit"/></b>
+            <span>Price</span><b t-esc="money(state.hovered.price)"/>
+          </div>
+          <div class="o_estate_map__card-plan" t-if="state.hovered.plan">
+            <div class="o_estate_map__card-customer" t-esc="state.hovered.plan.customer"/>
+            <div class="o_estate_map__card-grid">
+              <span>Plan</span><b t-esc="state.hovered.plan.name"/>
+              <span>Paid</span><b t-esc="money(state.hovered.plan.paid)"/>
+              <span>Due</span><b t-esc="money(state.hovered.plan.due)"/>
+            </div>
+          </div>
+          <div class="o_estate_map__card-free" t-else="">Not sold — available.</div>
+          <div class="o_estate_map__card-hint" t-if="state.hovered.schematic">
+            Schematic position, not a surveyed boundary.
+          </div>
+        </div>
+      </div>
+
+      <div class="o_estate_map__foot">
+        Click a plot to pin it · double-click to open it · Ctrl + scroll to zoom · drag to pan
+      </div>
+     </t>
+
+     <!-- ── the survey plan itself ──────────────────────────────
+          The approved drawing, at full resolution, pannable and zoomable.
+          This is the only view that is dimensionally true: every road width,
+          plot boundary and reserve area here is the surveyor's, not ours. -->
+     <t t-elif="state.view === 'survey'">
+      <div class="o_estate_map__note">
+        <strong>Approved survey plan.</strong>
+        Topographical survey with superimposed mouza map — the drawing as
+        submitted, at full resolution. Ctrl + scroll to zoom in far enough to
+        read plot numbers; drag to move. Nothing here reflects sales status:
+        switch to <em>Plots</em> for that.
+      </div>
+
+      <div class="o_estate_map__canvas o_estate_map__canvas--survey"
+           t-on-wheel="onWheel" t-on-pointerdown="onPointerDown">
+        <div class="o_estate_map__stage"
+             t-attf-style="transform: translate({{state.surveyPanX}}px, {{state.surveyPanY}}px) scale({{state.surveyZoom}});">
+          <img class="o_estate_map__survey-img"
+               t-att-src="state.project.survey_url"
+               alt="Approved topographical survey plan"
+               draggable="false"/>
+        </div>
+      </div>
+
+      <div class="o_estate_map__foot">
+        Ctrl + scroll to zoom · drag to pan · Reset returns to the whole sheet
+      </div>
+     </t>
+
+     <!-- ── where this actually is ──────────────────────────────
+          The estate has no per-plot geodata, so this locates the site, not
+          the plots: the same river bend, roads and block outlines the survey
+          sheet draws, on a map anyone can check against. -->
+     <t t-elif="state.project.geo">
+      <div class="o_estate_map__note">
+        <strong>Site location.</strong>
+        <t t-esc="state.project.name"/> at
+        <t t-esc="state.project.geo.lat"/>, <t t-esc="state.project.geo.lng"/>.
+        The plot boundaries are not on OpenStreetMap — match the survey sheet
+        by the river bend, the highway on the west edge and the block outlines.
+      </div>
+
+      <div class="o_estate_map__geo">
+        <div class="o_estate_map__geo-pane">
+          <div class="o_estate_map__geo-head">OpenStreetMap</div>
+          <iframe class="o_estate_map__geo-frame"
+                  t-att-src="osmEmbedUrl"
+                  title="Site location on OpenStreetMap"
+                  loading="lazy"/>
+          <div class="o_estate_map__geo-foot">
+            <a t-att-href="osmLinkUrl" target="_blank" rel="noreferrer noopener">
+              Open larger map ↗
+            </a>
+            <a t-att-href="satelliteUrl" target="_blank" rel="noreferrer noopener">
+              Satellite imagery ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="o_estate_map__geo-pane">
+          <div class="o_estate_map__geo-head">Survey plan, same site</div>
+          <div class="o_estate_map__geo-thumb">
+            <img t-att-src="state.project.survey_url"
+                 alt="Approved survey plan" draggable="false"/>
+          </div>
+          <div class="o_estate_map__geo-foot">
+            <button class="o_estate_map__btn" t-on-click="() => this.setView('survey')">
+              Open the full sheet
+            </button>
+          </div>
+        </div>
+      </div>
+     </t>
+
+     <!-- Reached only if a view is selected that this project cannot show —
+          a project whose coordinates were cleared while the tab was open. -->
+     <t t-else="">
+      <div class="o_estate_map__note o_estate_map__note--warn">
+        This project has no coordinates, so there is nothing to locate.
+        Add a latitude and longitude on the project's Map tab.
+      </div>
+     </t>
+    </t>
+  </div>
+</t>
+
+</templates>

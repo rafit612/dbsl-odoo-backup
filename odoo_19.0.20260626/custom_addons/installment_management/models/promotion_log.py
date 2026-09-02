@@ -12,6 +12,11 @@ class PromotionLog(models.Model):
     name = fields.Char(compute='_compute_name', store=True)
 
     employee_id = fields.Many2one('hr.employee', required=True, index=True, tracking=True)
+
+    # Multi-company (v19.0.2.1.94): the log follows the employee promoted.
+    company_id = fields.Many2one(
+        'res.company', string='Company', related='employee_id.company_id',
+        store=True, index=True, readonly=True)
     from_designation_id = fields.Many2one('hr.job', string='From')
     to_designation_id = fields.Many2one('hr.job', string='To')
     triggered_by_rule_id = fields.Many2one('promotion.rule', string='Triggered by Rule')

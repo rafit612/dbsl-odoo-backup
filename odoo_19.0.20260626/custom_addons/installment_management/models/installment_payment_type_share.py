@@ -20,6 +20,11 @@ class InstallmentPaymentTypeShare(models.Model):
         ondelete='cascade',
         index=True,
     )
+
+    # Multi-company (v19.0.2.1.94): a share follows its payment type.
+    company_id = fields.Many2one(
+        'res.company', string='Company', related='payment_type_id.company_id',
+        store=True, index=True, readonly=True)
     sequence = fields.Integer(default=10)
     beneficiary_type = fields.Selection([
         ('company', 'Company'),
