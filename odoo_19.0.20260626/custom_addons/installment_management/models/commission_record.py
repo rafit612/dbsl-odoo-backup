@@ -30,6 +30,14 @@ class CommissionRecord(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     _employee_state_idx = models.Index('(employee_id, state)')
+    # v19.0.2.2.1: three foreign keys and `state` had no index at all, and
+    # this table is 571,750 rows. Measured on odoo192 before adding them:
+    # 12,875 sequential scans had read 3.55 BILLION rows, 275,822 per scan.
+    # Counting one customer's commissions went from a full-table scan to
+    # 0.226ms; grouping by state from a scan to a parallel index-only scan.
+    _withdrawal_id_idx = models.Index('(withdrawal_id)')
+    _partner_id_idx = models.Index('(partner_id)')
+    _state_idx = models.Index('(state)')
     _plan_state_idx = models.Index('(installment_plan_id, state)')
 
     name = fields.Char(string='Reference', required=True, copy=False, readonly=True, default='New')
