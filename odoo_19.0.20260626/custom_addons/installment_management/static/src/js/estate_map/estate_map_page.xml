@@ -156,7 +156,7 @@
                                        'o_estate_map__plot--schematic': plot.schematic}"
                          t-att-points="plot.shape"
                          t-att-fill="plot.colour"
-                         t-attf-style="--i: {{plot_index % 60}}"
+                         t-attf-style="--i: {{plot_index % 12}}"
                          t-on-mouseenter="(ev) => this.onPlotEnter(plot, ev)"
                          t-on-mousemove="onPlotMove"
                          t-on-mouseleave="onPlotLeave"

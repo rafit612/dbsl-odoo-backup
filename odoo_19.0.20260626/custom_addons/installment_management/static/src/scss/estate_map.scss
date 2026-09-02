@@ -220,8 +220,14 @@
         transform: translateY(6px);
     }
     &__plots--in .o_estate_map__plot {
-        animation: o-estate-map-in .34s ease-out forwards;
-        animation-delay: calc(var(--i, 0) * 9ms);
+        // The whole sequence has to finish inside ~300ms, or opening the map
+        // feels like waiting. It did not: 0.34s of animation plus a stagger of
+        // up to 59 x 9ms meant the last cells settled 871ms after the page
+        // appeared. The stagger is a shimmer across 2,777 identical cells, not
+        // a sequence anyone follows, so it only needs to be perceptible —
+        // 12 slots x 8ms + 180ms lands at 268ms.
+        animation: o-estate-map-in 180ms ease-out forwards;
+        animation-delay: calc(var(--i, 0) * 8ms);
     }
 
     // ── hover card ───────────────────────────────────────────────

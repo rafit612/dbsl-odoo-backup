@@ -183,7 +183,9 @@ $o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transp
     border-radius: $o-border-radius-xl;
     overflow: hidden;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    // Only the shadow moves here; `all` also animated border-radius,
+    // overflow and every inherited colour on this card and its children.
+    transition: box-shadow 200ms ease-out;
 
     // Gradient Border Effect
     &::before {
@@ -196,7 +198,7 @@ $o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transp
         background: $o-gradient-primary;
         transform: scaleX(0);
         transform-origin: left;
-        transition: transform 0.4s ease;
+        transition: transform 200ms ease-out;
     }
 
     &:hover {
@@ -238,7 +240,7 @@ $o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transp
     padding: $o-spacer-xl;
     overflow: hidden;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    transition: all 0.3s ease;
+    transition: transform 200ms ease-out, box-shadow 200ms ease-out;
 
     // Icon Background Circle
     .stat-icon {
@@ -282,7 +284,8 @@ $o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transp
         width: 200%;
         height: 200%;
         background: radial-gradient(circle, rgba($o-brand-primary, 0.05) 0%, transparent 70%);
-        transition: all 0.4s ease;
+        // A 200% x 200% gradient layer: only its opacity changes.
+        transition: opacity 200ms ease-out;
     }
 
     &:hover {
@@ -331,7 +334,7 @@ $o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transp
     border-radius: $o-border-radius;
     overflow: hidden;
     z-index: 1;
-    transition: all 0.3s ease;
+    transition: transform 200ms ease-out, box-shadow 200ms ease-out;
 
     &::before {
         content: '';
@@ -456,7 +459,9 @@ $o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transp
 
     tbody {
         tr {
-            transition: all 0.2s ease;
+            // Table rows are hovered constantly while reading a list, so
+            // this is the one place to keep short and cheap.
+            transition: transform 120ms ease-out, background-color 120ms ease-out;
             border-bottom: 1px solid $o-gray-200;
 
             &:hover {
@@ -551,7 +556,7 @@ $o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transp
 // =====================================================
 
 .hover-lift {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 200ms ease-out, box-shadow 200ms ease-out;
 
     &:hover {
         transform: translateY(-4px);
@@ -560,7 +565,7 @@ $o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transp
 }
 
 .hover-glow {
-    transition: all 0.3s ease;
+    transition: box-shadow 200ms ease-out;
 
     &:hover {
         box-shadow: 0 0 20px rgba($o-brand-primary, 0.4);

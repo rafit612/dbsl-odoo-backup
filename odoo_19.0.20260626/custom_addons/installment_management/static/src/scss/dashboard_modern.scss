@@ -395,7 +395,10 @@
         border-radius: var(--dbsl-radius);
         padding: 20px 22px;
         box-shadow: var(--dbsl-shadow);
-        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        // ease-out, not ease: the user is watching the first few frames most
+        // closely, and ease-out moves immediately.
+        transition: transform 200ms ease-out, box-shadow 200ms ease-out,
+                    border-color 200ms ease-out;
         position: relative;
         overflow: hidden;
         // Lets .stat-value scale to the card width (cqi units below).
@@ -405,6 +408,14 @@
             transform: translateY(-2px);
             box-shadow: var(--dbsl-shadow-hover);
             border-color: var(--dbsl-border);
+        }
+        // Every one of these cards navigates somewhere on click, and none of
+        // them acknowledged the press — the card lifted on hover, then sat
+        // still while the page changed under it. 120ms is inside the skill's
+        // 100-160ms band for press feedback.
+        &:active {
+            transform: translateY(0) scale(.985);
+            transition-duration: 120ms;
         }
 
         &::before {
@@ -1263,9 +1274,12 @@
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: all .15s ease;
+    transition: border-color 150ms ease-out, transform 150ms ease-out;
     text-decoration: none;
     &:hover { border-color: #6b7280; transform: translateY(-1px); text-decoration: none; }
+    // A chip is a button: it has to answer the press. Without this the click
+    // registers but nothing acknowledges it.
+    &:active { transform: translateY(0) scale(.97); }
     .dbsl-chip-count {
         background: #f4f5f7;
         color: #6b7280;
