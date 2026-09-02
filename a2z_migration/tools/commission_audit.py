@@ -232,33 +232,62 @@ def sec2(cl):
 
 
 def sec3(cl):
-    head('3.  THE STREAMS — SB bonus, in-charge, referral and the rest')
-    print('   %-24s %9s %8s %17s %17s'
-          % ('stream', 'rows', 'agents', 'gross', 'net'))
-    tot = 0.0
-    for r in q(cl, """
-        SELECT coalesce(stream_type,'(none)') AS stream, count(*) AS rows,
-               count(DISTINCT employee_id)              AS agents,
-               round(sum(commission_amount)::numeric,0) AS gross,
-               round(sum(net_amount)::numeric,0)        AS net
-          FROM commission_record GROUP BY 1 ORDER BY 4 DESC NULLS LAST"""):
-        print('   %-24s %9s %8s %17s %17s'
-              % (r['stream'], n(r['rows']), n(r['agents']),
-                 m(r['gross']), m(r['net'])))
-        tot += float(r['gross'] or 0)
-    print('   %-24s %9s %8s %17s' % ('TOTAL', '', '', m(tot)))
+    head('3.  THE STREAMS — including the ones stream_type cannot see')
+    # `stream_type` came from `xcomtype`, which has five values. The mother
+    # software's real classification is `xdoctype`, which has twenty-nine, and
+    # step 104 put it back on `commission_record.legacy_doctype`. Reading only
+    # stream_type is how "does SB Bonus exist in the source?" got answered
+    # "no" — it does, 162,274 times.
+    for r in q(cl, """SELECT stream_type, count(*) AS rows,
+                             round(sum(commission_amount)::numeric,0) AS gross
+                        FROM commission_record GROUP BY 1 ORDER BY 2 DESC"""):
+        print('   %-14s %10s rows   %18s' % (r['stream_type'], n(r['rows']), m(r['gross'])))
 
     print('')
-    print('   the dump\'s own xcomtype, for comparison:')
-    d = defaultdict(float)
-    dn = defaultdict(int)
+    print('   the mother software\'s own classification (legacy_doctype):')
+    rows = q(cl, """SELECT coalesce(nullif(legacy_doctype,''),'(created in Odoo)') AS doctype,
+                           count(*) AS rows,
+                           round(sum(commission_amount)::numeric,0) AS gross
+                      FROM commission_record GROUP BY 1 ORDER BY 2 DESC""")
+    for r in rows:
+        print('      %-34s %9s   %18s' % (r['doctype'], n(r['rows']), m(r['gross'])))
+
+    # The four questions the company asks by name.
+    print('')
+    print('   the categories the company asks about by name:')
+    for label, like in (('SB Bonus', '%SB Bonus%'),
+                        ('in-charge (Rest Of Money)', '%Rest Of Money%'),
+                        ('company share (Account + Bonus)', '%Company %'),
+                        ('extra bonus', '%Extra Bonus%')):
+        got = q(cl, "SELECT count(*) AS rows, "
+                    "round(sum(commission_amount)::numeric,0) AS gross "
+                    "  FROM commission_record WHERE legacy_doctype ILIKE %s" % "'" + like + "'")
+        r = got[0] if got else {'rows': 0, 'gross': 0}
+        print('      %-34s %9s   %18s' % (label, n(r['rows']), m(r['gross'])))
+
+    # And against the dump, so the classification itself is verified.
+    src_rows = defaultdict(lambda: [0, 0.0])
     for r in src('agentcommission'):
-        k = (r.get('xcomtype') or '').strip() or '(blank)'
-        d[k] += f(r.get('xcomm'))
-        dn[k] += 1
-    for k in sorted(d, key=lambda x: -d[x]):
-        print('      %-30s %10s rows %17s' % (k, n(dn[k]), m(d[k])))
-    chk('dump gross total', tot, sum(d.values()), 2000)
+        d = (r.get('xdoctype') or '').strip()
+        src_rows[d][0] += 1
+        src_rows[d][1] += f(r.get('xcomm'))
+    print('')
+    chk('classified rows, Odoo vs dump',
+        val(cl, "SELECT count(*) FROM commission_record "
+                " WHERE legacy_doctype IS NOT NULL AND legacy_doctype <> ''"),
+        sum(v[0] for v in src_rows.values()), 0)
+    mismatched = 0
+    for doctype, (rows, gross) in src_rows.items():
+        got = val(cl, "SELECT count(*) FROM commission_record "
+                      " WHERE legacy_doctype = '%s'" % doctype.replace("'", "''"))
+        if int(got) != rows:
+            mismatched += 1
+            print('      %-34s Odoo %s   dump %s  <<<' % (doctype, n(got), n(rows)))
+    if not mismatched:
+        print('   every one of the %d classifications has the same row count in both'
+              % len(src_rows))
+    else:
+        ISSUES.append('%d classifications differ in row count' % mismatched)
 
 
 def sec4(cl):

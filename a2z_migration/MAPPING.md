@@ -593,3 +593,41 @@ arrives, this is a rehearsal.
 ./migrate.py --dump /path/to/real_dump.sql --commit
 ./migrate.py --verify-only                            # the match, any time
 ```
+
+
+## The commission classification, and a correction
+
+`agentcommission` classifies every commission **twice**, and the difference
+matters:
+
+* `xcomtype` — five values: Installment, Sales, Booking Payment, Booking
+  Payment Extend, Down Payment.
+* `xdoctype` — **twenty-nine** values: `Installment SB Bonus`,
+  `Down Payment Company Bonus`, `Booking Extra Rest Of Money`,
+  `Installment Company Account`, and so on.
+
+Step 13 migrated `xcomtype` as `commission_record.stream_type` and dropped
+`xdoctype` entirely. Every taka still arrived — the totals tie to the taka and
+721 of 723 agents reconcile — but the *reason* for each taka did not. SB Bonus
+became indistinguishable from ordinary installment commission.
+
+I got this wrong once in a report to the owner. Asked whether SB Bonus and
+in-charge existed in the source, I checked `xcomtype`, found five values, and
+answered that they did not exist. They do:
+
+| category | rows | amount |
+|---|---:|---:|
+| SB Bonus | 162,274 | 31,449,578 |
+| in-charge (`Rest Of Money`) | 72,900 | 270,816,197 |
+| company share (`Company Account` + `Company Bonus`) | 81,055 | 705,457,122 |
+| extra bonus | 116,297 | 19,662,210 |
+
+**Step 104** puts the classification back, on a new field
+`commission_record.legacy_doctype` (module 19.0.2.1.97). Every commission
+carries the external ID `a2z.comm_<xsl>`, so the mapping is one to one with
+nothing to guess: 570,480 of 570,480 matched, and all 29 classifications have
+the same row count in Odoo as in the dump.
+
+The lesson worth keeping: a column that answers a question is not the same as
+the column that answers it *well*. Two classification columns existed and I
+checked the coarser one.

@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""The live application's own record pages, against the dump and against Odoo.
+
+`webexport/harvest_details.py` follows every list row's Show / Edit /
+Print-Invoice link and saves what the page itself says. That is a THIRD
+independent reading: the dump is what the database held, Odoo is what the
+migration produced, and these pages are what the application shows its own
+staff today. A figure the three agree on has been reached three separate ways.
+
+    python3 tools/crosscheck_details.py               everything available
+    python3 tools/crosscheck_details.py customers     one section
+
+Reads only.
+"""
+import csv
+import os
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import conn as C  # noqa: E402
+from report_data import q  # noqa: E402
+
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, 'out')
+DET = os.path.join(ROOT, 'webexport', 'details')
+ISSUES = []
+
+
+def m(v):
+    return '{:,.0f}'.format(float(v or 0))
+
+
+def f(v):
+    s = str(v or '').replace(',', '').replace('Tk.', '').strip()
+    try:
+        return float(s)
+    except ValueError:
+        return 0.0
+
+
+def head(t):
+    print('')
+    print('=' * 96)
+    print(t)
+    print('=' * 96)
+
+
+def chk(label, got, want, tol=0, note=''):
+    ok = abs(float(got or 0) - float(want or 0)) <= tol
+    print('   %-48s %16s  want %16s  %s%s'
+          % (label, m(got), m(want), 'ok' if ok else '<<<', ('  ' + note) if note else ''))
+    if not ok:
+        ISSUES.append('%s: %s vs %s' % (label, m(got), m(want)))
+    return ok
+
+
+def load(path, bizid=None):
+    if not os.path.exists(path):
+        return []
+    with open(path, newline='', encoding='utf-8', errors='replace') as fh:
+        rows = list(csv.DictReader(fh))
+    if bizid:
+        rows = [r for r in rows if not r.get('bizid') or r['bizid'] == bizid]
+    return rows
+
+
+def customers(cl):
+    head('CUSTOMERS — the record page against the dump, and against Odoo')
+    web = {r['xcus']: r for r in load(os.path.join(DET, 'customers.csv')) if r.get('xcus')}
+    dump = {r['xcus']: r for r in load(os.path.join(OUT, 'secus.csv'), '100') if r.get('xcus')}
+    if not web:
+        print('   no customers.csv yet — run webexport/harvest_details.py')
+        return
+    print('   record pages read                                 %s' % m(len(web)))
+    print('   customers in the dump                             %s' % m(len(dump)))
+
+    both = set(web) & set(dump)
+    print('   in both                                           %s' % m(len(both)))
+    if set(web) - set(dump):
+        ISSUES.append('%d customers on the site are not in the dump' % len(set(web) - set(dump)))
+
+    # Field by field. These are the fields a mis-migration would show up in.
+    same = defaultdict(int)
+    diff = defaultdict(list)
+    for code in both:
+        w, d = web[code], dump[code]
+        for fld in ('xshort', 'xmobile', 'xnid', 'xagent', 'xagent1', 'xagent2',
+                    'xagent3', 'xagent4', 'xagent5'):
+            a = (w.get(fld) or '').strip()
+            b = (d.get(fld) or '').strip()
+            b = '' if b in ('\\N', 'None', 'NULL') else b
+            if a == b:
+                same[fld] += 1
+            elif a or b:
+                diff[fld].append((code, a, b))
+        for fld in ('xpert1', 'xpert2', 'xpert3', 'xpert4', 'xpert5',
+                    'xtotalamt', 'xbookpay', 'xdownpay'):
+            if abs(f(w.get(fld)) - f(d.get(fld))) < 0.51:
+                same[fld] += 1
+            else:
+                diff[fld].append((code, w.get(fld), d.get(fld)))
+
+    print('')
+    print('   field                    agree      differ')
+    for fld in ('xshort', 'xmobile', 'xnid', 'xagent', 'xagent1', 'xpert1',
+                'xagent2', 'xpert2', 'xagent3', 'xpert3', 'xagent4', 'xpert4',
+                'xagent5', 'xpert5', 'xtotalamt', 'xbookpay', 'xdownpay'):
+        n_diff = len(diff.get(fld, []))
+        flag = '' if not n_diff else '  <<<'
+        print('   %-22s %8s    %8s%s' % (fld, m(same.get(fld, 0)), m(n_diff), flag))
+        if n_diff:
+            ISSUES.append('%s differs on %d customers' % (fld, n_diff))
+            for code, a, b in diff[fld][:3]:
+                print('        %-12s site %-24s dump %s' % (code, a, b))
+
+    # The multi-agent split is the thing no list column shows. Does Odoo pay
+    # every agent the site names on the customer?
+    print('')
+    print('   the multi-agent split — does Odoo credit the agents the site names?')
+    rows = q(cl, """
+        SELECT d.name AS xmlid, e.legacy_agent_code AS agent
+          FROM ir_model_data d
+          JOIN installment_plan p ON p.partner_id = d.res_id
+          JOIN commission_record c ON c.installment_plan_id = p.id
+          JOIN hr_employee e ON e.id = c.employee_id
+         WHERE d.module = 'a2z' AND d.model = 'res.partner'
+           AND e.legacy_agent_code IS NOT NULL
+         GROUP BY 1, 2""")
+    odoo = defaultdict(set)
+    for r in rows:
+        odoo[r['xmlid'].replace('secus_', '')].add(r['agent'])
+
+    checked = covered = missing = 0
+    examples = []
+    for code, w in web.items():
+        named = {(w.get('xagent') or '').strip()}
+        for i in range(1, 6):
+            a = (w.get('xagent%d' % i) or '').strip()
+            if a and f(w.get('xpert%d' % i)) > 0:
+                named.add(a)
+        named = {a for a in named if a}
+        if not named:
+            continue
+        checked += 1
+        got = odoo.get(code, set())
+        if named <= got:
+            covered += 1
+        else:
+            missing += 1
+            if len(examples) < 4:
+                examples.append((code, sorted(named - got)))
+    print('   customers whose page names at least one agent      %s' % m(checked))
+    print('   every named agent also credited in Odoo            %s' % m(covered))
+    if missing:
+        print('   at least one named agent NOT credited in Odoo      %s  <<<' % m(missing))
+        for code, miss in examples:
+            print('        %-12s not credited: %s' % (code, ', '.join(miss)))
+        ISSUES.append('%d customers have a named agent Odoo does not credit' % missing)
+
+
+def vouchers(cl):
+    head('VOUCHERS — the record page lines against the dump, and against Odoo')
+    lines = []
+    for name in ('jvouchers.csv', 'payvouchers.csv', 'rcptvouchers.csv'):
+        lines += load(os.path.join(DET, name))
+    if not lines:
+        print('   no voucher details yet — still harvesting')
+        return
+    vouchers_seen = {r['xvoucher'] for r in lines if r.get('xvoucher')}
+    print('   voucher pages read                                %s' % m(len(vouchers_seen)))
+    print('   GL lines on them                                  %s' % m(len(lines)))
+
+    web_dr = sum(f(r.get('debit')) for r in lines)
+    web_cr = sum(f(r.get('credit')) for r in lines)
+    chk('those lines: debit', web_dr, web_cr, 2, 'must equal credit')
+
+    # Same vouchers in the dump.
+    det = load(os.path.join(OUT, 'gldetail.csv'), '100')
+    by_v = defaultdict(lambda: [0.0, 0.0])
+    for r in det:
+        by_v[r.get('xvoucher')][0] += f(r.get('xprime'))
+        by_v[r.get('xvoucher')][1] += f(r.get('xprimecr'))
+    dump_dr = sum(by_v[v][0] for v in vouchers_seen if v in by_v)
+    chk('the same vouchers in the dump: debit', dump_dr, web_dr, 3)
+
+    # Same vouchers in Odoo.
+    got = q(cl, """
+        SELECT round(sum(l.debit)::numeric, 0) AS debit
+          FROM account_move_line l
+          JOIN account_move mv ON mv.id = l.move_id
+          JOIN account_journal j ON j.id = mv.journal_id
+         WHERE mv.state = 'posted' AND j.code LIKE 'A2Z%'""")
+    print('')
+    print('   (Odoo carries every A2Z voucher, not only the ones read here:')
+    print('    total posted debit %s)' % m(got[0]['debit'] if got else 0))
+
+    # Per-voucher, does every line agree?
+    web_by_v = defaultdict(lambda: [0.0, 0.0])
+    for r in lines:
+        web_by_v[r.get('xvoucher')][0] += f(r.get('debit'))
+        web_by_v[r.get('xvoucher')][1] += f(r.get('credit'))
+    agree = off = 0
+    examples = []
+    for v, (dr, cr) in web_by_v.items():
+        if v not in by_v:
+            continue
+        if abs(dr - by_v[v][0]) < 1 and abs(cr - by_v[v][1]) < 1:
+            agree += 1
+        else:
+            off += 1
+            if len(examples) < 5:
+                examples.append((v, dr, by_v[v][0]))
+    print('')
+    print('   vouchers whose page total matches the dump         %s' % m(agree))
+    if off:
+        print('   vouchers where it does not                         %s  <<<' % m(off))
+        for v, a, b in examples:
+            print('        %-16s site %16s   dump %16s' % (v, m(a), m(b)))
+        ISSUES.append('%d vouchers differ between the site and the dump' % off)
+
+    unbal = [(v, dr, cr) for v, (dr, cr) in web_by_v.items() if abs(dr - cr) > 1]
+    print('   vouchers whose OWN debit and credit disagree       %s%s'
+          % (m(len(unbal)), '  <<< the source is unbalanced here' if unbal else ''))
+    for v, dr, cr in unbal[:5]:
+        print('        %-16s dr %16s   cr %16s' % (v, m(dr), m(cr)))
+
+
+def collections(cl):
+    head('COLLECTION RECEIPTS — what the printed receipt says')
+    rows = load(os.path.join(DET, 'collections.csv'))
+    if not rows:
+        print('   no collections.csv yet — this one is server-bound at ~2/s')
+        return
+    print('   receipts read                                     %s' % m(len(rows)))
+    amt = sum(f(r.get('Received Amount')) for r in rows)
+    print('   received on them                                  %s' % m(amt))
+
+    # Against the dump's own collection rows.
+    coll = {r.get('xcollectionno'): r for r in load(os.path.join(OUT, 'collection.csv'), '100')}
+    agree = off = absent = 0
+    examples = []
+    for r in rows:
+        key = (r.get('Receipt No') or '').lstrip('#').lstrip('0') or '0'
+        d = coll.get(key) or coll.get(r.get('_key', ''))
+        if not d:
+            absent += 1
+            continue
+        if abs(f(r.get('Received Amount')) - f(d.get('xamount'))) < 1:
+            agree += 1
+        else:
+            off += 1
+            if len(examples) < 5:
+                examples.append((key, r.get('Received Amount'), d.get('xamount')))
+    print('   receipt amount matches the dump                    %s' % m(agree))
+    if off:
+        print('   receipt amount differs                             %s  <<<' % m(off))
+        for k, a, b in examples:
+            print('        %-12s receipt %-16s dump %s' % (k, a, b))
+        ISSUES.append('%d receipts disagree with the dump on amount' % off)
+    if absent:
+        print('   receipt not found in the dump by number            %s' % m(absent))
+
+
+SECTIONS = {'customers': customers, 'vouchers': vouchers, 'collections': collections}
+
+
+def main():
+    want = [a for a in sys.argv[1:] if not a.startswith('-')] or list(SECTIONS)
+    cl = C.connect()
+    for name in want:
+        if name in SECTIONS:
+            SECTIONS[name](cl)
+        else:
+            print('unknown section %r — known: %s' % (name, ', '.join(SECTIONS)))
+    print('')
+    print('=' * 96)
+    if ISSUES:
+        print('%d THING(S) TO LOOK AT:' % len(ISSUES))
+        for i in ISSUES:
+            print('   %s' % i)
+    else:
+        print('EVERY CHECK AGREES')
+    print('=' * 96)
+
+
+if __name__ == '__main__':
+    main()

@@ -133,6 +133,7 @@ Where it stands:
 | 101 | **the legacy ledger becomes the books** — see MAPPING.md |
 | 102 | party onto the delta vouchers' lines |
 | 103 | cancel the invoice layer we invented |
+| 104 | put back the commission classification step 13 dropped |
 
 Both 101 and 103 are reversible (`A2Z_REPOST_UNDO=YES`, `A2Z_UNCANCEL=YES`) and
 take a `pg_dump` first.
@@ -157,6 +158,7 @@ python3 tools/tb_vs_app.py               # trial balance vs the application's ow
 python3 tools/commission_audit.py        # commission, all six sections
 python3 tools/commission_audit.py --section 2      # agent by agent
 python3 tools/commission_audit.py --agent AG-000037  # one agent in full
+python3 tools/crosscheck_details.py      # the app's own record pages vs dump vs Odoo
 python3 tools/watch101.py                # live progress while a long step runs
 ```
 
