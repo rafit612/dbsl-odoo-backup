@@ -34,6 +34,7 @@ export class CommissionDashboard extends Component {
             customerAnalytics: {},
             investmentAnalytics: {},
             selectedPeriod: 'month',
+            failedSections: [],
             dateFrom: null,
             dateTo: null,
             loading: true,
@@ -137,49 +138,48 @@ export class CommissionDashboard extends Component {
                 date_to: this.state.dateTo || null,
             };
 
-            const [statistics, analytics, topPerformers, topCustomers, topProducts, employeeTargets, generationStats, recordsStats, withdrawalStats, customerAnalytics, investmentAnalytics] = await Promise.all([
-                rpc('/commission/dashboard/statistics', params),
-                rpc('/commission/dashboard/analytics', {
-                    ...params,
-                    period: this.state.selectedPeriod
-                }),
-                rpc('/commission/dashboard/top_performers', {
-                    ...params,
-                    period: this.state.selectedPeriod,
-                    limit: 10
-                }),
-                rpc('/commission/dashboard/top_customers', {
-                    ...params,
-                    limit: 5
-                }),
-                rpc('/commission/dashboard/top_products', {
-                    ...params,
-                    limit: 10
-                }),
-                rpc('/commission/dashboard/employee_targets', {
-                    ...params,
-                    limit: 10
-                }),
-                rpc('/commission/dashboard/generation_stats', params),
-                rpc('/commission/dashboard/records_stats', params),
-                rpc('/commission/dashboard/withdrawal_stats', params),
-                rpc('/commission/dashboard/customer_analytics', params),
-                rpc('/commission/dashboard/investment_analytics', params),
-            ]);
+            // allSettled, NOT all.
+            //
+            // Promise.all rejects the moment ONE of these eleven rejects, and
+            // the catch below then leaves every assignment undone — so a
+            // single broken endpoint rendered the whole dashboard as zeros
+            // with nothing on screen to say why. Four of these routes pointed
+            // at model methods that did not exist, and the dashboard had
+            // therefore never shown a number. Each endpoint now stands or
+            // falls on its own, and the ones that fail are named on the page
+            // instead of only in the console.
+            const requests = [
+                ['statistics',         '/commission/dashboard/statistics',         params],
+                ['analytics',          '/commission/dashboard/analytics',          {...params, period: this.state.selectedPeriod}],
+                ['topPerformers',      '/commission/dashboard/top_performers',     {...params, period: this.state.selectedPeriod, limit: 10}],
+                ['topCustomers',       '/commission/dashboard/top_customers',      {...params, limit: 5}],
+                ['topProducts',        '/commission/dashboard/top_products',       {...params, limit: 10}],
+                ['employeeTargets',    '/commission/dashboard/employee_targets',   {...params, limit: 10}],
+                ['generationStats',    '/commission/dashboard/generation_stats',   params],
+                ['recordsStats',       '/commission/dashboard/records_stats',      params],
+                ['withdrawalStats',    '/commission/dashboard/withdrawal_stats',   params],
+                ['customerAnalytics',  '/commission/dashboard/customer_analytics', params],
+                ['investmentAnalytics','/commission/dashboard/investment_analytics', params],
+            ];
+            const results = await Promise.allSettled(
+                requests.map(([, route, args]) => rpc(route, args)));
 
-            this.state.statistics = statistics;
-            this.state.analytics = analytics;
-            this.state.topPerformers = topPerformers;
-            this.state.topCustomers = topCustomers;
-            this.state.topProducts = topProducts;
-            this.state.employeeTargets = employeeTargets;
-            this.state.generationStats = generationStats;
-            this.state.recordsStats = recordsStats;
-            this.state.withdrawalStats = withdrawalStats;
-            this.state.customerAnalytics = customerAnalytics;
-            this.state.investmentAnalytics = investmentAnalytics;
+            const failed = [];
+            results.forEach((result, index) => {
+                const [key, route] = requests[index];
+                if (result.status === "fulfilled") {
+                    this.state[key] = result.value;
+                } else {
+                    failed.push(route);
+                    console.error(`Dashboard: ${route} failed`, result.reason);
+                }
+            });
+            this.state.failedSections = failed;
         } catch (error) {
+            // Reaching here now means something outside the eleven requests
+            // broke, since each of those is settled individually above.
             console.error('Error loading dashboard data:', error);
+            this.state.failedSections = ['dashboard'];
         } finally {
             this.state.loading = false;
         }

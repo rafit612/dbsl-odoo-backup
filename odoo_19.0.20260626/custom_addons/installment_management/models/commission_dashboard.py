@@ -471,6 +471,168 @@ class CommissionDashboard(models.Model):
         }
 
     @api.model
+    # ── the four endpoints the dashboard calls and nobody had written ──
+    #
+    # controllers/main.py routes /commission/dashboard/{generation_stats,
+    # records_stats,withdrawal_stats,customer_analytics} straight at these
+    # names, and they did not exist. Each raised AttributeError, and because
+    # the client awaited all eleven endpoints in a single Promise.all, ONE
+    # rejection discarded the other ten results too: every card on the
+    # dashboard rendered 0 and the only trace was a console line. The
+    # dashboard had never displayed anything.
+    #
+    # All four group in SQL via _read_group. Looping 570,550 commission
+    # records in Python to build a dashboard would be its own outage.
+
+    def _date_domain(self, date_from, date_to):
+        """The same create_date window get_dashboard_statistics uses, so the
+        cards on one page cannot be filtered by two different rules."""
+        domain = []
+        if date_from:
+            domain.append(('create_date', '>=', date_from))
+        if date_to:
+            domain.append(('create_date', '<=', date_to))
+        return domain
+
+    def _commission_state_labels(self):
+        return dict(self.env['commission.record']._fields['state'].selection)
+
+    def _grouped_stats(self, model, domain, group_field, labels=None):
+        """{total_count, total_amount, by_<group>, by_employee} in two reads."""
+        Model = self.env[model]
+        amount_field = ('withdrawal_amount' if model == 'commission.withdrawal'
+                        else 'commission_amount')
+        grouped = {}
+        total_count = 0
+        total_amount = 0.0
+        for key, count, amount in Model._read_group(
+                domain, groupby=[group_field],
+                aggregates=['__count', '%s:sum' % amount_field]):
+            raw = key[0] if isinstance(key, tuple) else key
+            raw = raw if raw else 'unknown'
+            grouped[raw] = {
+                'name': (labels or {}).get(raw, str(raw).replace('_', ' ').title()),
+                'count': count,
+                'amount': amount or 0.0,
+            }
+            total_count += count
+            total_amount += amount or 0.0
+
+        by_employee = []
+        for employee, count, amount in Model._read_group(
+                domain, groupby=['employee_id'],
+                aggregates=['__count', '%s:sum' % amount_field],
+                order='%s:sum desc' % amount_field, limit=10):
+            if not employee:
+                continue
+            by_employee.append({
+                'employee_id': employee.id,
+                'employee_name': employee.name,
+                'count': count,
+                'amount': amount or 0.0,
+            })
+        return {
+            'total_count': total_count,
+            'total_amount': total_amount,
+            group_field: grouped,
+            'by_employee': by_employee,
+        }
+
+    @api.model
+    def get_generation_stats(self, date_from=None, date_to=None):
+        """Commission generated, split by whether it has reached an invoice.
+
+        `commission.record` has no payment-state field of its own — the
+        closest real fact is whether an invoice was ever raised for it — so
+        that is what this reports, rather than inventing a status.
+        """
+        domain = [('company_id', '=', self.env.company.id)] + self._date_domain(date_from, date_to)
+        stats = self._grouped_stats(
+            'commission.record', domain, 'invoice_id',
+            labels=None)
+        # invoice_id groups by record, which is not a status. Collapse it to
+        # the question actually being asked: invoiced or not.
+        invoiced = {'count': 0, 'amount': 0.0}
+        not_invoiced = {'count': 0, 'amount': 0.0}
+        for key, row in stats.pop('invoice_id').items():
+            bucket = not_invoiced if key == 'unknown' else invoiced
+            bucket['count'] += row['count']
+            bucket['amount'] += row['amount']
+        stats['by_payment_state'] = {
+            'invoiced': dict(name=_('Invoiced'), **invoiced),
+            'not_invoiced': dict(name=_('Not Invoiced'), **not_invoiced),
+        }
+        return stats
+
+    @api.model
+    def get_records_stats(self, date_from=None, date_to=None):
+        """Commission records by their own state."""
+        domain = [('company_id', '=', self.env.company.id)] + self._date_domain(date_from, date_to)
+        stats = self._grouped_stats('commission.record', domain, 'state',
+                                    labels=self._commission_state_labels())
+        stats['by_state'] = stats.pop('state')
+        return stats
+
+    @api.model
+    def get_withdrawal_stats(self, date_from=None, date_to=None):
+        """Withdrawal requests by state."""
+        domain = [('company_id', '=', self.env.company.id)] + self._date_domain(date_from, date_to)
+        labels = dict(self.env['commission.withdrawal']._fields['state'].selection)
+        stats = self._grouped_stats('commission.withdrawal', domain, 'state', labels=labels)
+        stats['by_state'] = stats.pop('state')
+        return stats
+
+    @api.model
+    def get_customer_analytics(self, date_from=None, date_to=None):
+        """Customer standing, derived from the schedule rather than a field.
+
+        There is no classification field on res.partner, so standing is read
+        from what customers have actually done:
+          non-payer     has a plan and has never paid anything
+          bad standing  has at least one installment past its due date
+          good standing everything either paid or not yet due
+        """
+        Schedule = self.env['installment.schedule']
+        today = fields.Date.context_today(self)
+        base = [('company_id', '=', self.env.company.id)]
+
+        paid_by_partner = {}
+        for partner, amount in Schedule._read_group(
+                base, groupby=['partner_id'], aggregates=['paid_amount:sum']):
+            if partner:
+                paid_by_partner[partner.id] = amount or 0.0
+
+        late = set()
+        for partner in Schedule._read_group(
+                base + [('state', '!=', 'paid'), ('due_date', '<', today)],
+                groupby=['partner_id'], aggregates=[]):
+            if partner[0]:
+                late.add(partner[0].id)
+
+        non_payers = [pid for pid, paid in paid_by_partner.items() if not paid]
+        bad = [pid for pid in paid_by_partner if pid in late and pid not in non_payers]
+        good = [pid for pid in paid_by_partner
+                if pid not in late and pid not in non_payers]
+
+        defaulters = self.env['res.partner'].browse(bad[:10])
+        return {
+            'total_customers': len(paid_by_partner),
+            'good_standing': len(good),
+            'bad_standing': len(bad),
+            'non_payers': len(non_payers),
+            'classification_data': {
+                _('Good standing'): len(good),
+                _('Past due'): len(bad),
+                _('Never paid'): len(non_payers),
+            },
+            'top_defaulters': [{
+                'id': p.id,
+                'name': p.name,
+                'phone': p.phone or '—',
+                'classification': _('Past due'),
+            } for p in defaulters],
+        }
+
     def get_investment_analytics(self, date_from=None, date_to=None):
         """Detailed investment analytics block: tier breakdown, top investors,
         royalty forecast (next 12 months), state distribution.

@@ -17,6 +17,21 @@
                     </div>
                 </div>
 
+                <!-- If a section could not load, say so. It used to fail
+                     silently and the cards simply read 0, which is
+                     indistinguishable from a company that has no data. -->
+                <div class="alert alert-warning d-flex align-items-start gap-2"
+                     role="alert" t-if="state.failedSections.length">
+                    <i class="fa fa-exclamation-triangle mt-1"/>
+                    <div>
+                        <strong><t t-esc="state.failedSections.length"/>
+                        section(s) could not load.</strong>
+                        Any card below reading zero may simply have no data —
+                        these ones definitely failed:
+                        <code class="ms-1"><t t-esc="state.failedSections.join(', ')"/></code>
+                    </div>
+                </div>
+
                 <!-- Header -->
                 <div class="row mb-4">
                     <div class="col-12">
