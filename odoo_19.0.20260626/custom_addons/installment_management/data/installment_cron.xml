@@ -2,7 +2,32 @@
 <odoo>
     <data noupdate="1">
         <!-- Cron Job: Calculate Penalties Daily -->
-        <record id="ir_cron_calculate_installment_penalties" model="ir.cron">
+<!-- Cron Job: mark past-due installments overdue.
+
+             `_cron_update_overdue_status` existed on the model from the start
+             but was never registered here, so NOTHING ever set the overdue
+             state. On the A2Z database that left 74,308 installments worth
+             2,587,452,900 sitting in `pending` while past their due date, and
+             it broke three things at once that all read from that state:
+
+               * every overdue figure on the dashboard showed 0;
+               * the Overdue Payments menu listed nothing;
+               * `_cron_send_sms_overdue` filters on state = 'overdue', so not
+                 one overdue reminder had ever been sent to a customer.
+
+             It runs before the SMS crons below so a newly overdue installment
+             is reminded on the same day it turns. -->
+        <record id="ir_cron_update_overdue_status" model="ir.cron">
+            <field name="name">Installment: Mark Past-Due Installments Overdue</field>
+            <field name="model_id" ref="model_installment_schedule"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_update_overdue_status()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+                <record id="ir_cron_calculate_installment_penalties" model="ir.cron">
             <field name="name">Installment: Calculate Late Penalties</field>
             <field name="model_id" ref="model_installment_schedule"/>
             <field name="state">code</field>

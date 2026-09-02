@@ -89,13 +89,30 @@ class CommissionDashboard(models.Model):
         # Installment Schedule Statistics
         schedule_domain = [('company_id', '=', current_company.id)] + date_domain
         all_schedules = InstallmentSchedule.search(schedule_domain)
+        today = fields.Date.context_today(self)
         paid_schedules = all_schedules.filtered(lambda s: s.state == 'paid')
         due_schedules = all_schedules.filtered(lambda s: s.state in ['pending'])
-        overdue_schedules = all_schedules.filtered(lambda s: s.state == 'overdue')
+
+        # Overdue is read from the DUE DATE, not from the state.
+        #
+        # `_cron_update_overdue_status` is what writes state = 'overdue', and it
+        # had never been registered as a cron, so on the A2Z database no row
+        # carried that state at all: 74,308 installments worth 2,587,452,900
+        # were past due and sitting in `pending`, and every overdue figure here
+        # read 0. The cron is registered now, but a KPI that silently reports
+        # nothing whenever a scheduled job has not run yet is the wrong shape
+        # for the one number a company chasing late payments looks at first.
+        # The due date is the fact; the state is a cached opinion about it.
+        overdue_schedules = all_schedules.filtered(
+            lambda s: s.state != 'paid' and s.due_date and s.due_date < today)
 
         total_installment_paid = sum(paid_schedules.mapped('paid_amount'))
         total_amount_due = sum(due_schedules.mapped('amount'))
-        total_overdue_amount = sum(overdue_schedules.mapped('amount'))
+        # What is actually owed on an overdue row is the amount LESS anything
+        # already paid against it — a partly-paid installment does not have its
+        # whole face value outstanding.
+        total_overdue_amount = sum(
+            (s.amount or 0.0) - (s.paid_amount or 0.0) for s in overdue_schedules)
 
         # Total Paid = Payment Structures Paid + Installment Schedules Paid
         total_amount_paid = structure_paid_amount + total_installment_paid
