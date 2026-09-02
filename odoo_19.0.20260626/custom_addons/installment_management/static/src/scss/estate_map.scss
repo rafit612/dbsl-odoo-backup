@@ -182,6 +182,37 @@
         &--schematic { stroke-dasharray: 3 2; }
     }
 
+    // ── block and road frames ────────────────────────────────────
+    // The diagram carried no names at all: 2,777 coloured cells and nothing
+    // saying which block or road any of them belonged to. These sit BEHIND
+    // the cells and take no pointer events, so naming the estate cannot cost
+    // a click on a plot.
+    &__frames {
+        pointer-events: none;
+    }
+    &__block-frame {
+        fill: none;
+        stroke: var(--em-block-line, rgba(120, 144, 156, .55));
+        stroke-width: 1.5;
+        stroke-dasharray: 7 5;
+    }
+    &__block-label {
+        font-size: 19px;
+        font-weight: 600;
+        fill: var(--em-ink, #16232e);
+        letter-spacing: .01em;
+    }
+    &__block-count {
+        font-size: 13px;
+        font-weight: 400;
+        fill: var(--em-ink-3, #71858e);
+    }
+    &__road-label {
+        font-size: 12px;
+        fill: var(--em-ink-2, #465862);
+        font-variant-numeric: tabular-nums;
+    }
+
     // First paint: plots rise into place, staggered, so the estate reads as
     // filling in rather than 2,800 rectangles appearing at once.
     &__plots .o_estate_map__plot {

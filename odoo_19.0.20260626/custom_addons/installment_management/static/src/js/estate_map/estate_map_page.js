@@ -125,6 +125,72 @@ export class EstateMapPage extends Component {
         });
     }
 
+    /**
+     * Block and road outlines, derived from the plots themselves.
+     *
+     * The schematic used to be 2,777 bare rectangles over a stretched survey
+     * image with nothing naming anything, which is why it read as smears of
+     * colour rather than a plan. Blocks and roads are what a person actually
+     * navigates by, so they are drawn as labelled frames around their own
+     * plots.
+     *
+     * Computed from the visible plots' bounding boxes rather than stored, so
+     * a frame can never disagree with the cells inside it, and filtering the
+     * plots shrinks the frames to match.
+     */
+    get blockFrames() {
+        const boxes = new Map();
+        for (const plot of this.visiblePlots) {
+            if (!plot.shape) {
+                continue;
+            }
+            const nums = plot.shape.split(/[\s,]+/).map(Number);
+            if (nums.length < 4 || nums.some(Number.isNaN)) {
+                continue;   // a hand-traced shape we cannot read is skipped, not guessed at
+            }
+            const xs = nums.filter((_, i) => i % 2 === 0);
+            const ys = nums.filter((_, i) => i % 2 === 1);
+            const key = plot.block || "—";
+            const box = boxes.get(key) || {
+                label: key, x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity,
+                count: 0, roads: new Map(),
+            };
+            box.x1 = Math.min(box.x1, ...xs);
+            box.y1 = Math.min(box.y1, ...ys);
+            box.x2 = Math.max(box.x2, ...xs);
+            box.y2 = Math.max(box.y2, ...ys);
+            box.count += 1;
+
+            const road = plot.road || "—";
+            const rbox = box.roads.get(road) || {
+                label: road, y1: Infinity, y2: -Infinity, x1: Infinity, count: 0,
+            };
+            rbox.y1 = Math.min(rbox.y1, ...ys);
+            rbox.y2 = Math.max(rbox.y2, ...ys);
+            rbox.x1 = Math.min(rbox.x1, ...xs);
+            rbox.count += 1;
+            box.roads.set(road, rbox);
+            boxes.set(key, box);
+        }
+        const PAD = 14;
+        return [...boxes.values()].map((box) => ({
+            label: box.label,
+            count: box.count,
+            x: box.x1 - PAD,
+            y: box.y1 - PAD,
+            w: box.x2 - box.x1 + PAD * 2,
+            h: box.y2 - box.y1 + PAD * 2,
+            labelX: box.x1 - PAD + 10,
+            labelY: box.y1 - PAD - 8,
+            roads: [...box.roads.values()].map((r) => ({
+                label: r.label,
+                count: r.count,
+                x: r.x1 - 12,
+                y: (r.y1 + r.y2) / 2,
+            })),
+        }));
+    }
+
     get viewBox() {
         const p = this.state.project;
         return p ? `0 0 ${p.width} ${p.height}` : "0 0 1600 1200";

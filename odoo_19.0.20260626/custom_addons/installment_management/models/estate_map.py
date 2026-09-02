@@ -209,55 +209,102 @@ class ProjectProject(models.Model):
             road = (plot.re_road_number or '').strip() or _('—')
             blocks.setdefault(block, {}).setdefault(road, []).append(plot)
 
+        # A road is drawn as a strip of cells. Nothing caps how many cells a
+        # strip may hold, so a road carrying 120 plots became a single strip
+        # 5,700px wide — and fitted to a screen alongside the survey image it
+        # rendered as one long solid bar. Wrapping is what makes the diagram
+        # readable: a long road becomes several short lines instead of one
+        # unreadable ribbon.
         PLOT_W, PLOT_H = 46.0, 34.0
-        GAP, ROAD_GAP, BLOCK_GAP = 4.0, 26.0, 30.0
-        MARGIN, LABEL_H = 40.0, 22.0
-        ROW_H = PLOT_H + ROAD_GAP
+        GAP, LINE_GAP = 4.0, 6.0
+        ROAD_GAP, BLOCK_GAP = 30.0, 46.0
+        MARGIN, ROAD_LABEL_W, BLOCK_LABEL_H = 48.0, 128.0, 34.0
+        PER_LINE = 20          # cells before a road wraps onto the next line
 
-        # Flatten to a list of rows first, so the canvas can be balanced before
-        # anything is placed. One row per road stacked straight down gives a
-        # 1:7 ribbon for a 2,800-plot estate — fitted to a screen, every plot
-        # becomes an invisible sliver. Rows are wrapped into columns instead,
-        # chosen so the finished canvas lands near 4:3.
-        rows = []
+        # Measure every block before placing anything. Stacking all of them
+        # straight down gave Sector-1 a canvas of 1,220 x 19,394 — a 1:16
+        # ribbon, and fitted to a screen every cell in it is an invisible
+        # sliver. That is the same failure the previous algorithm's own
+        # comment warned about, and stacking by block reintroduced it.
+        # Blocks are packed into columns instead, the column count chosen so
+        # the finished canvas lands near 4:3.
+        measured = []
         for block in sorted(blocks):
-            first = True
-            for road in sorted(blocks[block], key=_road_sort_key):
-                rows.append((block if first else None, road, blocks[block][road]))
-                first = False
-        if not rows:
-            return self._map_notification(_('Nothing to lay out'), _('No plots found.'))
+            roads = sorted(blocks[block], key=_road_sort_key)
+            height = BLOCK_LABEL_H
+            width = 0.0
+            for road in roads:
+                count = len(blocks[block][road])
+                lines = math.ceil(count / PER_LINE) or 1
+                per_line = min(count, PER_LINE)
+                height += lines * (PLOT_H + LINE_GAP) + ROAD_GAP
+                width = max(width, ROAD_LABEL_W + per_line * (PLOT_W + GAP))
+            measured.append({'block': block, 'roads': roads,
+                             'w': width, 'h': height + BLOCK_GAP})
 
-        widest = max(len(r[2]) for r in rows) * (PLOT_W + GAP)
-        col_w = widest + BLOCK_GAP
-        # columns that bring width/height closest to 4:3
+        col_w = max(b['w'] for b in measured) + BLOCK_GAP
+        total_h = sum(b['h'] for b in measured)
         best, columns = None, 1
-        for candidate in range(1, len(rows) + 1):
-            per_col = math.ceil(len(rows) / candidate)
+        for candidate in range(1, len(measured) + 1):
+            # blocks are whole; a column holds as many as fit under the target
+            target_h = total_h / candidate
+            height = 0.0
+            running = 0.0
+            for b in measured:
+                if running and running + b['h'] > target_h:
+                    height = max(height, running)
+                    running = 0.0
+                running += b['h']
+            height = max(height, running)
             width = candidate * col_w
-            height = per_col * ROW_H + LABEL_H
-            score = abs((width / height) - 4.0 / 3.0)
+            score = abs((width / max(height, 1.0)) - 4.0 / 3.0)
             if best is None or score < best:
                 best, columns = score, candidate
-            if width > 6000:
+            if width > 8000:
                 break
-        per_col = math.ceil(len(rows) / columns)
+        target_h = total_h / columns
 
-        width_needed = 0.0
-        height_needed = 0.0
-        for index, (block_label, road, plots) in enumerate(rows):
-            col = index // per_col
-            row_in_col = index % per_col
+        placed = 0
+        x_max = y_max = 0.0
+        col = 0
+        y = MARGIN
+        running = 0.0
+
+        for measure in measured:
+            block = measure['block']
+            if running and running + measure['h'] > target_h and col < columns - 1:
+                col += 1
+                y = MARGIN
+                running = 0.0
+            running += measure['h']
             x0 = MARGIN + col * col_w
-            y = MARGIN + row_in_col * ROW_H + (LABEL_H if block_label else 0)
-            x = x0
-            for plot in plots:
-                points = '%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f' % (
-                    x, y, x + PLOT_W, y, x + PLOT_W, y + PLOT_H, x, y + PLOT_H)
-                plot.write({'map_shape': points, 'map_is_schematic': True})
-                x += PLOT_W + GAP
-            width_needed = max(width_needed, x)
-            height_needed = max(height_needed, y + PLOT_H)
+
+            y += BLOCK_LABEL_H
+            block_top = y
+            for road in measure['roads']:
+                road_plots = blocks[block][road]
+                lines = math.ceil(len(road_plots) / PER_LINE) or 1
+                for index, plot in enumerate(road_plots):
+                    line = index // PER_LINE
+                    column = index % PER_LINE
+                    x = x0 + ROAD_LABEL_W + column * (PLOT_W + GAP)
+                    top = y + line * (PLOT_H + LINE_GAP)
+                    points = '%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f' % (
+                        x, top, x + PLOT_W, top,
+                        x + PLOT_W, top + PLOT_H, x, top + PLOT_H)
+                    plot.write({'map_shape': points, 'map_is_schematic': True})
+                    placed += 1
+                    x_max = max(x_max, x + PLOT_W)
+                    y_max = max(y_max, top + PLOT_H)
+                y += lines * (PLOT_H + LINE_GAP) + ROAD_GAP
+            # A block that somehow held no road must still advance, or the
+            # next block would be drawn on top of this one.
+            if y == block_top:
+                y += PLOT_H
+            y += BLOCK_GAP
+
+        width_needed = x_max
+        height_needed = y_max
 
         self.map_width = int(max(width_needed + MARGIN, 800))
         self.map_height = int(max(height_needed + MARGIN, 600))

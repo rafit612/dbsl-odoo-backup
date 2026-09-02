@@ -93,9 +93,11 @@
       <div class="o_estate_map__note" t-if="state.stats.schematic">
         <strong>Schematic layout.</strong>
         <t t-esc="state.stats.schematic"/> of <t t-esc="state.stats.total"/>
-        plots are placed by block, road and plot number — the order and grouping
-        are real, the shapes and distances are not. Trace the survey plan into
-        each plot's Map Shape to replace them.
+        plots are drawn as a diagram, grouped by block and road. The grouping,
+        the order and the plot numbers are real; the shapes, sizes and
+        distances are not — every cell is the same rectangle. Use the
+        <em>Survey Plan</em> tab for the true layout, or trace it into each
+        plot's Map Shape to replace these.
       </div>
       <div class="o_estate_map__note o_estate_map__note--warn" t-if="unshapedCount">
         <strong><t t-esc="unshapedCount"/> plots have no shape yet</strong>
@@ -110,12 +112,42 @@
           <svg t-ref="svg" class="o_estate_map__svg"
                t-att-viewBox="viewBox" preserveAspectRatio="xMidYMid meet">
 
-            <image t-if="state.showBackground and state.project.has_background"
+            <!-- The survey plan is only drawn behind the plots when those
+                 plots are TRACED from it. Stretching a portrait survey
+                 drawing across a schematic canvas put 2,777 diagram cells on
+                 top of an unrelated picture, which is what made the map look
+                 like smears of colour over a plan. The survey plan has its
+                 own tab, where it is dimensionally true. -->
+            <image t-if="state.showBackground and state.project.has_background and not state.stats.schematic"
                    t-att-href="state.project.background_url"
                    x="0" y="0"
                    t-att-width="state.project.width"
                    t-att-height="state.project.height"
                    t-att-opacity="state.backgroundOpacity"/>
+
+            <!-- Blocks and roads: what a person actually navigates by. -->
+            <g class="o_estate_map__frames">
+              <t t-foreach="blockFrames" t-as="frame" t-key="frame.label">
+                <rect class="o_estate_map__block-frame"
+                      t-att-x="frame.x" t-att-y="frame.y"
+                      t-att-width="frame.w" t-att-height="frame.h"
+                      rx="10"/>
+                <text class="o_estate_map__block-label"
+                      t-att-x="frame.labelX" t-att-y="frame.labelY">
+                  <t t-esc="frame.label"/>
+                  <tspan class="o_estate_map__block-count" dx="8">
+                    <t t-esc="frame.count"/>
+                  </tspan>
+                </text>
+                <t t-foreach="frame.roads" t-as="road" t-key="road.label">
+                  <text class="o_estate_map__road-label"
+                        t-att-x="road.x" t-att-y="road.y"
+                        text-anchor="end" dominant-baseline="middle">
+                    <t t-esc="road.label"/>
+                  </text>
+                </t>
+              </t>
+            </g>
 
             <g t-att-class="state.revealed ? 'o_estate_map__plots o_estate_map__plots--in' : 'o_estate_map__plots'">
               <t t-foreach="visiblePlots" t-as="plot" t-key="plot.id">
