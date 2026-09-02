@@ -1,0 +1,466 @@
+{
+ "sales:customerledger": {
+  "page": "salesrpt/customerledger",
+  "action": "/salesrpt/showcusledger",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:allsalesreport": {
+  "page": "salesrpt/allsalesreport",
+  "action": "/salesrpt/showallsalesreport",
+  "params": [
+   "xcustype"
+  ]
+ },
+ "sales:teamsales": {
+  "page": "salesrpt/teamsales",
+  "action": "/salesrpt/showteamsales",
+  "params": [
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:downpayrpt": {
+  "page": "salesrpt/downpayrpt",
+  "action": "/salesrpt/showdownpayrpt",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:bookpayrpt": {
+  "page": "salesrpt/bookpayrpt",
+  "action": "/salesrpt/showbookpayrpt",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:agentcom": {
+  "page": "salesrpt/agentcom",
+  "action": "/salesrpt/showagentcom",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:allcom": {
+  "page": "salesrpt/allcom",
+  "action": "/salesrpt/showallcom",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xcustype"
+  ]
+ },
+ "sales:withdraw": {
+  "page": "salesrpt/withdraw",
+  "action": "/salesrpt/showwithdraw",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:compayment": {
+  "page": "salesrpt/compayment",
+  "action": "/salesrpt/showcompayment",
+  "params": [
+   "xcustype"
+  ]
+ },
+ "sales:comvatrpt": {
+  "page": "salesrpt/comvatrpt",
+  "action": "/salesrpt/showcomvatrpt",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:screport": {
+  "page": "salesrpt/screport",
+  "action": "/salesrpt/showscreport",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:jdservicecharge": {
+  "page": "salesrpt/jdservicecharge",
+  "action": "/salesrpt/showjdservicecharge",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:bookpayrep": {
+  "page": "salesrpt/bookpayrep",
+  "action": "/salesrpt/showbookpayrep",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:downpayrep": {
+  "page": "salesrpt/downpayrep",
+  "action": "/salesrpt/showdownpayrep",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:inspayrep": {
+  "page": "salesrpt/inspayrep",
+  "action": "/salesrpt/showinspayrep",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:cusinstallment": {
+  "page": "salesrpt/cusinstallment",
+  "action": "/salesrpt/shocusinstallment",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xcus",
+   "xorg"
+  ]
+ },
+ "sales:salaryrpt": {
+  "page": "salesrpt/salaryrpt",
+  "action": "/salesrpt/showsalaryrpt",
+  "params": [
+   "xper",
+   "xyear",
+   "xcustype"
+  ]
+ },
+ "sales:agwisesales": {
+  "page": "salesrpt/agwisesales",
+  "action": "/salesrpt/showagwisesales",
+  "params": [
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:agentcusrpt": {
+  "page": "salesrpt/agentcusrpt",
+  "action": "/salesrpt/showagentcusrpt",
+  "params": [
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:cuscomdetail": {
+  "page": "salesrpt/cuscomdetail",
+  "action": "/salesrpt/showcomm",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xcus",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:comdeleted": {
+  "page": "salesrpt/comdeleted",
+  "action": "/salesrpt/showcomdeleted",
+  "params": [
+   "xagent",
+   "xshort"
+  ]
+ },
+ "sales:bookpayext": {
+  "page": "salesrpt/bookpayext",
+  "action": "/salesrpt/showbookpayext",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort"
+  ]
+ },
+ "sales:teamagentcom": {
+  "page": "salesrpt/teamagentcom",
+  "action": "/salesrpt/showteamagentcom",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:teambooking": {
+  "page": "salesrpt/teambooking",
+  "action": "/salesrpt/showteambooking",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:teamdownpay": {
+  "page": "salesrpt/teamdownpay",
+  "action": "/salesrpt/showteamdownpay",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:teaminstallment": {
+  "page": "salesrpt/teaminstallment",
+  "action": "/salesrpt/showteaminstallment",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:teamagentsales": {
+  "page": "salesrpt/teamagentsales",
+  "action": "/salesrpt/showteamagentsales",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "sales:teambookpayext": {
+  "page": "salesrpt/teambookpayext",
+  "action": "/salesrpt/showteambookpayext",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort"
+  ]
+ },
+ "sales:typewisecollection": {
+  "page": "salesrpt/typewisecollection",
+  "action": "/salesrpt/showtypewisecollection",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xagent",
+   "xshort",
+   "xcustype"
+  ]
+ },
+ "gl:ledger": {
+  "page": "glrpt/ledger",
+  "action": "/glrpt/showledger",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xacc",
+   "xaccdesc",
+   "xsite"
+  ]
+ },
+ "gl:subledger": {
+  "page": "glrpt/subledger",
+  "action": "/glrpt/showsubledger",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xacc",
+   "xaccdesc",
+   "xaccsub",
+   "xaccsubdesc",
+   "xsite"
+  ]
+ },
+ "gl:customerledger": {
+  "page": "glrpt/customerledger",
+  "action": "/glrpt/showcusledger",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xcus",
+   "xshort"
+  ]
+ },
+ "gl:supplierledger": {
+  "page": "glrpt/supplierledger",
+  "action": "/glrpt/showsupledger",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsup",
+   "xorg"
+  ]
+ },
+ "gl:daybook": {
+  "page": "glrpt/daybook",
+  "action": "/glrpt/showDayBook",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xacc",
+   "xaccdesc"
+  ]
+ },
+ "gl:cashbook": {
+  "page": "glrpt/cashbook",
+  "action": "/glrpt/showcashbook",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gl:bankbook": {
+  "page": "glrpt/bankbook",
+  "action": "/glrpt/showbankbook",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gl:custypebal": {
+  "page": "glrpt/custypebal",
+  "action": "/glrpt/shocustypebal",
+  "params": [
+   "xcustype"
+  ]
+ },
+ "gl:salesmanwisebal": {
+  "page": "glrpt/salesmanwisebal",
+  "action": "/glrpt/shosalesmanwisebal",
+  "params": [
+   "xfdate",
+   "xagent"
+  ]
+ },
+ "gl:incexp:Acounts Receivable": {
+  "page": "glrpt/incexpledger/Acounts%20Receivable",
+  "action": "/glrpt/getexpinc/Acounts Receivable",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gl:incexp:Accounts Payable": {
+  "page": "glrpt/incexpledger/Accounts%20Payable",
+  "action": "/glrpt/getexpinc/Accounts Payable",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gl:incexp:Expenditure": {
+  "page": "glrpt/incexpledger/Expenditure",
+  "action": "/glrpt/getexpinc/Expenditure",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gl:incexp:Income": {
+  "page": "glrpt/incexpledger/Income",
+  "action": "/glrpt/getexpinc/Income",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gls:trialbal": {
+  "page": "glrptstatement/trialbal",
+  "action": "/glrptstatement/showtrialbal",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gls:plstatementbydate": {
+  "page": "glrptstatement/plstatementbydate",
+  "action": "/glrptstatement/showplbydate",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gls:balancesheet": {
+  "page": "glrptstatement/balancesheet",
+  "action": "/glrptstatement/showbalancesheet",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ },
+ "gls:shocusbal": {
+  "page": "glrptstatement/shocusbal",
+  "action": "",
+  "params": []
+ },
+ "gls:shosupbal": {
+  "page": "glrptstatement/shosupbal",
+  "action": "",
+  "params": []
+ },
+ "gls:rcptnpayment": {
+  "page": "glrptstatement/rcptnpayment",
+  "action": "/glrptstatement/showrcptnpay",
+  "params": [
+   "xfdate",
+   "xtdate",
+   "xsite"
+  ]
+ }
+}

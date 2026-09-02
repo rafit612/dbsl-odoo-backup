@@ -91,3 +91,12 @@ shopify/*.log
 # --- Always keep documentation (safety net — *.md is never ignored) ----------
 !*.md
 !**/*.md
+
+# --- a2z migration: extracts, not work ---------------------------------------
+# out/ is 202 MB of CSVs mechanically re-extracted from the client SQL dump by
+# a2z_migration/extract/ — regenerable, so not worth versioning. webexport/ IS
+# tracked: it is a point-in-time capture of the live application, and the
+# cross-check depends on it being exactly what the app said that day.
+a2z_migration/out/
+a2z_migration/__pycache__/
+a2z_migration/*/__pycache__/

@@ -1,0 +1,46 @@
+{
+ "agent": [
+  "https://a2zbusinesssolution.org/agent/customerentry",
+  "https://a2zbusinesssolution.org/agent/customerlist"
+ ],
+ "flats": [],
+ "items": [
+  "https://a2zbusinesssolution.org/items/itementry",
+  "https://a2zbusinesssolution.org/items/itemlist",
+  "https://a2zbusinesssolution.org/items/solditemlist"
+ ],
+ "mrentry": [],
+ "gljvvou": [
+  "https://a2zbusinesssolution.org/gljvvou/gljvvouentry",
+  "https://a2zbusinesssolution.org/gljvvou/voucherlist"
+ ],
+ "glpayvou": [
+  "https://a2zbusinesssolution.org/glpayvou/glpayvouentry",
+  "https://a2zbusinesssolution.org/glpayvou/voucherlist"
+ ],
+ "glrcptvou": [
+  "https://a2zbusinesssolution.org/glrcptvou/glrcptvouentry",
+  "https://a2zbusinesssolution.org/glrcptvou/voucherlist"
+ ],
+ "glchart": [
+  "https://a2zbusinesssolution.org/glchart/glchartentry",
+  "https://a2zbusinesssolution.org/glchart/glchartlist",
+  "https://a2zbusinesssolution.org/glchart/glchartsublist"
+ ],
+ "installmentcollection": [
+  "https://a2zbusinesssolution.org/installmentcollection/checkList",
+  "https://a2zbusinesssolution.org/installmentcollection/collected",
+  "https://a2zbusinesssolution.org/installmentcollection/collectionentry",
+  "https://a2zbusinesssolution.org/installmentcollection/inslist/Created"
+ ],
+ "sales": [
+  "https://a2zbusinesssolution.org/sales/customerentry",
+  "https://a2zbusinesssolution.org/sales/customerlist/Confirmed",
+  "https://a2zbusinesssolution.org/sales/customerlist/Created"
+ ],
+ "customers": [
+  "https://a2zbusinesssolution.org/customers/customerentry",
+  "https://a2zbusinesssolution.org/customers/customerlist/Confirmed",
+  "https://a2zbusinesssolution.org/customers/customerlist/Created"
+ ]
+}
