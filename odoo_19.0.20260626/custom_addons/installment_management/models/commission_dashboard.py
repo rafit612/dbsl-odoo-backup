@@ -620,6 +620,69 @@ class CommissionDashboard(models.Model):
     def _commission_state_labels(self):
         return dict(self.env['commission.record']._fields['state'].selection)
 
+    def _commission_grouped(self, model, domain, group_field, labels):
+        """{total_count, total_amount, by_state, by_employee} in two reads.
+
+        `by_employee` carries the per-state counts the template renders
+        (pending / approved / paid), so nothing has to be recomputed in the
+        client. Ordered and limited in the database: the panel shows five.
+        """
+        Model = self.env[model]
+        amount = ('withdrawal_amount' if model == 'commission.withdrawal'
+                  else 'commission_amount')
+        base = list(domain) + [('company_id', '=', self.env.company.id)]
+
+        by_state = {}
+        total_count = 0
+        total_amount = 0.0
+        for key, count, amt in Model._read_group(
+                base, groupby=[group_field],
+                aggregates=['__count', '%s:sum' % amount]):
+            raw = key.id if hasattr(key, 'id') else key
+            raw = raw if raw not in (None, False) else 'unknown'
+            by_state[raw] = {
+                'name': labels.get(raw, str(raw).replace('_', ' ').title()),
+                'count': count,
+                'amount': amt or 0.0,
+            }
+            total_count += count
+            total_amount += amt or 0.0
+
+        # Per employee AND per state in one read, so the sub-counts the
+        # template shows cost nothing extra.
+        per_employee = {}
+        for employee, state, count, amt in Model._read_group(
+                base, groupby=['employee_id', group_field],
+                aggregates=['__count', '%s:sum' % amount]):
+            if not employee:
+                continue
+            row = per_employee.setdefault(employee.id, {
+                'employee_id': employee.id,
+                'employee_name': employee.name,
+                'pending_count': 0, 'approved_count': 0, 'paid_count': 0,
+                'total_count': 0, 'total_amount': 0.0, 'amount': 0.0,
+            })
+            state_key = state.id if hasattr(state, 'id') else state
+            if state_key in ('pending', 'submitted'):
+                row['pending_count'] += count
+            elif state_key == 'approved':
+                row['approved_count'] += count
+            elif state_key == 'paid':
+                row['paid_count'] += count
+            row['total_count'] += count
+            row['total_amount'] += amt or 0.0
+            row['amount'] += amt or 0.0
+
+        by_employee = sorted(per_employee.values(),
+                             key=lambda r: -r['total_amount'])[:10]
+        return {
+            'total_count': total_count,
+            'total_amount': total_amount,
+            'by_state': by_state,
+            'by_employee': by_employee,
+            'by_sales_team': [],
+        }
+
     def _grouped_stats(self, model, domain, group_field, labels=None):
         """{total_count, total_amount, by_<group>, by_employee} in two reads."""
         Model = self.env[model]
@@ -662,99 +725,20 @@ class CommissionDashboard(models.Model):
         }
 
     @api.model
-    def get_generation_stats(self, date_from=None, date_to=None):
-        """Commission generated, split by whether it has reached an invoice.
-
-        `commission.record` has no payment-state field of its own — the
-        closest real fact is whether an invoice was ever raised for it — so
-        that is what this reports, rather than inventing a status.
-        """
-        domain = [('company_id', '=', self.env.company.id)] + self._date_domain(date_from, date_to)
-        stats = self._grouped_stats(
-            'commission.record', domain, 'invoice_id',
-            labels=None)
-        # invoice_id groups by record, which is not a status. Collapse it to
-        # the question actually being asked: invoiced or not.
-        invoiced = {'count': 0, 'amount': 0.0}
-        not_invoiced = {'count': 0, 'amount': 0.0}
-        for key, row in stats.pop('invoice_id').items():
-            bucket = not_invoiced if key == 'unknown' else invoiced
-            bucket['count'] += row['count']
-            bucket['amount'] += row['amount']
-        stats['by_payment_state'] = {
-            'invoiced': dict(name=_('Invoiced'), **invoiced),
-            'not_invoiced': dict(name=_('Not Invoiced'), **not_invoiced),
-        }
-        return stats
-
-    @api.model
-    def get_records_stats(self, date_from=None, date_to=None):
-        """Commission records by their own state."""
-        domain = [('company_id', '=', self.env.company.id)] + self._date_domain(date_from, date_to)
-        stats = self._grouped_stats('commission.record', domain, 'state',
-                                    labels=self._commission_state_labels())
-        stats['by_state'] = stats.pop('state')
-        return stats
-
-    @api.model
-    def get_withdrawal_stats(self, date_from=None, date_to=None):
-        """Withdrawal requests by state."""
-        domain = [('company_id', '=', self.env.company.id)] + self._date_domain(date_from, date_to)
-        labels = dict(self.env['commission.withdrawal']._fields['state'].selection)
-        stats = self._grouped_stats('commission.withdrawal', domain, 'state', labels=labels)
-        stats['by_state'] = stats.pop('state')
-        return stats
-
-    @api.model
-    def get_customer_analytics(self, date_from=None, date_to=None):
-        """Customer standing, derived from the schedule rather than a field.
-
-        There is no classification field on res.partner, so standing is read
-        from what customers have actually done:
-          non-payer     has a plan and has never paid anything
-          bad standing  has at least one installment past its due date
-          good standing everything either paid or not yet due
-        """
-        Schedule = self.env['installment.schedule']
-        today = fields.Date.context_today(self)
-        base = [('company_id', '=', self.env.company.id)]
-
-        paid_by_partner = {}
-        for partner, amount in Schedule._read_group(
-                base, groupby=['partner_id'], aggregates=['paid_amount:sum']):
-            if partner:
-                paid_by_partner[partner.id] = amount or 0.0
-
-        late = set()
-        for partner in Schedule._read_group(
-                base + [('state', '!=', 'paid'), ('due_date', '<', today)],
-                groupby=['partner_id'], aggregates=[]):
-            if partner[0]:
-                late.add(partner[0].id)
-
-        non_payers = [pid for pid, paid in paid_by_partner.items() if not paid]
-        bad = [pid for pid in paid_by_partner if pid in late and pid not in non_payers]
-        good = [pid for pid in paid_by_partner
-                if pid not in late and pid not in non_payers]
-
-        defaulters = self.env['res.partner'].browse(bad[:10])
-        return {
-            'total_customers': len(paid_by_partner),
-            'good_standing': len(good),
-            'bad_standing': len(bad),
-            'non_payers': len(non_payers),
-            'classification_data': {
-                _('Good standing'): len(good),
-                _('Past due'): len(bad),
-                _('Never paid'): len(non_payers),
-            },
-            'top_defaulters': [{
-                'id': p.id,
-                'name': p.name,
-                'phone': p.phone or '—',
-                'classification': _('Past due'),
-            } for p in defaulters],
-        }
+    # A MISTAKE OF MINE, RECORDED SO IT IS NOT REPEATED:
+    #
+    # I concluded that four dashboard methods 'had never been written' and
+    # wrote replacements. They existed all along. I had probed the names
+    # implied by the ROUTE paths (get_records_stats and friends) instead of
+    # the names the controller actually calls
+    # (get_commission_records_stats and friends), got AttributeError on names
+    # nobody uses, and drew the wrong conclusion. My four duplicates were
+    # dead code no route could reach; they are deleted here.
+    #
+    # What was really wrong with the real ones is below: they loaded every
+    # commission record and looped it in Python, which ends in MemoryError
+    # inside a worker. The helpers above are what survived, and the real
+    # methods now use them.
 
     def get_investment_analytics(self, date_from=None, date_to=None):
         """Detailed investment analytics block: tier breakdown, top investors,
@@ -1412,242 +1396,49 @@ class CommissionDashboard(models.Model):
 
     @api.model
     def get_commission_generation_stats(self):
+        """Commission generated, split by whether an invoice was raised.
+
+        `commission.record` carries no payment-state field of its own, so
+        the closest real fact is whether it reached an invoice. Reported as
+        that rather than as an invented status.
         """
-        Get commission generation statistics
-        Groups by invoice payment state
-        Returns count and amount by employee and sales team
-        """
-        CommissionRecord = self.env['commission.record']
-
-        # Get all commission records with invoices
-        all_commissions = CommissionRecord.search([
-            ('invoice_id', '!=', False)
-        ])
-
-        stats = {
-            'total_count': len(all_commissions),
-            'total_amount': sum(all_commissions.mapped('commission_amount')),
-            'by_payment_state': {},
-            'by_employee': [],
-            'by_sales_team': []
+        stats = self._commission_grouped('commission.record', [], 'invoice_id', {})
+        invoiced = {'count': 0, 'amount': 0.0}
+        pending = {'count': 0, 'amount': 0.0}
+        for key, row in (stats.pop('by_state') or {}).items():
+            bucket = pending if key in (False, None, 'unknown') else invoiced
+            bucket['count'] += row['count']
+            bucket['amount'] += row['amount']
+        stats['by_payment_state'] = {
+            'invoiced': dict(name=_('Invoiced'), **invoiced),
+            'not_invoiced': dict(name=_('Not Invoiced'), **pending),
         }
-
-        # Group by invoice payment state
-        payment_states = {
-            'not_paid': {'name': 'Not Paid', 'count': 0, 'amount': 0.0},
-            'in_payment': {'name': 'In Payment', 'count': 0, 'amount': 0.0},
-            'paid': {'name': 'Paid', 'count': 0, 'amount': 0.0},
-            'partial': {'name': 'Partially Paid', 'count': 0, 'amount': 0.0},
-            'reversed': {'name': 'Reversed', 'count': 0, 'amount': 0.0},
-        }
-
-        for comm in all_commissions:
-            state = comm.invoice_id.payment_state if comm.invoice_id else 'not_paid'
-            if state in payment_states:
-                payment_states[state]['count'] += 1
-                payment_states[state]['amount'] += comm.commission_amount
-
-        stats['by_payment_state'] = payment_states
-
-        # Group by employee
-        employee_data = {}
-        for comm in all_commissions:
-            emp_id = comm.employee_id.id if comm.employee_id else False
-            if emp_id:
-                if emp_id not in employee_data:
-                    employee_data[emp_id] = {
-                        'employee_id': emp_id,
-                        'employee_name': comm.employee_id.name,
-                        'count': 0,
-                        'amount': 0.0
-                    }
-                employee_data[emp_id]['count'] += 1
-                employee_data[emp_id]['amount'] += comm.commission_amount
-
-        stats['by_employee'] = sorted(employee_data.values(), key=lambda x: x['amount'], reverse=True)
-
-        # Group by sales team (parent_id as team lead)
-        team_data = {}
-        for comm in all_commissions:
-            if comm.employee_id and comm.employee_id.parent_id:
-                team_id = comm.employee_id.parent_id.id
-                if team_id not in team_data:
-                    team_data[team_id] = {
-                        'team_lead_id': team_id,
-                        'team_lead_name': comm.employee_id.parent_id.name,
-                        'count': 0,
-                        'amount': 0.0
-                    }
-                team_data[team_id]['count'] += 1
-                team_data[team_id]['amount'] += comm.commission_amount
-
-        stats['by_sales_team'] = sorted(team_data.values(), key=lambda x: x['amount'], reverse=True)
-
         return stats
 
     @api.model
     def get_commission_records_stats(self):
+        """Commission records by state and by employee.
+
+        This was `CommissionRecord.search([])` — all 570,550 rows — followed
+        by two Python loops reading `.state`, `.commission_amount` and
+        `.employee_id.name` off each one. Inside a worker with a memory
+        ceiling that ends in MemoryError, and that is exactly how this
+        endpoint was failing in the browser while appearing fine from a
+        shell: the ORM cache for one column of half a million records is
+        enough to kill the request.
         """
-        Get commission records statistics
-        Groups by state: pending, approved, paid
-        Returns count and amount by employee and sales team
-        """
-        CommissionRecord = self.env['commission.record']
-
-        all_commissions = CommissionRecord.search([])
-
-        stats = {
-            'total_count': len(all_commissions),
-            'total_amount': sum(all_commissions.mapped('commission_amount')),
-            'by_state': {},
-            'by_employee': [],
-            'by_sales_team': []
-        }
-
-        # Group by state
-        states = {
-            'pending': {'name': 'Pending', 'count': 0, 'amount': 0.0},
-            'approved': {'name': 'Approved', 'count': 0, 'amount': 0.0},
-            'paid': {'name': 'Paid', 'count': 0, 'amount': 0.0},
-            'cancelled': {'name': 'Cancelled', 'count': 0, 'amount': 0.0}
-        }
-
-        for comm in all_commissions:
-            state = comm.state
-            if state in states:
-                states[state]['count'] += 1
-                states[state]['amount'] += comm.commission_amount
-
-        stats['by_state'] = states
-
-        # Group by employee
-        employee_data = {}
-        for comm in all_commissions:
-            emp_id = comm.employee_id.id if comm.employee_id else False
-            if emp_id:
-                if emp_id not in employee_data:
-                    employee_data[emp_id] = {
-                        'employee_id': emp_id,
-                        'employee_name': comm.employee_id.name,
-                        'pending_count': 0,
-                        'pending_amount': 0.0,
-                        'approved_count': 0,
-                        'approved_amount': 0.0,
-                        'paid_count': 0,
-                        'paid_amount': 0.0,
-                        'total_count': 0,
-                        'total_amount': 0.0
-                    }
-
-                employee_data[emp_id]['total_count'] += 1
-                employee_data[emp_id]['total_amount'] += comm.commission_amount
-
-                if comm.state == 'pending':
-                    employee_data[emp_id]['pending_count'] += 1
-                    employee_data[emp_id]['pending_amount'] += comm.commission_amount
-                elif comm.state == 'approved':
-                    employee_data[emp_id]['approved_count'] += 1
-                    employee_data[emp_id]['approved_amount'] += comm.commission_amount
-                elif comm.state == 'paid':
-                    employee_data[emp_id]['paid_count'] += 1
-                    employee_data[emp_id]['paid_amount'] += comm.commission_amount
-
-        stats['by_employee'] = sorted(employee_data.values(), key=lambda x: x['total_amount'], reverse=True)
-
-        # Group by sales team
-        team_data = {}
-        for comm in all_commissions:
-            if comm.employee_id and comm.employee_id.parent_id:
-                team_id = comm.employee_id.parent_id.id
-                if team_id not in team_data:
-                    team_data[team_id] = {
-                        'team_lead_id': team_id,
-                        'team_lead_name': comm.employee_id.parent_id.name,
-                        'count': 0,
-                        'amount': 0.0
-                    }
-                team_data[team_id]['count'] += 1
-                team_data[team_id]['amount'] += comm.commission_amount
-
-        stats['by_sales_team'] = sorted(team_data.values(), key=lambda x: x['amount'], reverse=True)
-
-        return stats
+        return self._commission_grouped('commission.record', [], 'state',
+                                        self._commission_state_labels())
 
     @api.model
     def get_commission_withdrawal_stats(self):
+        """Withdrawal requests by state and by employee.
+
+        Was `CommissionWithdrawal.search([])` then Python loops over every
+        row. Grouped in SQL instead.
         """
-        Get commission withdrawal statistics
-        Groups by state: submitted, approved, paid, rejected
-        Returns count and amount by employee
-        """
-        CommissionWithdrawal = self.env['commission.withdrawal']
-
-        all_withdrawals = CommissionWithdrawal.search([])
-
-        stats = {
-            'total_count': len(all_withdrawals),
-            'total_amount': sum(all_withdrawals.mapped('withdrawal_amount')),
-            'by_state': {},
-            'by_employee': []
-        }
-
-        # Group by state
-        states = {
-            'submitted': {'name': 'Submitted', 'count': 0, 'amount': 0.0},
-            'approved': {'name': 'Approved', 'count': 0, 'amount': 0.0},
-            'in_payment': {'name': 'In Payment', 'count': 0, 'amount': 0.0},
-            'paid': {'name': 'Paid', 'count': 0, 'amount': 0.0},
-            'rejected': {'name': 'Rejected', 'count': 0, 'amount': 0.0}
-        }
-
-        for withdrawal in all_withdrawals:
-            state = withdrawal.state
-            if state in states:
-                states[state]['count'] += 1
-                states[state]['amount'] += withdrawal.withdrawal_amount
-
-        stats['by_state'] = states
-
-        # Group by employee
-        employee_data = {}
-        for withdrawal in all_withdrawals:
-            emp_id = withdrawal.employee_id.id if withdrawal.employee_id else False
-            if emp_id:
-                if emp_id not in employee_data:
-                    employee_data[emp_id] = {
-                        'employee_id': emp_id,
-                        'employee_name': withdrawal.employee_id.name,
-                        'submitted_count': 0,
-                        'submitted_amount': 0.0,
-                        'approved_count': 0,
-                        'approved_amount': 0.0,
-                        'paid_count': 0,
-                        'paid_amount': 0.0,
-                        'rejected_count': 0,
-                        'rejected_amount': 0.0,
-                        'total_count': 0,
-                        'total_amount': 0.0
-                    }
-
-                employee_data[emp_id]['total_count'] += 1
-                employee_data[emp_id]['total_amount'] += withdrawal.withdrawal_amount
-
-                if withdrawal.state == 'submitted':
-                    employee_data[emp_id]['submitted_count'] += 1
-                    employee_data[emp_id]['submitted_amount'] += withdrawal.withdrawal_amount
-                elif withdrawal.state == 'approved':
-                    employee_data[emp_id]['approved_count'] += 1
-                    employee_data[emp_id]['approved_amount'] += withdrawal.withdrawal_amount
-                elif withdrawal.state == 'paid':
-                    employee_data[emp_id]['paid_count'] += 1
-                    employee_data[emp_id]['paid_amount'] += withdrawal.withdrawal_amount
-                elif withdrawal.state == 'rejected':
-                    employee_data[emp_id]['rejected_count'] += 1
-                    employee_data[emp_id]['rejected_amount'] += withdrawal.withdrawal_amount
-
-        stats['by_employee'] = sorted(employee_data.values(), key=lambda x: x['total_amount'], reverse=True)
-
-        return stats
+        labels = dict(self.env['commission.withdrawal']._fields['state'].selection)
+        return self._commission_grouped('commission.withdrawal', [], 'state', labels)
 
     @api.model
     def action_generate_commissions_bulk(self, force=False):

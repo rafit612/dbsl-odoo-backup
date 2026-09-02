@@ -101,13 +101,49 @@
                     </div>
                 </div>
 
-                <!-- Loading -->
+                <!-- Loading.
+                     A skeleton rather than a centred spinner: it holds the
+                     page's shape so nothing jumps when the real cards land,
+                     and it shows immediately instead of after the slowest of
+                     twelve endpoints. Sections then fill in as their own data
+                     arrives — the spinner used to cover a page where eleven
+                     answers were already sitting ready. -->
                 <t t-if="state.loading">
-                    <div class="text-center py-5">
-                        <i class="fa fa-spinner fa-spin fa-3x"/>
-                        <p class="mt-3">Loading dashboard...</p>
+                    <div class="dbsl-section mb-4" aria-busy="true" aria-live="polite">
+                        <div class="dbsl-section-head">
+                            <span class="dbsl-skel dbsl-skel-icon"/>
+                            <span class="dbsl-skel dbsl-skel-title"/>
+                        </div>
+                        <div class="stats-grid">
+                            <t t-foreach="[1,2,3,4,5]" t-as="n" t-key="n">
+                                <div class="stat-card">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <span class="dbsl-skel dbsl-skel-label"/>
+                                            <span class="dbsl-skel dbsl-skel-value"/>
+                                            <span class="dbsl-skel dbsl-skel-sub"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                        <div class="text-muted small mt-3">
+                            Loading
+                            <t t-if="state.sectionsExpected">
+                                — <t t-esc="state.sectionsLoaded"/> of
+                                <t t-esc="state.sectionsExpected"/> sections
+                            </t>
+                        </div>
                     </div>
                 </t>
+
+                <!-- Still finishing, but the page is already usable. -->
+                <div class="text-muted small mb-3 d-flex align-items-center gap-2"
+                     t-if="!state.loading and state.sectionsExpected and state.sectionsLoaded &lt; state.sectionsExpected">
+                    <i class="fa fa-circle-o-notch fa-spin"/>
+                    <span><t t-esc="state.sectionsLoaded"/> of
+                    <t t-esc="state.sectionsExpected"/> sections loaded…</span>
+                </div>
 
                 <!-- Content -->
                 <t t-else="">

@@ -389,6 +389,28 @@
         margin-bottom: 24px;
     }
 
+    // ── skeleton placeholders ────────────────────────────────────
+    // A shimmer, not a spinner: it occupies the same space the real card
+    // will, so the layout does not jump when data lands. 1.2s is slow
+    // enough to read as "working" without drawing the eye — this is the
+    // one place a longer duration is right, because it is ambient rather
+    // than a response to an action.
+    .dbsl-skel {
+        display: block;
+        border-radius: 6px;
+        background: linear-gradient(90deg,
+                    var(--dbsl-border) 25%,
+                    var(--dbsl-surface) 50%,
+                    var(--dbsl-border) 75%);
+        background-size: 200% 100%;
+        animation: dbsl-skel-shimmer 1.2s ease-in-out infinite;
+    }
+    .dbsl-skel-icon  { width: 28px; height: 28px; border-radius: 8px; }
+    .dbsl-skel-title { width: 180px; height: 18px; }
+    .dbsl-skel-label { width: 60%;  height: 11px; margin-bottom: 10px; }
+    .dbsl-skel-value { width: 85%;  height: 26px; margin-bottom: 10px; }
+    .dbsl-skel-sub   { width: 45%;  height: 10px; }
+
     .stat-card {
         background: var(--dbsl-surface);
         border: 1px solid var(--dbsl-border);
@@ -665,7 +687,29 @@
     @media (max-width: 768px) {
         padding: 16px;
         .stats-grid { grid-template-columns: 1fr; }
-        .stat-card { padding: 16px 18px; }
+        // ── skeleton placeholders ────────────────────────────────────
+    // A shimmer, not a spinner: it occupies the same space the real card
+    // will, so the layout does not jump when data lands. 1.2s is slow
+    // enough to read as "working" without drawing the eye — this is the
+    // one place a longer duration is right, because it is ambient rather
+    // than a response to an action.
+    .dbsl-skel {
+        display: block;
+        border-radius: 6px;
+        background: linear-gradient(90deg,
+                    var(--dbsl-border) 25%,
+                    var(--dbsl-surface) 50%,
+                    var(--dbsl-border) 75%);
+        background-size: 200% 100%;
+        animation: dbsl-skel-shimmer 1.2s ease-in-out infinite;
+    }
+    .dbsl-skel-icon  { width: 28px; height: 28px; border-radius: 8px; }
+    .dbsl-skel-title { width: 180px; height: 18px; }
+    .dbsl-skel-label { width: 60%;  height: 11px; margin-bottom: 10px; }
+    .dbsl-skel-value { width: 85%;  height: 26px; margin-bottom: 10px; }
+    .dbsl-skel-sub   { width: 45%;  height: 10px; }
+
+    .stat-card { padding: 16px 18px; }
         .stat-card .stat-value { font-size: 22px; }
     }
 }
@@ -1762,3 +1806,14 @@
     }
 }
 
+
+@keyframes dbsl-skel-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+// Someone who has asked for less motion gets a flat placeholder, not a
+// shimmer running forever in the corner of their eye.
+@media (prefers-reduced-motion: reduce) {
+    .dbsl-skel { animation: none; background: var(--dbsl-border); }
+}

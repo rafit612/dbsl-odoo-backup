@@ -35,6 +35,8 @@ export class CommissionDashboard extends Component {
             investmentAnalytics: {},
             selectedPeriod: 'month',
             failedSections: [],
+            sectionsExpected: 0,
+            sectionsLoaded: 0,
             accounting: {},
             dateFrom: null,
             dateTo: null,
@@ -163,19 +165,33 @@ export class CommissionDashboard extends Component {
                 ['investmentAnalytics','/commission/dashboard/investment_analytics', params],
                 ['accounting',         '/commission/dashboard/accounting_stats',   params],
             ];
-            const results = await Promise.allSettled(
-                requests.map(([, route, args]) => rpc(route, args)));
-
+            // Assign each result AS IT ARRIVES, rather than waiting for all
+            // twelve. The endpoints differ by two orders of magnitude —
+            // top_performers returns in milliseconds, statistics takes about
+            // a second and a half — so waiting for the slowest before drawing
+            // anything means staring at a spinner while eleven answers sit
+            // ready. Sections now fill in as their data lands.
             const failed = [];
-            results.forEach((result, index) => {
-                const [key, route] = requests[index];
-                if (result.status === "fulfilled") {
-                    this.state[key] = result.value;
-                } else {
-                    failed.push(route);
-                    console.error(`Dashboard: ${route} failed`, result.reason);
-                }
-            });
+            this.state.sectionsExpected = requests.length;
+            this.state.sectionsLoaded = 0;
+
+            await Promise.allSettled(requests.map(([key, route, args]) =>
+                rpc(route, args).then(
+                    (value) => {
+                        this.state[key] = value;
+                        this.state.sectionsLoaded += 1;
+                        // Stop covering the page the moment there is
+                        // something real to show.
+                        this.state.loading = false;
+                    },
+                    (reason) => {
+                        failed.push(route);
+                        this.state.sectionsLoaded += 1;
+                        this.state.loading = false;
+                        console.error(`Dashboard: ${route} failed`, reason);
+                    },
+                )));
+
             this.state.failedSections = failed;
         } catch (error) {
             // Reaching here now means something outside the eleven requests
