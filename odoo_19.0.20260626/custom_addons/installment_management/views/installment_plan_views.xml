@@ -32,6 +32,22 @@
                     <button name="action_confirm" string="Confirm" type="object"
                             class="oe_highlight"
                             invisible="state != 'draft'"/>
+                    <!-- For migrated plans. Confirm cannot be used on them: it
+                         unlinks the schedule and regenerates it, which would
+                         destroy the migrated lines and their paid amounts.
+                         These two do one half each, and neither rewrites a
+                         line that already exists. -->
+                    <button name="action_create_sale_order_only"
+                            string="Attach Sale Order" type="object"
+                            class="btn-secondary" icon="fa-file-text-o"
+                            invisible="state == 'draft' or sale_order_id != False"
+                            help="Create the sale order for a plan that already has a schedule. The schedule and its payments are not touched."/>
+                    <button name="action_generate_missing_schedule"
+                            string="Add Missing Installments" type="object"
+                            class="btn-secondary" icon="fa-calendar-plus-o"
+                            confirm="This adds installments for the part of the contract that has none. Existing lines and their payments are left alone. Continue?"
+                            invisible="state == 'draft' or missing_installment_count &lt;= 0"
+                            help="Adds installments for the contract value that has no schedule rows. Never rewrites existing lines."/>
                     <button name="action_set_full_payment" string="Full Pay" type="object"
                             class="btn-secondary"
                             icon="fa-money"

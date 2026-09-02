@@ -174,6 +174,27 @@ class InstallmentPlan(models.Model):
         tracking=True,
         default=0.0
     )
+    # v19.0.2.2.3: how many installment ROWS the plan is short of.
+    #
+    # Counted in rows, deliberately not in money. My first attempt compared
+    # `financed_amount` against the schedule total and reported an unscheduled
+    # balance on 2,726 of 2,812 plans — because `financed_amount` equals
+    # `total_amount` and does NOT subtract the down payment, so every plan's
+    # booking and down payment looked unscheduled. On top of that the source's
+    # own schedule totals only reconcile to total-minus-down on about 82% of
+    # plans, so no money comparison here is trustworthy enough to drive a
+    # button that writes hundreds of installments.
+    #
+    # Rows against `installment_months` is unambiguous. On this database it
+    # isolates 74 plans: 3 with no schedule at all, 67 with fewer than five
+    # rows against twelve months or more, and 4 otherwise short.
+    missing_installment_count = fields.Integer(
+        string='Missing Installments',
+        compute='_compute_missing_installment_count',
+        help='How many installment rows the plan is short of its own '
+             'installment count. Zero on a normally confirmed plan.',
+    )
+
     financed_amount = fields.Monetary(
         string='Financed Amount',
         compute='_compute_financed_amount',
@@ -1451,6 +1472,126 @@ class InstallmentPlan(models.Model):
                 'Plan switched to Full Payment mode (1-month, 0%s interest): '
                 'the full amount will be collected as a single installment.'
             ) % '%')
+
+    @api.depends('installment_months', 'installment_schedule_ids')
+    def _compute_missing_installment_count(self):
+        for plan in self:
+            have = len(plan.installment_schedule_ids)
+            want = plan.installment_months or 0
+            plan.missing_installment_count = max(want - have, 0)
+
+    def action_create_sale_order_only(self):
+        """Attach a sale order to a plan that already has a schedule.
+
+        `action_confirm()` cannot be used on a migrated plan: it UNLINKS the
+        existing schedule and regenerates it, which on this database would
+        destroy 392,246 migrated lines and every paid amount recorded against
+        them. That is why every migrated plan has no sale order.
+
+        This does only the sale-order half. It never reads or writes
+        `installment_schedule_ids`, so the schedule and its payments cannot be
+        affected whatever happens here.
+        """
+        created = self.env['sale.order']
+        for plan in self:
+            if plan.sale_order_id:
+                continue
+            if not plan.product_line_ids:
+                raise UserError(_(
+                    'Plan %s has no product lines, so there is nothing to put '
+                    'on a sale order.') % plan.display_name)
+            before = len(plan.installment_schedule_ids)
+            order = plan._create_sale_order()
+            plan.sale_order_id = order.id
+            after = len(plan.installment_schedule_ids)
+            # Belt and braces. The schedule must be untouched; if a future
+            # change to _create_sale_order ever regenerates it, fail loudly
+            # here rather than silently lose migrated lines.
+            if before != after:
+                raise UserError(_(
+                    'Refusing to continue: creating the sale order changed the '
+                    'schedule of plan %s from %s lines to %s. The schedule '
+                    'must not be touched.') % (plan.display_name, before, after))
+            plan.message_post(body=_(
+                'Sale order %s attached. The existing %s schedule lines were '
+                'left untouched.') % (order.name, before))
+            created |= order
+        if not created:
+            raise UserError(_('Every selected plan already has a sale order.'))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Sale Orders'),
+            'res_model': 'sale.order',
+            'view_mode': 'list,form' if len(created) > 1 else 'form',
+            'res_id': created.id if len(created) == 1 else False,
+            'domain': [('id', 'in', created.ids)],
+        }
+
+    def action_generate_missing_schedule(self):
+        """Add the installment rows the plan is short of.
+
+        The A2Z migration found sales where booking and down payment money had
+        arrived but the mother software had never created the installment
+        schedule — `installmentmst` holds not one row for them. Odoo reproduced
+        that faithfully, so those plans show nothing due while the
+        application's own receipt says millions are owed.
+
+        Each new row is priced at the plan's own `monthly_installment`, which
+        is a stored computed field, rather than at a figure derived by
+        subtracting the schedule from the contract. That subtraction is not
+        reliable on this data: `financed_amount` does not exclude the down
+        payment, and the source's schedule totals reconcile to
+        total-minus-down on only about 82% of plans.
+
+        ADDS ONLY. Rows already on the plan, and any money recorded as paid
+        against them, are left exactly as they are — the opposite of
+        `action_confirm()`, which begins by unlinking them.
+        """
+        for plan in self:
+            missing = plan.missing_installment_count
+            if not missing:
+                raise UserError(_(
+                    'Plan %s already has %s rows for %s installments. Nothing '
+                    'to add.') % (plan.display_name,
+                                  len(plan.installment_schedule_ids),
+                                  plan.installment_months))
+            per = plan.monthly_installment
+            if per <= 0:
+                raise UserError(_(
+                    'Plan %s has no monthly installment amount, so new rows '
+                    'would be priced at zero. Set the plan amounts first.')
+                    % plan.display_name)
+
+            existing = plan.installment_schedule_ids
+            dates = [d for d in existing.mapped('due_date') if d]
+            start = max(dates) if dates else plan.first_installment_date
+            if not start:
+                raise UserError(_(
+                    'Plan %s has no start date and no existing due date, so '
+                    'the new installments have nothing to count from.')
+                    % plan.display_name)
+
+            # `max()` on an empty sequence raises, and three of these plans
+            # have no schedule row at all — which is exactly the case this
+            # method exists for. Guard the empty set, not just the missing
+            # date.
+            numbers = [n for n in existing.mapped('installment_number') if n]
+            first_number = (max(numbers) if numbers else 0) + 1
+            rows = [{
+                'plan_id': plan.id,
+                'installment_number': first_number + i,
+                'due_date': start + relativedelta(months=i + 1),
+                'amount': per,
+                'principal_amount': per,
+                'interest_amount': 0.0,
+                'state': 'pending',
+            } for i in range(missing)]
+            self.env['installment.schedule'].create(rows)
+            plan.message_post(body=_(
+                'Added %s installments of %s. The %s existing lines and their '
+                'payments were not touched.')
+                % (len(rows), per, len(existing)))
+        return True
 
     def action_confirm(self):
         """Confirm installment plan and create sales quotation"""
