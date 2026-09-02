@@ -57,10 +57,28 @@ def source_sum(table, column, bizid=BIZID):
     return total
 
 
+class SqlError(RuntimeError):
+    """psql refused the query. Never silently a zero result."""
+
+
 def q(client, sql):
     """One query -> list of dicts. psql output is parsed rather than using a
-    driver, because the database is only reachable through the SSH session."""
+    driver, because the database is only reachable through the SSH session.
+
+    A REFUSED query raises. It used to return [], and an empty list reads
+    exactly like a clean pass: `WHERE e.job_id IS NULL` on Odoo 19 errors
+    (the column moved to hr_version) and was reported as "0 agents with no
+    designation" when there were three; a wrong column name in the receipt
+    check reported "0 customers disagree" when it had compared nothing at
+    all. Both looked like good news. A genuinely empty result still comes
+    back as [] — psql prints a header and "(0 rows)" for that, so the two
+    cases are distinguishable and must stay so.
+    """
     rc, out, err = C.run_sql(client, sql)
+    if rc != 0 or 'ERROR:' in (err or ''):
+        first = next((l for l in (err or '').splitlines() if 'ERROR:' in l),
+                     (err or '').strip()[:200])
+        raise SqlError('%s\n  in: %s' % (first, ' '.join(sql.split())[:200]))
     text = out or ''
     lines = [l for l in text.splitlines() if l.strip()]
     if len(lines) < 2:

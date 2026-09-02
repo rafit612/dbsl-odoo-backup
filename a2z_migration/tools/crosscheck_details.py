@@ -281,17 +281,29 @@ def collections(cl):
     if not rows:
         print('   no collections.csv yet — this one is server-bound at ~2/s')
         return
-    print('   receipts read                                     %s' % m(len(rows)))
+    total = len(load(os.path.join(ROOT, 'webexport', 'reports',
+                                  'list__collections_collected.csv')))
+    print('   receipts read                                     %s of %s' % (m(len(rows)), m(total)))
+    if len(rows) < total:
+        print('   (still harvesting — everything below is on what has arrived)')
+
     amt = sum(f(r.get('Received Amount')) for r in rows)
     print('   received on them                                  %s' % m(amt))
 
-    # Against the dump's own collection rows.
-    coll = {r.get('xcollectionno'): r for r in load(os.path.join(OUT, 'collection.csv'), '100')}
+    # The receipt number IS the collection number: /showinvoice/1 renders
+    # receipt #00001, which is installmentcoll.xcollectionno 1.
+    coll = {}
+    for r in load(os.path.join(OUT, 'installmentcoll.csv'), '100'):
+        key = (r.get('xcollectionno') or '').strip()
+        if key:
+            coll[key] = r
+
     agree = off = absent = 0
+    cust_ok = cust_bad = 0
     examples = []
     for r in rows:
-        key = (r.get('Receipt No') or '').lstrip('#').lstrip('0') or '0'
-        d = coll.get(key) or coll.get(r.get('_key', ''))
+        key = (r.get('_url') or '').rsplit('/', 1)[-1]
+        d = coll.get(key)
         if not d:
             absent += 1
             continue
@@ -301,14 +313,87 @@ def collections(cl):
             off += 1
             if len(examples) < 5:
                 examples.append((key, r.get('Received Amount'), d.get('xamount')))
-    print('   receipt amount matches the dump                    %s' % m(agree))
+        if (r.get('Ref No') or '').strip() == (d.get('xcus') or '').strip():
+            cust_ok += 1
+        else:
+            cust_bad += 1
+
+    chk('receipt amount matches the dump', agree, agree + off, 0)
+    chk('receipt names the same customer as the dump', cust_ok, cust_ok + cust_bad, 0)
     if off:
-        print('   receipt amount differs                             %s  <<<' % m(off))
         for k, a, b in examples:
-            print('        %-12s receipt %-16s dump %s' % (k, a, b))
-        ISSUES.append('%d receipts disagree with the dump on amount' % off)
+            print('        receipt %-8s says %-16s dump says %s' % (k, a, b))
     if absent:
-        print('   receipt not found in the dump by number            %s' % m(absent))
+        print('   receipt not in the dump (entered after it was taken)  %s' % m(absent))
+
+    # The receipt carries the customer's OWN running balance — a figure the
+    # dump never stores, because the application computes it. That makes it a
+    # genuinely independent check on Odoo's receivable.
+    #
+    # But the balance is as of THAT RECEIPT'S date, and Odoo's is as of today,
+    # so the two only have to agree on a customer's LAST EVER payment. Compared
+    # against any earlier receipt they differ by everything paid since, which
+    # is not a disagreement at all — an earlier version of this check reported
+    # 193 of them as findings.
+    last_of = {}
+    for key, d in coll.items():
+        cus = (d.get('xcus') or '').strip()
+        if not cus:
+            continue
+        try:
+            num = int(key)
+        except ValueError:
+            continue
+        if cus not in last_of or num > last_of[cus]:
+            last_of[cus] = num
+
+    due = {}
+    for r in rows:
+        ref = (r.get('Ref No') or '').strip()
+        try:
+            num = int((r.get('_url') or '').rsplit('/', 1)[-1])
+        except ValueError:
+            continue
+        if ref and last_of.get(ref) == num and f(r.get('Total Installment Due(Tk.)')):
+            due[ref] = f(r.get('Total Installment Due(Tk.)'))
+
+    print('')
+    print('   receipts that are a customer\'s LAST payment            %s' % m(len(due)))
+    print('      only these can be compared to a balance as of today')
+    if not due:
+        return
+    codes = list(due)
+    odoo = {}
+    for i in range(0, len(codes), 400):
+        inlist = ','.join("'secus_%s'" % c.replace("'", "''") for c in codes[i:i + 400])
+        for row in q(cl, """
+                SELECT d.name AS xmlid,
+                       round(sum(s.amount - coalesce(s.paid_amount,0))::numeric,0) AS due
+                  FROM ir_model_data d
+                  JOIN installment_plan p ON p.partner_id = d.res_id
+                  JOIN installment_schedule s ON s.plan_id = p.id
+                 WHERE d.module = 'a2z' AND d.model = 'res.partner'
+                   AND d.name IN (%s)
+                 GROUP BY 1""" % inlist):
+            odoo[row['xmlid'].replace('secus_', '')] = float(row['due'] or 0)
+
+    near = far = missing = 0
+    worst = []
+    for code, stated in due.items():
+        if code not in odoo:
+            missing += 1
+            continue
+        gap = odoo[code] - stated
+        if abs(gap) <= max(1.0, abs(stated) * 0.001):
+            near += 1
+        else:
+            far += 1
+            worst.append((abs(gap), code, stated, odoo[code]))
+    chk('Odoo owes what the last receipt says', near, near + far, 0)
+    if missing:
+        print('   customer not found in Odoo                        %s' % m(missing))
+    for _g, code, a, b in sorted(worst, reverse=True)[:8]:
+        print('        %-12s receipt says %16s   Odoo says %16s' % (code, m(a), m(b)))
 
 
 SECTIONS = {'customers': customers, 'vouchers': vouchers, 'collections': collections}
