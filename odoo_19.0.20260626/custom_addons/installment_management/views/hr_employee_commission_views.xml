@@ -110,8 +110,31 @@
                                 <field name="total_commission_withdrawn" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
                                 <field name="commission_record_count" string="Total Records"/>
                                 <field name="commission_withdrawal_count" string="Withdrawals"/>
+                                <!-- Drawn against EARNED, not against the drawable
+                                     balance: a balance of zero looks identical for
+                                     someone square and someone already overpaid, and
+                                     only one of those needs chasing. -->
+                                <field name="commission_drawn_state" invisible="1"/>
+                                <field name="commission_overdrawn_amount" widget="monetary"
+                                       options="{'currency_field': 'commission_currency_id'}"
+                                       invisible="commission_drawn_state != 'overdrawn'"
+                                       style="font-weight: bold; color: #a03530;"/>
+                                <field name="commission_undrawn_amount" widget="monetary"
+                                       options="{'currency_field': 'commission_currency_id'}"
+                                       invisible="commission_drawn_state != 'undrawn'"/>
                             </group>
                         </group>
+
+                        <div class="alert alert-danger" role="alert"
+                             invisible="commission_drawn_state != 'overdrawn'">
+                            <strong>Overdrawn.</strong> This person has been paid
+                            <field name="commission_overdrawn_amount" readonly="1" nolabel="1"
+                                   widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                            more than they have earned. Record it as a Loan/Advance
+                            (Commission &gt; Balance Adjustments) so it settles against
+                            future commission, or write off the difference — leaving it
+                            unrecorded means the balance reads zero and nothing flags it.
+                        </div>
 
                         <!-- Balance by Category (only shown once an admin disables
                              "Use Combined Commission Balance" in Settings) -->
@@ -208,6 +231,28 @@
                 </page>
             </xpath>
 
+        </field>
+    </record>
+
+    <!-- Find the people who are ahead of or behind their earnings.
+         Without a filter the only way to answer "who has been overpaid?" is
+         to open employees one at a time. -->
+    <record id="hr_employee_view_search_commission_draw" model="ir.ui.view">
+        <field name="name">hr.employee.search.commission.draw</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_filter"/>
+        <field name="arch" type="xml">
+            <filter name="group_manager" position="before">
+                <separator/>
+                <filter name="commission_overdrawn" string="Commission Overdrawn"
+                        domain="[('commission_drawn_state', '=', 'overdrawn')]"/>
+                <filter name="commission_undrawn" string="Has Commission To Draw"
+                        domain="[('commission_drawn_state', '=', 'undrawn')]"/>
+                <!-- No group_by here on purpose: grouping needs a real
+                     stored column, and this field is computed from two other
+                     computed totals so it cannot be stored. A group_by would
+                     load fine and then fail when someone clicked it. -->
+            </filter>
         </field>
     </record>
 

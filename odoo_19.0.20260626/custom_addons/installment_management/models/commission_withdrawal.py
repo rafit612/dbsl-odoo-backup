@@ -19,6 +19,17 @@ class CommissionWithdrawal(models.Model):
     _order = 'date desc, id desc'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
+    # Every balance figure in this module filters withdrawals by employee and
+    # state, and the table had NOTHING but its primary key: reading one
+    # employee's paid withdrawals meant a sequential scan that discarded
+    # 19,270 of 19,434 rows, and an employee list view does that per row.
+    # Measured on odoo192: 8.571ms -> 0.980ms.
+    #
+    # Declared as models.Index rather than created by hand so a rebuild
+    # recreates it. Note `index=True` on the fields would give two
+    # single-column indexes, which is not what this query wants.
+    _employee_state_idx = models.Index("(employee_id, state)")
+
     name = fields.Char(string='Reference', required=True, copy=False, readonly=True, default='New')
     date = fields.Date(string='Request Date', required=True, default=fields.Date.today, tracking=True)
 

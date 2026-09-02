@@ -2,7 +2,7 @@
 
 from odoo import models, fields, api, _
 from odoo.osv import expression
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 import logging
 
 from .precision_utils import rate_compare, rate_round
@@ -330,6 +330,39 @@ class HrEmployee(models.Model):
         help='Commission pending approval'
     )
 
+    # v19.0.2.1.98: is this person ahead of or behind their earnings?
+    #
+    # `commission_balance` answers "what can they draw now", which is 0 both
+    # for someone square and for someone who has already been overpaid — the
+    # one case that needs chasing is invisible in it. The A2Z migration found
+    # 38 salespeople who had drawn 1,152,756 more than they earned, eleven of
+    # them having earned nothing at all, and nothing on the employee form said
+    # so. These make it visible and searchable.
+    commission_overdrawn_amount = fields.Monetary(
+        string='Overdrawn By',
+        compute='_compute_commission_drawn_status',
+        currency_field='commission_currency_id',
+        help='How much MORE has been withdrawn than earned. Zero unless the '
+             'person is genuinely overdrawn.',
+    )
+    commission_undrawn_amount = fields.Monetary(
+        string='Earned Not Yet Drawn',
+        compute='_compute_commission_drawn_status',
+        currency_field='commission_currency_id',
+        help='Earned but never withdrawn. Zero if the person is overdrawn.',
+    )
+    commission_drawn_state = fields.Selection([
+        ('overdrawn', 'Overdrawn — withdrawn more than earned'),
+        ('settled', 'Settled — drawn exactly what was earned'),
+        ('undrawn', 'Has earnings still to draw'),
+        ('none', 'No commission history'),
+    ], string='Commission Draw Status',
+        compute='_compute_commission_drawn_status',
+        search='_search_commission_drawn_state',
+        help='Set against lifetime earnings, not the drawable balance: a '
+             'balance of zero looks the same for someone square and someone '
+             'already overpaid.')
+
     # v19.0.2.1.33: per-category available balance — only shown/used once an
     # admin disables "Use Combined Commission Balance" (Settings >
     # Installment Management). `commission_balance` above always stays the
@@ -433,6 +466,90 @@ class HrEmployee(models.Model):
             employee.total_commission_earned = t.get('earned', 0.0)
             employee.total_commission_withdrawn = t.get('withdrawn', 0.0)
             employee.commission_balance = t.get('available', 0.0)
+
+    @api.depends('total_commission_earned', 'total_commission_withdrawn')
+    def _compute_commission_drawn_status(self):
+        """Lifetime earned against lifetime withdrawn.
+
+        Deliberately compared on EARNED, not on the drawable balance. Someone
+        who has drawn exactly what they earned and someone who has been paid
+        far too much both show a drawable balance of zero, and only one of them
+        needs a conversation.
+
+        Rounded through the company currency before comparing, so a
+        sub-paisa float residue does not label a settled person overdrawn.
+        """
+        for employee in self:
+            currency = employee.commission_currency_id or employee.company_id.currency_id
+            earned = employee.total_commission_earned or 0.0
+            drawn = employee.total_commission_withdrawn or 0.0
+            gap = currency.round(drawn - earned) if currency else round(drawn - earned, 2)
+            employee.commission_overdrawn_amount = gap if gap > 0 else 0.0
+            employee.commission_undrawn_amount = -gap if gap < 0 else 0.0
+            if not earned and not drawn:
+                employee.commission_drawn_state = 'none'
+            elif gap > 0:
+                employee.commission_drawn_state = 'overdrawn'
+            elif gap < 0:
+                employee.commission_drawn_state = 'undrawn'
+            else:
+                employee.commission_drawn_state = 'settled'
+
+    def _search_commission_drawn_state(self, operator, value):
+        """Make the draw status filterable.
+
+        The field is computed and NOT stored — it is derived from two other
+        computed totals, so it cannot be stored either — and Odoo refuses a
+        search domain or group_by on such a field at view-validation time.
+        A `search=` method is the supported way to keep the filter working:
+        it resolves the condition to a plain list of ids.
+
+        Note there is deliberately no group_by filter in the search view.
+        Grouping needs a real column and cannot be faked this way; offering
+        it would fail at runtime instead of at load time, which is worse.
+        """
+        if operator not in ('=', '!=', 'in', 'not in'):
+            raise UserError(_('Commission Draw Status supports only =, !=, in and not in.'))
+
+        # Odoo 19 NORMALISES the leaf before calling this: a domain written
+        # `('field', '=', 'overdrawn')` arrives here as operator 'in' with
+        # value OrderedSet(['overdrawn']). An OrderedSet is neither a list nor
+        # a tuple, so testing for those two wrapped the whole set inside a
+        # list, nothing ever compared equal, and the filter returned zero rows
+        # while the field itself computed correctly — the field said
+        # "overdrawn" on the form and the filter found nobody.
+        if isinstance(value, str):
+            wanted = {value}
+        else:
+            try:
+                wanted = set(value)
+            except TypeError:
+                wanted = {value}
+        if operator in ('!=', 'not in'):
+            wanted = {'overdrawn', 'settled', 'undrawn', 'none'} - wanted
+
+        # One pass over the whole population, then classify in Python. Doing
+        # it per employee would be one query per row of the list view.
+        employees = self.sudo().search([])
+        totals = self.env['commission.record']._read_balance_totals(employees.ids)
+        matched = []
+        for employee in employees:
+            t = totals.get(employee.id, {})
+            earned = t.get('earned', 0.0) or 0.0
+            drawn = t.get('withdrawn', 0.0) or 0.0
+            currency = employee.commission_currency_id or employee.company_id.currency_id
+            gap = currency.round(drawn - earned) if currency else round(drawn - earned, 2)
+            if not earned and not drawn:
+                state = 'none'
+            elif gap > 0:
+                state = 'overdrawn'
+            elif gap < 0:
+                state = 'undrawn'
+            else:
+                state = 'settled'
+            if state in wanted:
+                matched.append(employee.id)
+        return [('id', 'in', matched)]
 
     def _compute_commission_balance_by_category(self):
         """v19.0.2.1.33: available balance split into the 4 balance
