@@ -137,6 +137,8 @@ Where it stands:
 | 105 | delete the chatter of the invoice layer we invented |
 | 106 | attach a sale order to all 2,812 plans, schedule untouched |
 | 107 | cancel the delivery orders step 106 brought with it |
+| 108 | recompute customer classification — 0 defaulters was wrong |
+| 109 | set project.total_units so Sell-through has a denominator |
 
 Both 101 and 103 are reversible (`A2Z_REPOST_UNDO=YES`, `A2Z_UNCANCEL=YES`) and
 take a `pg_dump` first.

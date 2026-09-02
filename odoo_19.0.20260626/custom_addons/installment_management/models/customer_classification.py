@@ -182,7 +182,25 @@ class ResPartnerClassification(models.Model):
             WITH schedule_data AS (
                 SELECT
                     ip.partner_id,
-                    COUNT(s.id) FILTER (WHERE s.state = 'overdue') AS overdue_count,
+                    -- Overdue is read from the DUE DATE, not from the state.
+                    --
+                    -- This counted s.state = 'overdue'. The cron that writes
+                    -- that state (_cron_update_overdue_status) had never been
+                    -- registered, so on this database NO row carried it when
+                    -- the classification was last computed: every customer
+                    -- came out with overdue_count = 0 and was stored as
+                    -- 'paying_on_time'. 2,785 customers were labelled that way
+                    -- while 2,655 of them had installments past due and 1,147
+                    -- had never paid a taka, and the Defaulters KPI therefore
+                    -- read zero on a book with 2,587,452,900 overdue.
+                    --
+                    -- A partly-paid installment that is late is also overdue
+                    -- and never carries the state either, so the date is the
+                    -- only honest test.
+                    COUNT(s.id) FILTER (
+                        WHERE s.state NOT IN ('paid', 'cancelled')
+                          AND s.due_date IS NOT NULL
+                          AND s.due_date < CURRENT_DATE) AS overdue_count,
                     COUNT(s.id) FILTER (WHERE s.state = 'paid' AND s.paid_date IS NOT NULL AND s.due_date IS NOT NULL AND s.paid_date <= s.due_date) AS paid_on_time_count,
                     COUNT(s.id) FILTER (WHERE s.state = 'paid' AND s.paid_date IS NOT NULL AND s.due_date IS NOT NULL AND s.paid_date > s.due_date) AS paid_late_count,
                     COUNT(s.id) FILTER (WHERE s.state = 'paid') AS total_paid_count,
