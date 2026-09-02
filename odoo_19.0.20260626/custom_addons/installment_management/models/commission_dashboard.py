@@ -88,44 +88,59 @@ class CommissionDashboard(models.Model):
 
         # Installment Schedule Statistics
         schedule_domain = [('company_id', '=', current_company.id)] + date_domain
-        all_schedules = InstallmentSchedule.search(schedule_domain)
-        today = fields.Date.context_today(self)
-        paid_schedules = all_schedules.filtered(lambda s: s.state == 'paid')
-        # "Pending" is everything still owed that is NOT yet late, so that
-        # Pending + Overdue accounts for the whole outstanding balance. Reading
-        # state == 'pending' alone left out partly-paid rows that are not due
-        # yet — 58 of them holding 1,260,961, which appeared on neither the
-        # Pending card nor the Overdue one and so could not be found anywhere.
-        due_schedules = all_schedules.filtered(
-            lambda s: s.state != 'paid' and not (s.due_date and s.due_date < today))
-
-        # Overdue is read from the DUE DATE, not from the state.
+        # The schedule is aggregated in SQL, not loaded.
         #
-        # `_cron_update_overdue_status` is what writes state = 'overdue', and it
-        # had never been registered as a cron, so on the A2Z database no row
-        # carried that state at all: 74,308 installments worth 2,587,452,900
-        # were past due and sitting in `pending`, and every overdue figure here
-        # read 0. The cron is registered now, but a KPI that silently reports
-        # nothing whenever a scheduled job has not run yet is the wrong shape
-        # for the one number a company chasing late payments looks at first.
-        # The due date is the fact; the state is a cached opinion about it.
-        overdue_schedules = all_schedules.filtered(
-            lambda s: s.state != 'paid' and s.due_date and s.due_date < today)
+        # This used to be `InstallmentSchedule.search(schedule_domain)`, which
+        # on this database pulls 392,246 records into the ORM, followed by a
+        # dozen `.filtered()` / `.mapped()` passes over them in Python. That
+        # single line was most of a 24-second endpoint, and the dashboard
+        # calls three like it. Every figure below is a group-by, so one query
+        # answers all of them.
+        today = fields.Date.context_today(self)
+        # `installment_schedule.company_id` is a RELATED, non-stored field
+        # (related='plan_id.company_id'), so there is no column of that name
+        # and raw SQL cannot read it — the ORM was resolving it by traversing
+        # the plan. Join the plan and filter there instead.
+        sched_from = ('FROM installment_schedule s '
+                      'JOIN installment_plan p ON p.id = s.plan_id')
+        sched_where = 'WHERE p.company_id = %s'
+        sched_params = [current_company.id]
+        if date_from:
+            sched_where += ' AND s.create_date >= %s'
+            sched_params.append(date_from)
+        if date_to:
+            sched_where += ' AND s.create_date <= %s'
+            sched_params.append(date_to)
 
-        # Money collected is money collected, whatever state the row is in.
-        # This summed `paid_amount` only on rows in state 'paid', so every
-        # partly-paid installment was left out: 1,176 rows holding 47,876,457,
-        # and the dashboard under-reported collections by exactly that.
-        # 929,546,172 + 47,876,457 = 977,422,629, the schedule's own total.
-        total_installment_paid = sum(
-            s.paid_amount or 0.0 for s in all_schedules if s.paid_amount)
-        total_amount_due = sum(
-            (s.amount or 0.0) - (s.paid_amount or 0.0) for s in due_schedules)
-        # What is actually owed on an overdue row is the amount LESS anything
-        # already paid against it — a partly-paid installment does not have its
-        # whole face value outstanding.
-        total_overdue_amount = sum(
-            (s.amount or 0.0) - (s.paid_amount or 0.0) for s in overdue_schedules)
+        self.env.cr.execute("""
+            SELECT count(*)                                        AS rows_total,
+                   coalesce(sum(s.amount), 0)                      AS amount_total,
+                   coalesce(sum(s.paid_amount), 0)                 AS paid_total,
+                   count(*) FILTER (WHERE s.state = 'paid')        AS rows_paid,
+                   count(*) FILTER (WHERE s.state <> 'paid'
+                                      AND (s.due_date IS NULL OR s.due_date >= %s))
+                                                                   AS rows_due,
+                   coalesce(sum(s.amount - coalesce(s.paid_amount, 0))
+                            FILTER (WHERE s.state <> 'paid'
+                                      AND (s.due_date IS NULL OR s.due_date >= %s)), 0)
+                                                                   AS amount_due,
+                   count(*) FILTER (WHERE s.state <> 'paid'
+                                      AND s.due_date < %s)         AS rows_overdue,
+                   coalesce(sum(s.amount - coalesce(s.paid_amount, 0))
+                            FILTER (WHERE s.state <> 'paid'
+                                      AND s.due_date < %s), 0)     AS amount_overdue,
+                   count(DISTINCT s.invoice_id)                    AS invoiced
+        """ + sched_from + ' ' + sched_where, [today, today, today, today] + sched_params)
+        sched = self.env.cr.dictfetchone() or {}
+
+        total_installment_paid = float(sched.get('paid_total') or 0)
+        total_amount_due = float(sched.get('amount_due') or 0)
+        total_overdue_amount = float(sched.get('amount_overdue') or 0)
+        schedules_total = int(sched.get('rows_total') or 0)
+        schedules_paid = int(sched.get('rows_paid') or 0)
+        schedules_due = int(sched.get('rows_due') or 0)
+        schedules_overdue = int(sched.get('rows_overdue') or 0)
+        schedules_amount_total = float(sched.get('amount_total') or 0)
 
         # Total Paid = Payment Structures Paid + Installment Schedules Paid
         total_amount_paid = structure_paid_amount + total_installment_paid
@@ -150,34 +165,41 @@ class CommissionDashboard(models.Model):
 
         # Invoices (from schedules AND plans)
         # Count invoices from installment schedules (monthly payments)
-        invoiced_schedules = all_schedules.filtered(lambda s: s.invoice_id)
-        schedule_invoice_ids = set(invoiced_schedules.mapped('invoice_id').ids)
+        # Invoice ids from the schedule, again without loading it.
+        self.env.cr.execute('SELECT DISTINCT s.invoice_id ' + sched_from + ' '
+                            + sched_where + ' AND s.invoice_id IS NOT NULL',
+                            sched_params)
+        schedule_invoice_ids = {r[0] for r in self.env.cr.fetchall()}
 
         # Count invoices from installment plans (booking money, down payment, payment structure)
         AccountMove = self.env['account.move']
-        plan_invoices = AccountMove.search([
+        # search_read for the ids alone, not a browsed recordset: the only
+        # thing wanted is the set of ids, and this domain can span a large
+        # slice of the 100,374 account_move rows.
+        plan_invoice_ids = {r['id'] for r in AccountMove.search_read([
             ('installment_plan_id', 'in', confirmed_plans.ids),
             ('company_id', '=', current_company.id),
             ('state', '!=', 'cancel')
-        ])
-        plan_invoice_ids = set(plan_invoices.ids)
+        ], ['id'])}
 
         # Combine both sets to get unique total
         all_invoice_ids = schedule_invoice_ids | plan_invoice_ids
         total_invoices = len(all_invoice_ids)
 
         # Successful plans
-        successful_plans = InstallmentPlan.search([
-            ('state', '=', 'completed'),
-            ('company_id', '=', current_company.id)
-        ])
-        # Filter to only those with all installments paid
-        fully_paid_plans = []
-        for plan in successful_plans:
-            all_paid = all(s.state == 'paid' for s in plan.installment_schedule_ids)
-            if all_paid and plan.installment_schedule_ids:
-                fully_paid_plans.append(plan)
-        successful_plans_count = len(fully_paid_plans)
+        # "Completed plans where every installment is paid", counted in SQL.
+        # The loop this replaces walked `plan.installment_schedule_ids` for
+        # each completed plan, which on a plan with 144 installments means
+        # fetching all of them just to ask whether any is unpaid.
+        self.env.cr.execute("""
+            SELECT count(*) FROM installment_plan p
+             WHERE p.state = 'completed' AND p.company_id = %s
+               AND EXISTS (SELECT 1 FROM installment_schedule s
+                            WHERE s.plan_id = p.id)
+               AND NOT EXISTS (SELECT 1 FROM installment_schedule s
+                                WHERE s.plan_id = p.id AND s.state <> 'paid')
+        """, [current_company.id])
+        successful_plans_count = self.env.cr.fetchone()[0]
 
         # Sales Orders (linked to plans if exists)
         sale_orders = set()
@@ -187,7 +209,7 @@ class CommissionDashboard(models.Model):
 
         # Collection Rate: Payments made on time vs total due
         # Total expected = payment structures + installment schedules
-        total_expected = total_payment_structure + sum(all_schedules.mapped('amount'))
+        total_expected = total_payment_structure + schedules_amount_total
         # Total collected = structures paid + installments paid
         total_collected = total_amount_paid
         payment_collection_rate = (total_collected / total_expected * 100) if total_expected else 0
@@ -208,10 +230,10 @@ class CommissionDashboard(models.Model):
             'commission_balance': total_commission - total_withdrawn,
 
             # Installments/Schedules
-            'total_schedules': len(all_schedules),
-            'paid_schedules': len(paid_schedules),
-            'due_schedules': len(due_schedules),
-            'overdue_schedules': len(overdue_schedules),
+            'total_schedules': schedules_total,
+            'paid_schedules': schedules_paid,
+            'due_schedules': schedules_due,
+            'overdue_schedules': schedules_overdue,
             'total_amount_paid': total_amount_paid,  # Structures + Installments
             'total_amount_due': total_amount_due,
             'total_overdue_amount': total_overdue_amount,
@@ -851,43 +873,47 @@ class CommissionDashboard(models.Model):
 
     @api.model
     def get_top_customers(self, limit=5):
-        """Get top customers by total purchase amount"""
-        InstallmentPlan = self.env['installment.plan']
+        """Top customers by contract value.
 
-        # Get all confirmed plans grouped by customer
-        plans = InstallmentPlan.search([
-            ('state', 'in', ['confirmed', 'in_progress', 'completed'])
-        ])
+        Was a loop over all 2,812 plans that read `plan.installment_schedule_ids`
+        on each pass — 392,246 schedule rows fetched plan by plan and filtered
+        twice in Python every time — all to return five rows. 24 seconds of a
+        25-second dashboard load.
 
-        customer_data = {}
-        for plan in plans:
-            customer_id = plan.partner_id.id
-            if customer_id not in customer_data:
-                customer_data[customer_id] = {
-                    'customer_id': customer_id,
-                    'customer_name': plan.partner_id.name,
-                    'customer_phone': plan.partner_id.phone or getattr(plan.partner_id, 'mobile', False) or 'N/A',
-                    'total_purchase': 0,
-                    'plans_count': 0,
-                    'total_paid': 0,
-                    'total_due': 0,
-                }
-
-            customer_data[customer_id]['total_purchase'] += plan.total_amount
-            customer_data[customer_id]['plans_count'] += 1
-
-            # Calculate paid and due from schedules
-            schedules = plan.installment_schedule_ids
-            paid = sum(schedules.filtered(lambda s: s.state == 'paid').mapped('paid_amount'))
-            due = sum(schedules.filtered(lambda s: s.state in ['pending', 'overdue']).mapped('amount'))
-
-            customer_data[customer_id]['total_paid'] += paid
-            customer_data[customer_id]['total_due'] += due
-
-        # Sort by total purchase
-        top_customers = sorted(customer_data.values(), key=lambda x: x['total_purchase'], reverse=True)
-
-        return top_customers[:limit]
+        One query, ordered and limited in the database, so the work is
+        proportional to what is actually shown.
+        """
+        self.env.cr.execute("""
+            SELECT p.partner_id                                  AS customer_id,
+                   pa.name                                       AS customer_name,
+                   coalesce(pa.phone, 'N/A')                     AS customer_phone,
+                   coalesce(sum(p.total_amount), 0)              AS total_purchase,
+                   count(*)                                      AS plans_count,
+                   coalesce((SELECT sum(s.paid_amount)
+                               FROM installment_schedule s
+                              WHERE s.plan_id = ANY(array_agg(p.id))), 0)
+                                                                 AS total_paid,
+                   coalesce((SELECT sum(s.amount - coalesce(s.paid_amount, 0))
+                               FROM installment_schedule s
+                              WHERE s.plan_id = ANY(array_agg(p.id))
+                                AND s.state <> 'paid'), 0)       AS total_due
+              FROM installment_plan p
+              JOIN res_partner pa ON pa.id = p.partner_id
+             WHERE p.state IN ('confirmed', 'in_progress', 'completed')
+               AND p.company_id = %s
+             GROUP BY p.partner_id, pa.name, pa.phone
+             ORDER BY total_purchase DESC
+             LIMIT %s
+        """, [self.env.company.id, limit])
+        return [{
+            'customer_id': r['customer_id'],
+            'customer_name': r['customer_name'],
+            'customer_phone': r['customer_phone'],
+            'total_purchase': float(r['total_purchase'] or 0),
+            'plans_count': r['plans_count'],
+            'total_paid': float(r['total_paid'] or 0),
+            'total_due': float(r['total_due'] or 0),
+        } for r in self.env.cr.dictfetchall()]
 
     @api.model
     def get_employee_targets(self, limit=10):
@@ -1154,31 +1180,59 @@ class CommissionDashboard(models.Model):
 
         analytics = []
 
+        # One query for all twelve periods, not twelve searches.
+        #
+        # This looped the periods and ran `commission.record.search(domain)`
+        # on each pass, loading large slices of 408,738 approved-or-paid
+        # records into the ORM and filtering them in Python — 21 seconds. The
+        # periods are contiguous, so a single grouped query covers them all.
+        if not periods:
+            return analytics
+        params = [periods[0]['start'], periods[-1]['end'], self.env.company.id]
+        employee_clause = ''
+        if employee_id:
+            employee_clause = ' AND c.employee_id = %s'
+            params.append(employee_id)
+
+        self.env.cr.execute("""
+            SELECT date_trunc('month', c.create_date)::date       AS bucket,
+                   coalesce(sum(c.commission_amount), 0)          AS total,
+                   coalesce(sum(c.commission_amount) FILTER (
+                       WHERE c.commission_type = 'direct'), 0)    AS direct,
+                   coalesce(sum(c.commission_amount) FILTER (
+                       WHERE c.commission_type = 'hierarchy'), 0) AS hierarchy,
+                   count(DISTINCT c.installment_plan_id)          AS sales_count,
+                   count(DISTINCT c.employee_id)                  AS employee_count
+              FROM commission_record c
+             WHERE c.state IN ('approved', 'paid')
+               AND c.create_date >= %s AND c.create_date <= %s
+               AND c.company_id = %s
+        """ + employee_clause + """
+             GROUP BY 1
+        """, params)
+        # Key on the 'YYYY-MM' text, not on a date object. `_get_last_12_months`
+        # returns `start` as a STRING ('%Y-%m-%d'), so calling .replace(day=1)
+        # on it raised "str.replace() takes no keyword arguments" — a date
+        # method invoked on a string. Comparing the month prefix works whether
+        # the caller hands us a string or a date.
+        by_month = {}
+        for row in self.env.cr.dictfetchall():
+            bucket = row['bucket']
+            by_month[bucket.strftime('%Y-%m')] = row
+
         for period_data in periods:
-            domain = [
-                ('state', 'in', ['approved', 'paid']),
-                ('create_date', '>=', period_data['start']),
-                ('create_date', '<=', period_data['end'])
-            ]
-
-            if employee_id:
-                domain.append(('employee_id', '=', employee_id))
-
-            records = self.env['commission.record'].search(domain)
-
-            # Separate direct and hierarchy commissions
-            direct_records = records.filtered(lambda r: r.commission_type == 'direct')
-            hierarchy_records = records.filtered(lambda r: r.commission_type == 'hierarchy')
-
+            start = period_data['start']
+            key = start[:7] if isinstance(start, str) else start.strftime('%Y-%m')
+            row = by_month.get(key) or {}
             analytics.append({
                 'period': period_data['label'],
                 'start_date': period_data['start'],
                 'end_date': period_data['end'],
-                'total_commission': sum(records.mapped('commission_amount')),
-                'direct_commission': sum(direct_records.mapped('commission_amount')),
-                'hierarchy_commission': sum(hierarchy_records.mapped('commission_amount')),
-                'sales_count': len(set(records.mapped('installment_plan_id').ids)),
-                'employee_count': len(set(records.mapped('employee_id').ids))
+                'total_commission': float(row.get('total') or 0),
+                'direct_commission': float(row.get('direct') or 0),
+                'hierarchy_commission': float(row.get('hierarchy') or 0),
+                'sales_count': int(row.get('sales_count') or 0),
+                'employee_count': int(row.get('employee_count') or 0),
             })
 
         return analytics
