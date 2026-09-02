@@ -41,6 +41,12 @@ class CommissionDashboardController(http.Controller):
         data = dashboard.get_dashboard_statistics(date_from=date_from, date_to=date_to)
         return data
 
+    @http.route('/commission/dashboard/accounting_stats', type='jsonrpc', auth='user')
+    def get_accounting_stats(self, date_from=None, date_to=None, **kwargs):
+        """Ledger totals: receivable, cash, revenue, and whether it balances."""
+        dashboard = request.env['commission.dashboard']
+        return dashboard.get_accounting_stats(date_from=date_from, date_to=date_to)
+
     @http.route('/commission/dashboard/top_customers', type='jsonrpc', auth='user')
     def get_top_customers(self, limit=5, **kwargs):
         """Get top customers by purchase amount"""

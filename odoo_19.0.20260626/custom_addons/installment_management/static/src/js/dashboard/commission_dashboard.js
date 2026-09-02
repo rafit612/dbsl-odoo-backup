@@ -35,6 +35,7 @@ export class CommissionDashboard extends Component {
             investmentAnalytics: {},
             selectedPeriod: 'month',
             failedSections: [],
+            accounting: {},
             dateFrom: null,
             dateTo: null,
             loading: true,
@@ -160,6 +161,7 @@ export class CommissionDashboard extends Component {
                 ['withdrawalStats',    '/commission/dashboard/withdrawal_stats',   params],
                 ['customerAnalytics',  '/commission/dashboard/customer_analytics', params],
                 ['investmentAnalytics','/commission/dashboard/investment_analytics', params],
+                ['accounting',         '/commission/dashboard/accounting_stats',   params],
             ];
             const results = await Promise.allSettled(
                 requests.map(([, route, args]) => rpc(route, args)));
@@ -324,6 +326,42 @@ export class CommissionDashboard extends Component {
             res_model: 'account.move',
             views: [[false, 'list'], [false, 'form']],
             domain: [['move_type', '=', 'out_invoice'], ...domain],
+            target: 'current',
+        });
+    }
+
+    /**
+     * Open the journal items behind an accounting card.
+     *
+     * Scoped to POSTED lines, because that is what every figure on those
+     * cards is measured from — landing the user on a list that includes
+     * drafts would show a different total from the card they clicked.
+     */
+    async openJournalItems(accountType = null) {
+        const domain = [['parent_state', '=', 'posted']];
+        if (accountType === 'income') {
+            // Revenue on the card sums both income types.
+            domain.push(['account_id.account_type', 'in', ['income', 'income_other']]);
+        } else if (accountType) {
+            domain.push(['account_id.account_type', '=', accountType]);
+        }
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Journal Items',
+            res_model: 'account.move.line',
+            views: [[false, 'list'], [false, 'form']],
+            domain: domain,
+            target: 'current',
+        });
+    }
+
+    async openJournalEntries(state = null) {
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Journal Entries',
+            res_model: 'account.move',
+            views: [[false, 'list'], [false, 'form']],
+            domain: state ? [['state', '=', state]] : [],
             target: 'current',
         });
     }

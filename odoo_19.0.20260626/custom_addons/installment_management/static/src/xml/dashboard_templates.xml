@@ -425,6 +425,79 @@
                         </div>
                     </div>
 
+                    <!-- ── Accounting ─────────────────────────────────
+                         There was no accounting section here at all, and for
+                         this database the ledger IS the substance: 48,626
+                         posted entries carrying 17,186,211,031 a side. Each
+                         card opens the journal items behind it. -->
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-balance-scale"/>
+                            <h3>Accounting</h3>
+                            <span class="dbsl-section-sub">Receivable, cash, revenue, and whether the books balance</span>
+                        </div>
+                        <div class="stats-grid">
+                        <div class="stat-card stat-primary" style="cursor: pointer;" t-on-click="() => this.openJournalItems('asset_receivable')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Trade Receivable</div>
+                                    <div class="stat-value"><t t-out="formatCurrency(state.accounting.receivable || 0)"/></div>
+                                    <div class="stat-subtitle">Owed by customers</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-hand-o-right"/></div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-success" style="cursor: pointer;" t-on-click="() => this.openJournalItems('asset_cash')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Cash &amp; Bank</div>
+                                    <div class="stat-value"><t t-out="formatCurrency(state.accounting.cash_and_bank || 0)"/></div>
+                                    <div class="stat-subtitle">Across every account</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-university"/></div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-info" style="cursor: pointer;" t-on-click="() => this.openJournalItems('income')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Revenue Recognised</div>
+                                    <div class="stat-value"><t t-out="formatCurrency(state.accounting.revenue || 0)"/></div>
+                                    <div class="stat-subtitle">Posted to income</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-line-chart"/></div>
+                            </div>
+                        </div>
+                        <div class="stat-card stat-warning" style="cursor: pointer;" t-on-click="() => this.openJournalEntries('posted')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Posted Entries</div>
+                                    <div class="stat-value"><t t-out="state.accounting.posted_entries || 0"/></div>
+                                    <div class="stat-subtitle"><t t-out="state.accounting.draft_entries || 0"/> still in draft</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-book"/></div>
+                            </div>
+                        </div>
+                        <!-- The one number that says whether any of the
+                             rest can be trusted. -->
+                        <div t-attf-class="stat-card {{(state.accounting.balance_difference || 0) === 0 ? 'stat-success' : 'stat-danger'}}"
+                             style="cursor: pointer;" t-on-click="() => this.openJournalItems()">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Trial Balance</div>
+                                    <div class="stat-value">
+                                        <t t-if="(state.accounting.balance_difference || 0) === 0">Balanced</t>
+                                        <t t-else=""><t t-out="formatCurrency(state.accounting.balance_difference)"/></t>
+                                    </div>
+                                    <div class="stat-subtitle">Debit <t t-out="formatCurrency(state.accounting.total_debit || 0)"/></div>
+                                </div>
+                                <div class="stat-icon">
+                                    <i t-attf-class="fa {{(state.accounting.balance_difference || 0) === 0 ? 'fa-check' : 'fa-exclamation-triangle'}}"/>
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
                     <!-- Statistics Cards (sectioned) -->
                     <div class="dbsl-section">
                         <div class="dbsl-section-head">

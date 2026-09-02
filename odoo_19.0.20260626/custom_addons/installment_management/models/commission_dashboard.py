@@ -484,6 +484,85 @@ class CommissionDashboard(models.Model):
     # All four group in SQL via _read_group. Looping 570,550 commission
     # records in Python to build a dashboard would be its own outage.
 
+    @api.model
+    def get_accounting_stats(self, date_from=None, date_to=None):
+        """The ledger. There was no accounting section on this dashboard at all.
+
+        For this database that is the substance: the A2Z migration's whole
+        output is a general ledger of 48,626 posted entries carrying
+        17,186,211,031 on each side, and none of it was visible here.
+
+        Read straight from posted `account.move.line` in one SQL pass —
+        account_move_line is 206,304 rows and browsing it through the ORM to
+        add up a balance would be slow enough to notice.
+
+        `code_store` rather than a `code` field: Odoo 19 keeps the account
+        code in a per-company jsonb column, and there is no `code` column to
+        read.
+        """
+        company = self.env.company
+        params = [company.id]
+        date_clause = ''
+        if date_from:
+            date_clause += ' AND m.date >= %s'
+            params.append(date_from)
+        if date_to:
+            date_clause += ' AND m.date <= %s'
+            params.append(date_to)
+
+        self.env.cr.execute("""
+            SELECT a.account_type,
+                   round(sum(l.debit)::numeric, 2)  AS debit,
+                   round(sum(l.credit)::numeric, 2) AS credit,
+                   count(DISTINCT m.id)             AS entries
+              FROM account_move_line l
+              JOIN account_move m ON m.id = l.move_id
+              JOIN account_account a ON a.id = l.account_id
+             WHERE m.state = 'posted' AND m.company_id = %s
+        """ + date_clause + """
+             GROUP BY a.account_type
+        """, params)
+        by_type = {r[0]: {'debit': float(r[1] or 0), 'credit': float(r[2] or 0),
+                          'entries': r[3]} for r in self.env.cr.fetchall()}
+
+        def net(*types):
+            total = 0.0
+            for t in types:
+                row = by_type.get(t)
+                if row:
+                    total += row['debit'] - row['credit']
+            return total
+
+        debit = sum(r['debit'] for r in by_type.values())
+        credit = sum(r['credit'] for r in by_type.values())
+
+        self.env.cr.execute("""
+            SELECT count(*) FROM account_move
+             WHERE state = 'posted' AND company_id = %s""" + date_clause.replace('m.', ''),
+            params)
+        posted_entries = self.env.cr.fetchone()[0]
+
+        self.env.cr.execute("""
+            SELECT count(*) FROM account_move
+             WHERE state = 'draft' AND company_id = %s""", [company.id])
+        draft_entries = self.env.cr.fetchone()[0]
+
+        return {
+            'receivable': net('asset_receivable'),
+            'payable': -net('liability_payable'),
+            'cash_and_bank': net('asset_cash'),
+            'revenue': -net('income', 'income_other'),
+            'expense': net('expense', 'expense_depreciation', 'expense_direct_cost'),
+            'total_debit': debit,
+            'total_credit': credit,
+            # If this is not zero the books do not balance, and that is the
+            # single most important number on an accounting dashboard.
+            'balance_difference': round(debit - credit, 2),
+            'posted_entries': posted_entries,
+            'draft_entries': draft_entries,
+            'currency': company.currency_id.name,
+        }
+
     def _date_domain(self, date_from, date_to):
         """The same create_date window get_dashboard_statistics uses, so the
         cards on one page cannot be filtered by two different rules."""
