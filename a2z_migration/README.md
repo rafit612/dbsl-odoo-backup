@@ -134,6 +134,7 @@ Where it stands:
 | 102 | party onto the delta vouchers' lines |
 | 103 | cancel the invoice layer we invented |
 | 104 | put back the commission classification step 13 dropped |
+| 105 | delete the chatter of the invoice layer we invented |
 
 Both 101 and 103 are reversible (`A2Z_REPOST_UNDO=YES`, `A2Z_UNCANCEL=YES`) and
 take a `pg_dump` first.
@@ -159,6 +160,9 @@ python3 tools/commission_audit.py        # commission, all six sections
 python3 tools/commission_audit.py --section 2      # agent by agent
 python3 tools/commission_audit.py --agent AG-000037  # one agent in full
 python3 tools/crosscheck_details.py      # the app's own record pages vs dump vs Odoo
+python3 tools/audit_exceptions.py --csv exceptions   # every exception, named
+python3 tools/watch_remote.py            # live progress of whatever runs on the server
+python3 tools/deploy_migration.py --check            # is the repo in sync with the server
 python3 tools/watch101.py                # live progress while a long step runs
 ```
 

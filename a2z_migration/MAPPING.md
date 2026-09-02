@@ -678,3 +678,43 @@ fault until it was understood: `gldetail` has one amount column plus a
 Debit/Credit flag rather than two columns; it signs credits negative while the
 record page prints them positive; and every `PAY-` voucher appears on two
 different lists, so reading both counts its lines twice.
+
+
+## The booking-payment question, settled
+
+I twice reported that BDT 236,475,819 of booking payments had a sales record
+and no journal entry anywhere. **That was wrong**, and the reason is worth
+keeping: booking payments are mostly **not their own voucher**. They are a
+credit line *inside* the Sales Voucher.
+
+One customer's Sales Voucher, `CUS000023`:
+
+| account | debit | credit |
+|---|---:|---:|
+| `1010` Trade receivables | 3,500,000 | |
+| `3001` Sales | | 3,500,000 |
+| `1010` Trade receivables | | **100,000** ← the booking payment |
+
+Summed across the whole ledger:
+
+| | lines | amount |
+|---|---:|---:|
+| booking folded into `A2ZSA` (receivable credits) | 2,774 | 247,162,654 |
+| `A2ZBP` dedicated booking vouchers | 55 | 198,806,000 |
+| **booking in Odoo's ledger** | **2,829** | **445,968,654** |
+| the application's own sales report | 2,837 | 435,281,819 |
+
+Odoo carries **10,686,835 MORE** than the report, not 236m less — a 2.4%
+difference over 8 rows. Booking extend agrees too: app 41,514,381, Odoo
+41,770,181.
+
+What *is* genuinely unmatched is far smaller: 37 customers, all 2026 sales,
+whose booking money the app reports while `secus.xbookpay` is zero —
+208,159,165 between them, of which **173,306,000 is already in Odoo** through
+steps 91/97/98. The real shortfall is 11,853,165, mostly the four customers
+added after the dump was taken.
+
+The lesson: a total that does not match is not evidence of missing money until
+you have found where the money is *classified*. Comparing a report family
+against a journal of the same name is not the same as comparing it against the
+ledger.

@@ -32,6 +32,38 @@ application's own record pages, and Odoo.
       in no list view.
 - [x] 0 agents named on a record are missing from Odoo.
 
+### Added to Odoo 2026-09-02 (module 19.0.2.2.4)
+- [x] **Who is over- or under-drawn** is visible and searchable on the employee
+      profile: `commission_overdrawn_amount`, `commission_undrawn_amount`,
+      `commission_drawn_state`, a red alert pointing at Loan/Advance, and two
+      filters. 41 overdrawn (39 real salespeople, 1,161,106), 399 with earnings
+      still to draw.
+- [x] **`action_create_sale_order_only`** attaches a sale order to a migrated
+      plan without touching the schedule, and asserts the line count is
+      unchanged so a future regression fails loudly instead of losing lines.
+- [x] **`action_generate_missing_schedule`** adds the installment rows a plan is
+      short of, priced from `monthly_installment`, never rewriting an existing
+      row or a paid amount.
+- [x] **Four indexes** (`commission_withdrawal(employee_id, state)`,
+      `commission_record(withdrawal_id/partner_id/state)`) declared as
+      `models.Index`. One customer's commissions: a 275,822-row scan -> 0.226ms.
+- [x] **Step 105** deleted 70,748 chatter messages and 51,748 tracking values
+      belonging to the cancelled invented invoice layer.
+- [x] **`pg_stat_statements` loaded** — slow queries can now be measured.
+      PostgreSQL restart took 3 seconds; `maryland_live` and both Odoo
+      instances came back at HTTP 200.
+
+### Deliberately NOT run — needs a human decision
+- [ ] **The 74 plans short of installment rows (770 rows).** The button exists
+      and is tested, but running it CREATES INSTALLMENTS THAT EXIST IN NO
+      SOURCE. The value of this migration is that it follows the source
+      faithfully; how many installments and at what amount is a business
+      decision, not something to derive. And the 132,827,027 gap should be seen
+      by the accountant before anything papers over it.
+- [ ] **Sale orders for the 2,811 migrated plans.** One button per plan is
+      there. Doing all of them at once creates 2,811 commercial documents and
+      `_create_sale_order` also creates products along the way.
+
 ### Open — needs the accountant
 - [ ] **778,278 in `9999 A2Z Migration Suspense`.** Two vouchers,
       `JV--68300087` (614,275, construction material and land baina) and
