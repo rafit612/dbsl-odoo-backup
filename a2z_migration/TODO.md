@@ -6,6 +6,62 @@ Target: **odoo192_db** only. `maryland_live` stays untouched until a rehearsal t
 
 ---
 
+## WHERE IT STANDS  (2026-09-02)
+
+The migration is complete and verified three ways: the SQL dump, the live
+application's own record pages, and Odoo.
+
+- [x] **Trial balance debit = credit = 17,186,211,031, difference 0.**
+- [x] **All 9 A2Z journals 100% posted** — 48,626 entries, none left in draft.
+- [x] **Receivable 13,923,823,685** across 2,816 named customers, none anonymous.
+- [x] **99 of 106 accounts agree with the application's own trial balance
+      within 1 taka**; the seven that differ net to minus one taka.
+- [x] **The invented invoice layer is cancelled** (step 103): 51,748 documents
+      that no source table ever held, out of the books and one deliberate act
+      away from ever being posted. Every schedule→document link still readable.
+- [x] **Commission classification restored** (step 104): the source's own
+      29-way `xdoctype`, which step 13 had dropped.
+- [x] **The 778,278 suspense balance is explained** — see MAPPING.md. It is two
+      source vouchers with a debit and no credit, nothing else.
+
+### Verified from the live application's own record pages
+- [x] 102,807 GL lines across all 48,626 vouchers. Against the 48,553 the dump
+      also has: **exact**. Against Odoo: **3 taka** across 17.19 billion.
+- [x] 17 customer fields across 2,778 customers: **every one identical**,
+      including the `xagent1..5` / `xpert1..5` multi-agent split that appears
+      in no list view.
+- [x] 0 agents named on a record are missing from Odoo.
+
+### Open — needs the accountant
+- [ ] **778,278 in `9999 A2Z Migration Suspense`.** Two vouchers,
+      `JV--68300087` (614,275, construction material and land baina) and
+      `JV--68300130` (164,003, office rent, cheque 0503976), both with a debit
+      and no credit in the source. Both narrations describe money paid out, so
+      say which bank or cash account each came from and suspense reaches zero.
+- [ ] Booking payment 195,800,000 is classified as installment revenue,
+      because the mother software does not separate it. Decide whether it
+      should be.
+
+### Open — needs the owner
+- [ ] Company name is still **"My Company"**.
+- [ ] The 4 project names are invented — the source never names the sites.
+- [ ] Plot/flat products are `consu`: no quantity, no stock valuation.
+- [ ] A fresh dump is needed on the day of cutover.
+
+### Found in the mother software (not migration faults)
+- [!] **38 agents have drawn more than they earned**, 1,152,755 in total; two
+      of them have earned nothing at all (AG-000429 400,000, AG-000258 21,700).
+- [!] **3 vouchers do not balance in the source itself** — the two above plus
+      `PAY-68807601` (debit 3,000, credit 6,000). Same in the live app, the
+      dump and Odoo.
+- [!] **The flat-sales Show button is broken on the live site.**
+      `/sales/showentry/` returns HTTP 500 for every one of the 36 records.
+      They open fine through the customer route.
+- [!] 3 agents have no designation; `AG-000044` has 127 commissions (914,777)
+      and so no resolvable rate.
+
+---
+
 ## 0. Pipeline
 
 - [x] Streaming, quote-aware parser for the 268 MB dump
@@ -229,7 +285,7 @@ gaps below were real; none of them were visible from the control totals, which
 is exactly why they survived to be spotted on screen.
 
 ## 16. Commission -> plan/project link
-- [ ] 570,480 commission records had NO link to plan, project, schedule or
+- [x] 570,480 commission records had NO link to plan, project, schedule or
       invoice — readable per agent and nowhere else
 - [x] The usable key is `agentcommission.xnum` (the CUSTOMER code), not
       `xsaleid`: that mixes sales-invoice numbers (`SINV639-…`) with collection
@@ -239,7 +295,7 @@ is exactly why they survived to be spotted on screen.
       voucher-to-installment map, so it would be invented, not migrated
 
 ## 17. Plan states
-- [ ] All 2,812 plans sat in `draft` despite 24,715 paid installments; the
+- [x] All 2,812 plans sat in `draft` despite 24,715 paid installments; the
       source says every sale is `xstatus = 'Confirmed'`
 - [x] State derived from the schedule the way the module does it
       (`_check_plan_completion`): all paid -> completed, some paid ->
@@ -248,7 +304,7 @@ is exactly why they survived to be spotted on screen.
       the schedule and would destroy 392,210 lines and every paid amount
 
 ## 18. Invoices  (owner's decision: the Odoo documents are the books)
-- [ ] 0 invoices existed; the 48,550 legacy entries were all draft
+- [x] 0 invoices existed; the 48,550 legacy entries were all draft
 - [x] Decision: a posted invoice + reconciled payment per paid installment;
       the legacy collection/sales entries stay UNPOSTED because they are the
       same money and posting both recognises every taka twice
@@ -261,7 +317,7 @@ is exactly why they survived to be spotted on screen.
       the date the money arrived — never `today`, or every aged report breaks
 
 ## 19. Rate configuration
-- [ ] The 4 land projects had no amount split at all, and every designation
+- [x] The 4 land projects had no amount split at all, and every designation
       rule was global — nothing was visible on the project itself
 - [x] Commission on land is 12.5%, and that is MIGRATED not chosen: the seven
       designation rates sum to exactly the `xservice_pct` the source carries
@@ -319,7 +375,7 @@ is exactly why they survived to be spotted on screen.
       sums to exactly **0**, and of 18,400 posted receivable/payable lines
       **0 are missing a partner**, so Partner Ledger and Aged Partner Balance
       populate per customer. 391 partners visible so far.
-- [ ] Step 20 posts the legacy entries that represent real money (Payment
+- [x] Step 20 posts the legacy entries that represent real money (Payment
       Voucher 19,755 + Miscellaneous 129) and leaves the ones the invoices now
       book — that is what fills GL, Trial Balance, Day Book and the aged
       reports.
