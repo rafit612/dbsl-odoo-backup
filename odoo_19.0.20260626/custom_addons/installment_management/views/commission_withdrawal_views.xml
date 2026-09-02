@@ -53,7 +53,36 @@
                         <h1>
                             <field name="name" readonly="1"/>
                         </h1>
+                        <!-- The amount is what this record is, and it was
+                             buried three groups down. An approver should not
+                             have to hunt for the number they are approving. -->
+                        <h2 class="mt-1 mb-0 text-muted">
+                            <field name="withdrawal_amount" readonly="1"
+                                   widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>
+                            <small class="ms-2">requested by</small>
+                            <field name="employee_id" readonly="1" class="ms-1"
+                                   options="{'no_open': True}"/>
+                        </h2>
                     </div>
+
+                    <!-- Already overdrawn? Say so here, where the decision is
+                         made. An available balance of 0 looks identical for
+                         somebody square and somebody already overpaid. -->
+                    <div class="alert alert-danger d-flex align-items-center gap-2"
+                         role="alert" invisible="employee_drawn_state != 'overdrawn'">
+                        <i class="fa fa-exclamation-triangle"/>
+                        <div>
+                            <strong>This employee is already overdrawn by
+                            <field name="employee_overdrawn_amount" readonly="1"
+                                   nolabel="1" widget="monetary"
+                                   options="{'currency_field': 'currency_id'}"/>.</strong>
+                            They have withdrawn more than they have earned.
+                            Settle it as a Loan/Advance under Balance Adjustments
+                            before approving more, or this withdrawal deepens it.
+                        </div>
+                    </div>
+                    <field name="employee_drawn_state" invisible="1"/>
 
                     <group>
                         <group string="Employee Information">
@@ -172,6 +201,12 @@
                 <field name="withdrawal_type"/>
                 <field name="balance_category" optional="hide"/>
                 <field name="withdrawal_amount" sum="Total"/>
+                <!-- Optional rather than always-on: it changes nobody's saved
+                     list layout, and a manager reviewing a batch can turn it
+                     on (or use the filter below) to see which requests are
+                     from people already overdrawn. -->
+                <field name="employee_overdrawn_amount" optional="hide"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"/>
                 <field name="payment_method"/>
                 <field name="state"/>
                 <field name="currency_id" column_invisible="1"/>
@@ -187,6 +222,8 @@
             <search string="Search Commission Withdrawals">
                 <field name="name"/>
                 <field name="employee_id"/>
+                <filter name="employee_overdrawn" string="Employee Overdrawn"
+                        domain="[('employee_drawn_state', '=', 'overdrawn')]"/>
                 <field name="investment_voucher_search" string="A2Z Invoice"
                        filter_domain="[('investment_voucher_search', 'ilike', self)]"/>
                 <separator/>

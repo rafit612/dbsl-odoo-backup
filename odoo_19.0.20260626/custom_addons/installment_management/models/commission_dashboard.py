@@ -91,7 +91,13 @@ class CommissionDashboard(models.Model):
         all_schedules = InstallmentSchedule.search(schedule_domain)
         today = fields.Date.context_today(self)
         paid_schedules = all_schedules.filtered(lambda s: s.state == 'paid')
-        due_schedules = all_schedules.filtered(lambda s: s.state in ['pending'])
+        # "Pending" is everything still owed that is NOT yet late, so that
+        # Pending + Overdue accounts for the whole outstanding balance. Reading
+        # state == 'pending' alone left out partly-paid rows that are not due
+        # yet — 58 of them holding 1,260,961, which appeared on neither the
+        # Pending card nor the Overdue one and so could not be found anywhere.
+        due_schedules = all_schedules.filtered(
+            lambda s: s.state != 'paid' and not (s.due_date and s.due_date < today))
 
         # Overdue is read from the DUE DATE, not from the state.
         #
@@ -106,8 +112,15 @@ class CommissionDashboard(models.Model):
         overdue_schedules = all_schedules.filtered(
             lambda s: s.state != 'paid' and s.due_date and s.due_date < today)
 
-        total_installment_paid = sum(paid_schedules.mapped('paid_amount'))
-        total_amount_due = sum(due_schedules.mapped('amount'))
+        # Money collected is money collected, whatever state the row is in.
+        # This summed `paid_amount` only on rows in state 'paid', so every
+        # partly-paid installment was left out: 1,176 rows holding 47,876,457,
+        # and the dashboard under-reported collections by exactly that.
+        # 929,546,172 + 47,876,457 = 977,422,629, the schedule's own total.
+        total_installment_paid = sum(
+            s.paid_amount or 0.0 for s in all_schedules if s.paid_amount)
+        total_amount_due = sum(
+            (s.amount or 0.0) - (s.paid_amount or 0.0) for s in due_schedules)
         # What is actually owed on an overdue row is the amount LESS anything
         # already paid against it — a partly-paid installment does not have its
         # whole face value outstanding.

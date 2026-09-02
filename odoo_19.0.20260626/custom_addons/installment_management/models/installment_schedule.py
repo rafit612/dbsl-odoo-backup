@@ -672,11 +672,21 @@ class InstallmentSchedule(models.Model):
         current_month = fields.Date.today().replace(day=1)
 
         # Find overdue schedules that haven't received overdue SMS this month
+        # A partly-paid installment that is past due is still overdue, and it
+        # never carries state = 'overdue' — `_cron_update_overdue_status` only
+        # promotes 'pending' rows, deliberately, so the partial payment stays
+        # visible. Filtering on the state alone therefore skipped 1,118 rows
+        # owing 53,772,490, and those customers had never been sent an overdue
+        # reminder. Someone who paid part and then fell behind is more worth
+        # reaching than someone who paid nothing.
+        today = fields.Date.today()
         overdue_schedules = self.search([
-            ('state', '=', 'overdue'),
             '|',
-            ('sms_overdue_sent', '=', False),
-            ('sms_overdue_date', '<', current_month)  # Allow resend if last sent was previous month
+                ('state', '=', 'overdue'),
+                '&', ('state', '=', 'partial'), ('due_date', '<', today),
+            '|',
+                ('sms_overdue_sent', '=', False),
+                ('sms_overdue_date', '<', current_month),  # resend if last sent was a previous month
         ])
 
         sms_template = self.env.ref('installment_management.sms_template_payment_overdue', raise_if_not_found=False)

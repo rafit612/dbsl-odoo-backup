@@ -117,6 +117,22 @@ class CommissionWithdrawal(models.Model):
                 ))
 
     # Available Balance
+    # v19.0.2.2.9: is this employee ALREADY overdrawn?
+    #
+    # An approver saw the available balance and the requested amount, and
+    # nothing about the person's history. On the A2Z data 39 salespeople had
+    # already drawn 1,161,106 more than they earned — eleven of them having
+    # earned nothing at all — and every one of them showed an available
+    # balance of 0, which reads the same as somebody who is simply square.
+    # Approving another withdrawal for them is the moment that matters, so
+    # the fact belongs on this form.
+    employee_drawn_state = fields.Selection(
+        related='employee_id.commission_drawn_state', readonly=True,
+        string='Employee Draw Status')
+    employee_overdrawn_amount = fields.Monetary(
+        related='employee_id.commission_overdrawn_amount', readonly=True,
+        currency_field='currency_id', string='Employee Already Overdrawn By')
+
     available_balance = fields.Monetary(
         string='Available Balance',
         compute='_compute_available_balance',
