@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="slide_slide_view_form_external_video" model="ir.ui.view">
+        <field name="name">slide.slide.form.external.video</field>
+        <field name="model">slide.slide</field>
+        <field name="inherit_id" ref="website_slides.view_slide_slide_form"/>
+        <field name="arch" type="xml">
+            <field name="video_url" position="attributes">
+                <attribute name="required">False</attribute>
+                <attribute name="invisible">slide_category != 'video' or external_video_url</attribute>
+            </field>
+            <field name="video_url" position="after">
+                <field name="external_video_url"
+                       invisible="slide_category != 'video' or external_video_kind == 'local'"
+                       placeholder='HLS .m3u8, MP4 URL, Bunny iframe/play URL, "libraryId/guid", or just the Video GUID'
+                       widget="url"/>
+                <field name="external_video_kind"
+                       invisible="slide_category != 'video' or not external_video_url"
+                       widget="radio"/>
+                <div invisible="slide_category != 'video'" class="mb-2">
+                    <button name="action_open_bunny_upload_wizard" type="object"
+                            string="Upload Video to Bunny" icon="fa-cloud-upload"
+                            class="btn-link ps-0"
+                            help="Upload a video file directly to your Bunny Stream library. This slide is configured automatically once the upload finishes."/>
+                    <button name="action_pick_bunny_video" type="object"
+                            string="Pick from Bunny Library" icon="fa-list"
+                            class="btn-link ps-0"
+                            help="Already uploaded this video to Bunny (by you or another admin)? Browse this course's Bunny videos and attach one instead of uploading again."/>
+                    <button name="action_open_local_upload_wizard" type="object"
+                            string="Upload Video to Odoo" icon="fa-hdd-o"
+                            class="btn-link ps-0"
+                            help="Upload a video file straight into Odoo. It is stored and streamed by Odoo itself, with watermark, download protection and progress tracking."/>
+                    <button name="action_pick_local_video" type="object"
+                            string="Pick from Odoo Videos" icon="fa-list"
+                            class="btn-link ps-0"
+                            help="Reuse a video already uploaded to Odoo instead of uploading it again."/>
+                </div>
+                <field name="local_video_id" readonly="1"
+                       invisible="slide_category != 'video' or external_video_kind != 'local'"/>
+                <button name="action_fetch_bunny_hls_url" type="object"
+                        string="Fetch HLS URL from Bunny" icon="fa-refresh"
+                        class="btn-link ps-0"
+                        invisible="slide_category != 'video' or external_video_kind != 'bunny' or not external_video_url"
+                        help="Resolve this Bunny video to a direct HLS (.m3u8) link and play it through our own watermarked player instead of Bunny's iframe."/>
+                <button name="action_refresh_bunny_info" type="object"
+                        string="Refresh Info from Bunny" icon="fa-refresh"
+                        class="btn-link ps-0"
+                        invisible="slide_category != 'video' or external_video_kind != 'bunny' or not external_video_url"
+                        help="Pull title/duration/thumbnail/encoding status from Bunny. Requires a Bunny API Key in Settings > eLearning."/>
+                <div invisible="slide_category != 'video' or external_video_kind != 'bunny' or not bunny_status" class="mb-2">
+                    <span><field name="bunny_status" readonly="1" nolabel="1"/></span>
+                    <field name="bunny_encode_progress" widget="progressbar" readonly="1" nolabel="1"/>
+                </div>
+                <button name="action_delete_bunny_video" type="object"
+                        string="Delete Video from Bunny" icon="fa-trash"
+                        class="btn-link text-danger ps-0"
+                        confirm="This will permanently delete the video from your Bunny Stream library. This cannot be undone. Continue?"
+                        invisible="slide_category != 'video' or external_video_kind != 'bunny' or not external_video_url"
+                        help="Requires a Bunny API Key in Settings > eLearning."/>
+                <field name="external_video_proxy"
+                       invisible="slide_category != 'video' or not external_video_url or external_video_kind == 'bunny'"/>
+            </field>
+        </field>
+    </record>
+</odoo>

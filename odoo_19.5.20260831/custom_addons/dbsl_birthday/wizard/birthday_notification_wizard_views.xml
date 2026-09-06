@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- Wizard Form View -->
+        <record id="view_birthday_notification_wizard_form" model="ir.ui.view">
+            <field name="name">birthday.notification.wizard.form</field>
+            <field name="model">birthday.notification.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Send Birthday Notifications">
+                    <group>
+                        <group string="Send Options">
+                            <field name="notification_type" widget="radio"/>
+                            <field name="recipient_type" widget="radio"/>
+                            <field name="channel_type" widget="radio"/>
+                        </group>
+                    </group>
+
+                    <group string="Select Recipients" invisible="notification_type != 'manual'">
+                        <field name="employee_ids" widget="many2many_tags"
+                               invisible="recipient_type != 'employee'"
+                               options="{'no_create': True}"/>
+                        <field name="partner_ids" widget="many2many_tags"
+                               invisible="recipient_type != 'contact'"
+                               options="{'no_create': True}"/>
+                    </group>
+
+                    <group string="Message Options">
+                        <field name="use_custom_message"/>
+                        <field name="email_template_id" invisible="use_custom_message or channel_type == 'sms'"/>
+                        <field name="sms_template_id" invisible="use_custom_message or channel_type == 'email'"/>
+                    </group>
+
+                    <group string="Custom Message" invisible="not use_custom_message">
+                        <group invisible="channel_type == 'sms'">
+                            <field name="custom_subject"/>
+                            <field name="custom_email_body" placeholder="Write your birthday message here..."/>
+                        </group>
+                        <group invisible="channel_type == 'email'">
+                            <field name="custom_sms_body" placeholder="Happy Birthday {{name}}! ..."/>
+                        </group>
+                    </group>
+
+                    <footer>
+                        <button name="action_send_notifications" string="Send Notifications" type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- Action to open wizard -->
+        <record id="action_send_birthday_notifications" model="ir.actions.act_window">
+            <field name="name">Send Birthday Notifications</field>
+            <field name="res_model">birthday.notification.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+    </data>
+</odoo>

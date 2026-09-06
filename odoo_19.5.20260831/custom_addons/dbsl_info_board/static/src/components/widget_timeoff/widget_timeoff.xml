@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetTimeoff">
+        <div class="dbsl-stat-row">
+            <div class="dbsl-stat-item">
+                <span class="dbsl-stat-value" t-out="this.takenDays"/>
+                <span class="dbsl-stat-label">Days Taken</span>
+            </div>
+            <div class="dbsl-stat-item">
+                <span class="dbsl-stat-value" t-out="this.leaveCount"/>
+                <span class="dbsl-stat-label">Requests</span>
+            </div>
+        </div>
+    </t>
+</templates>

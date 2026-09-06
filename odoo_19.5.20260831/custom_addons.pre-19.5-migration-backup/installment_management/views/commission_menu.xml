@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Commission Management Root Menu -->
+    <menuitem id="menu_commission_root"
+              name="Commission"
+              parent="menu_installment_root"
+              sequence="30"/>
+
+    <!-- Commission Dashboard Menu -->
+    <menuitem id="menu_commission_dashboard"
+              name="Dashboard"
+              parent="menu_commission_root"
+              action="action_commission_dashboard"
+              sequence="1"/>
+
+    <!-- Organization Chart Menu -->
+    <menuitem id="menu_org_chart_page"
+              name="Organization Chart"
+              parent="menu_commission_root"
+              action="action_org_chart_employees"
+              sequence="2"/>
+
+    <!-- Job Commission Setup Menu (from hr_job_views.xml) -->
+    <menuitem id="menu_hr_job_commission_config"
+              name="Job Commission Setup"
+              parent="menu_commission_root"
+              action="action_hr_job_commission_config"
+              sequence="5"/>
+
+    <!-- Commission Records Menu -->
+    <menuitem id="menu_commission_records"
+              name="Commission Records"
+              parent="menu_commission_root"
+              action="action_commission_record"
+              sequence="10"/>
+
+    <!-- Commission Targets Menu -->
+    <menuitem id="menu_commission_targets"
+              name="Targets"
+              parent="menu_commission_root"
+              action="action_commission_target"
+              sequence="15"/>
+
+    <!-- Commission Withdrawals Menu -->
+    <menuitem id="menu_commission_withdrawals"
+              name="Withdrawals"
+              parent="menu_commission_root"
+              action="action_commission_withdrawal"
+              sequence="20"/>
+
+    <!-- Create Withdrawal (Wizard) Menu -->
+    <menuitem id="menu_commission_withdrawal_wizard"
+              name="Create Withdrawal"
+              parent="menu_commission_root"
+              action="action_commission_withdrawal_wizard"
+              sequence="25"
+              groups="installment_management.group_installment_manager"/>
+
+    <!-- Generate Commissions Menu -->
+    <menuitem id="menu_commission_generate"
+              name="Generate Commissions"
+              parent="menu_commission_root"
+              action="installment_management.action_invoice_commission_generation"
+              sequence="30"
+              groups="installment_management.group_installment_manager"/>
+
+    <!-- Commission Rates Submenu -->
+    <menuitem id="menu_commission_rates"
+              name="Commission Rates"
+              parent="menu_commission_root"
+              sequence="100"/>
+
+    <menuitem id="menu_commission_rate_product"
+              name="Product Rates"
+              parent="menu_commission_rates"
+              action="action_commission_rate_product"
+              sequence="10"/>
+
+    <menuitem id="menu_commission_rate_category"
+              name="Category Rates"
+              parent="menu_commission_rates"
+              action="action_commission_rate_category"
+              sequence="20"/>
+
+</odoo>

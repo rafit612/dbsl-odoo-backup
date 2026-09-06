@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- shurjoPay Payment Form Template -->
+    <template id="payment_form" name="shurjoPay Payment Form">
+        <div class="o_payment_form">
+            <input type="hidden" name="provider_code" t-att-value="provider_code"/>
+            <input type="hidden" name="payment_method_code" t-att-value="payment_method_code"/>
+            <input type="hidden" name="amount" t-att-value="amount"/>
+            <input type="hidden" name="currency_id" t-att-value="currency_id"/>
+            <input type="hidden" name="reference" t-att-value="reference"/>
+
+            <div class="shurjopay_payment_info">
+                <p>You will be redirected to shurjoPay to complete your payment securely.</p>
+                <p>Amount: <strong t-esc="amount"/> <t t-esc="currency_id and currency_id.name or 'BDT'"/></p>
+            </div>
+        </div>
+    </template>
+
+    <!-- shurjoPay Payment Redirect Template -->
+    <template id="shurjopay_redirect_form" name="shurjoPay Payment Redirect">
+        <t t-set="url_parts" t-value="api_url.split('?') if api_url else []"/>
+        <t t-set="base_url" t-value="url_parts[0] if len(url_parts) > 0 else api_url or ''"/>
+        <t t-set="query_string" t-value="url_parts[1] if len(url_parts) > 1 else ''"/>
+
+        <form t-att-action="base_url" method="get">
+            <!-- Parse query parameters and add as hidden inputs -->
+            <t t-if="query_string">
+                <t t-foreach="query_string.rstrip('/').split('&amp;')" t-as="param">
+                    <t t-set="param_parts" t-value="param.split('=')"/>
+                    <t t-if="len(param_parts) == 2">
+                        <input type="hidden" t-att-name="param_parts[0]" t-att-value="param_parts[1]"/>
+                    </t>
+                </t>
+            </t>
+        </form>
+    </template>
+
+</odoo>

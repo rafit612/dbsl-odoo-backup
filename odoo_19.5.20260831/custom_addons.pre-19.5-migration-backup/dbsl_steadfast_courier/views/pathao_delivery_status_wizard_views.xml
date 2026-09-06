@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Pathao Delivery Status Wizard Form View -->
+        <record id="view_pathao_delivery_status_wizard_form" model="ir.ui.view">
+            <field name="name">pathao.delivery.status.wizard.form</field>
+            <field name="model">pathao.delivery.status.wizard</field>
+            <field name="arch" type="xml">
+                <form string="🔍 Check Pathao Delivery Status">
+                    <div class="alert alert-info" role="alert">
+                        <strong>🔍 External Pathao Consignment Checker</strong><br/>
+                        Enter a Pathao consignment ID to check the delivery status using the "Get Order Short Info" API.
+                        If found, you can save it as a log entry for automatic tracking.
+                    </div>
+
+                    <group>
+                        <group name="search_params">
+                            <field name="consignment_id" placeholder="Enter Pathao consignment ID"/>
+                            <field name="pathao_config_id"/>
+                        </group>
+                    </group>
+
+                    <!-- Search Results Section -->
+                    <group string="🔍 Search Results" invisible="not search_performed">
+                        <div class="alert alert-success" role="alert" invisible="not consignment_found">
+                            <strong>✅ Consignment Found!</strong><br/>
+                            The consignment was found in Pathao's system. You can save it as a log entry for automatic tracking.
+                        </div>
+
+                        <div class="alert alert-danger" role="alert" invisible="consignment_found or not search_performed">
+                            <strong>❌ Consignment Not Found</strong><br/>
+                            <field name="error_message" nolabel="1" readonly="1" invisible="not error_message"/>
+                        </div>
+
+                        <!-- Results when found -->
+                        <group invisible="not consignment_found">
+                            <group name="api_results">
+                                <field name="order_status" readonly="1"/>
+                                <field name="order_status_slug" readonly="1"/>
+                                <field name="merchant_order_id" readonly="1"/>
+                            </group>
+                            <group name="api_metadata">
+                                <field name="api_updated_at" readonly="1"/>
+                                <field name="invoice_id" readonly="1"/>
+                            </group>
+                        </group>
+                    </group>
+
+                    <footer>
+                        <button name="action_search_status" type="object" string="🔍 Search Status"
+                                class="btn-primary" icon="fa-search"/>
+                        <button name="action_save_as_log_entry" type="object" string="💾 Save as Log Entry"
+                                class="btn-success" icon="fa-save"
+                                invisible="not consignment_found"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- Pathao Delivery Status Wizard Action -->
+        <record id="action_pathao_delivery_status_wizard" model="ir.actions.act_window">
+            <field name="name">🔍 Check Pathao Delivery Status</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">pathao.delivery.status.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{}</field>
+        </record>
+
+    </data>
+</odoo>

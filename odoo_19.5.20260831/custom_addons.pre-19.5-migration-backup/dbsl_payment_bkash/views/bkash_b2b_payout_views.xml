@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- bKash B2B Payout List View -->
+    <record id="bkash_b2b_payout_view_list" model="ir.ui.view">
+        <field name="name">bkash.b2b.payout.list</field>
+        <field name="model">bkash.b2b.payout</field>
+        <field name="arch" type="xml">
+            <list string="B2B Merchant Payouts" default_order="create_date desc">
+                <field name="merchant_invoice_number"/>
+                <field name="receiver_msisdn"/>
+                <field name="receiver_name"/>
+                <field name="amount" widget="monetary"/>
+                <field name="b2b_fee" widget="monetary"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-primary="state == 'initiated'"
+                       decoration-warning="state == 'processing'"
+                       decoration-success="state == 'completed'"
+                       decoration-danger="state == 'failed'"
+                       decoration-muted="state == 'cancelled'"/>
+                <field name="completed_time"/>
+                <field name="provider_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- bKash B2B Payout Form View -->
+    <record id="bkash_b2b_payout_view_form" model="ir.ui.view">
+        <field name="name">bkash.b2b.payout.form</field>
+        <field name="model">bkash.b2b.payout</field>
+        <field name="arch" type="xml">
+            <form string="B2B Merchant Payout">
+                <header>
+                    <button name="action_process_payout" string="Process Payout"
+                            type="object" class="btn-primary"
+                            invisible="state not in ['draft', 'initiated']"
+                            confirm="Are you sure you want to process this payout? The amount will be sent to the merchant immediately."/>
+                    <button name="action_retry_payout" string="Retry Payout"
+                            type="object" class="btn-warning"
+                            invisible="state != 'failed'"/>
+                    <button name="action_cancel" string="Cancel"
+                            type="object" class="btn-secondary"
+                            invisible="state not in ['draft', 'failed', 'initiated']"/>
+                    <button name="action_set_to_draft" string="Set to Draft"
+                            type="object" class="btn-secondary"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,initiated,processing,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="merchant_invoice_number" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Provider Information">
+                            <field name="provider_id" readonly="state != 'draft'"/>
+                            <field name="payout_id" readonly="1" invisible="not payout_id"/>
+                            <field name="trx_id" readonly="1" invisible="not trx_id"/>
+                        </group>
+                        <group string="Status Information">
+                            <field name="completed_time" readonly="1" invisible="state != 'completed'"/>
+                            <field name="status_code" readonly="1"/>
+                            <field name="status_message" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Receiver Merchant Information">
+                            <field name="receiver_msisdn" readonly="state != 'draft'"/>
+                            <field name="receiver_name"/>
+                        </group>
+                        <group string="Sender Information">
+                            <field name="sender_msisdn" readonly="1" invisible="not sender_msisdn"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Amount Details">
+                            <field name="currency_id" readonly="state != 'draft'"/>
+                            <field name="amount" readonly="state != 'draft'"/>
+                            <field name="b2b_fee" readonly="1" invisible="not b2b_fee"/>
+                        </group>
+                        <group string="Reference">
+                            <field name="reference" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Additional notes about this payout..."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- bKash B2B Payout Search View -->
+    <record id="bkash_b2b_payout_view_search" model="ir.ui.view">
+        <field name="name">bkash.b2b.payout.search</field>
+        <field name="model">bkash.b2b.payout</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="merchant_invoice_number"/>
+                <field name="receiver_msisdn"/>
+                <field name="receiver_name"/>
+                <field name="trx_id"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Initiated" name="initiated" domain="[('state', '=', 'initiated')]"/>
+                <filter string="Processing" name="processing" domain="[('state', '=', 'processing')]"/>
+                <filter string="Completed" name="completed" domain="[('state', '=', 'completed')]"/>
+                <filter string="Failed" name="failed" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Provider" name="group_provider" context="{'group_by': 'provider_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- bKash B2B Payout Wizard Form View -->
+    <record id="bkash_b2b_payout_wizard_view_form" model="ir.ui.view">
+        <field name="name">bkash.b2b.payout.wizard.form</field>
+        <field name="model">bkash.b2b.payout.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send B2B Payout">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <i class="fa fa-building" style="color: #875A7B;"/> Send Money to Merchant
+                        </h1>
+                        <p class="text-muted">Send money from your collection wallet to another merchant's bKash account</p>
+                    </div>
+                    <group>
+                        <group string="Provider">
+                            <field name="provider_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Receiver Merchant Information">
+                            <field name="receiver_msisdn" placeholder="01712345678" required="1"/>
+                            <field name="receiver_name" placeholder="e.g., ABC Store (optional)"/>
+                        </group>
+                        <group string="Amount Details">
+                            <field name="currency_id"/>
+                            <field name="amount" placeholder="e.g., 1000" required="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Reference (Optional)">
+                            <field name="reference" placeholder="e.g., Payment for order #123"/>
+                        </group>
+                    </group>
+                    <group string="Notes (Optional)">
+                        <field name="notes" nolabel="1" placeholder="Optional notes about this payout..."/>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        <p><strong>ℹ️ Important Information:</strong></p>
+                        <ul>
+                            <li>Minimum payout amount: <strong>1.00 BDT</strong></li>
+                            <li>Receiver must be a <strong>bKash merchant</strong> (any type)</li>
+                            <li>Mobile number format: <strong>01XXXXXXXXX</strong> (11 digits)</li>
+                            <li>Amount will be deducted from your <strong>collection wallet</strong></li>
+                            <li>Transaction fees (if any) will be charged additionally</li>
+                            <li>This is a <strong>2-step process</strong>: initiate → transfer</li>
+                        </ul>
+                    </div>
+                </sheet>
+                <footer>
+                    <button string="Send Payout" name="action_create_and_process_payout"
+                            type="object" class="btn-primary"
+                            confirm="Are you sure you want to send this payout? The transaction will be processed immediately."/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="bkash_b2b_payout_action" model="ir.actions.act_window">
+        <field name="name">B2B Merchant Payouts</field>
+        <field name="res_model">bkash.b2b.payout</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_completed': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No B2B payouts found
+            </p>
+            <p>
+                B2B payouts allow you to send money from your collection wallet to other merchants' bKash accounts.
+                Click "Send B2B Payout" button on your bKash payment provider to create a new payout.
+            </p>
+        </field>
+    </record>
+
+    <record id="bkash_b2b_payout_wizard_action" model="ir.actions.act_window">
+        <field name="name">Send B2B Payout</field>
+        <field name="res_model">bkash.b2b.payout.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_provider_id': active_id}</field>
+    </record>
+
+    <!-- Menu Item for B2B Payouts -->
+    <menuitem id="menu_bkash_b2b_payout"
+              name="B2B Merchant Payouts"
+              parent="dbsl_payment_bkash.menu_bkash_root"
+              action="bkash_b2b_payout_action"
+              sequence="50"/>
+
+</odoo>

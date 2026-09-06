@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Allopathic Retail Pharmacy List View -->
+        <record id="view_allopathic_retail_pharmacy_list" model="ir.ui.view">
+            <field name="name">allopathic.retail.pharmacy.list</field>
+            <field name="model">allopathic.retail.pharmacy</field>
+            <field name="arch" type="xml">
+                <list string="Allopathic Retail Pharmacies" default_order="sl" create="false" delete="false">
+                    <field name="sl" width="60"/>
+                    <field name="pharmacy_name" width="200"/>
+                    <field name="district" width="120"/>
+                    <field name="upazila_thana" width="150"/>
+                    <field name="license_no" width="120"/>
+                    <field name="new_license_no" width="120"/>
+                    <field name="pharmacist_name" width="150"/>
+                    <field name="proprietor_name" width="150"/>
+                    <field name="phone" width="120"/>
+                    <field name="reg_no" width="100"/>
+                    <field name="license_status" width="100" decoration-success="license_status == 'valid'"
+                           decoration-warning="license_status == 'expiring_soon'"
+                           decoration-danger="license_status == 'expired'"/>
+                    <field name="valid_upto" width="100"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Allopathic Retail Pharmacy Form View -->
+        <record id="view_allopathic_retail_pharmacy_form" model="ir.ui.view">
+            <field name="name">allopathic.retail.pharmacy.form</field>
+            <field name="model">allopathic.retail.pharmacy</field>
+            <field name="arch" type="xml">
+                <form string="Allopathic Retail Pharmacy" create="false" delete="false">
+                    <header>
+                        <field name="license_status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="pharmacy_name" readonly="1"/>
+                            </h1>
+                            <h2>
+                                <field name="full_address" readonly="1"/>
+                            </h2>
+                        </div>
+
+                        <group>
+                            <group string="Basic Information">
+                                <field name="sl" readonly="1"/>
+                                <field name="district" readonly="1"/>
+                                <field name="upazila_thana" readonly="1"/>
+                                <field name="pharmacy_name" readonly="1"/>
+                            </group>
+                            <group string="License Information">
+                                <field name="license_no" readonly="1"/>
+                                <field name="new_license_no" readonly="1"/>
+                                <field name="date_of_renewal" readonly="1"/>
+                                <field name="valid_upto" readonly="1"/>
+                                <field name="license_status" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group>
+                            <group string="Pharmacist Information">
+                                <field name="pharmacist_name" readonly="1"/>
+                                <field name="reg_no" readonly="1"/>
+                                <field name="national_id" readonly="1"/>
+                                <field name="phone" readonly="1"/>
+                            </group>
+                            <group string="Proprietor Information">
+                                <field name="proprietor_name" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group string="Address">
+                            <field name="address" readonly="1" nolabel="1"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Allopathic Retail Pharmacy Search View -->
+        <record id="view_allopathic_retail_pharmacy_search" model="ir.ui.view">
+            <field name="name">allopathic.retail.pharmacy.search</field>
+            <field name="model">allopathic.retail.pharmacy</field>
+            <field name="arch" type="xml">
+                <search string="Search Pharmacies">
+                    <field name="pharmacy_name" string="Pharmacy Name"
+                           filter_domain="[('pharmacy_name', 'ilike', self)]"/>
+                    <field name="district" string="District"
+                           filter_domain="[('district', 'ilike', self)]"/>
+                    <field name="upazila_thana" string="Upazila/Thana"
+                           filter_domain="[('upazila_thana', 'ilike', self)]"/>
+                    <field name="pharmacist_name" string="Pharmacist"
+                           filter_domain="[('pharmacist_name', 'ilike', self)]"/>
+                    <field name="proprietor_name" string="Proprietor"
+                           filter_domain="[('proprietor_name', 'ilike', self)]"/>
+                    <field name="license_no" string="License"
+                           filter_domain="[('license_no', 'ilike', self)]"/>
+                    <field name="reg_no" string="Registration"
+                           filter_domain="[('reg_no', 'ilike', self)]"/>
+
+                    <separator/>
+
+                    <!-- Default Filters -->
+                    <filter string="Valid License" name="filter_valid"
+                            domain="[('license_status', '=', 'valid')]"/>
+                    <filter string="Expiring Soon" name="filter_expiring"
+                            domain="[('license_status', '=', 'expiring_soon')]"/>
+                    <filter string="Expired License" name="filter_expired"
+                            domain="[('license_status', '=', 'expired')]"/>
+                    <filter string="Has Phone" name="filter_has_phone"
+                            domain="[('phone', '!=', ''), ('phone', '!=', False)]"/>
+                    <filter string="Has National ID" name="filter_has_nid"
+                            domain="[('national_id', '!=', ''), ('national_id', '!=', False)]"/>
+
+                    <separator/>
+
+                    <!-- Group By -->
+                    <group expand="0" string="Group By">
+                        <filter string="District" name="group_by_district"
+                                context="{'group_by': 'district'}"/>
+                        <filter string="Upazila/Thana" name="group_by_upazila"
+                                context="{'group_by': 'upazila_thana'}"/>
+                        <filter string="License Status" name="group_by_license_status"
+                                context="{'group_by': 'license_status'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Allopathic Retail Pharmacy Graph View -->
+        <record id="view_allopathic_retail_pharmacy_graph" model="ir.ui.view">
+            <field name="name">allopathic.retail.pharmacy.graph</field>
+            <field name="model">allopathic.retail.pharmacy</field>
+            <field name="arch" type="xml">
+                <graph string="Pharmacy Statistics" type="bar">
+                    <field name="district" type="row"/>
+                </graph>
+            </field>
+        </record>
+
+        <!-- Allopathic Retail Pharmacy Pivot View -->
+        <record id="view_allopathic_retail_pharmacy_pivot" model="ir.ui.view">
+            <field name="name">allopathic.retail.pharmacy.pivot</field>
+            <field name="model">allopathic.retail.pharmacy</field>
+            <field name="arch" type="xml">
+                <pivot string="Pharmacy Analysis">
+                    <field name="district" type="row"/>
+                    <field name="upazila_thana" type="row"/>
+                    <field name="license_status" type="col"/>
+                </pivot>
+            </field>
+        </record>
+
+    </data>
+</odoo>

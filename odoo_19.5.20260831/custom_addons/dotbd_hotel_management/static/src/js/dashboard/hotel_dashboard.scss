@@ -1,0 +1,32 @@
+.o_hotel_dashboard {
+    background-color: var(--o-view-background-color, #f9f9f9);
+
+    .o_hotel_tile {
+        border: 1px solid rgba(0, 0, 0, .08);
+        cursor: pointer;
+        transition: box-shadow .15s ease;
+
+        &:hover {
+            box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .08);
+        }
+    }
+
+    .o_hotel_tile_value {
+        font-size: 1.9rem;
+        font-weight: 600;
+        line-height: 1.1;
+    }
+
+    .o_hotel_tile_value_sm {
+        font-size: 1.35rem;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .o_hotel_tile_label {
+        font-size: .8rem;
+        text-transform: uppercase;
+        letter-spacing: .02em;
+        color: var(--o-gray-600, #6c757d);
+    }
+}

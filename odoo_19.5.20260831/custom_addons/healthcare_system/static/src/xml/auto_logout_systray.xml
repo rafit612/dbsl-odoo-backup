@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--Exactly copied from auto_logout_idle_user_odoo/static/src/xml/systray.xml-->
+<templates>
+    <t t-name="healthcare_system.TimerSystray">
+        <div class="new_icon pt-2">
+            <div id="div-timer">
+                <i class="fa fa-clock-o systray-icon" />
+                <p t-out="this.state.idle_time"/>
+            </div>
+        </div>
+    </t>
+</templates>

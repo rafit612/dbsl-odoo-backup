@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Product Return Wizard Action -->
+    <record id="action_product_return_wizard" model="ir.actions.act_window">
+        <field name="name">Return Products</field>
+        <field name="res_model">product.return.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{
+            'default_sale_id': active_id,
+            'sale_id': active_id,
+        }</field>
+    </record>
+
+</odoo>

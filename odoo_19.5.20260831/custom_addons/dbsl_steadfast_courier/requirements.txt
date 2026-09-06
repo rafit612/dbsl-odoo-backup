@@ -1,0 +1,9 @@
+# Python dependencies
+requests
+reportlab
+pillow
+
+# For barcode generation (requires system dependencies):
+# System: sudo apt-get install libcairo2-dev pkg-config python3-dev
+# Then: pip install pycairo
+# pycairo

@@ -1,0 +1,759 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!--
+            A worked example modelled on a real Bangladeshi beach resort: a
+            weekday/weekend discount structure, a couple package with
+            complimentary breakfast from the second morning, and a child policy
+            in three age bands. Enough to exercise the pricing engine and the
+            entitlement machinery without hand-building it all.
+        -->
+
+        <record id="demo_property" model="hotel.property">
+            <field name="name">Seaside Resort, Cox's Bazar</field>
+            <field name="code">CXB</field>
+            <field name="checkin_time">14.0</field>
+            <field name="checkout_time">12.0</field>
+            <field name="deposit_percent">50.0</field>
+            <field name="late_checkout_mode">hourly</field>
+            <field name="late_checkout_grace_hours">1.0</field>
+            <field name="late_checkout_rate">500.0</field>
+            <field name="late_checkout_product_id"
+                   ref="product_hotel_late_checkout"/>
+            <field name="deposit_product_id" ref="product_hotel_deposit"/>
+            <field name="child_free_age_limit">5</field>
+            <field name="website_published" eval="True"/>
+            <field name="cancellation_policy" type="html">
+                <p>Cancel seven days or more before arrival for a full refund of
+                   the advance. Within three to six days, half the advance is
+                   refunded. Inside three days the advance is not refundable.
+                   Dates may be moved once, subject to availability.</p>
+            </field>
+            <field name="terms_and_conditions" type="html">
+                <p>VAT and service charge are included. Buffet breakfast and
+                   swimming pool access are complimentary as stated in your
+                   package. Check in from 2 PM, check out by noon.</p>
+            </field>
+        </record>
+
+        <!-- Floors -->
+        <record id="demo_floor_ground" model="hotel.floor">
+            <field name="name">Ground Floor</field>
+            <field name="number">0</field>
+            <field name="property_id" ref="demo_property"/>
+        </record>
+        <record id="demo_floor_1" model="hotel.floor">
+            <field name="name">First Floor</field>
+            <field name="number">1</field>
+            <field name="property_id" ref="demo_property"/>
+        </record>
+        <record id="demo_floor_2" model="hotel.floor">
+            <field name="name">Second Floor</field>
+            <field name="number">2</field>
+            <field name="property_id" ref="demo_property"/>
+        </record>
+
+        <!-- Bed types -->
+        <record id="demo_bed_double" model="hotel.bed.type">
+            <field name="name">Double Bed</field>
+            <field name="sleeps">2</field>
+        </record>
+        <record id="demo_bed_twin" model="hotel.bed.type">
+            <field name="name">Twin Bed</field>
+            <field name="sleeps">1</field>
+        </record>
+        <record id="demo_bed_draw" model="hotel.bed.type">
+            <field name="name">Draw Bed</field>
+            <field name="sleeps">1</field>
+            <field name="is_extra_bed" eval="True"/>
+        </record>
+
+        <!-- Amenities -->
+        <record id="demo_amenity_ac" model="hotel.amenity">
+            <field name="name">Air Conditioning</field>
+            <field name="category">room</field>
+            <field name="icon">ac_unit</field>
+        </record>
+        <record id="demo_amenity_wifi" model="hotel.amenity">
+            <field name="name">Free Wi-Fi</field>
+            <field name="category">room</field>
+            <field name="icon">wifi</field>
+        </record>
+        <record id="demo_amenity_sea_view" model="hotel.amenity">
+            <field name="name">Sea View</field>
+            <field name="category">view</field>
+            <field name="icon">sailing</field>
+        </record>
+        <record id="demo_amenity_hill_view" model="hotel.amenity">
+            <field name="name">Hill View</field>
+            <field name="category">view</field>
+            <field name="icon">landscape</field>
+        </record>
+        <record id="demo_amenity_balcony" model="hotel.amenity">
+            <field name="name">Private Balcony</field>
+            <field name="category">room</field>
+            <field name="icon">balcony</field>
+        </record>
+        <record id="demo_amenity_pool" model="hotel.amenity">
+            <field name="name">Swimming Pool</field>
+            <field name="category">recreation</field>
+            <field name="icon">pool</field>
+            <field name="is_chargeable" eval="True"/>
+            <field name="product_id" ref="product_hotel_pool_access"/>
+            <field name="charge_unit">per_hour</field>
+            <field name="price">500.0</field>
+        </record>
+        <record id="demo_amenity_gym" model="hotel.amenity">
+            <field name="name">Gym</field>
+            <field name="category">recreation</field>
+            <field name="icon">fitness_center</field>
+            <field name="is_chargeable" eval="True"/>
+            <field name="product_id" ref="product_hotel_gym_access"/>
+            <field name="charge_unit">per_use</field>
+            <field name="price">300.0</field>
+        </record>
+        <record id="demo_amenity_games" model="hotel.amenity">
+            <field name="name">Indoor Games</field>
+            <field name="category">recreation</field>
+            <field name="icon">sports_esports</field>
+            <field name="is_chargeable" eval="True"/>
+            <field name="product_id" ref="product_hotel_indoor_games"/>
+            <field name="charge_unit">per_hour</field>
+            <field name="price">200.0</field>
+        </record>
+
+        <!-- Room kit, which doubles as the housekeeping checklist -->
+        <record id="demo_kit_standard" model="hotel.kit">
+            <field name="name">Standard Room Kit</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="note">Check the safe is empty and the minibar is
+                restocked before ticking the last item.</field>
+        </record>
+        <record id="demo_kit_item_towel" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">10</field>
+            <field name="product_id" ref="product_hotel_key_card"/>
+            <field name="name">Bath towels (2)</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_water" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">20</field>
+            <field name="product_id" ref="product_hotel_key_card"/>
+            <field name="name">Mineral water (2 bottles)</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="True"/>
+            <field name="charge_if_extra" eval="True"/>
+        </record>
+        <record id="demo_kit_item_toiletries" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">30</field>
+            <field name="product_id" ref="product_hotel_key_card"/>
+            <field name="name">Shampoo, soap, toothbrush kit</field>
+            <field name="quantity">1</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_tea" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">40</field>
+            <field name="product_id" ref="product_hotel_key_card"/>
+            <field name="name">Tea bags and coffee sachets</field>
+            <field name="quantity">4</field>
+            <field name="is_mandatory" eval="False"/>
+            <field name="charge_if_extra" eval="True"/>
+        </record>
+
+        <!--
+            One service product per room type. Rooms are services rather than
+            stockable goods: there is nothing to move in or out of a warehouse,
+            but the income account, taxes and margin reporting all still work.
+        -->
+        <record id="demo_product_room_hill" model="product.product">
+            <field name="name">Room: Deluxe Hill View</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_rooms"/>
+            <field name="list_price">10000.0</field>
+        </record>
+        <record id="demo_product_room_sea" model="product.product">
+            <field name="name">Room: Deluxe Sea View</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_rooms"/>
+            <field name="list_price">10000.0</field>
+        </record>
+        <record id="demo_product_room_sea_balcony" model="product.product">
+            <field name="name">Room: Deluxe Sea View with Balcony</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_rooms"/>
+            <field name="list_price">12000.0</field>
+        </record>
+        <record id="demo_product_room_suite" model="product.product">
+            <field name="name">Room: Superior Suite</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_rooms"/>
+            <field name="list_price">20000.0</field>
+        </record>
+        <record id="demo_product_room_villa" model="product.product">
+            <field name="name">Room: Family Villa</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_rooms"/>
+            <field name="list_price">30000.0</field>
+        </record>
+
+        <!-- Room types, priced as rack rates the offers discount from -->
+        <record id="demo_rt_hill" model="hotel.room.type">
+            <field name="name">Deluxe Hill View</field>
+            <field name="code">DHV</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="product_id" ref="demo_product_room_hill"/>
+            <field name="rack_rate">10000.0</field>
+            <field name="base_adults">2</field>
+            <field name="max_adults">2</field>
+            <field name="max_children">1</field>
+            <field name="is_couple_friendly" eval="False"/>
+            <field name="extra_adult_price">2500.0</field>
+            <field name="extra_adult_product_id" ref="product_hotel_extra_adult"/>
+            <field name="extra_adult_includes">Extra bed, breakfast and pool access</field>
+            <field name="extra_bed_price">1500.0</field>
+            <field name="extra_bed_product_id" ref="product_hotel_extra_bed"/>
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="amenity_ids" eval="[(6, 0, [
+                ref('demo_amenity_ac'), ref('demo_amenity_wifi'),
+                ref('demo_amenity_hill_view')])]"/>
+            <field name="short_description">Two separated twin beds. Sold to two adults, not intended for couples.</field>
+            <field name="website_published" eval="True"/>
+        </record>
+
+        <record id="demo_rt_sea" model="hotel.room.type">
+            <field name="name">Deluxe Sea View</field>
+            <field name="code">DSV</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="product_id" ref="demo_product_room_sea"/>
+            <field name="rack_rate">10000.0</field>
+            <field name="base_adults">2</field>
+            <field name="max_adults">2</field>
+            <field name="max_children">1</field>
+            <field name="extra_adult_price">2500.0</field>
+            <field name="extra_adult_product_id" ref="product_hotel_extra_adult"/>
+            <field name="extra_bed_price">1500.0</field>
+            <field name="extra_bed_product_id" ref="product_hotel_extra_bed"/>
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="amenity_ids" eval="[(6, 0, [
+                ref('demo_amenity_ac'), ref('demo_amenity_wifi'),
+                ref('demo_amenity_sea_view')])]"/>
+            <field name="short_description">Designed for couples, with a sea view.</field>
+            <field name="website_published" eval="True"/>
+        </record>
+
+        <record id="demo_rt_sea_balcony" model="hotel.room.type">
+            <field name="name">Deluxe Sea View with Balcony</field>
+            <field name="code">DSVB</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="product_id" ref="demo_product_room_sea_balcony"/>
+            <field name="rack_rate">12000.0</field>
+            <field name="base_adults">2</field>
+            <field name="max_adults">2</field>
+            <field name="max_children">1</field>
+            <field name="extra_adult_price">2500.0</field>
+            <field name="extra_adult_product_id" ref="product_hotel_extra_adult"/>
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="amenity_ids" eval="[(6, 0, [
+                ref('demo_amenity_ac'), ref('demo_amenity_wifi'),
+                ref('demo_amenity_sea_view'), ref('demo_amenity_balcony')])]"/>
+            <field name="website_published" eval="True"/>
+        </record>
+
+        <record id="demo_rt_suite" model="hotel.room.type">
+            <field name="name">Superior Suite</field>
+            <field name="code">SUI</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="product_id" ref="demo_product_room_suite"/>
+            <field name="rack_rate">20000.0</field>
+            <field name="base_adults">2</field>
+            <field name="max_adults">3</field>
+            <field name="max_children">2</field>
+            <field name="extra_adult_price">2500.0</field>
+            <field name="extra_adult_product_id" ref="product_hotel_extra_adult"/>
+            <field name="extra_bed_price">2500.0</field>
+            <field name="extra_bed_product_id" ref="product_hotel_extra_bed"/>
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="amenity_ids" eval="[(6, 0, [
+                ref('demo_amenity_ac'), ref('demo_amenity_wifi'),
+                ref('demo_amenity_sea_view'), ref('demo_amenity_balcony')])]"/>
+            <field name="short_description">For couples. A third adult can stay on an extra bed.</field>
+            <field name="website_published" eval="True"/>
+        </record>
+
+        <record id="demo_rt_villa" model="hotel.room.type">
+            <field name="name">Family Villa</field>
+            <field name="code">VIL</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="product_id" ref="demo_product_room_villa"/>
+            <field name="rack_rate">30000.0</field>
+            <field name="base_adults">4</field>
+            <field name="max_adults">6</field>
+            <field name="max_children">3</field>
+            <field name="extra_adult_price">2500.0</field>
+            <field name="extra_adult_product_id" ref="product_hotel_extra_adult"/>
+            <field name="extra_bed_price">2500.0</field>
+            <field name="extra_bed_product_id" ref="product_hotel_extra_bed"/>
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="amenity_ids" eval="[(6, 0, [
+                ref('demo_amenity_ac'), ref('demo_amenity_wifi'),
+                ref('demo_amenity_sea_view'), ref('demo_amenity_balcony')])]"/>
+            <field name="short_description">Four adults, up to six with two extra beds.</field>
+            <field name="website_published" eval="True"/>
+        </record>
+
+        <!-- Rooms -->
+        <record id="demo_room_001" model="hotel.room">
+            <field name="name">001</field>
+            <field name="sequence">10</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_ground"/>
+            <field name="room_type_id" ref="demo_rt_villa"/>
+            <field name="has_balcony" eval="True"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">garden</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_002" model="hotel.room">
+            <field name="name">002</field>
+            <field name="sequence">20</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_ground"/>
+            <field name="room_type_id" ref="demo_rt_villa"/>
+            <field name="has_balcony" eval="True"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">garden</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_101" model="hotel.room">
+            <field name="name">101</field>
+            <field name="sequence">30</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_1"/>
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="has_balcony" eval="False"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">hill</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_102" model="hotel.room">
+            <field name="name">102</field>
+            <field name="sequence">40</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_1"/>
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="has_balcony" eval="False"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">hill</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_103" model="hotel.room">
+            <field name="name">103</field>
+            <field name="sequence">50</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_1"/>
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="has_balcony" eval="False"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">hill</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_104" model="hotel.room">
+            <field name="name">104</field>
+            <field name="sequence">60</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_1"/>
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="has_balcony" eval="False"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_105" model="hotel.room">
+            <field name="name">105</field>
+            <field name="sequence">70</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_1"/>
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="has_balcony" eval="False"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_106" model="hotel.room">
+            <field name="name">106</field>
+            <field name="sequence">80</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_1"/>
+            <field name="room_type_id" ref="demo_rt_sea_balcony"/>
+            <field name="has_balcony" eval="True"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_107" model="hotel.room">
+            <field name="name">107</field>
+            <field name="sequence">90</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_1"/>
+            <field name="room_type_id" ref="demo_rt_sea_balcony"/>
+            <field name="has_balcony" eval="True"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_201" model="hotel.room">
+            <field name="name">201</field>
+            <field name="sequence">100</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_2"/>
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="has_balcony" eval="False"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">hill</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_202" model="hotel.room">
+            <field name="name">202</field>
+            <field name="sequence">110</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_2"/>
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="has_balcony" eval="False"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_203" model="hotel.room">
+            <field name="name">203</field>
+            <field name="sequence">120</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_2"/>
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="has_balcony" eval="False"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_204" model="hotel.room">
+            <field name="name">204</field>
+            <field name="sequence">130</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_2"/>
+            <field name="room_type_id" ref="demo_rt_sea_balcony"/>
+            <field name="has_balcony" eval="True"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_205" model="hotel.room">
+            <field name="name">205</field>
+            <field name="sequence">140</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_2"/>
+            <field name="room_type_id" ref="demo_rt_sea_balcony"/>
+            <field name="has_balcony" eval="True"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_206" model="hotel.room">
+            <field name="name">206</field>
+            <field name="sequence">150</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_2"/>
+            <field name="room_type_id" ref="demo_rt_suite"/>
+            <field name="has_balcony" eval="True"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+        <record id="demo_room_207" model="hotel.room">
+            <field name="name">207</field>
+            <field name="sequence">160</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_2"/>
+            <field name="room_type_id" ref="demo_rt_suite"/>
+            <field name="has_balcony" eval="True"/>
+            <field name="has_washroom" eval="True"/>
+            <field name="view_type">sea</field>
+            <field name="status">available</field>
+        </record>
+
+        <!--
+            A standing hold on one villa, released for a single occasion. This
+            is the case the block model exists for: the room is never sold, but
+            the owner opens it up now and then rather than deleting the block.
+        -->
+        <record id="demo_block_villa_002" model="hotel.room.block">
+            <field name="room_id" ref="demo_room_002"/>
+            <field name="date_from" eval="(DateTime.today()).strftime('%Y-%m-%d')"/>
+            <field name="date_to" eval="(DateTime.today() + relativedelta(years=2)).strftime('%Y-%m-%d')"/>
+            <field name="reason">permanent_reserved</field>
+            <field name="state">active</field>
+            <field name="note">Kept for the owner. Released only for specific occasions.</field>
+        </record>
+
+        <record id="demo_block_villa_002_release" model="hotel.room.block.exception">
+            <field name="block_id" ref="demo_block_villa_002"/>
+            <field name="name">Eid holiday opening</field>
+            <field name="date_from" eval="(DateTime.today() + relativedelta(days=30)).strftime('%Y-%m-%d')"/>
+            <field name="date_to" eval="(DateTime.today() + relativedelta(days=37)).strftime('%Y-%m-%d')"/>
+        </record>
+
+        <!-- Bed mixes -->
+        <record id="demo_bedline_hill" model="hotel.room.type.bed">
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="bed_type_id" ref="demo_bed_twin"/>
+            <field name="quantity">2</field>
+        </record>
+        <record id="demo_bedline_sea" model="hotel.room.type.bed">
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="bed_type_id" ref="demo_bed_double"/>
+            <field name="quantity">1</field>
+        </record>
+        <record id="demo_bedline_sea_balcony" model="hotel.room.type.bed">
+            <field name="room_type_id" ref="demo_rt_sea_balcony"/>
+            <field name="bed_type_id" ref="demo_bed_double"/>
+            <field name="quantity">1</field>
+        </record>
+        <record id="demo_bedline_suite" model="hotel.room.type.bed">
+            <field name="room_type_id" ref="demo_rt_suite"/>
+            <field name="bed_type_id" ref="demo_bed_double"/>
+            <field name="quantity">1</field>
+        </record>
+        <record id="demo_bedline_villa_double" model="hotel.room.type.bed">
+            <field name="room_type_id" ref="demo_rt_villa"/>
+            <field name="bed_type_id" ref="demo_bed_double"/>
+            <field name="quantity">2</field>
+        </record>
+
+        <!--
+            Seasons. Two masks over the same calendar: the Bangladeshi weekend
+            runs Thursday to Saturday, and the quiet weekdays run Sunday to
+            Wednesday. A public holiday is priced as a weekend whatever day it
+            falls on, which is why the weekend season includes holidays and the
+            weekday season excludes them.
+        -->
+        <record id="demo_season_weekday" model="hotel.season">
+            <field name="name">Weekday (Sunday to Wednesday)</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="season_type">off</field>
+            <field name="priority">10</field>
+            <field name="sun" eval="True"/>
+            <field name="mon" eval="True"/>
+            <field name="tue" eval="True"/>
+            <field name="wed" eval="True"/>
+            <field name="thu" eval="False"/>
+            <field name="fri" eval="False"/>
+            <field name="sat" eval="False"/>
+            <field name="exclude_public_holidays" eval="True"/>
+        </record>
+
+        <record id="demo_season_weekend" model="hotel.season">
+            <field name="name">Weekend (Thursday to Saturday) and holidays</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="season_type">on</field>
+            <field name="priority">20</field>
+            <field name="sun" eval="False"/>
+            <field name="mon" eval="False"/>
+            <field name="tue" eval="False"/>
+            <field name="wed" eval="False"/>
+            <field name="thu" eval="True"/>
+            <field name="fri" eval="True"/>
+            <field name="sat" eval="True"/>
+            <field name="include_public_holidays" eval="True"/>
+        </record>
+
+        <!--
+            Child policy in three bands, matching how it is normally published:
+            under five free, six to ten a flat amount that covers breakfast and
+            the pool, and eleven or over counted as an adult.
+        -->
+        <record id="demo_child_policy_infant" model="hotel.child.policy">
+            <field name="property_id" ref="demo_property"/>
+            <field name="age_from">0</field>
+            <field name="age_to">5</field>
+            <field name="charge_mode">free</field>
+            <field name="includes_breakfast" eval="True"/>
+            <field name="includes_pool" eval="True"/>
+            <field name="counts_toward_occupancy" eval="False"/>
+        </record>
+        <record id="demo_child_policy_child" model="hotel.child.policy">
+            <field name="property_id" ref="demo_property"/>
+            <field name="age_from">6</field>
+            <field name="age_to">10</field>
+            <field name="charge_mode">fixed</field>
+            <field name="amount">1000.0</field>
+            <field name="product_id" ref="product_hotel_child_charge"/>
+            <field name="includes_breakfast" eval="True"/>
+            <field name="includes_pool" eval="True"/>
+        </record>
+        <record id="demo_child_policy_teen" model="hotel.child.policy">
+            <field name="property_id" ref="demo_property"/>
+            <field name="age_from">11</field>
+            <field name="age_to">17</field>
+            <field name="charge_mode">as_adult</field>
+            <field name="product_id" ref="product_hotel_extra_adult"/>
+        </record>
+
+        <!--
+            The couple package. Breakfast is granted from the second day, which
+            means a guest arriving at 2 PM and leaving at noon the next day
+            receives exactly one, on the morning of departure. That is the whole
+            point of the day rule.
+        -->
+        <record id="demo_package_couple" model="hotel.package">
+            <field name="name">Couple Package</field>
+            <field name="code">CPL</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="price_mode">included</field>
+            <field name="min_nights">1</field>
+            <field name="deposit_percent">50.0</field>
+            <field name="website_published" eval="True"/>
+            <field name="short_description">Complimentary breakfast, an hour of pool, and an airport transfer.</field>
+            <field name="room_type_ids" eval="[(6, 0, [
+                ref('demo_rt_sea'), ref('demo_rt_sea_balcony'),
+                ref('demo_rt_suite')])]"/>
+        </record>
+
+        <record id="demo_package_line_breakfast" model="hotel.package.line">
+            <field name="package_id" ref="demo_package_couple"/>
+            <field name="sequence">10</field>
+            <field name="product_id" ref="product_hotel_breakfast"/>
+            <field name="name">Buffet Breakfast</field>
+            <field name="qty_basis">per_person</field>
+            <field name="quantity">1</field>
+            <field name="day_rule">from_second_day</field>
+            <field name="discount_percent">100.0</field>
+            <field name="note">Served from the morning after your first night, including your checkout morning.</field>
+        </record>
+
+        <record id="demo_package_line_pool" model="hotel.package.line">
+            <field name="package_id" ref="demo_package_couple"/>
+            <field name="sequence">20</field>
+            <field name="product_id" ref="product_hotel_pool_access"/>
+            <field name="name">Swimming Pool</field>
+            <field name="qty_basis">per_person</field>
+            <field name="quantity">1</field>
+            <field name="day_rule">all_nights</field>
+            <field name="discount_percent">100.0</field>
+            <field name="free_hours">1.0</field>
+            <field name="note">One hour per person per day is complimentary.</field>
+        </record>
+
+        <record id="demo_package_line_transfer" model="hotel.package.line">
+            <field name="package_id" ref="demo_package_couple"/>
+            <field name="sequence">30</field>
+            <field name="product_id" ref="product_hotel_airport_transfer"/>
+            <field name="name">Airport Pick-up</field>
+            <field name="qty_basis">per_stay</field>
+            <field name="quantity">1</field>
+            <field name="day_rule">once</field>
+            <field name="discount_percent">100.0</field>
+        </record>
+
+        <!-- Laundry price list, with all three rate modes in play -->
+        <record id="demo_laundry_shirt" model="hotel.laundry.service">
+            <field name="name">Shirt, wash and press</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="service_kind">wash_iron</field>
+            <field name="rate_mode">per_piece</field>
+            <field name="price">120.0</field>
+            <field name="product_id" ref="product_hotel_laundry_generic"/>
+            <field name="turnaround_hours">24.0</field>
+        </record>
+        <record id="demo_laundry_trousers" model="hotel.laundry.service">
+            <field name="name">Trousers, press only</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="service_kind">iron</field>
+            <field name="rate_mode">per_piece</field>
+            <field name="price">80.0</field>
+            <field name="product_id" ref="product_hotel_laundry_generic"/>
+            <field name="turnaround_hours">12.0</field>
+        </record>
+        <record id="demo_laundry_bulk" model="hotel.laundry.service">
+            <field name="name">Mixed wash, per kilogram</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="service_kind">wash</field>
+            <field name="rate_mode">per_kg</field>
+            <field name="price">250.0</field>
+            <field name="product_id" ref="product_hotel_laundry_generic"/>
+            <field name="turnaround_hours">36.0</field>
+        </record>
+        <record id="demo_laundry_express" model="hotel.laundry.service">
+            <field name="name">Express, same day, whole lot</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="service_kind">express</field>
+            <field name="rate_mode">per_lot</field>
+            <field name="price">1500.0</field>
+            <field name="product_id" ref="product_hotel_laundry_generic"/>
+            <field name="turnaround_hours">6.0</field>
+        </record>
+
+        <!-- A seminar room, for the corporate side -->
+        <record id="demo_venue_seminar" model="hotel.venue">
+            <field name="name">Seminar Hall</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="floor_id" ref="demo_floor_ground"/>
+            <field name="venue_type">seminar</field>
+            <field name="capacity">60</field>
+            <field name="product_id" ref="product_hotel_venue_hire"/>
+            <field name="hourly_rate">5000.0</field>
+            <field name="daily_rate">30000.0</field>
+        </record>
+
+
+        <!--
+            A room layout on the first floor, so the Floor Map opens with
+            something on it rather than an empty plan and a full tray.
+            Coordinates are in the floor's own space (1000 x 600 by default).
+        -->
+        <record id="demo_room_101" model="hotel.room">
+            <field name="map_x">60</field>
+            <field name="map_y">80</field>
+        </record>
+        <record id="demo_room_102" model="hotel.room">
+            <field name="map_x">190</field>
+            <field name="map_y">80</field>
+        </record>
+        <record id="demo_room_103" model="hotel.room">
+            <field name="map_x">320</field>
+            <field name="map_y">80</field>
+        </record>
+        <record id="demo_room_104" model="hotel.room">
+            <field name="map_x">450</field>
+            <field name="map_y">80</field>
+        </record>
+        <record id="demo_room_105" model="hotel.room">
+            <field name="map_x">580</field>
+            <field name="map_y">80</field>
+        </record>
+        <record id="demo_room_106" model="hotel.room">
+            <field name="map_x">60</field>
+            <field name="map_y">380</field>
+        </record>
+        <record id="demo_room_107" model="hotel.room">
+            <field name="map_x">190</field>
+            <field name="map_y">380</field>
+        </record>
+
+        <!--
+            An availability feed for the sea-view rooms. Export only: an import
+            channel would need a real URL, and a demo that quietly fails to
+            reach the internet every two hours is worse than none.
+        -->
+        <record id="demo_ical_sea_export" model="hotel.ical.channel">
+            <field name="name">Airbnb — Deluxe Sea View</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="direction">export</field>
+            <field name="channel_kind">airbnb</field>
+        </record>
+
+    </data>
+</odoo>

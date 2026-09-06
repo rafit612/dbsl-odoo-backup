@@ -1,0 +1,446 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- List View -->
+    <record id="view_patient_list" model="ir.ui.view">
+        <field name="name">hospital.patient.list</field>
+        <field name="model">hospital.patient</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="image_small" string="Photo" widget="image"
+                       options="{'size': [40, 40]}" optional="show"/>
+                <field name="registration_date"/>
+                <field name="patient_id"/>
+                <field name="name" optional="show" />
+                <field name="gender" optional="show"/>
+                <field name="date_of_birth" optional="hide"/>
+                <field name="age_in_years" optional="hide"/>
+                <field name="age" optional="show"/>
+                <field name="contact_number" optional="show"/>
+                <field name="patient_category" optional="show"/>
+                <field name="blood_group" optional="show"/>
+                <field name="city" optional="show"/>
+                <field name="state_id" optional="show"/>
+                <field name="country_id" optional="show"/>
+                <field name="source" optional="show"/>
+                <field name="refer_by" string="Referred By (Text)" optional="show"/>
+                <field name="refer_by_contact" string="Referred By (Contact)" optional="show"/>
+                <field name="refer_contact_id" optional="hide"/>
+                <field name="primary_service_type" optional="show"/>
+                <field name="service_name" optional="show"/>
+                <field name="register_by" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Enhanced Form View with Smart Buttons -->
+    <record id="hospital_patient_form" model="ir.ui.view">
+        <field name="name">hospital.patient.form</field>
+        <field name="model">hospital.patient</field>
+        <field name="key">hospital_patient_form</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <!-- Print ID Card Button in Header -->
+                    <button name="print_patient_id_card"
+                            type="object"
+                            string="🆔 Print ID Card"
+                            class="btn-primary"
+                            style="margin-right: 10px;"
+                            invisible="not id"/>
+                    
+                    <!-- Send WhatsApp Message Button -->
+                    <button name="send_whatsapp_message"
+                            type="object"
+                            string="📱 Send WhatsApp Message"
+                            class="btn-secondary"
+                            style="margin-right: 10px;"
+                            invisible="not id"/>
+                    
+                    <!-- Send SMS Button -->
+                    <button name="action_send_sms_manually"
+                            type="object"
+                            string="💬 Send SMS"
+                            class="btn-info"
+                            style="margin-right: 10px;"
+                            invisible="not id"/>
+                </header>
+
+                <sheet>
+                    <!-- CRM Creation Warning Banner -->
+                    <div class="alert alert-warning" role="alert" invisible="not context.get('from_crm')" style="margin-bottom: 20px;">
+                        <strong>📝 Patient Created from CRM:</strong><br/>
+                        This patient was created from a CRM opportunity. Please verify and update all information:
+                        <ul>
+                            <li><strong>Location:</strong> City, State/Province, and Country</li>
+                            <li><strong>Personal:</strong> Gender, phone number, and address</li>
+                            <li><strong>Category:</strong> Patient category/occupation</li>
+                        </ul>
+                        <small><em>Default values have been filled - please update with correct information.</em></small>
+                    </div>
+
+                    <!-- =============== SMART BUTTONS SECTION =============== -->
+                    <div name="button_box" class="oe_button_box">
+
+                        <!-- Appointments Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_appointments" icon="fa-calendar-check">
+                            <field string="Appointments" name="appointment_count" widget="statinfo"/>
+                        </button>
+
+
+                        <!-- Medical History Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_medical_history" icon="fa-file-medical">
+                            <field string="Medical Prescription" name="medical_history_count" widget="statinfo"/>
+                        </button>
+
+                        <!-- Aesthetic History Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_skin_vitals" icon="fa-spa">
+                            <field string="Aesthetic History" name="skin_vital_count" widget="statinfo"/>
+                        </button>
+
+                        <!-- HT Consultant Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_hair_assessments" icon="fa-cut">
+                            <field string="HT Consultant" name="hair_assessment_count" widget="statinfo"/>
+                        </button>
+
+                        <!-- Surgery Schedule Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_surgery_schedules" icon="fa-calendar-plus-o">
+                            <field string="Surgery Schedule" name="surgery_schedule_count" widget="statinfo"/>
+                        </button>
+
+
+                        <!-- CRM Opportunities Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_opportunities" icon="fa-handshake-o">
+                            <field string="Opportunities" name="opportunity_count" widget="statinfo"/>
+                        </button>
+
+                        <!-- Appointment Fees Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_appointment_fees" icon="fa-money">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="fee_paid_total" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Fee Paid</span>
+                            </div>
+                        </button>
+
+                        <!-- Service Bookings Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_service_bookings" icon="fa-calendar-plus-o">
+                            <field string="Service Bookings" name="service_booking_count" widget="statinfo"/>
+                        </button>
+
+                        <!-- Session Payments Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_session_payments" icon="fa-credit-card">
+                            <field string="Session Payments" name="session_payment_count" widget="statinfo"/>
+                        </button>
+                        
+                        <!-- Booking Payments Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_booking_payments" icon="fa-receipt">
+                            <field string="Booking Payments" name="service_booking_count" widget="statinfo"/>
+                        </button>
+                        
+                        <!-- Total Booking Fee Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_booking_fees" icon="fa-calculator">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="booking_total_amount" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Total Booking Fee</span>
+                            </div>
+                        </button>
+                        
+                        <!-- Total Paid Amount Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_booking_payments" icon="fa-check-circle" style="color: #28a745;">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #28a745;">
+                                    <field name="booking_paid_amount" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Total Paid</span>
+                            </div>
+                        </button>
+
+                        <!-- Manual Discounts Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_manual_discounts" icon="fa-tags" 
+                                style="color: #dc3545;"
+                                invisible="manual_discount_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #dc3545;">
+                                    <field name="manual_discount_count" widget="integer"/>
+                                </span>
+                                <span class="o_stat_text">Manual Discounts</span>
+                            </div>
+                        </button>
+
+                        <!-- Total Manual Discount Amount Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_manual_discounts" icon="fa-percent" 
+                                style="color: #dc3545;"
+                                invisible="manual_discount_total_amount == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #dc3545;">
+                                    <field name="manual_discount_total_amount" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Total Discount Given</span>
+                            </div>
+                        </button>
+
+                        <!-- Payment Cancellations Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_payment_cancellations" icon="fa-times-circle" 
+                                style="color: #dc3545;"
+                                invisible="payment_cancellation_count == 0">
+                            <field string="Payment Cancellations" name="payment_cancellation_count" widget="statinfo"/>
+                        </button>
+                        
+                        <!-- Commission Sales Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_commission_sales" icon="fa-shopping-cart" 
+                                style="color: #17a2b8;"
+                                invisible="commission_sale_count == 0">
+                            <field string="Commission Sales" name="commission_sale_count" widget="statinfo"/>
+                        </button>
+
+                        <!-- Commission Sales Total Amount Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_commission_sales" icon="fa-dollar-sign" 
+                                style="color: #17a2b8;"
+                                invisible="commission_sale_total_amount == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #17a2b8;">
+                                    <field name="commission_sale_total_amount" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Commission Sales Total</span>
+                            </div>
+                        </button>
+                        
+                        
+                        <!-- Contact Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_contact" icon="fa-address-book"
+                                invisible="not has_contact">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">✓ Linked</span>
+                                <span class="o_stat_text">Contact</span>
+                            </div>
+                        </button>
+
+                        <!-- Create Contact Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_create_contact" icon="fa-plus-square"
+                                invisible="has_contact">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">+ Create</span>
+                                <span class="o_stat_text">Contact</span>
+                            </div>
+                        </button>
+                        
+                        <!-- Remaining Amount Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_service_bookings" icon="fa-exclamation-triangle" style="color: #fd7e14;">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #fd7e14;">
+                                    <field name="booking_remaining_amount" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Remaining</span>
+                            </div>
+                        </button>
+                        
+                        <!-- Referral Usage Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_referral_bookings" icon="fa-handshake" 
+                                style="color: #17a2b8;"
+                                invisible="referral_booking_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #17a2b8;">
+                                    <field name="referral_booking_count" widget="integer"/>
+                                </span>
+                                <span class="o_stat_text">Referral Usage</span>
+                            </div>
+                        </button>
+
+                        <!-- Total Referral Discount Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_referral_bookings" icon="fa-gift" 
+                                style="color: #17a2b8;"
+                                invisible="referral_total_discount == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #17a2b8;">
+                                    <field name="referral_total_discount" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Referral Savings</span>
+                            </div>
+                        </button>
+                        
+                        <!-- Discount Code Usage Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_discount_bookings" icon="fa-tags" 
+                                style="color: #6f42c1;"
+                                invisible="discount_code_booking_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #6f42c1;">
+                                    <field name="discount_code_booking_count" widget="integer"/>
+                                </span>
+                                <span class="o_stat_text">Discount Codes</span>
+                            </div>
+                        </button>
+
+                        <!-- Total Discount Code Savings Smart Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_discount_bookings" icon="fa-percent" 
+                                style="color: #6f42c1;"
+                                invisible="discount_code_total_discount == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #6f42c1;">
+                                    <field name="discount_code_total_discount" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Code Savings</span>
+                            </div>
+                        </button>
+                        
+                        <!-- Total Savings Smart Button (Combined) -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_all_savings" icon="fa-piggy-bank" 
+                                style="color: #28a745;"
+                                invisible="total_savings_amount == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" style="color: #28a745;">
+                                    <field name="total_savings_amount" widget="float" options="{'precision': 2}"/>
+                                </span>
+                                <span class="o_stat_text">Total Savings</span>
+                            </div>
+                        </button>
+
+                    </div>
+
+                    <!-- =============== PATIENT INFORMATION =============== -->
+                    <group>
+                        <group string="Patient Information">
+                            <field name="patient_id" readonly="1"/>
+                            <field name="registration_date" readonly="1"/>
+                            <field name="name" required="1"/>
+
+                            <!-- Age/Date of Birth Section with clear instructions -->
+                            <label for="date_of_birth" string="Date of Birth (if known)"/>
+                            <field name="date_of_birth" placeholder="DD/MM/YYYY"/>
+
+                            <label for="age_in_years" string="OR Age in Years (if DOB unknown)"/>
+                            <field name="age_in_years" placeholder="e.g., 24"/>
+
+                            <field name="age" readonly="1" string="Calculated Age"/>
+
+                            <field name="gender" required="1"/>
+                            <field name="contact_number" placeholder="Enter 11-digit mobile number" required="1"/>
+                            <field name="patient_category" placeholder="Type to search occupation..." options="{'no_create': True, 'no_create_edit': True}" required="1"/>
+                            <field name="blood_group"/>
+                            <field name="martial_statu"/>
+                        </group>
+
+                        <group string="Patient Photo">
+                            <field name="image" widget="image" class="oe_avatar"
+                                   options="{'preview_image': 'image_medium', 'size': [150, 150]}"
+                                   help="Click to upload patient photo"/>
+                        </group>
+
+                        <group string="Location Information (International)">
+                            <field name="street" placeholder="Street Address"/>
+                            <field name="street2" placeholder="Street 2 (Apt, Suite, etc.)"/>
+                            <field name="city" placeholder="City"/>
+                            <field name="state_id" placeholder="State/Province"
+                                   domain="[('country_id', '=', country_id)]"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="zip" placeholder="Zip/Postal Code"/>
+                            <field name="country_id" placeholder="Country"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="address" placeholder="Full Address (if location fields not filled)" required="1"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Registration Source &amp; Service">
+                            <field name="source" placeholder="How did you hear about us" required="1"/>
+                            <field name="refer_by" placeholder="Referrer Name (text)"
+                                   invisible="source != 'refer'"/>
+                            <field name="refer_by_contact" placeholder="Select existing referrer or create new..."
+                                   invisible="source != 'refer'"
+                                   options="{'no_create': False, 'create_name_field': 'name', 'no_open': True}"/>
+                            <field name="refer_contact_id" string="Referrer Contact"
+                                   invisible="source != 'refer' or not refer_contact_id"
+                                   readonly="1"/>
+                            <div invisible="source != 'refer'" style="color: #875A7B; font-style: italic; margin-top: 5px;">
+                                💡 Use dropdown for auto-complete or type name in text field
+                            </div>
+                            <field name="register_by" readonly="1"/>
+                            <field name="primary_service_type" placeholder="Select service type"/>
+                            <field name="service_name" placeholder="Select specific service"/>
+                        </group>
+
+                        <group string="Case Information">
+                            <field name="case_description" placeholder="Mention your Disease/Concern"/>
+                            <field name="state" readonly="1"/>
+                        </group>
+                    </group>
+
+                </sheet>
+                
+                <!-- Chatter -->
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+
+    <!-- Search View -->
+    <record id="hospital_patient_view_search" model="ir.ui.view">
+        <field name="name">hospital.patient.view.search</field>
+        <field name="model">hospital.patient</field>
+        <field name="arch" type="xml">
+            <search string="Search Patients">
+                <field name="name"/>
+                <field name="patient_id"/>
+                <field name="contact_number"/>
+                <filter string="Male" name="male" domain="[('gender', '=', 'male')]"/>
+                <filter string="Female" name="female" domain="[('gender', '=', 'female')]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_patient" model="ir.actions.act_window">
+        <field name="name">Registration</field>
+        <field name="res_model">hospital.patient</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="hospital_patient_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Click to add a new patient.
+            </p>
+            <p>
+                Register new patients and manage their information efficiently.
+            </p>
+        </field>
+        <field name="context">{
+            'default_register_by': uid,
+            'default_registration_date': datetime.datetime.now(),
+        }</field>
+    </record>
+
+    <!-- Registration Menu Item -->
+    <menuitem id="registration_menu"
+              name="Registration"
+              parent="reception"
+              action="action_patient"
+              sequence="1"/>
+
+</odoo>

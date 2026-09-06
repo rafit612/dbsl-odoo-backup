@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Medical Test Installer Form View -->
+        <record id="view_medical_test_installer_form" model="ir.ui.view">
+            <field name="name">medical.test.installer.form</field>
+            <field name="model">medical.test.installer</field>
+            <field name="arch" type="xml">
+                <form string="Medical Test Database Installer">
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>Enhanced Medical Test Database Installer</h1>
+                            <h3>Install comprehensive medical test database with reference ranges</h3>
+                        </div>
+
+                        <group>
+                            <group string="Installation Status">
+                                <field name="state" widget="badge"/>
+                                <field name="total_records" invisible="state not in ['installing', 'done']"/>
+                                <field name="processed_records" invisible="state not in ['installing', 'done']"/>
+                                <field name="created_records" invisible="state not in ['installing', 'done']"/>
+                                <field name="skipped_records" invisible="state not in ['installing', 'done']"/>
+                                <field name="error_records" invisible="state not in ['installing', 'done']"/>
+                            </group>
+                            <group string="Installation Options">
+                                <field name="update_existing" invisible="state != 'start'"/>
+                                <field name="skip_duplicates" invisible="state != 'start'"/>
+                            </group>
+                        </group>
+
+                        <group string="Reference Range Statistics" invisible="state not in ['installing', 'done']">
+                            <group>
+                                <field name="tests_with_references"/>
+                                <field name="reference_coverage" widget="percentage"/>
+                            </group>
+                        </group>
+
+                        <group string="Test Categories Statistics" invisible="state not in ['installing', 'done']">
+                            <group>
+                                <field name="hematology_count"/>
+                                <field name="diabetes_count"/>
+                                <field name="liver_count"/>
+                                <field name="kidney_count"/>
+                            </group>
+                            <group>
+                                <field name="thyroid_count"/>
+                                <field name="cardiac_count"/>
+                                <field name="other_count"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="Installation Log" invisible="not installation_log">
+                                <field name="installation_log" nolabel="1" readonly="1"/>
+                            </page>
+                            <page string="Error Log" invisible="not error_log">
+                                <field name="error_log" nolabel="1" readonly="1"/>
+                            </page>
+                        </notebook>
+
+                    </sheet>
+                    <footer>
+                        <button name="action_install_database" string="Install Database" type="object"
+                                class="btn-primary" invisible="state != 'start'"/>
+                        <button name="action_view_tests" string="View Medical Tests" type="object"
+                                class="btn-secondary" invisible="state != 'done'"/>
+                        <button name="action_restart" string="Restart Installation" type="object"
+                                class="btn-secondary" invisible="state not in ['done', 'error']"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- Medical Test Installer Action -->
+        <record id="action_medical_test_installer" model="ir.actions.act_window">
+            <field name="name">Medical Test Database Installer</field>
+            <field name="res_model">medical.test.installer</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="view_medical_test_installer_form"/>
+            <field name="target">new</field>
+            <field name="context">{}</field>
+        </record>
+
+    </data>
+</odoo>

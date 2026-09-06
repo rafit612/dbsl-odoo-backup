@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form_fraud_check" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.fraud.check</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Fraud Check" string="Fraud Check" name="fraud_check_bd" groups="base.group_system">
+                    <block title="Fraud Check (Cash on Delivery)" id="fraud_check_setting_container">
+                        <setting id="fraud_check_enable"
+                                 string="Courier Fraud Check"
+                                 help="Check a customer's delivery/cancellation history before confirming Cash on Delivery orders">
+                            <field name="fraud_check_enabled"/>
+                            <div class="content-group" invisible="not fraud_check_enabled">
+                                <div class="row mt8">
+                                    <label for="fraud_check_provider" class="col-3 col-lg-3"/>
+                                    <field name="fraud_check_provider" class="col-9 col-lg-6"/>
+                                </div>
+                                <div class="row mt8">
+                                    <label for="fraud_check_api_key" class="col-3 col-lg-3"/>
+                                    <field name="fraud_check_api_key" password="True" class="col-9 col-lg-6"/>
+                                </div>
+                                <div class="mt8">
+                                    <button name="action_fraud_check_test_connection" type="object"
+                                            string="Test Connection" class="btn-secondary"
+                                            invisible="not fraud_check_provider or not fraud_check_api_key"/>
+                                </div>
+                                <div class="mt16">
+                                    <button name="action_open_fraudchecker_website" type="object"
+                                            string="Get an API key from FraudChecker.link" class="btn-link"
+                                            icon="fa-external-link"/>
+                                </div>
+                                <div>
+                                    <button name="action_open_bdcourier_website" type="object"
+                                            string="Get an API key from BD Courier" class="btn-link"
+                                            icon="fa-external-link"/>
+                                </div>
+                                <div class="text-muted mt8">
+                                    Each lookup uses one credit of your plan with the selected provider. If your
+                                    plan's call limit is exceeded, or the API key is invalid, the fraud check
+                                    will fail with a clear message instead of blocking order confirmation.
+                                </div>
+                                <div class="text-muted mt8">
+                                    Per-website overrides are available under Website &#8594; Configuration &#8594;
+                                    Settings for stores that need a different provider/API key than this company's.
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Direct link to this settings tab from the Fraud Check menu -->
+    <record id="action_fraud_check_configuration" model="ir.actions.act_window">
+        <field name="name">Fraud Check Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'fraud_check_bd', 'bin_size': False}</field>
+    </record>
+
+    <menuitem id="menu_fraud_check_configuration"
+              name="Configuration"
+              parent="menu_fraud_check_root"
+              action="action_fraud_check_configuration"
+              groups="base.group_system"
+              sequence="20"/>
+
+</odoo>

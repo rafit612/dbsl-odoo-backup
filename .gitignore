@@ -70,6 +70,11 @@ scratchpad_restore/
 scratchpad_restore_v19/
 *dump.sql
 *.dump
+*.sql
+
+# --- Secrets / credentials accidentally parked at the workspace root --------
+cookies.txt
+set_admin_pw.py
 
 # --- Local WordPress + WooCommerce stack (dev shop for the e-commerce connector)
 # WordPress core, WooCommerce and the MariaDB cluster are all re-downloadable /

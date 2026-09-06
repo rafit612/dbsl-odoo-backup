@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Drug Manufacturer Main Action -->
+        <record id="action_drug_manufacturer" model="ir.actions.act_window">
+            <field name="name">Drug Manufacturers</field>
+            <field name="res_model">drug.manufacturer</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="context">{
+                'search_default_filter_active': 1
+            }</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first drug manufacturer entry!
+                </p>
+                <p>
+                    Build a comprehensive database of pharmaceutical manufacturers with detailed information including:<br/>
+                    • Company names and addresses<br/>
+                    • License information and validity<br/>
+                    • Operational status and district information<br/>
+                    • Database type categorization (Allopathic, Ayurvedic, Herbal, Homeopathic)
+                </p>
+            </field>
+        </record>
+
+        <!-- Drug Manufacturer - All Records -->
+        <record id="action_drug_manufacturer_all" model="ir.actions.act_window">
+            <field name="name">All Drug Manufacturers</field>
+            <field name="res_model">drug.manufacturer</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No drug manufacturers found in database!
+                </p>
+                <p>
+                    Start building your drug manufacturer database by adding manufacturer information.
+                </p>
+            </field>
+        </record>
+
+        <!-- Manufacturer Database Types Actions -->
+        <record id="action_drug_manufacturer_allopathic" model="ir.actions.act_window">
+            <field name="name">Allopathic Manufacturers</field>
+            <field name="res_model">drug.manufacturer</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('database_type', '=', 'allopathic')]</field>
+            <field name="context">{'default_database_type': 'allopathic'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    🏭 No allopathic manufacturers found!
+                </p>
+                <p>
+                    Install the drug manufacturer database to access 315+ allopathic manufacturers
+                    from the Import/Export menu.
+                </p>
+            </field>
+        </record>
+
+        <record id="action_drug_manufacturer_ayurvedic" model="ir.actions.act_window">
+            <field name="name">Ayurvedic Manufacturers</field>
+            <field name="res_model">drug.manufacturer</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('database_type', '=', 'ayurvedic')]</field>
+            <field name="context">{'default_database_type': 'ayurvedic'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    🌿 No ayurvedic manufacturers found!
+                </p>
+                <p>
+                    Install the drug manufacturer database to access 206+ ayurvedic manufacturers
+                    from the Import/Export menu.
+                </p>
+            </field>
+        </record>
+
+        <record id="action_drug_manufacturer_herbal" model="ir.actions.act_window">
+            <field name="name">Herbal Manufacturers</field>
+            <field name="res_model">drug.manufacturer</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('database_type', '=', 'herbal')]</field>
+            <field name="context">{'default_database_type': 'herbal'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    🌱 No herbal manufacturers found!
+                </p>
+                <p>
+                    Install the drug manufacturer database to access 44+ herbal manufacturers
+                    from the Import/Export menu.
+                </p>
+            </field>
+        </record>
+
+        <record id="action_drug_manufacturer_homeopathic" model="ir.actions.act_window">
+            <field name="name">Homeopathic Manufacturers</field>
+            <field name="res_model">drug.manufacturer</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('database_type', '=', 'homeopathic')]</field>
+            <field name="context">{'default_database_type': 'homeopathic'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    ⚗️ No homeopathic manufacturers found!
+                </p>
+                <p>
+                    Install the drug manufacturer database to access 71+ homeopathic manufacturers
+                    from the Import/Export menu.
+                </p>
+            </field>
+        </record>
+
+        <!-- Drug Manufacturer Installer Action -->
+        <record id="action_drug_manufacturer_installer" model="ir.actions.act_window">
+            <field name="name">Install Drug Manufacturer Database</field>
+            <field name="res_model">drug.manufacturer.installer</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    🏭 Install Drug Manufacturer Database
+                </p>
+                <p>
+                    Install the complete drug manufacturer database with 636+ records covering
+                    Allopathic, Ayurvedic, Herbal, and Homeopathic manufacturers.
+                </p>
+            </field>
+        </record>
+
+        <!-- Status-based Actions -->
+        <record id="action_drug_manufacturer_functional" model="ir.actions.act_window">
+            <field name="name">Functional Manufacturers</field>
+            <field name="res_model">drug.manufacturer</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('status', '=', 'functional')]</field>
+            <field name="context">{'search_default_group_by_database_type': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    ✅ Functional Manufacturers
+                </p>
+                <p>
+                    View all manufacturers with functional operational status.
+                </p>
+            </field>
+        </record>
+
+        <record id="action_drug_manufacturer_suspended" model="ir.actions.act_window">
+            <field name="name">Suspended Manufacturers</field>
+            <field name="res_model">drug.manufacturer</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('status', '=', 'suspended')]</field>
+            <field name="context">{'search_default_group_by_database_type': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    ⚠️ Suspended Manufacturers
+                </p>
+                <p>
+                    View manufacturers whose operations have been suspended.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

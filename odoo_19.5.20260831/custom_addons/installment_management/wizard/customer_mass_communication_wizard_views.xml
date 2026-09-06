@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Mass Communication Wizard Form View -->
+    <record id="view_customer_mass_communication_wizard_form" model="ir.ui.view">
+        <field name="name">customer.mass.communication.wizard.form</field>
+        <field name="model">customer.mass.communication.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Customer Mass Communication">
+                <group>
+                    <group string="Target Audience">
+                        <field name="classification_filter"/>
+                        <field name="product_filter_ids" widget="many2many_tags"/>
+                        <field name="employee_filter_ids" widget="many2many_tags"/>
+                        <field name="partner_count" string="Matching Customers"/>
+                    </group>
+                    <group string="Action">
+                        <field name="action_type"/>
+                        <field name="include_payment_details"
+                               invisible="action_type not in ('download_pdf', 'salesperson_pdf', 'salesperson_email')"/>
+                        <field name="include_product_info"
+                               invisible="action_type not in ('download_pdf', 'salesperson_pdf', 'salesperson_email')"/>
+                    </group>
+                </group>
+
+                <!-- SMS Section -->
+                <group string="SMS Message" invisible="action_type != 'sms'">
+                    <field name="sms_body" placeholder="Enter SMS message..."/>
+                    <div class="alert alert-info" role="alert">
+                        <strong>Available Variables:</strong>
+                        {customer_name}, {classification}, {overdue_count},
+                        {total_amount}, {paid_amount}, {company_name}
+                    </div>
+                </group>
+
+                <!-- Email Section -->
+                <group string="Email Content" invisible="action_type != 'email'">
+                    <field name="mail_template_id"/>
+                    <field name="email_subject"
+                           invisible="mail_template_id"
+                           required="action_type == 'email' and not mail_template_id"/>
+                    <field name="email_body"
+                           invisible="mail_template_id"/>
+                </group>
+
+                <!-- Preview Section -->
+                <group string="Selected Customers" invisible="partner_count == 0">
+                    <field name="partner_ids" widget="many2many_tags" readonly="1" nolabel="1" colspan="2"/>
+                </group>
+
+                <footer>
+                    <button name="action_execute" string="Execute" type="object"
+                            class="btn-primary" confirm="Are you sure you want to execute this action?"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Window Action -->
+    <record id="action_customer_mass_communication_wizard" model="ir.actions.act_window">
+        <field name="name">Mass Communication</field>
+        <field name="res_model">customer.mass.communication.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

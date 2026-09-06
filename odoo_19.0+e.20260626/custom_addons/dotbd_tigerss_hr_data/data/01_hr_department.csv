@@ -1,0 +1,7 @@
+name,parent_name
+Accounts,Management
+Administration,Management
+Inventory,Accounts
+Management,
+Operation,Management
+Sales,Management

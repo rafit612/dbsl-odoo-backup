@@ -1,0 +1,1353 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- ================================================================
+             TIER 1 — Innovation Leaders / Primary Reference Agencies
+             (ICH founding members + major regulators with full eCTD/NDA review)
+             ================================================================ -->
+        <record id="country_std_us" model="pharma.country.standard">
+            <field name="name">United States</field>
+            <field name="code">US</field>
+            <field name="regulatory_body">US FDA (Food and Drug Administration)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_eu" model="pharma.country.standard">
+            <field name="name">European Union (EMA Centralized)</field>
+            <field name="code">EU</field>
+            <field name="regulatory_body">EMA (European Medicines Agency)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_jp" model="pharma.country.standard">
+            <field name="name">Japan</field>
+            <field name="code">JP</field>
+            <field name="regulatory_body">PMDA (Pharmaceuticals and Medical Devices Agency)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_uk" model="pharma.country.standard">
+            <field name="name">United Kingdom</field>
+            <field name="code">GB</field>
+            <field name="regulatory_body">MHRA (Medicines and Healthcare products Regulatory Agency)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_ca" model="pharma.country.standard">
+            <field name="name">Canada</field>
+            <field name="code">CA</field>
+            <field name="regulatory_body">Health Canada (HC)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_au" model="pharma.country.standard">
+            <field name="name">Australia</field>
+            <field name="code">AU</field>
+            <field name="regulatory_body">TGA (Therapeutic Goods Administration)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_ch" model="pharma.country.standard">
+            <field name="name">Switzerland</field>
+            <field name="code">CH</field>
+            <field name="regulatory_body">Swissmedic</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_kr" model="pharma.country.standard">
+            <field name="name">South Korea</field>
+            <field name="code">KR</field>
+            <field name="regulatory_body">MFDS (Ministry of Food and Drug Safety)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_sg" model="pharma.country.standard">
+            <field name="name">Singapore</field>
+            <field name="code">SG</field>
+            <field name="regulatory_body">HSA (Health Sciences Authority)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_nz" model="pharma.country.standard">
+            <field name="name">New Zealand</field>
+            <field name="code">NZ</field>
+            <field name="regulatory_body">Medsafe (NZFSA)</field>
+            <field name="tier">tier1</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 2 — ICH Members / Observers / Strong National Regulators
+             ================================================================ -->
+        <record id="country_std_cn" model="pharma.country.standard">
+            <field name="name">China</field>
+            <field name="code">CN</field>
+            <field name="regulatory_body">NMPA (National Medical Products Administration)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_in" model="pharma.country.standard">
+            <field name="name">India</field>
+            <field name="code">IN</field>
+            <field name="regulatory_body">CDSCO (Central Drugs Standard Control Organisation)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_br" model="pharma.country.standard">
+            <field name="name">Brazil</field>
+            <field name="code">BR</field>
+            <field name="regulatory_body">ANVISA (Agencia Nacional de Vigilancia Sanitaria)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_mx" model="pharma.country.standard">
+            <field name="name">Mexico</field>
+            <field name="code">MX</field>
+            <field name="regulatory_body">COFEPRIS (Federal Commission for Protection against Sanitary Risk)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ru" model="pharma.country.standard">
+            <field name="name">Russia</field>
+            <field name="code">RU</field>
+            <field name="regulatory_body">Ministry of Health of Russia (Roszdravnadzor)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_tr" model="pharma.country.standard">
+            <field name="name">Turkey</field>
+            <field name="code">TR</field>
+            <field name="regulatory_body">TITCK (Turkish Medicines and Medical Devices Agency)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_sa" model="pharma.country.standard">
+            <field name="name">Saudi Arabia</field>
+            <field name="code">SA</field>
+            <field name="regulatory_body">SFDA (Saudi Food and Drug Authority)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_za" model="pharma.country.standard">
+            <field name="name">South Africa</field>
+            <field name="code">ZA</field>
+            <field name="regulatory_body">SAHPRA (South African Health Products Regulatory Authority)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_th" model="pharma.country.standard">
+            <field name="name">Thailand</field>
+            <field name="code">TH</field>
+            <field name="regulatory_body">Thai FDA (Food and Drug Administration)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_id" model="pharma.country.standard">
+            <field name="name">Indonesia</field>
+            <field name="code">ID</field>
+            <field name="regulatory_body">BPOM (National Agency of Drug and Food Control)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_my" model="pharma.country.standard">
+            <field name="name">Malaysia</field>
+            <field name="code">MY</field>
+            <field name="regulatory_body">NPRA (National Pharmaceutical Regulatory Agency)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_eg" model="pharma.country.standard">
+            <field name="name">Egypt</field>
+            <field name="code">EG</field>
+            <field name="regulatory_body">EDA (Egyptian Drug Authority)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_pk" model="pharma.country.standard">
+            <field name="name">Pakistan</field>
+            <field name="code">PK</field>
+            <field name="regulatory_body">DRAP (Drug Regulatory Authority of Pakistan)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_bd" model="pharma.country.standard">
+            <field name="name">Bangladesh</field>
+            <field name="code">BD</field>
+            <field name="regulatory_body">DGDA (Directorate General of Drug Administration)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_vn" model="pharma.country.standard">
+            <field name="name">Vietnam</field>
+            <field name="code">VN</field>
+            <field name="regulatory_body">DAV (Drug Administration of Vietnam)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ph" model="pharma.country.standard">
+            <field name="name">Philippines</field>
+            <field name="code">PH</field>
+            <field name="regulatory_body">FDA Philippines (Food and Drug Administration)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ar" model="pharma.country.standard">
+            <field name="name">Argentina</field>
+            <field name="code">AR</field>
+            <field name="regulatory_body">ANMAT (Administracion Nacional de Medicamentos)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_co" model="pharma.country.standard">
+            <field name="name">Colombia</field>
+            <field name="code">CO</field>
+            <field name="regulatory_body">INVIMA (Instituto Nacional de Vigilancia de Medicamentos)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ng" model="pharma.country.standard">
+            <field name="name">Nigeria</field>
+            <field name="code">NG</field>
+            <field name="regulatory_body">NAFDAC (National Agency for Food and Drug Administration)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ae" model="pharma.country.standard">
+            <field name="name">United Arab Emirates</field>
+            <field name="code">AE</field>
+            <field name="regulatory_body">MOH UAE / MOHAP</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_il" model="pharma.country.standard">
+            <field name="name">Israel</field>
+            <field name="code">IL</field>
+            <field name="regulatory_body">MOH Israel (IMOH)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_pe" model="pharma.country.standard">
+            <field name="name">Peru</field>
+            <field name="code">PE</field>
+            <field name="regulatory_body">DIGEMID (Direccion General de Medicamentos)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_cl" model="pharma.country.standard">
+            <field name="name">Chile</field>
+            <field name="code">CL</field>
+            <field name="regulatory_body">ISP (Instituto de Salud Publica de Chile)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ma" model="pharma.country.standard">
+            <field name="name">Morocco</field>
+            <field name="code">MA</field>
+            <field name="regulatory_body">DMPP / Ministry of Health Morocco</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_tz" model="pharma.country.standard">
+            <field name="name">Tanzania</field>
+            <field name="code">TZ</field>
+            <field name="regulatory_body">TMDA (Tanzania Medicines and Medical Devices Authority)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ke" model="pharma.country.standard">
+            <field name="name">Kenya</field>
+            <field name="code">KE</field>
+            <field name="regulatory_body">PPB (Pharmacy and Poisons Board)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_gh" model="pharma.country.standard">
+            <field name="name">Ghana</field>
+            <field name="code">GH</field>
+            <field name="regulatory_body">FDA Ghana (Food and Drugs Authority)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ua" model="pharma.country.standard">
+            <field name="name">Ukraine</field>
+            <field name="code">UA</field>
+            <field name="regulatory_body">SMESMD (State Service of Ukraine on Medicines)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_kz" model="pharma.country.standard">
+            <field name="name">Kazakhstan</field>
+            <field name="code">KZ</field>
+            <field name="regulatory_body">Ministry of Health Kazakhstan</field>
+            <field name="tier">tier2</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 3 — Regional Harmonization Blocs / Joint Assessment
+             ================================================================ -->
+        <record id="country_std_asean" model="pharma.country.standard">
+            <field name="name">ASEAN Joint Assessment (10 Nations)</field>
+            <field name="code">AS</field>
+            <field name="regulatory_body">ASEAN Pharmaceutical Product Working Group (PPWG)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_gcc" model="pharma.country.standard">
+            <field name="name">Gulf Cooperation Council — GCC (6 Nations)</field>
+            <field name="code">GC</field>
+            <field name="regulatory_body">GCC Health Council / SFDA lead assessor</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_eac" model="pharma.country.standard">
+            <field name="name">East African Community — EAC (7 Nations)</field>
+            <field name="code">EA</field>
+            <field name="regulatory_body">EAC Joint Medicines Registration (EAJMR)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_ecowas" model="pharma.country.standard">
+            <field name="name">ECOWAS — West Africa (15 Nations)</field>
+            <field name="code">EC</field>
+            <field name="regulatory_body">ECOWAS Regional Pharmaceutical Regulatory Initiative</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_sadc" model="pharma.country.standard">
+            <field name="name">SADC — Southern Africa (16 Nations)</field>
+            <field name="code">SD</field>
+            <field name="regulatory_body">SADC Pharmaceutical Programme</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_eaeu" model="pharma.country.standard">
+            <field name="name">Eurasian Economic Union — EAEU (5 Nations)</field>
+            <field name="code">EE</field>
+            <field name="regulatory_body">EAEU (Russia, Belarus, Kazakhstan, Armenia, Kyrgyzstan)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_caricom" model="pharma.country.standard">
+            <field name="name">CARICOM — Caribbean (14 Nations)</field>
+            <field name="code">CC</field>
+            <field name="regulatory_body">CARICOM Regional Organisation for Standards (CROSQ)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_andean" model="pharma.country.standard">
+            <field name="name">Andean Community — CAN (4 Nations)</field>
+            <field name="code">AN</field>
+            <field name="regulatory_body">Andean Community (Bolivia, Colombia, Ecuador, Peru)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_au_nz" model="pharma.country.standard">
+            <field name="name">Australia-New Zealand Joint TGA/Medsafe</field>
+            <field name="code">OC</field>
+            <field name="regulatory_body">ANZTPA (Joint regulatory scheme)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_pan_african" model="pharma.country.standard">
+            <field name="name">African Medicines Agency — AMA (Pan-Africa)</field>
+            <field name="code">PA</field>
+            <field name="regulatory_body">AMA (African Medicines Agency — 55 AU Member States)</field>
+            <field name="tier">tier3</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 4 — WHO Reliance Markets / Abbreviated/Abbreviated Pathway
+             ================================================================ -->
+        <record id="country_std_iq" model="pharma.country.standard">
+            <field name="name">Iraq</field>
+            <field name="code">IQ</field>
+            <field name="regulatory_body">MOH Iraq</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sy" model="pharma.country.standard">
+            <field name="name">Syria</field>
+            <field name="code">SY</field>
+            <field name="regulatory_body">MOH Syria</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_jo" model="pharma.country.standard">
+            <field name="name">Jordan</field>
+            <field name="code">JO</field>
+            <field name="regulatory_body">JFDA (Jordan Food and Drug Administration)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_lb" model="pharma.country.standard">
+            <field name="name">Lebanon</field>
+            <field name="code">LB</field>
+            <field name="regulatory_body">MOH Lebanon</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_kw" model="pharma.country.standard">
+            <field name="name">Kuwait</field>
+            <field name="code">KW</field>
+            <field name="regulatory_body">Kuwait MOH Drug Affairs</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_qa" model="pharma.country.standard">
+            <field name="name">Qatar</field>
+            <field name="code">QA</field>
+            <field name="regulatory_body">MOPH Qatar</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bh" model="pharma.country.standard">
+            <field name="name">Bahrain</field>
+            <field name="code">BH</field>
+            <field name="regulatory_body">NHRA (National Health Regulatory Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_om" model="pharma.country.standard">
+            <field name="name">Oman</field>
+            <field name="code">OM</field>
+            <field name="regulatory_body">DGDMP Oman</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ye" model="pharma.country.standard">
+            <field name="name">Yemen</field>
+            <field name="code">YE</field>
+            <field name="regulatory_body">MOH Yemen</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ly" model="pharma.country.standard">
+            <field name="name">Libya</field>
+            <field name="code">LY</field>
+            <field name="regulatory_body">NCCDR Libya</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_tn" model="pharma.country.standard">
+            <field name="name">Tunisia</field>
+            <field name="code">TN</field>
+            <field name="regulatory_body">DPHM Tunisia (DG Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_dz" model="pharma.country.standard">
+            <field name="name">Algeria</field>
+            <field name="code">DZ</field>
+            <field name="regulatory_body">LNCPP (Laboratoire National de Controle des Produits Pharmaceutiques)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sd" model="pharma.country.standard">
+            <field name="name">Sudan</field>
+            <field name="code">SS</field>
+            <field name="regulatory_body">NMPB (National Medicine and Poisons Board)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_et" model="pharma.country.standard">
+            <field name="name">Ethiopia</field>
+            <field name="code">ET</field>
+            <field name="regulatory_body">EFDA (Ethiopian Food and Drug Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ci" model="pharma.country.standard">
+            <field name="name">Ivory Coast (Cote d'Ivoire)</field>
+            <field name="code">CI</field>
+            <field name="regulatory_body">DPM Cote d'Ivoire</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_cm" model="pharma.country.standard">
+            <field name="name">Cameroon</field>
+            <field name="code">CM</field>
+            <field name="regulatory_body">DGSPH Cameroon</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sn" model="pharma.country.standard">
+            <field name="name">Senegal</field>
+            <field name="code">SN</field>
+            <field name="regulatory_body">DPM Senegal</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ug" model="pharma.country.standard">
+            <field name="name">Uganda</field>
+            <field name="code">UG</field>
+            <field name="regulatory_body">NDA Uganda (National Drug Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_zm" model="pharma.country.standard">
+            <field name="name">Zambia</field>
+            <field name="code">ZM</field>
+            <field name="regulatory_body">ZAMRA (Zambia Medicines Regulatory Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_zw" model="pharma.country.standard">
+            <field name="name">Zimbabwe</field>
+            <field name="code">ZW</field>
+            <field name="regulatory_body">MCAZ (Medicines Control Authority of Zimbabwe)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mz" model="pharma.country.standard">
+            <field name="name">Mozambique</field>
+            <field name="code">MZ</field>
+            <field name="regulatory_body">INFARMED Mozambique (DNAM)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ao" model="pharma.country.standard">
+            <field name="name">Angola</field>
+            <field name="code">AO</field>
+            <field name="regulatory_body">ARMED Angola</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mm" model="pharma.country.standard">
+            <field name="name">Myanmar</field>
+            <field name="code">MM</field>
+            <field name="regulatory_body">FDA Myanmar</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_kh" model="pharma.country.standard">
+            <field name="name">Cambodia</field>
+            <field name="code">KH</field>
+            <field name="regulatory_body">DDF Cambodia (Dept of Drug and Food)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_la" model="pharma.country.standard">
+            <field name="name">Laos</field>
+            <field name="code">LA</field>
+            <field name="regulatory_body">DDF Laos (Food and Drug Department)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_np" model="pharma.country.standard">
+            <field name="name">Nepal</field>
+            <field name="code">NP</field>
+            <field name="regulatory_body">DDA Nepal (Department of Drug Administration)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_lk" model="pharma.country.standard">
+            <field name="name">Sri Lanka</field>
+            <field name="code">LK</field>
+            <field name="regulatory_body">NMRA (National Medicines Regulatory Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_af" model="pharma.country.standard">
+            <field name="name">Afghanistan</field>
+            <field name="code">AF</field>
+            <field name="regulatory_body">MORA Afghanistan</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_uy" model="pharma.country.standard">
+            <field name="name">Uruguay</field>
+            <field name="code">UY</field>
+            <field name="regulatory_body">MSP Uruguay</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_py" model="pharma.country.standard">
+            <field name="name">Paraguay</field>
+            <field name="code">PY</field>
+            <field name="regulatory_body">DINAVISA Paraguay</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bo" model="pharma.country.standard">
+            <field name="name">Bolivia</field>
+            <field name="code">BO</field>
+            <field name="regulatory_body">AGEMED Bolivia</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ec" model="pharma.country.standard">
+            <field name="name">Ecuador</field>
+            <field name="code">EC</field>
+            <field name="regulatory_body">ARCSA Ecuador</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ve" model="pharma.country.standard">
+            <field name="name">Venezuela</field>
+            <field name="code">VE</field>
+            <field name="regulatory_body">INHRR Venezuela</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_cu" model="pharma.country.standard">
+            <field name="name">Cuba</field>
+            <field name="code">CU</field>
+            <field name="regulatory_body">CECMED Cuba</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ge" model="pharma.country.standard">
+            <field name="name">Georgia</field>
+            <field name="code">GE</field>
+            <field name="regulatory_body">NMSA Georgia</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_az" model="pharma.country.standard">
+            <field name="name">Azerbaijan</field>
+            <field name="code">AZ</field>
+            <field name="regulatory_body">MOH Azerbaijan</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_uz" model="pharma.country.standard">
+            <field name="name">Uzbekistan</field>
+            <field name="code">UZ</field>
+            <field name="regulatory_body">ASMEIPH Uzbekistan</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_am" model="pharma.country.standard">
+            <field name="name">Armenia</field>
+            <field name="code">AM</field>
+            <field name="regulatory_body">SMEC Armenia</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_by" model="pharma.country.standard">
+            <field name="name">Belarus</field>
+            <field name="code">BY</field>
+            <field name="regulatory_body">NTSEP Belarus (EAEU framework)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mn" model="pharma.country.standard">
+            <field name="name">Mongolia</field>
+            <field name="code">MN</field>
+            <field name="regulatory_body">MFDA Mongolia</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ir" model="pharma.country.standard">
+            <field name="name">Iran</field>
+            <field name="code">IR</field>
+            <field name="regulatory_body">IFDA (Iran Food and Drug Administration)</field>
+            <field name="tier">tier4</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 1 — Additional Strong Regulators (EEA + Asia-Pacific)
+             ================================================================ -->
+        <record id="country_std_tw" model="pharma.country.standard">
+            <field name="name">Taiwan</field>
+            <field name="code">TW</field>
+            <field name="regulatory_body">TFDA (Taiwan Food and Drug Administration)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_no" model="pharma.country.standard">
+            <field name="name">Norway</field>
+            <field name="code">NO</field>
+            <field name="regulatory_body">NoMA (Norwegian Medicines Agency)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_se" model="pharma.country.standard">
+            <field name="name">Sweden</field>
+            <field name="code">SE</field>
+            <field name="regulatory_body">MPA (Medical Products Agency)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_dk" model="pharma.country.standard">
+            <field name="name">Denmark</field>
+            <field name="code">DK</field>
+            <field name="regulatory_body">DKMA (Danish Medicines Agency)</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_ie" model="pharma.country.standard">
+            <field name="name">Ireland</field>
+            <field name="code">IE</field>
+            <field name="regulatory_body">HPRA (Health Products Regulatory Authority)</field>
+            <field name="tier">tier1</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 2 — EU Member State National Agencies + New Markets
+             ================================================================ -->
+        <record id="country_std_de" model="pharma.country.standard">
+            <field name="name">Germany</field>
+            <field name="code">DE</field>
+            <field name="regulatory_body">BfArM / Paul-Ehrlich-Institut (National Procedure / MRP)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_fr" model="pharma.country.standard">
+            <field name="name">France</field>
+            <field name="code">FR</field>
+            <field name="regulatory_body">ANSM (Agence Nationale de Securite du Medicament)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_it" model="pharma.country.standard">
+            <field name="name">Italy</field>
+            <field name="code">IT</field>
+            <field name="regulatory_body">AIFA (Agenzia Italiana del Farmaco)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_es" model="pharma.country.standard">
+            <field name="name">Spain</field>
+            <field name="code">ES</field>
+            <field name="regulatory_body">AEMPS (Agencia Espanola de Medicamentos y Productos Sanitarios)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_nl" model="pharma.country.standard">
+            <field name="name">Netherlands</field>
+            <field name="code">NL</field>
+            <field name="regulatory_body">CBG-MEB (Medicines Evaluation Board)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_be" model="pharma.country.standard">
+            <field name="name">Belgium</field>
+            <field name="code">BE</field>
+            <field name="regulatory_body">FAMHP (Federal Agency for Medicines and Health Products)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_pl" model="pharma.country.standard">
+            <field name="name">Poland</field>
+            <field name="code">PL</field>
+            <field name="regulatory_body">URPL (Office for Registration of Medicinal Products)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ro" model="pharma.country.standard">
+            <field name="name">Romania</field>
+            <field name="code">RO</field>
+            <field name="regulatory_body">ANMDMR (National Agency for Medicines and Medical Devices)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_cz" model="pharma.country.standard">
+            <field name="name">Czech Republic</field>
+            <field name="code">CZ</field>
+            <field name="regulatory_body">SUKL (State Institute for Drug Control)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_hu" model="pharma.country.standard">
+            <field name="name">Hungary</field>
+            <field name="code">HU</field>
+            <field name="regulatory_body">OGYEI (National Institute of Pharmacy and Nutrition)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_pt" model="pharma.country.standard">
+            <field name="name">Portugal</field>
+            <field name="code">PT</field>
+            <field name="regulatory_body">INFARMED (National Authority of Medicines and Health Products)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_gr" model="pharma.country.standard">
+            <field name="name">Greece</field>
+            <field name="code">GR</field>
+            <field name="regulatory_body">EOF (National Organization for Medicines)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_at" model="pharma.country.standard">
+            <field name="name">Austria</field>
+            <field name="code">AT</field>
+            <field name="regulatory_body">AGES / MEA (Austrian Agency for Health and Food Safety)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_fi" model="pharma.country.standard">
+            <field name="name">Finland</field>
+            <field name="code">FI</field>
+            <field name="regulatory_body">Fimea (Finnish Medicines Agency)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_rs" model="pharma.country.standard">
+            <field name="name">Serbia</field>
+            <field name="code">RS</field>
+            <field name="regulatory_body">ALIMS (Medicines and Medical Devices Agency of Serbia)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_hr" model="pharma.country.standard">
+            <field name="name">Croatia</field>
+            <field name="code">HR</field>
+            <field name="regulatory_body">HALMED (Agency for Medicinal Products and Medical Devices)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_rw" model="pharma.country.standard">
+            <field name="name">Rwanda</field>
+            <field name="code">RW</field>
+            <field name="regulatory_body">Rwanda FDA (Rwanda Food and Drugs Authority)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_do" model="pharma.country.standard">
+            <field name="name">Dominican Republic</field>
+            <field name="code">DO</field>
+            <field name="regulatory_body">DIGEMAPS (Direccion General de Medicamentos)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_cr" model="pharma.country.standard">
+            <field name="name">Costa Rica</field>
+            <field name="code">CR</field>
+            <field name="regulatory_body">DPVS (Direccion de Regulacion de Productos de Interes Sanitario)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_gt" model="pharma.country.standard">
+            <field name="name">Guatemala</field>
+            <field name="code">GT</field>
+            <field name="regulatory_body">MSPAS Registro Sanitario (Ministry of Public Health)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_pa" model="pharma.country.standard">
+            <field name="name">Panama</field>
+            <field name="code">PA</field>
+            <field name="regulatory_body">MINSA / CSS Panama (Ministerio de Salud)</field>
+            <field name="tier">tier2</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 3 — Additional Regional Harmonization Blocs
+             ================================================================ -->
+        <record id="country_std_mercosur" model="pharma.country.standard">
+            <field name="name">MERCOSUR — Southern Cone (4 Nations)</field>
+            <field name="code">MS</field>
+            <field name="regulatory_body">MERCOSUR Pharmaceutical Harmonization (Brazil, Argentina, Uruguay, Paraguay)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_comesa" model="pharma.country.standard">
+            <field name="name">COMESA — Common Market Eastern &amp; Southern Africa (21 Nations)</field>
+            <field name="code">CM</field>
+            <field name="regulatory_body">COMESA Pharmaceutical Programme (Joint Assessment)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_comisca" model="pharma.country.standard">
+            <field name="name">COMISCA — Central America (7 Nations)</field>
+            <field name="code">CI</field>
+            <field name="regulatory_body">COMISCA (Council of Ministers of Health of Central America)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_amu" model="pharma.country.standard">
+            <field name="name">Maghreb Union — AMU (5 Nations)</field>
+            <field name="code">MG</field>
+            <field name="regulatory_body">AMU (Algeria, Libya, Mauritania, Morocco, Tunisia)</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_pif" model="pharma.country.standard">
+            <field name="name">Pacific Islands Forum — PIF (14 Nations)</field>
+            <field name="code">PF</field>
+            <field name="regulatory_body">Pacific Islands Forum / TGA reliance pathway</field>
+            <field name="tier">tier3</field>
+        </record>
+        <record id="country_std_saarc" model="pharma.country.standard">
+            <field name="name">SAARC — South Asia (8 Nations)</field>
+            <field name="code">SC</field>
+            <field name="regulatory_body">SAARC Pharmaceutical Programme (India-led framework)</field>
+            <field name="tier">tier3</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 4 — Additional WHO Reliance / Smaller Markets
+             ================================================================ -->
+        <record id="country_std_hn" model="pharma.country.standard">
+            <field name="name">Honduras</field>
+            <field name="code">HN</field>
+            <field name="regulatory_body">ARSA (Agencia de Regulacion Sanitaria)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sv" model="pharma.country.standard">
+            <field name="name">El Salvador</field>
+            <field name="code">SV</field>
+            <field name="regulatory_body">CSSP (National Council of Science and Technology)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ni" model="pharma.country.standard">
+            <field name="name">Nicaragua</field>
+            <field name="code">NI</field>
+            <field name="regulatory_body">MINSA Nicaragua (Registro Sanitario)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ht" model="pharma.country.standard">
+            <field name="name">Haiti</field>
+            <field name="code">HT</field>
+            <field name="regulatory_body">MSPP Haiti (Ministere de la Sante Publique)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_jm" model="pharma.country.standard">
+            <field name="name">Jamaica</field>
+            <field name="code">JM</field>
+            <field name="regulatory_body">HPA Jamaica (Health Products Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_tt" model="pharma.country.standard">
+            <field name="name">Trinidad and Tobago</field>
+            <field name="code">TT</field>
+            <field name="regulatory_body">CDAP / MOH Trinidad and Tobago</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bb" model="pharma.country.standard">
+            <field name="name">Barbados</field>
+            <field name="code">BB</field>
+            <field name="regulatory_body">MOH Barbados (Drug Service)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_cd" model="pharma.country.standard">
+            <field name="name">DR Congo (DRC)</field>
+            <field name="code">CD</field>
+            <field name="regulatory_body">DPM Congo (Direction de la Pharmacie et du Medicament)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bi" model="pharma.country.standard">
+            <field name="name">Burundi</field>
+            <field name="code">BI</field>
+            <field name="regulatory_body">DPML Burundi (Direction de la Pharmacie et du Medicament)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mw" model="pharma.country.standard">
+            <field name="name">Malawi</field>
+            <field name="code">MW</field>
+            <field name="regulatory_body">MBS Malawi (Malawi Bureau of Standards — Medicines)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mg" model="pharma.country.standard">
+            <field name="name">Madagascar</field>
+            <field name="code">MG</field>
+            <field name="regulatory_body">AMDM (Autorisation de Mise sur le Marche) Madagascar</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mu" model="pharma.country.standard">
+            <field name="name">Mauritius</field>
+            <field name="code">MU</field>
+            <field name="regulatory_body">MOH Mauritius (Pharmacy Board)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_na" model="pharma.country.standard">
+            <field name="name">Namibia</field>
+            <field name="code">NA</field>
+            <field name="regulatory_body">NMRC (Namibia Medicines Regulatory Council)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bw" model="pharma.country.standard">
+            <field name="name">Botswana</field>
+            <field name="code">BW</field>
+            <field name="regulatory_body">BOTA (Botswana Health Products Regulatory Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sz" model="pharma.country.standard">
+            <field name="name">Eswatini (Swaziland)</field>
+            <field name="code">SZ</field>
+            <field name="regulatory_body">SRA Eswatini (Swazi Regulatory Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ls" model="pharma.country.standard">
+            <field name="name">Lesotho</field>
+            <field name="code">LS</field>
+            <field name="regulatory_body">DQCCS Lesotho (Drug Quality Control and Clinical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bn" model="pharma.country.standard">
+            <field name="name">Brunei Darussalam</field>
+            <field name="code">BN</field>
+            <field name="regulatory_body">MOH Brunei (Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_tl" model="pharma.country.standard">
+            <field name="name">Timor-Leste</field>
+            <field name="code">TL</field>
+            <field name="regulatory_body">INFARMED Timor-Leste / MOH Timor-Leste</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_pg" model="pharma.country.standard">
+            <field name="name">Papua New Guinea</field>
+            <field name="code">PG</field>
+            <field name="regulatory_body">TGA PNG (Therapeutic Goods Administration PNG)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_fj" model="pharma.country.standard">
+            <field name="name">Fiji</field>
+            <field name="code">FJ</field>
+            <field name="regulatory_body">MOH Fiji (Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_md" model="pharma.country.standard">
+            <field name="name">Moldova</field>
+            <field name="code">MD</field>
+            <field name="regulatory_body">ANMDM (National Agency for Medicines and Medical Devices of Moldova)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_al" model="pharma.country.standard">
+            <field name="name">Albania</field>
+            <field name="code">AL</field>
+            <field name="regulatory_body">AKBPM (Albanian Medicines and Medical Devices Agency)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ba" model="pharma.country.standard">
+            <field name="name">Bosnia and Herzegovina</field>
+            <field name="code">BA</field>
+            <field name="regulatory_body">DBA (Agency for Medicinal Products and Medical Devices of B&amp;H)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_me" model="pharma.country.standard">
+            <field name="name">Montenegro</field>
+            <field name="code">ME</field>
+            <field name="regulatory_body">Agency for Medicines and Medical Devices of Montenegro</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mk" model="pharma.country.standard">
+            <field name="name">North Macedonia</field>
+            <field name="code">MK</field>
+            <field name="regulatory_body">MALMED (Agency for Medicines and Medical Devices)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_xk" model="pharma.country.standard">
+            <field name="name">Kosovo</field>
+            <field name="code">XK</field>
+            <field name="regulatory_body">AMMK (Agency for Medicines and Medical Devices of Kosovo)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_tj" model="pharma.country.standard">
+            <field name="name">Tajikistan</field>
+            <field name="code">TJ</field>
+            <field name="regulatory_body">Ministry of Health Tajikistan (Pharmaceutical Regulation)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_kg" model="pharma.country.standard">
+            <field name="name">Kyrgyzstan</field>
+            <field name="code">KG</field>
+            <field name="regulatory_body">Ministry of Health Kyrgyzstan (EAEU member framework)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_tm" model="pharma.country.standard">
+            <field name="name">Turkmenistan</field>
+            <field name="code">TM</field>
+            <field name="regulatory_body">State Service of Turkmenistan on Drug Control</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ps" model="pharma.country.standard">
+            <field name="name">Palestine</field>
+            <field name="code">PS</field>
+            <field name="regulatory_body">Palestinian Ministry of Health (Drug Directorate)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_so" model="pharma.country.standard">
+            <field name="name">Somalia</field>
+            <field name="code">SO</field>
+            <field name="regulatory_body">MOH Somalia (Pharmaceutical Division)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_er" model="pharma.country.standard">
+            <field name="name">Eritrea</field>
+            <field name="code">ER</field>
+            <field name="regulatory_body">MOH Eritrea (Pharmaceutical Division)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_dj" model="pharma.country.standard">
+            <field name="name">Djibouti</field>
+            <field name="code">DJ</field>
+            <field name="regulatory_body">MOH Djibouti (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mr" model="pharma.country.standard">
+            <field name="name">Mauritania</field>
+            <field name="code">MR</field>
+            <field name="regulatory_body">DPHL Mauritania (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ml" model="pharma.country.standard">
+            <field name="name">Mali</field>
+            <field name="code">ML</field>
+            <field name="regulatory_body">DPM Mali (Direction de la Pharmacie et du Medicament)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bf" model="pharma.country.standard">
+            <field name="name">Burkina Faso</field>
+            <field name="code">BF</field>
+            <field name="regulatory_body">DGPML Burkina Faso (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ne" model="pharma.country.standard">
+            <field name="name">Niger</field>
+            <field name="code">NE</field>
+            <field name="regulatory_body">DPML Niger (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_td" model="pharma.country.standard">
+            <field name="name">Chad</field>
+            <field name="code">TD</field>
+            <field name="regulatory_body">DPML Chad (Direction de la Pharmacie et du Medicament)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_cf" model="pharma.country.standard">
+            <field name="name">Central African Republic</field>
+            <field name="code">CF</field>
+            <field name="regulatory_body">DPML CAR (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_cg" model="pharma.country.standard">
+            <field name="name">Congo (Brazzaville)</field>
+            <field name="code">CG</field>
+            <field name="regulatory_body">DPML Congo-Brazzaville (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ga" model="pharma.country.standard">
+            <field name="name">Gabon</field>
+            <field name="code">GA</field>
+            <field name="regulatory_body">DGPML Gabon (Direction Generale de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_gn" model="pharma.country.standard">
+            <field name="name">Guinea</field>
+            <field name="code">GN</field>
+            <field name="regulatory_body">DNPM Guinea (Direction Nationale de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sl" model="pharma.country.standard">
+            <field name="name">Sierra Leone</field>
+            <field name="code">SL</field>
+            <field name="regulatory_body">PHSL (Pharmacy Board of Sierra Leone)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_lr" model="pharma.country.standard">
+            <field name="name">Liberia</field>
+            <field name="code">LR</field>
+            <field name="regulatory_body">MOH Liberia (Pharmacy Board)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_tg" model="pharma.country.standard">
+            <field name="name">Togo</field>
+            <field name="code">TG</field>
+            <field name="regulatory_body">DPM Togo (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bj" model="pharma.country.standard">
+            <field name="name">Benin</field>
+            <field name="code">BJ</field>
+            <field name="regulatory_body">DPM Benin (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 1 — EEA Remaining Members
+             ================================================================ -->
+        <record id="country_std_is" model="pharma.country.standard">
+            <field name="name">Iceland</field>
+            <field name="code">IS</field>
+            <field name="regulatory_body">IMA (Icelandic Medicines Agency) — EEA</field>
+            <field name="tier">tier1</field>
+        </record>
+        <record id="country_std_li" model="pharma.country.standard">
+            <field name="name">Liechtenstein</field>
+            <field name="code">LI</field>
+            <field name="regulatory_body">Heilmittelinspektorat (uses Swissmedic framework)</field>
+            <field name="tier">tier1</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 2 — Remaining EU Member States + Hong Kong
+             ================================================================ -->
+        <record id="country_std_sk" model="pharma.country.standard">
+            <field name="name">Slovakia</field>
+            <field name="code">SK</field>
+            <field name="regulatory_body">SUKL Slovakia (State Institute for Drug Control)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_si" model="pharma.country.standard">
+            <field name="name">Slovenia</field>
+            <field name="code">SI</field>
+            <field name="regulatory_body">JAZMP (Agency for Medicinal Products and Medical Devices)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_bg" model="pharma.country.standard">
+            <field name="name">Bulgaria</field>
+            <field name="code">BG</field>
+            <field name="regulatory_body">BDA (Bulgarian Drug Agency)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_lv" model="pharma.country.standard">
+            <field name="name">Latvia</field>
+            <field name="code">LV</field>
+            <field name="regulatory_body">ZVA (State Agency of Medicines Latvia)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_lt" model="pharma.country.standard">
+            <field name="name">Lithuania</field>
+            <field name="code">LT</field>
+            <field name="regulatory_body">VVKT (State Medicines Control Agency of Lithuania)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_ee" model="pharma.country.standard">
+            <field name="name">Estonia</field>
+            <field name="code">EE</field>
+            <field name="regulatory_body">SAM (State Agency of Medicines Estonia)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_lu" model="pharma.country.standard">
+            <field name="name">Luxembourg</field>
+            <field name="code">LU</field>
+            <field name="regulatory_body">Agence Sante Luxembourg (Division de la Pharmacie)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_mt" model="pharma.country.standard">
+            <field name="name">Malta</field>
+            <field name="code">MT</field>
+            <field name="regulatory_body">MCCAA (Malta Competition and Consumer Affairs Authority)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_cy" model="pharma.country.standard">
+            <field name="name">Cyprus</field>
+            <field name="code">CY</field>
+            <field name="regulatory_body">Pharmacy Council of Cyprus (MOH)</field>
+            <field name="tier">tier2</field>
+        </record>
+        <record id="country_std_hk" model="pharma.country.standard">
+            <field name="name">Hong Kong SAR</field>
+            <field name="code">HK</field>
+            <field name="regulatory_body">DH Hong Kong (Pharmaceutical Services Programme)</field>
+            <field name="tier">tier2</field>
+        </record>
+
+        <!-- ================================================================
+             TIER 4 — Remaining Smaller Markets (Europe, Asia, Africa,
+                       Latin America, Pacific)
+             ================================================================ -->
+
+        <!-- Europe micro-states -->
+        <record id="country_std_ad" model="pharma.country.standard">
+            <field name="name">Andorra</field>
+            <field name="code">AD</field>
+            <field name="regulatory_body">MOH Andorra (Ministeri de Salut)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mc" model="pharma.country.standard">
+            <field name="name">Monaco</field>
+            <field name="code">MC</field>
+            <field name="regulatory_body">Gouvernement Princier Monaco (DISS)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sm" model="pharma.country.standard">
+            <field name="name">San Marino</field>
+            <field name="code">SM</field>
+            <field name="regulatory_body">ISS San Marino (Istituto per la Sicurezza Sociale)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_va" model="pharma.country.standard">
+            <field name="name">Vatican City (Holy See)</field>
+            <field name="code">VA</field>
+            <field name="regulatory_body">Vatican Pharmacy / Holy See (uses Italian AIFA framework)</field>
+            <field name="tier">tier4</field>
+        </record>
+
+        <!-- Asia remaining -->
+        <record id="country_std_bt" model="pharma.country.standard">
+            <field name="name">Bhutan</field>
+            <field name="code">BT</field>
+            <field name="regulatory_body">DRA Bhutan (Drug Regulatory Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mv" model="pharma.country.standard">
+            <field name="name">Maldives</field>
+            <field name="code">MV</field>
+            <field name="regulatory_body">MOH Maldives (Maldives Food and Drug Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mo" model="pharma.country.standard">
+            <field name="name">Macau SAR</field>
+            <field name="code">MO</field>
+            <field name="regulatory_body">IAS Macau (Health Bureau — Pharmaceutical Division)</field>
+            <field name="tier">tier4</field>
+        </record>
+
+        <!-- Latin America remaining -->
+        <record id="country_std_gy" model="pharma.country.standard">
+            <field name="name">Guyana</field>
+            <field name="code">GY</field>
+            <field name="regulatory_body">MOH Guyana (Food and Drug Department)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sr" model="pharma.country.standard">
+            <field name="name">Suriname</field>
+            <field name="code">SR</field>
+            <field name="regulatory_body">MOH Suriname (Bureau of Public Health)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bz" model="pharma.country.standard">
+            <field name="name">Belize</field>
+            <field name="code">BZ</field>
+            <field name="regulatory_body">MOH Belize (Pharmacy &amp; Poisons Control)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_bs" model="pharma.country.standard">
+            <field name="name">Bahamas</field>
+            <field name="code">BS</field>
+            <field name="regulatory_body">MOH Bahamas (Drug Enforcement Unit)</field>
+            <field name="tier">tier4</field>
+        </record>
+
+        <!-- Caribbean remaining -->
+        <record id="country_std_ag" model="pharma.country.standard">
+            <field name="name">Antigua and Barbuda</field>
+            <field name="code">AG</field>
+            <field name="regulatory_body">MOH Antigua (Medical Benefits Scheme)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_dm" model="pharma.country.standard">
+            <field name="name">Dominica</field>
+            <field name="code">DM</field>
+            <field name="regulatory_body">MOH Dominica (Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_gd" model="pharma.country.standard">
+            <field name="name">Grenada</field>
+            <field name="code">GD</field>
+            <field name="regulatory_body">MOH Grenada (Health Regulatory Affairs)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_lc" model="pharma.country.standard">
+            <field name="name">Saint Lucia</field>
+            <field name="code">LC</field>
+            <field name="regulatory_body">MOH Saint Lucia (Drug Service)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_vc" model="pharma.country.standard">
+            <field name="name">Saint Vincent and the Grenadines</field>
+            <field name="code">VC</field>
+            <field name="regulatory_body">MOH Saint Vincent (Drug Service)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_kn" model="pharma.country.standard">
+            <field name="name">Saint Kitts and Nevis</field>
+            <field name="code">KN</field>
+            <field name="regulatory_body">MOH Saint Kitts (Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+
+        <!-- Africa remaining -->
+        <record id="country_std_ss" model="pharma.country.standard">
+            <field name="name">South Sudan</field>
+            <field name="code">SS</field>
+            <field name="regulatory_body">MOH South Sudan (National Medicines Regulatory Authority)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_sc" model="pharma.country.standard">
+            <field name="name">Seychelles</field>
+            <field name="code">SC</field>
+            <field name="regulatory_body">MOH Seychelles (Pharmacy Board)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_km" model="pharma.country.standard">
+            <field name="name">Comoros</field>
+            <field name="code">KM</field>
+            <field name="regulatory_body">MOH Comoros (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_cv" model="pharma.country.standard">
+            <field name="name">Cape Verde</field>
+            <field name="code">CV</field>
+            <field name="regulatory_body">ARFA Cape Verde (Agency for Regulatory and Food Surveillance)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_gw" model="pharma.country.standard">
+            <field name="name">Guinea-Bissau</field>
+            <field name="code">GW</field>
+            <field name="regulatory_body">MOH Guinea-Bissau (Direction de la Pharmacie)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_gm" model="pharma.country.standard">
+            <field name="name">Gambia</field>
+            <field name="code">GM</field>
+            <field name="regulatory_body">MOH Gambia (Pharmacy Board)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_gq" model="pharma.country.standard">
+            <field name="name">Equatorial Guinea</field>
+            <field name="code">GQ</field>
+            <field name="regulatory_body">MOH Equatorial Guinea (Ministerio de Sanidad)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_st" model="pharma.country.standard">
+            <field name="name">Sao Tome and Principe</field>
+            <field name="code">ST</field>
+            <field name="regulatory_body">MOH Sao Tome (Direction des Pharmacies)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <!-- Pacific remaining -->
+        <record id="country_std_sb" model="pharma.country.standard">
+            <field name="name">Solomon Islands</field>
+            <field name="code">SB</field>
+            <field name="regulatory_body">MOH Solomon Islands (Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_vu" model="pharma.country.standard">
+            <field name="name">Vanuatu</field>
+            <field name="code">VU</field>
+            <field name="regulatory_body">MOH Vanuatu (Pharmacy Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ws" model="pharma.country.standard">
+            <field name="name">Samoa</field>
+            <field name="code">WS</field>
+            <field name="regulatory_body">MOH Samoa (Pharmacy Board)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_to" model="pharma.country.standard">
+            <field name="name">Tonga</field>
+            <field name="code">TO</field>
+            <field name="regulatory_body">MOH Tonga (Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_ki" model="pharma.country.standard">
+            <field name="name">Kiribati</field>
+            <field name="code">KI</field>
+            <field name="regulatory_body">MOH Kiribati (Pharmacy Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_fm" model="pharma.country.standard">
+            <field name="name">Micronesia (Federated States)</field>
+            <field name="code">FM</field>
+            <field name="regulatory_body">DOH Micronesia (Division of Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_pw" model="pharma.country.standard">
+            <field name="name">Palau</field>
+            <field name="code">PW</field>
+            <field name="regulatory_body">MOH Palau (Bureau of Public Health)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_mh" model="pharma.country.standard">
+            <field name="name">Marshall Islands</field>
+            <field name="code">MH</field>
+            <field name="regulatory_body">MOH Marshall Islands (Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_nr" model="pharma.country.standard">
+            <field name="name">Nauru</field>
+            <field name="code">NR</field>
+            <field name="regulatory_body">RON Hospital Nauru (Pharmaceutical Services)</field>
+            <field name="tier">tier4</field>
+        </record>
+        <record id="country_std_tv" model="pharma.country.standard">
+            <field name="name">Tuvalu</field>
+            <field name="code">TV</field>
+            <field name="regulatory_body">MOH Tuvalu (Princess Margaret Hospital Pharmacy)</field>
+            <field name="tier">tier4</field>
+        </record>
+
+    </data>
+</odoo>

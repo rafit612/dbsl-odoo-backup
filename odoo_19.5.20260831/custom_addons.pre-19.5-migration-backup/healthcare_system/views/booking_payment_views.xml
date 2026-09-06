@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Booking Payment Tracking Views
+LOCATION: healthcare_system/views/booking_payment_views.xml
+-->
+<odoo>
+    <data>
+
+        <!-- BOOKING PAYMENT VIEWS -->
+        
+        <!-- List View -->
+        <record id="view_booking_payment_list" model="ir.ui.view">
+            <field name="name">hospital.booking.payment.list</field>
+            <field name="model">hospital.booking.payment</field>
+            <field name="arch" type="xml">
+                <list string="Booking Payments" decoration-info="status == 'confirmed'" decoration-warning="status == 'draft'" create="false" delete="false" edit="false">
+                    <field name="name"/>
+                    <field name="payment_date"/>
+                    <field name="patient_name"/>
+                    <field name="patient_mobile"/>
+                    <field name="service_name"/>
+                    <field name="payment_type"/>
+                    <field name="amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                    <field name="payment_method"/>
+                    <field name="received_by"/>
+                    <field name="status" widget="badge"/>
+                    <field name="booking_total_amount" widget="monetary" options="{'currency_field': 'currency_id'}" string="Total Booking"/>
+                    <field name="booking_remaining_amount" widget="monetary" options="{'currency_field': 'currency_id'}" string="Remaining"/>
+                    <field name="currency_id" invisible="1"/>
+                    <button name="action_view_service_booking" string="📋 View Service Booking" type="object" 
+                            class="btn-info"/>
+                    <button name="action_print_receipt" string="📄 Receipt" type="object" 
+                            class="btn-secondary"/>
+                    <button name="action_cancel_payment" string="❌ Cancel" type="object" 
+                            class="btn-danger"
+                            confirm="This will cancel the payment and may revert booking status. Are you sure?"
+                            groups="healthcare_system.group_hospital_manager"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="view_booking_payment_form" model="ir.ui.view">
+            <field name="name">hospital.booking.payment.form</field>
+            <field name="model">hospital.booking.payment</field>
+            <field name="arch" type="xml">
+                <form string="Booking Payment" create="false" delete="false" edit="false">
+                    <header>
+                        <button name="action_view_service_booking" string="📋 View Service Booking" type="object" 
+                                class="btn-primary"/>
+                        <button name="action_send_sms_notification" string="📱 Send SMS Notification" type="object" 
+                                class="btn-success"/>
+                        <button name="action_print_receipt" string="📄 Print Receipt" type="object" 
+                                class="btn-info"/>
+                        <button name="action_cancel_payment" string="❌ Cancel Payment" type="object" 
+                                class="btn-danger"
+                                confirm="This will cancel the payment and may revert booking status. Are you sure?"
+                                groups="healthcare_system.group_hospital_manager"/>
+                        <field name="status" widget="statusbar" readonly="1"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" readonly="1"/>
+                            </h1>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <strong>ℹ️ Read-Only Record:</strong> This payment record was automatically created from a service booking. 
+                            To modify booking payments, go to the original service booking.
+                        </div>
+
+                        <group>
+                            <group string="Customer &amp; Booking Information">
+                                <field name="booking_id" readonly="1"/>
+                                <field name="patient_id" readonly="1"/>
+                                <field name="patient_name" readonly="1"/>
+                                <field name="patient_mobile" readonly="1"/>
+                                <field name="service_name" readonly="1"/>
+                            </group>
+                            <group string="Payment Information">
+                                <field name="payment_type" readonly="1"/>
+                                <field name="payment_date" readonly="1"/>
+                                <field name="amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                        </group>
+
+                        <group>
+                            <group string="Payment Method &amp; Details">
+                                <field name="payment_method" readonly="1"/>
+                                <field name="reference_number" readonly="1"/>
+                                <field name="received_by" readonly="1"/>
+                            </group>
+                            <group string="Booking Financial Overview">
+                                <field name="booking_total_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                <field name="booking_remaining_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group string="Payment Notes">
+                            <field name="notes" readonly="1"/>
+                        </group>
+
+                    </sheet>
+                    
+                    <!-- Chatter -->
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Kanban View -->
+        <record id="view_booking_payment_kanban" model="ir.ui.view">
+            <field name="name">hospital.booking.payment.kanban</field>
+            <field name="model">hospital.booking.payment</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="status" string="Booking Payments">
+                    <field name="name"/>
+                    <field name="patient_name"/>
+                    <field name="service_name"/>
+                    <field name="amount"/>
+                    <field name="payment_type"/>
+                    <field name="payment_method"/>
+                    <field name="received_by"/>
+                    <field name="status"/>
+                    <field name="currency_id"/>
+                    <templates>
+                        <t t-name="card">
+                            <div class="oe_kanban_card oe_kanban_global_click">
+                                <div class="oe_kanban_details">
+                                    <div class="o_kanban_record_top">
+                                        <div class="o_kanban_record_headings">
+                                            <strong class="o_kanban_record_title">
+                                                <field name="name"/>
+                                            </strong>
+                                        </div>
+                                        <span class="badge badge-pill" 
+                                              t-att-class="record.payment_type.raw_value === 'booking_fee' ? 'badge-primary' : record.payment_type.raw_value === 'full' ? 'badge-success' : 'badge-info'">
+                                            <field name="payment_type"/>
+                                        </span>
+                                    </div>
+                                    <div class="o_kanban_record_body">
+                                        <strong><field name="patient_name"/></strong><br/>
+                                        <field name="service_name"/><br/>
+                                        <div>
+                                            Method: <t t-esc="record.payment_method.raw_value"/>
+                                        </div>
+                                    </div>
+                                    <div class="o_kanban_record_bottom">
+                                        <div class="oe_kanban_bottom_left">
+                                            <strong><t t-esc="record.currency_id.raw_value.symbol"/><t t-esc="record.amount.raw_value"/></strong>
+                                        </div>
+                                        <div class="oe_kanban_bottom_right">
+                                            <t t-esc="record.received_by.raw_value"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Search View -->
+        <record id="view_booking_payment_search" model="ir.ui.view">
+            <field name="name">hospital.booking.payment.search</field>
+            <field name="model">hospital.booking.payment</field>
+            <field name="arch" type="xml">
+                <search string="Search Booking Payments">
+                    <!-- Text Search Fields -->
+                    <field name="name" string="Payment Reference" filter_domain="[('name', 'ilike', self)]"/>
+                    <field name="patient_name" string="Customer" filter_domain="[('patient_name', 'ilike', self)]"/>
+                    <field name="patient_mobile" string="Mobile" filter_domain="[('patient_mobile', 'ilike', self)]"/>
+                    <field name="service_name" string="Service" filter_domain="[('service_name', 'ilike', self)]"/>
+                    <field name="reference_number" string="Reference" filter_domain="[('reference_number', 'ilike', self)]"/>
+                    <field name="received_by" string="Received By"/>
+                    
+                    <separator/>
+                    
+                    <!-- Status Filters -->
+                    <filter string="📝 Draft" name="filter_draft" domain="[('status', '=', 'draft')]"/>
+                    <filter string="✅ Confirmed" name="filter_confirmed" domain="[('status', '=', 'confirmed')]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Payment Type Filters -->
+                    <filter string="🏷️ Booking Fee" name="filter_booking_fee" domain="[('payment_type', '=', 'booking_fee')]"/>
+                    <filter string="💰 Advance Payment" name="filter_advance" domain="[('payment_type', '=', 'advance')]"/>
+                    <filter string="📦 Full Package" name="filter_full" domain="[('payment_type', '=', 'full')]"/>
+                    <filter string="📋 Partial Payment" name="filter_partial" domain="[('payment_type', '=', 'partial')]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Payment Method Filters -->
+                    <filter string="💵 Cash" name="filter_cash" domain="[('payment_method', '=', 'cash')]"/>
+                    <filter string="💳 Card" name="filter_card" domain="[('payment_method', '=', 'card')]"/>
+                    <filter string="🏦 Bank Transfer" name="filter_bank" domain="[('payment_method', '=', 'bank')]"/>
+                    <filter string="💙 bKash" name="filter_bkash" domain="[('payment_method', '=', 'bkash')]"/>
+                    <filter string="🧡 Nagad" name="filter_nagad" domain="[('payment_method', '=', 'nagad')]"/>
+                    <filter string="💛 Upay" name="filter_upay" domain="[('payment_method', '=', 'upay')]"/>
+                    <filter string="💜 Rocket" name="filter_rocket" domain="[('payment_method', '=', 'rocket')]"/>
+                    <filter string="🌐 Online" name="filter_online" domain="[('payment_method', '=', 'online')]"/>
+                    <filter string="📋 Others" name="filter_others" domain="[('payment_method', '=', 'others')]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Amount Filters -->
+                    <filter string="💸 Large Payments (&gt; 10,000)" name="filter_large" domain="[('amount', '&gt;', 10000)]"/>
+                    <filter string="💵 Small Payments (&lt; 1,000)" name="filter_small" domain="[('amount', '&lt;', 1000)]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Group By Options -->
+                    
+                        <filter string="📊 Status" name="group_status" context="{'group_by': 'status'}"/>
+                        <filter string="🏷️ Payment Type" name="group_payment_type" context="{'group_by': 'payment_type'}"/>
+                        <filter string="💳 Payment Method" name="group_payment_method" context="{'group_by': 'payment_method'}"/>
+                        <filter string="👥 Customer" name="group_customer" context="{'group_by': 'patient_name'}"/>
+                        <filter string="🛍️ Service" name="group_service" context="{'group_by': 'service_name'}"/>
+                        <filter string="👨‍💼 Received By" name="group_received_by" context="{'group_by': 'received_by'}"/>
+                        <filter string="📅 Payment Date" name="group_payment_date" context="{'group_by': 'payment_date:day'}"/>
+                        <filter string="📆 Payment Month" name="group_payment_month" context="{'group_by': 'payment_date:month'}"/>
+                    </search>
+            </field>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_tigerss_opening_import_wizard,tigerss.opening.import.wizard,model_tigerss_opening_import_wizard,account.group_account_manager,1,1,1,1
+access_tigerss_opening_import_preview_line,tigerss.opening.import.preview.line,model_tigerss_opening_import_preview_line,account.group_account_manager,1,1,1,1
+access_tigerss_import_batch,tigerss.opening.import.batch,model_tigerss_opening_import_batch,account.group_account_manager,1,0,0,0
+access_tigerss_import_item,tigerss.opening.import.item,model_tigerss_opening_import_item,account.group_account_manager,1,0,0,0

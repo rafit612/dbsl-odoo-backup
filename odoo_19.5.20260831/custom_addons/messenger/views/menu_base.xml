@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<odoo>
+    <!-- Base Menu Structure - No Action References -->
+    <!-- This file is loaded first to create parent menus -->
+
+    <!-- Main Menu -->
+    <menuitem
+        id="menu_messenger_root"
+        name="Meta Connect"
+        web_icon="messenger/static/description/icon.png"/>
+    />
+
+    <!-- Configuration Menu -->
+    <menuitem
+        id="messenger_configuration_menu"
+        name="Configuration"
+        parent="menu_messenger_root"
+        sequence="1"
+    />
+</odoo>

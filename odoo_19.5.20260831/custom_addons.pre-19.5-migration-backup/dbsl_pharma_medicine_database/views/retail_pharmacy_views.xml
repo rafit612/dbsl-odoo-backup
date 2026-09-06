@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Retail Pharmacy List View -->
+        <record id="view_retail_pharmacy_list" model="ir.ui.view">
+            <field name="name">retail.pharmacy.list</field>
+            <field name="model">retail.pharmacy</field>
+            <field name="type">list</field>
+            <field name="arch" type="xml">
+                <list string="Retail Pharmacy List" create="false" edit="true" delete="true">
+                    <field name="sl"/>
+                    <field name="pharmacy_name"/>
+                    <field name="district"/>
+                    <field name="upazila"/>
+                    <field name="pharmacy_type"/>
+                    <field name="doctor_name"/>
+                    <field name="proprietor_name"/>
+                    <field name="license_no"/>
+                    <field name="new_license"/>
+                    <field name="valid_upto"/>
+                    <field name="license_status" widget="badge"
+                           decoration-success="license_status == 'valid'"
+                           decoration-warning="license_status == 'expiring_soon'"
+                           decoration-danger="license_status == 'expired'"
+                           decoration-muted="license_status == 'unknown'"/>
+                    <field name="days_until_expiry"/>
+                    <field name="reg_no"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Retail Pharmacy Form View -->
+        <record id="view_retail_pharmacy_form" model="ir.ui.view">
+            <field name="name">retail.pharmacy.form</field>
+            <field name="model">retail.pharmacy</field>
+            <field name="arch" type="xml">
+                <form string="Retail Pharmacy Details" create="false" edit="true" delete="true">
+                    <header>
+                        <field name="license_status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1><field name="pharmacy_name" readonly="1"/></h1>
+                            <h3><field name="pharmacy_type" widget="badge" readonly="1"/></h3>
+                        </div>
+                        <group>
+                            <group string="Basic Information">
+                                <field name="sl" readonly="1"/>
+                                <field name="district" readonly="1"/>
+                                <field name="upazila" readonly="1"/>
+                                <field name="pharmacy_type" readonly="1"/>
+                            </group>
+                            <group string="License Information">
+                                <field name="license_no" readonly="1"/>
+                                <field name="new_license" readonly="1"/>
+                                <field name="date_of_renewal" readonly="1"/>
+                                <field name="valid_upto" readonly="1"/>
+                                <field name="days_until_expiry" readonly="1"/>
+                                <field name="license_status" readonly="1"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Professional Information">
+                                <field name="doctor_name" readonly="1"/>
+                                <field name="proprietor_name" readonly="1"/>
+                                <field name="reg_no" readonly="1"/>
+                            </group>
+                            <group string="Contact Information">
+                                <field name="phone" readonly="1"/>
+                                <field name="national_id" readonly="1"/>
+                            </group>
+                        </group>
+                        <group string="Address">
+                            <field name="address" readonly="1" nolabel="1"/>
+                        </group>
+                        <group string="Status &amp; Management">
+                            <field name="is_active"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Additional Information">
+                            <field name="additional_info"/>
+                            <field name="notes"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Retail Pharmacy Search View -->
+        <record id="view_retail_pharmacy_search" model="ir.ui.view">
+            <field name="name">retail.pharmacy.search</field>
+            <field name="model">retail.pharmacy</field>
+            <field name="arch" type="xml">
+                <search string="Search Retail Pharmacies">
+                    <field name="pharmacy_name" string="Pharmacy Name"/>
+                    <field name="district" string="District"/>
+                    <field name="upazila" string="Upazila"/>
+                    <field name="doctor_name" string="Doctor/Hakim/Kabiraj Name"/>
+                    <field name="proprietor_name" string="Proprietor Name"/>
+                    <field name="license_no" string="License No"/>
+                    <field name="new_license" string="New License"/>
+                    <field name="reg_no" string="Registration No"/>
+                    <field name="phone" string="Phone"/>
+                    <field name="national_id" string="National ID"/>
+                    <separator/>
+                    <filter string="Ayurvedic" name="ayurvedic" domain="[('pharmacy_type', '=', 'ayurvedic')]"/>
+                    <filter string="Herbal" name="herbal" domain="[('pharmacy_type', '=', 'herbal')]"/>
+                    <filter string="Homeopathic" name="homeopathic" domain="[('pharmacy_type', '=', 'homeopathic')]"/>
+                    <filter string="Unani" name="unani" domain="[('pharmacy_type', '=', 'unani')]"/>
+                    <filter string="Wholesale" name="wholesale" domain="[('pharmacy_type', '=', 'wholesale')]"/>
+                    <separator/>
+                    <filter string="Valid Licenses" name="valid" domain="[('license_status', '=', 'valid')]"/>
+                    <filter string="Expiring Soon" name="expiring" domain="[('license_status', '=', 'expiring_soon')]"/>
+                    <filter string="Expired" name="expired" domain="[('license_status', '=', 'expired')]"/>
+                    <separator/>
+                    <filter string="Active Records" name="active_records" domain="[('active', '=', True)]"/>
+                    <filter string="Archived Records" name="archived_records" domain="[('active', '=', False)]"/>
+                    <separator/>
+                    <group expand="0" string="Group By">
+                        <filter string="Pharmacy Type" name="group_by_type" context="{'group_by': 'pharmacy_type'}"/>
+                        <filter string="District" name="group_by_district" context="{'group_by': 'district'}"/>
+                        <filter string="License Status" name="group_by_status" context="{'group_by': 'license_status'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Actions for All Retail Pharmacies -->
+        <record id="action_retail_pharmacy_all" model="ir.actions.act_window">
+            <field name="name">All Retail Pharmacies</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[]</field>
+            <field name="context">{}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    All Retail Pharmacies Database
+                </p>
+                <p>
+                    This shows all retail pharmacies across different types:<br/>
+                    • Ayurvedic Pharmacies<br/>
+                    • Herbal Pharmacies<br/>
+                    • Homeopathic Pharmacies<br/>
+                    • Unani Pharmacies<br/>
+                    • Wholesale Pharmacies
+                </p>
+            </field>
+        </record>
+
+        <!-- Actions for Specific Pharmacy Types -->
+        <record id="action_retail_pharmacy_ayurvedic" model="ir.actions.act_window">
+            <field name="name">Ayurvedic Pharmacies</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('pharmacy_type', '=', 'ayurvedic')]</field>
+            <field name="context">{'default_pharmacy_type': 'ayurvedic'}</field>
+        </record>
+
+        <record id="action_retail_pharmacy_herbal" model="ir.actions.act_window">
+            <field name="name">Herbal Pharmacies</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('pharmacy_type', '=', 'herbal')]</field>
+            <field name="context">{'default_pharmacy_type': 'herbal'}</field>
+        </record>
+
+        <record id="action_retail_pharmacy_homeopathic" model="ir.actions.act_window">
+            <field name="name">Homeopathic Pharmacies</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('pharmacy_type', '=', 'homeopathic')]</field>
+            <field name="context">{'default_pharmacy_type': 'homeopathic'}</field>
+        </record>
+
+        <record id="action_retail_pharmacy_unani" model="ir.actions.act_window">
+            <field name="name">Unani Pharmacies</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('pharmacy_type', '=', 'unani')]</field>
+            <field name="context">{'default_pharmacy_type': 'unani'}</field>
+        </record>
+
+        <record id="action_retail_pharmacy_wholesale" model="ir.actions.act_window">
+            <field name="name">Wholesale Pharmacies</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('pharmacy_type', '=', 'wholesale')]</field>
+            <field name="context">{'default_pharmacy_type': 'wholesale'}</field>
+        </record>
+
+        <!-- Actions for License Status -->
+        <record id="action_retail_pharmacy_valid" model="ir.actions.act_window">
+            <field name="name">Valid Licenses</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('license_status', '=', 'valid')]</field>
+            <field name="context">{}</field>
+        </record>
+
+        <record id="action_retail_pharmacy_expiring" model="ir.actions.act_window">
+            <field name="name">Expiring Soon</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('license_status', '=', 'expiring_soon')]</field>
+            <field name="context">{}</field>
+        </record>
+
+        <record id="action_retail_pharmacy_expired" model="ir.actions.act_window">
+            <field name="name">Expired Licenses</field>
+            <field name="res_model">retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('license_status', '=', 'expired')]</field>
+            <field name="context">{}</field>
+        </record>
+
+    </data>
+</odoo>

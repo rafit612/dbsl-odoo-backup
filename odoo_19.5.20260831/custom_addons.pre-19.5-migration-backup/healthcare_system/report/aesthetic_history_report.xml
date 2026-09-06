@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Aesthetic History Report Template -->
+    <template id="report_aesthetic_history_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Header Section -->
+                        <div class="text-center" style="margin-bottom: 15px; border-bottom: 2px solid #875A7B; padding-bottom: 8px;">
+                            <h1 style="color: #875A7B; font-size: 22px; margin-bottom: 3px;">AESTHETIC HISTORY</h1>
+                            <h2 style="color: #666; font-size: 15px; margin: 0;">Client Consultation Form</h2>
+                        </div>
+
+                        <!-- Patient Information - Horizontal Layout -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                👤 PATIENT INFORMATION
+                            </h3>
+                            <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 33%; padding: 3px;"><strong>Patient Name:</strong> <t t-esc="o.patient_id.name"/></td>
+                                    <td style="width: 33%; padding: 3px;"><strong>Patient ID:</strong> <t t-esc="o.patient_id_auto"/></td>
+                                    <td style="width: 34%; padding: 3px;"><strong>Phone:</strong> <t t-esc="o.patient_mobile"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 3px;"><strong>Assessment Date:</strong> <t t-esc="o.date" t-options="{'widget': 'date'}"/></td>
+                                    <td style="padding: 3px;"><strong>Assessed By:</strong> <t t-esc="o.assessed_by.name"/></td>
+                                    <td style="padding: 3px;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Basic Assessment -->
+                        <div style="margin-bottom: 10px;">
+                            <h3 style="background: #875A7B; color: white; padding: 4px; margin-bottom: 6px; font-size: 14px;">
+                                🔍 BASIC ASSESSMENT
+                            </h3>
+                            <table class="table table-condensed">
+                                <tr>
+                                    <td style="width: 25%; font-weight: bold;">Skin Type:</td>
+                                    <td style="width: 25%;"><t t-esc="dict(o._fields['skin_type'].selection).get(o.skin_type, '')"/></td>
+                                    <td style="width: 25%; font-weight: bold;">Skin Condition:</td>
+                                    <td style="width: 25%;"><t t-esc="dict(o._fields['skin_condition'].selection).get(o.skin_condition, '')"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold;">Primary Skin Concern:</td>
+                                    <td><t t-esc="dict(o._fields['skin_concerns'].selection).get(o.skin_concerns, '')"/></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Skin Concerns & Goals -->
+                        <div style="margin-bottom: 12px;" t-if="o.skin_improvement_goals">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                🎯 SKIN CONCERNS &amp; GOALS
+                            </h3>
+                            <p style="border: 1px solid #ddd; padding: 6px; background: #f9f9f9; font-size: 12px;">
+                                <strong>Goals:</strong> <t t-esc="o.skin_improvement_goals"/>
+                            </p>
+                        </div>
+
+                        <!-- Skin History - Horizontal Layout -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📋 SKIN HISTORY
+                            </h3>
+                            
+                            <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 16.66%; padding: 2px;"><span t-if="o.skin_history_dry">☑</span><span t-if="not o.skin_history_dry">☐</span> Dry</td>
+                                    <td style="width: 16.66%; padding: 2px;"><span t-if="o.skin_history_oily">☑</span><span t-if="not o.skin_history_oily">☐</span> Oily</td>
+                                    <td style="width: 16.66%; padding: 2px;"><span t-if="o.skin_history_combination">☑</span><span t-if="not o.skin_history_combination">☐</span> Combination</td>
+                                    <td style="width: 16.66%; padding: 2px;"><span t-if="o.skin_history_discoloration">☑</span><span t-if="not o.skin_history_discoloration">☐</span> Discoloration</td>
+                                    <td style="width: 16.66%; padding: 2px;"><span t-if="o.skin_history_acne_scarring">☑</span><span t-if="not o.skin_history_acne_scarring">☐</span> Acne Scarring</td>
+                                    <td style="width: 16.66%; padding: 2px;"><span t-if="o.skin_history_uneven_texture">☑</span><span t-if="not o.skin_history_uneven_texture">☐</span> Uneven Texture</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px;"><span t-if="o.skin_history_fine_lines">☑</span><span t-if="not o.skin_history_fine_lines">☐</span> Fine Lines &amp; Wrinkles</td>
+                                    <td style="padding: 2px;"><span t-if="o.skin_history_enlarged_pores">☑</span><span t-if="not o.skin_history_enlarged_pores">☐</span> Enlarged Pores</td>
+                                    <td style="padding: 2px;"><span t-if="o.skin_history_sun_damage">☑</span><span t-if="not o.skin_history_sun_damage">☐</span> Sun Damage</td>
+                                    <td style="padding: 2px;"><span t-if="o.skin_history_rosacea">☑</span><span t-if="not o.skin_history_rosacea">☐</span> Rosacea</td>
+                                    <td style="padding: 2px;"><span t-if="o.skin_history_acne_breakouts">☑</span><span t-if="not o.skin_history_acne_breakouts">☐</span> Acne/Breakouts</td>
+                                    <td style="padding: 2px;"><span t-if="o.skin_history_dark_circles">☑</span><span t-if="not o.skin_history_dark_circles">☐</span> Dark Under-Eye Circles</td>
+                                </tr>
+                            </table>
+                            
+                            <t t-if="o.skin_history_other">
+                                <p style="margin-top: 5px; font-size: 12px;"><strong>Other:</strong> <t t-esc="o.skin_history_other"/></p>
+                            </t>
+                        </div>
+
+                        <!-- Medical Information - Horizontal Layout -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                🏥 MEDICAL INFORMATION
+                            </h3>
+                            
+                            <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                <tr>
+                                    <td style="width: 20%; padding: 2px;"><span t-if="o.medical_pregnant">☑</span><span t-if="not o.medical_pregnant">☐</span> Pregnant</td>
+                                    <td style="width: 20%; padding: 2px;"><span t-if="o.medical_nursing">☑</span><span t-if="not o.medical_nursing">☐</span> Nursing</td>
+                                    <td style="width: 20%; padding: 2px;"><span t-if="o.medical_skin_allergies">☑</span><span t-if="not o.medical_skin_allergies">☐</span> Skin Allergies</td>
+                                    <td style="width: 20%; padding: 2px;"><span t-if="o.medical_diabetes">☑</span><span t-if="not o.medical_diabetes">☐</span> Diabetes</td>
+                                    <td style="width: 20%; padding: 2px;"><span t-if="o.medical_high_blood_pressure">☑</span><span t-if="not o.medical_high_blood_pressure">☐</span> High Blood Pressure</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px;"><span t-if="o.medical_heart_disease">☑</span><span t-if="not o.medical_heart_disease">☐</span> Heart Disease</td>
+                                    <td style="padding: 2px;"><span t-if="o.medical_autoimmune">☑</span><span t-if="not o.medical_autoimmune">☐</span> Autoimmune Diseases</td>
+                                    <td style="padding: 2px;"><span t-if="o.medical_rosacea">☑</span><span t-if="not o.medical_rosacea">☐</span> Rosacea</td>
+                                    <td style="padding: 2px;"><span t-if="o.medical_epilepsy">☑</span><span t-if="not o.medical_epilepsy">☐</span> Epilepsy or Seizures</td>
+                                    <td style="padding: 2px;"><span t-if="o.medical_asthma">☑</span><span t-if="not o.medical_asthma">☐</span> Asthma</td>
+                                </tr>
+                            </table>
+
+                            <!-- Medical Details -->
+                            <t t-if="o.medical_allergies_detail or o.medical_recent_surgeries or o.medical_other_concerns">
+                                <div style="margin-top: 8px;">
+                                    <t t-if="o.medical_allergies_detail">
+                                        <p style="font-size: 12px; margin-bottom: 4px;"><strong>Allergies:</strong> <t t-esc="o.medical_allergies_detail"/></p>
+                                    </t>
+                                    <t t-if="o.medical_recent_surgeries">
+                                        <p style="font-size: 12px; margin-bottom: 4px;"><strong>Recent Surgeries:</strong> <t t-esc="o.medical_recent_surgeries"/></p>
+                                    </t>
+                                    <t t-if="o.medical_other_concerns">
+                                        <p style="font-size: 12px; margin-bottom: 4px;"><strong>Other Concerns:</strong> <t t-esc="o.medical_other_concerns"/></p>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Skin Care History -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                🧴 SKIN CARE HISTORY
+                            </h3>
+                            
+                            <!-- Current Routine -->
+                            <div class="row" style="margin-bottom: 8px;">
+                                <div class="col-xs-6">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Morning Routine</h4>
+                                    <ol style="font-size: 12px; margin-bottom: 0;">
+                                        <li t-if="o.skincare_morning_step1"><t t-esc="o.skincare_morning_step1"/></li>
+                                        <li t-if="o.skincare_morning_step2"><t t-esc="o.skincare_morning_step2"/></li>
+                                        <li t-if="o.skincare_morning_step3"><t t-esc="o.skincare_morning_step3"/></li>
+                                        <li t-if="o.skincare_morning_step4"><t t-esc="o.skincare_morning_step4"/></li>
+                                        <li t-if="o.skincare_morning_step5"><t t-esc="o.skincare_morning_step5"/></li>
+                                        <t t-if="not (o.skincare_morning_step1 or o.skincare_morning_step2 or o.skincare_morning_step3 or o.skincare_morning_step4 or o.skincare_morning_step5)">
+                                            <li>Not specified</li>
+                                        </t>
+                                    </ol>
+                                </div>
+                                <div class="col-xs-6">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Evening Routine</h4>
+                                    <ol style="font-size: 12px; margin-bottom: 0;">
+                                        <li t-if="o.skincare_evening_step1"><t t-esc="o.skincare_evening_step1"/></li>
+                                        <li t-if="o.skincare_evening_step2"><t t-esc="o.skincare_evening_step2"/></li>
+                                        <li t-if="o.skincare_evening_step3"><t t-esc="o.skincare_evening_step3"/></li>
+                                        <li t-if="o.skincare_evening_step4"><t t-esc="o.skincare_evening_step4"/></li>
+                                        <li t-if="o.skincare_evening_step5"><t t-esc="o.skincare_evening_step5"/></li>
+                                        <t t-if="not (o.skincare_evening_step1 or o.skincare_evening_step2 or o.skincare_evening_step3 or o.skincare_evening_step4 or o.skincare_evening_step5)">
+                                            <li>Not specified</li>
+                                        </t>
+                                    </ol>
+                                </div>
+                            </div>
+
+                            <!-- Previous Treatments -->
+                            <t t-if="o.previous_treatments or o.last_treatment_date">
+                                <div style="margin-top: 8px;">
+                                    <t t-if="o.previous_treatments">
+                                        <p style="font-size: 12px; margin-bottom: 4px;"><strong>Previous Treatments:</strong> <t t-esc="o.previous_treatments"/></p>
+                                    </t>
+                                    <t t-if="o.last_treatment_date">
+                                        <p style="font-size: 12px; margin-bottom: 4px;"><strong>Last Treatment:</strong> <t t-esc="o.last_treatment_date" t-options="{'widget': 'date'}"/></p>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Additional Information -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                📋 ADDITIONAL INFORMATION
+                            </h3>
+                            
+                            <!-- Emergency Contact -->
+                            <t t-if="o.emergency_contact_name or o.emergency_contact_phone or o.emergency_contact_relationship">
+                                <div class="row" style="margin-bottom: 6px;">
+                                    <div class="col-xs-12">
+                                        <strong style="font-size: 12px;">Emergency Contact:</strong>
+                                        <span style="font-size: 12px;">
+                                            <t t-if="o.emergency_contact_name"><t t-esc="o.emergency_contact_name"/></t>
+                                            <t t-if="o.emergency_contact_phone"> - <t t-esc="o.emergency_contact_phone"/></t>
+                                            <t t-if="o.emergency_contact_relationship"> (<t t-esc="o.emergency_contact_relationship"/>)</t>
+                                        </span>
+                                    </div>
+                                </div>
+                            </t>
+
+                            <!-- Treatment Plan & Remarks -->
+                            <t t-if="o.treatment_plan or o.remarks">
+                                <div style="margin-top: 6px;">
+                                    <t t-if="o.treatment_plan">
+                                        <p style="font-size: 12px; margin-bottom: 4px;"><strong>Treatment Plan:</strong> <t t-esc="o.treatment_plan"/></p>
+                                    </t>
+                                    <t t-if="o.remarks">
+                                        <p style="font-size: 12px; margin-bottom: 4px;"><strong>Remarks:</strong> <t t-esc="o.remarks"/></p>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Services & Pricing -->
+                        <div style="margin-bottom: 12px;">
+                            <h3 style="background: #875A7B; color: white; padding: 5px; margin-bottom: 8px; font-size: 15px;">
+                                💰 SERVICES &amp; PRICING
+                            </h3>
+                            
+                            <!-- Services Offered -->
+                            <div style="margin-bottom: 8px;">
+                                <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Services Offered:</h4>
+                                <table class="table table-condensed" style="font-size: 11px; margin-bottom: 5px;">
+                                    <tr>
+                                        <td style="width: 33%; padding: 2px;">
+                                            <t t-if="o.service_facial_treatment">✓ Facial Treatment<br/></t>
+                                            <t t-if="o.service_chemical_peel">✓ Chemical Peel<br/></t>
+                                            <t t-if="o.service_microdermabrasion">✓ Microdermabrasion<br/></t>
+                                            <t t-if="o.service_laser_therapy">✓ Laser Therapy<br/></t>
+                                        </td>
+                                        <td style="width: 33%; padding: 2px;">
+                                            <t t-if="o.service_botox">✓ Botox<br/></t>
+                                            <t t-if="o.service_dermal_fillers">✓ Dermal Fillers<br/></t>
+                                            <t t-if="o.service_acne_treatment">✓ Acne Treatment<br/></t>
+                                            <t t-if="o.service_anti_aging">✓ Anti-Aging Treatment<br/></t>
+                                        </td>
+                                        <td style="width: 34%; padding: 2px;">
+                                            <t t-if="o.service_skin_rejuvenation">✓ Skin Rejuvenation<br/></t>
+                                            <t t-if="o.service_pigmentation_treatment">✓ Pigmentation Treatment<br/></t>
+                                            <t t-if="o.service_scar_treatment">✓ Scar Treatment<br/></t>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <t t-if="o.service_other">
+                                    <p style="font-size: 11px; margin-top: 5px;"><strong>Other Services:</strong> <t t-esc="o.service_other"/></p>
+                                </t>
+                            </div>
+                            
+                            <!-- Pricing Information -->
+                            <div style="margin-bottom: 8px;">
+                                <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Pricing Information:</h4>
+                                <table class="table table-condensed" style="font-size: 12px; margin-bottom: 5px;">
+                                    <tr>
+                                        <td style="width: 25%; padding: 3px;"><strong>Consultation Fee:</strong> <span t-esc="o.currency_id.symbol"/><t t-esc="'{:,.2f}'.format(o.consultation_fee) if o.consultation_fee else 'N/A'"/></td>
+                                        <td style="width: 25%; padding: 3px;"><strong>Treatment Cost:</strong> <span t-esc="o.currency_id.symbol"/><t t-esc="'{:,.2f}'.format(o.treatment_cost) if o.treatment_cost else 'N/A'"/></td>
+                                        <td style="width: 25%; padding: 3px;"><strong>Package Deal:</strong> <span t-esc="o.currency_id.symbol"/><t t-esc="'{:,.2f}'.format(o.package_deal) if o.package_deal else 'N/A'"/></td>
+                                        <td style="width: 25%; padding: 3px;"><strong>Discount:</strong> <t t-esc="o.discount_percentage or '0'"/>%</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 3px;"><strong>Final Price:</strong> <span t-esc="o.currency_id.symbol"/><t t-esc="'{:,.2f}'.format(o.final_price) if o.final_price else 'N/A'"/></td>
+                                        <td style="padding: 3px;"><strong>Payment Terms:</strong> <t t-esc="dict(o._fields['payment_terms'].selection).get(o.payment_terms, 'N/A')"/></td>
+                                        <td style="padding: 3px;"></td>
+                                        <td style="padding: 3px;"></td>
+                                    </tr>
+                                </table>
+                            </div>
+                            
+                            <!-- Service Notes -->
+                            <t t-if="o.service_notes">
+                                <div style="margin-bottom: 8px;">
+                                    <h4 style="color: #875A7B; font-size: 13px; margin-bottom: 5px;">Service Notes:</h4>
+                                    <p style="border: 1px solid #ddd; padding: 6px; background: #f9f9f9; font-size: 12px;">
+                                        <t t-esc="o.service_notes"/>
+                                    </p>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Footer -->
+                        <div style="margin-top: 10px; text-align: center; font-size: 8px; color: #666; border-top: 1px solid #ddd; padding-top: 5px;">
+                            <p>Generated on <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%B %d, %Y at %I:%M %p')"/></p>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Report Action -->
+    <record id="action_report_aesthetic_history" model="ir.actions.report">
+        <field name="name">Aesthetic History Report</field>
+        <field name="model">hospital.skin.vital</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">healthcare_system.report_aesthetic_history_template</field>
+        <field name="report_file">healthcare_system.report_aesthetic_history_template</field>
+        <field name="binding_model_id" ref="model_hospital_skin_vital"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

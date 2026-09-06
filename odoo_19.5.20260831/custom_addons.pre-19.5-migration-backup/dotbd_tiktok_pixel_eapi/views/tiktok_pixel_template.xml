@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        TikTok Pixel + Events API — QWeb layout injection.
+
+        Injects into every page served by website.layout:
+          1. TikTok Pixel base code (ttq.load)
+          2. Advanced Matching via ttq.identify() for logged-in users
+          3. ttq.page() with server-generated event_id for deduplication
+          4. window._ttPixelConfig for tiktok_pixel.js
+
+        The server-side EAPI PageView is fired in a background thread by
+        tiktok.pixel.tracker.get_pageview_event_id() during template rendering.
+        Both events share the same UUID → TikTok deduplicates them automatically.
+    -->
+
+    <template id="tiktok_pixel_head" inherit_id="website.layout" name="TikTok Pixel">
+        <xpath expr="//head" position="inside">
+
+            <!-- Resolve pixel ID for this website (website-specific → global fallback) -->
+            <t t-set="tt_pixel_id" t-value="website.sudo()._get_effective_tiktok_pixel_id()"/>
+
+            <t t-if="tt_pixel_id">
+                <!-- Fire server-side EAPI PageView + get dedup UUID -->
+                <t t-set="tt_event_id" t-value="env['tiktok.pixel.tracker'].sudo().get_pageview_event_id()"/>
+
+                <!-- Hashed PII for Advanced Matching (empty strings for anonymous users) -->
+                <t t-set="tt_identity" t-value="env['tiktok.pixel.tracker'].sudo().get_user_identity_data()"/>
+                <t t-set="tt_em"  t-value="tt_identity.get('email') or ''"/>
+                <t t-set="tt_ph"  t-value="tt_identity.get('phone_number') or ''"/>
+                <t t-set="tt_eid" t-value="tt_identity.get('external_id') or ''"/>
+                <t t-set="tt_has_identity" t-value="bool(tt_em or tt_ph or tt_eid)"/>
+
+                <!-- Test event code — routes browser pixel events to Events Manager Test Events tab -->
+                <t t-set="tt_test_code" t-value="env['tiktok.pixel.tracker'].sudo().get_test_event_code()"/>
+
+                <!-- Page-level content for PageView. get_page_content() returns
+                     False on the homepage / listings / generic pages so that BOTH
+                     the browser and server-side EAPI PageView ship NO contents[]
+                     — they match exactly and dedupe on event_id. Returns
+                     {content_id, content_type, content_name} on detail pages
+                     (/shop/<slug>, /slides/<slug>, /event/<slug>, /jobs/<slug>,
+                     /blog/<post>/<slug>). -->
+                <t t-set="tt_page_content" t-value="env['tiktok.pixel.tracker'].sudo().get_page_content()"/>
+                <t t-set="tt_cid"   t-value="tt_page_content and tt_page_content.get('content_id') or ''"/>
+                <t t-set="tt_cname" t-value="tt_page_content and tt_page_content.get('content_name') or ''"/>
+
+                <!-- TikTok Pixel base code + initialisation -->
+                <script type="text/javascript">
+/* TikTok Pixel — dotbd_tiktok_pixel_eapi */
+!function(w,d,t){
+  w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];
+  ttq.methods=["page","track","identify","instances","debug","on","off","once",
+               "ready","alias","group","enableCookie","disableCookie",
+               "holdConsent","revokeConsent","grantConsent"];
+  ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};
+  for(var i=0;i&lt;ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);
+  ttq.instance=function(t){
+    for(var e=ttq._i[t]||[],n=0;n&lt;ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);
+    return e
+  };
+  ttq.load=function(e,n){
+    var r="https://analytics.tiktok.com/i18n/pixel/events.js";
+    ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=r;
+    ttq._t=ttq._t||{};ttq._t[e]=+new Date;
+    ttq._o=ttq._o||{};ttq._o[e]=n||{};
+    n=document.createElement("script");n.type="text/javascript";n.async=!0;
+    n.src=r+"?sdkid="+e+"&amp;lib="+t;
+    e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)
+  };
+
+  /* Advanced Matching — pass pre-hashed PII before load() */
+  <t t-if="tt_has_identity">
+  ttq.identify({
+    email:       "<t t-esc="tt_em"/>",
+    phone_number:"<t t-esc="tt_ph"/>",
+    external_id: "<t t-esc="tt_eid"/>"
+  });
+  </t>
+
+  ttq.load("<t t-esc="tt_pixel_id"/>"<t t-if="tt_test_code">, { test_event_code: "<t t-esc="tt_test_code"/>" }</t>);
+
+  /* Expose config for tiktok_pixel.js */
+  window._ttPixelConfig = {
+    pixelId:         "<t t-esc="tt_pixel_id"/>",
+    pageViewEventId: "<t t-esc="tt_event_id"/>",
+    currency:        "<t t-esc="website.currency_id.name"/>",
+    pageContentId:   "<t t-esc="tt_cid"/>",
+    pageContentName: "<t t-esc="tt_cname"/>"
+  };
+
+  /* PageView — server pre-generated event_id is always sent (mandatory for
+     dedup on EVERY page). Content_id is sent only on detail pages — both
+     browser and server-side EAPI follow the same get_page_content() decision
+     so the dedup pair matches exactly.
+
+     Top-level content_id + content_type are included alongside contents[]
+     because TikTok Pixel Helper (Chrome ext) validates them at the top level
+     for Video Shopping Ads (VSA) compliance. */
+  <t t-if="tt_cid">
+  ttq.track('PageView', {
+    content_id:   "<t t-esc="tt_cid"/>",
+    content_type: "product",
+    content_name: "<t t-esc="tt_cname"/>",
+    contents: [{
+      content_id:   "<t t-esc="tt_cid"/>",
+      content_type: "product",
+      content_name: "<t t-esc="tt_cname"/>"
+    }],
+    currency: "<t t-esc="website.currency_id.name"/>"
+  }, {event_id: "<t t-esc="tt_event_id"/>"});
+  </t>
+  <t t-if="not tt_cid">
+  /* Generic page (homepage, listing, CMS) — no content_id on either side */
+  ttq.page({}, {event_id: "<t t-esc="tt_event_id"/>"});
+  </t>
+
+}(window, document, 'ttq');
+                </script>
+
+                <!-- Ecommerce event tracking: ViewContent, AddToCart, InitiateCheckout, Purchase -->
+                <script type="text/javascript"
+                        t-att-src="'/dotbd_tiktok_pixel_eapi/static/src/js/tiktok_pixel.js?v=2.3'"/>
+
+                <!-- Noscript fallback pixel -->
+                <noscript>
+                    <img height="1" width="1" style="display:none"
+                         t-attf-src="https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=#{tt_pixel_id}&amp;ev=PageView&amp;noscript=1"/>
+                </noscript>
+
+            </t>
+        </xpath>
+    </template>
+
+
+    <!--
+        Purchase confirmation page — set window._ttPurchaseData so tiktok_pixel.js
+        can fire ttq.track('Purchase', ..., {event_id: 'purchase_<orderId>'}).
+
+        The server-side EAPI Purchase event fires from payment_transaction._post_process()
+        using event_id='purchase_<order.id>'. The browser pixel must use the SAME event_id
+        for TikTok to deduplicate the pair.
+
+        Context variable: `order` (sale.order) — available in website_sale.confirmation.
+    -->
+
+    <template id="tiktok_purchase_confirmation"
+              inherit_id="website_sale.confirmation"
+              name="TikTok Pixel - Purchase Confirmation">
+        <xpath expr="//t[@t-call='website_sale.checkout_layout']" position="before">
+            <t t-set="tt_pixel_id" t-value="website.sudo()._get_effective_tiktok_pixel_id()"/>
+            <!-- Only emit purchase data when the sale order is actually confirmed
+                 (state 'sale' or 'done'). For failed / pending / cancelled payments
+                 Odoo still renders this page, but no real purchase happened —
+                 firing Purchase there would inflate conversion counts and trigger
+                 TikTok validation warnings (zero value, missing currency, etc.). -->
+            <t t-if="tt_pixel_id and order and order.state in ('sale', 'done')">
+                <t t-set="tt_purchase_json" t-value="env['tiktok.pixel.tracker'].sudo().get_purchase_data_json(order)"/>
+                <script type="text/javascript">
+window._ttPurchaseData = <t t-out="tt_purchase_json"/>;
+                </script>
+            </t>
+        </xpath>
+    </template>
+
+</odoo>
+

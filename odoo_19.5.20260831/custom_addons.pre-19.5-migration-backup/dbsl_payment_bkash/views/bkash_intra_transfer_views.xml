@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- bKash Intra-Account Transfer List View -->
+    <record id="bkash_intra_transfer_view_list" model="ir.ui.view">
+        <field name="name">bkash.intra.transfer.list</field>
+        <field name="model">bkash.intra.transfer</field>
+        <field name="arch" type="xml">
+            <list string="Intra-Account Transfers" default_order="create_date desc">
+                <field name="create_date"/>
+                <field name="transfer_type"/>
+                <field name="amount" widget="monetary"/>
+                <field name="trx_id"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-warning="state == 'processing'"
+                       decoration-success="state == 'completed'"
+                       decoration-danger="state == 'failed'"
+                       decoration-muted="state == 'cancelled'"/>
+                <field name="completed_time"/>
+                <field name="provider_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- bKash Intra-Account Transfer Form View -->
+    <record id="bkash_intra_transfer_view_form" model="ir.ui.view">
+        <field name="name">bkash.intra.transfer.form</field>
+        <field name="model">bkash.intra.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Intra-Account Transfer">
+                <header>
+                    <button name="action_process_transfer" string="Process Transfer"
+                            type="object" class="btn-primary"
+                            invisible="state != 'draft'"
+                            confirm="Are you sure you want to process this transfer? The amount will be moved immediately."/>
+                    <button name="action_retry_transfer" string="Retry Transfer"
+                            type="object" class="btn-warning"
+                            invisible="state != 'failed'"/>
+                    <button name="action_cancel" string="Cancel"
+                            type="object" class="btn-secondary"
+                            invisible="state not in ['draft', 'failed']"/>
+                    <button name="action_set_to_draft" string="Set to Draft"
+                            type="object" class="btn-secondary"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,processing,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="transfer_type" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Provider Information">
+                            <field name="provider_id" readonly="state != 'draft'"/>
+                            <field name="trx_id" readonly="1" invisible="not trx_id"/>
+                        </group>
+                        <group string="Status Information">
+                            <field name="completed_time" readonly="1" invisible="state != 'completed'"/>
+                            <field name="error_code" readonly="1" invisible="state != 'failed'"/>
+                            <field name="error_message" readonly="1" invisible="state != 'failed'"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Transfer Details">
+                            <field name="currency_id" readonly="state != 'draft'"/>
+                            <field name="amount" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Additional notes about this transfer..."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- bKash Intra-Account Transfer Search View -->
+    <record id="bkash_intra_transfer_view_search" model="ir.ui.view">
+        <field name="name">bkash.intra.transfer.search</field>
+        <field name="model">bkash.intra.transfer</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="trx_id"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Processing" name="processing" domain="[('state', '=', 'processing')]"/>
+                <filter string="Completed" name="completed" domain="[('state', '=', 'completed')]"/>
+                <filter string="Failed" name="failed" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Transfer Type" name="group_type" context="{'group_by': 'transfer_type'}"/>
+                    <filter string="Provider" name="group_provider" context="{'group_by': 'provider_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- bKash Intra-Account Transfer Wizard Form View -->
+    <record id="bkash_intra_transfer_wizard_view_form" model="ir.ui.view">
+        <field name="name">bkash.intra.transfer.wizard.form</field>
+        <field name="model">bkash.intra.transfer.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Transfer Between Wallets">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <i class="fa fa-exchange" style="color: #875A7B;"/> Transfer Between Wallets
+                        </h1>
+                        <p class="text-muted">Move money between your collection and disbursement wallets</p>
+                    </div>
+                    <group>
+                        <group string="Provider">
+                            <field name="provider_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Transfer Details">
+                            <field name="transfer_type" widget="radio"/>
+                            <field name="currency_id"/>
+                            <field name="amount" placeholder="e.g., 1000" required="1"/>
+                        </group>
+                    </group>
+                    <group string="Notes (Optional)">
+                        <field name="notes" nolabel="1" placeholder="Optional notes about this transfer..."/>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        <p><strong>ℹ️ Important Information:</strong></p>
+                        <ul>
+                            <li>Minimum transfer amount: <strong>10 BDT</strong></li>
+                            <li><strong>Collection → Disbursement</strong>: Move funds from collection wallet to disbursement wallet (for B2C payouts)</li>
+                            <li><strong>Disbursement → Collection</strong>: Move funds from disbursement wallet back to collection wallet</li>
+                            <li>Transfers are <strong>instant</strong> and cannot be reversed</li>
+                            <li>Make sure you have sufficient balance in the source wallet</li>
+                        </ul>
+                    </div>
+                </sheet>
+                <footer>
+                    <button string="Transfer Now" name="action_create_and_process_transfer"
+                            type="object" class="btn-primary"
+                            confirm="Are you sure you want to transfer this amount? This action cannot be reversed."/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="bkash_intra_transfer_action" model="ir.actions.act_window">
+        <field name="name">Intra-Account Transfers</field>
+        <field name="res_model">bkash.intra.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_completed': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No intra-account transfers found
+            </p>
+            <p>
+                Intra-account transfers allow you to move money between your collection and disbursement wallets.
+                Click "Transfer Between Wallets" button on your bKash payment provider to create a new transfer.
+            </p>
+        </field>
+    </record>
+
+    <record id="bkash_intra_transfer_wizard_action" model="ir.actions.act_window">
+        <field name="name">Transfer Between Wallets</field>
+        <field name="res_model">bkash.intra.transfer.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_provider_id': active_id}</field>
+    </record>
+
+    <!-- Menu Item for Intra-Account Transfers -->
+    <menuitem id="menu_bkash_intra_transfer"
+              name="Intra-Account Transfers"
+              parent="dbsl_payment_bkash.menu_bkash_root"
+              action="bkash_intra_transfer_action"
+              sequence="40"/>
+
+</odoo>

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_installment_schedule">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="oe_structure"/>
+
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <h2>Payment Schedule</h2>
+                                <h4><span t-field="o.name"/></h4>
+                            </div>
+                        </div>
+
+                        <!-- Plan and Customer Info -->
+                        <div class="row mt-4 mb-3">
+                            <div class="col-6">
+                                <strong>Customer:</strong> <span t-field="o.partner_id"/><br/>
+                                <strong>Email:</strong> <span t-field="o.partner_email"/><br/>
+                                <strong>Phone:</strong> <span t-field="o.partner_phone"/>
+                            </div>
+                            <div class="col-6">
+                                <strong>Total Amount:</strong> <span t-field="o.total_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/><br/>
+                                <strong>Monthly Payment:</strong> <span t-field="o.monthly_installment" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/><br/>
+                                <strong>Duration:</strong> <span t-field="o.installment_months"/> Months
+                            </div>
+                        </div>
+
+                        <!-- Payment Schedule Table -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-primary">
+                                        <tr>
+                                            <th class="text-center">#</th>
+                                            <th class="text-center">Due Date</th>
+                                            <th class="text-right">Principal</th>
+                                            <th class="text-right">Interest</th>
+                                            <th class="text-right">Total Amount</th>
+                                            <th class="text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-set="total_principal" t-value="0"/>
+                                        <t t-set="total_interest" t-value="0"/>
+                                        <t t-set="total_amount" t-value="0"/>
+
+                                        <t t-foreach="schedules" t-as="schedule">
+                                            <tr>
+                                                <td class="text-center"><span t-field="schedule.installment_number"/></td>
+                                                <td class="text-center"><span t-field="schedule.due_date" t-options="{'widget': 'date'}"/></td>
+                                                <td class="text-right"><span t-field="schedule.principal_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                                <td class="text-right"><span t-field="schedule.interest_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                                <td class="text-right"><span t-field="schedule.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                                <td class="text-center">
+                                                    <span class="badge" t-att-class="{'badge-info': schedule.state == 'pending', 'badge-danger': schedule.state == 'overdue', 'badge-warning': schedule.state == 'partial', 'badge-success': schedule.state == 'paid'}">
+                                                        <t t-out="dict(schedule._fields['state'].selection).get(schedule.state)"/>
+                                                    </span>
+                                                </td>
+                                            </tr>
+
+                                            <t t-set="total_principal" t-value="total_principal + schedule.principal_amount"/>
+                                            <t t-set="total_interest" t-value="total_interest + schedule.interest_amount"/>
+                                            <t t-set="total_amount" t-value="total_amount + schedule.amount"/>
+                                        </t>
+
+                                        <!-- Total Row -->
+                                        <tr class="table-secondary">
+                                            <td colspan="2" class="text-right"><strong>Total:</strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_principal"/></strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_interest"/></strong></td>
+                                            <td class="text-right"><strong><t t-out="'%.2f' % total_amount"/></strong></td>
+                                            <td></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Payment Instructions -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5>Payment Instructions:</h5>
+                                <ul>
+                                    <li>Payment must be made on or before the due date shown above</li>
+                                    <li>Billing day is set to day <strong><span t-field="o.billing_date"/></strong> of each month</li>
+                                    <li>Late payment may incur additional charges</li>
+                                    <li>Please mention your installment plan reference (<strong><span t-field="o.name"/></strong>) in payment details</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Footer Note -->
+                        <div class="row mt-5">
+                            <div class="col-12 text-center">
+                                <p class="text-muted">
+                                    <small>This is a computer-generated document and does not require a signature.</small>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="oe_structure"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

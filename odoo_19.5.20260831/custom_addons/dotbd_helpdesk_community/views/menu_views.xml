@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ════════════════════════════════════════════════════════════════
+         Root menu
+    ════════════════════════════════════════════════════════════════ -->
+    <menuitem
+        id="menu_helpdesk_root"
+        name="Helpdesk"
+        sequence="90"
+        web_icon="dotbd_helpdesk_community,static/description/icon.png"
+        groups="dotbd_helpdesk_community.group_helpdesk_user"/>
+
+    <!-- Overview -->
+    <menuitem
+        id="menu_helpdesk_overview"
+        name="Overview"
+        parent="menu_helpdesk_root"
+        action="action_helpdesk_overview"
+        sequence="5"
+        groups="dotbd_helpdesk_community.group_helpdesk_user"/>
+
+    <!-- Tickets -->
+    <menuitem
+        id="menu_helpdesk_tickets"
+        name="Tickets"
+        parent="menu_helpdesk_root"
+        sequence="10"/>
+
+    <menuitem
+        id="menu_helpdesk_my_tickets"
+        name="My Tickets"
+        parent="menu_helpdesk_tickets"
+        action="action_helpdesk_ticket_my_tickets"
+        sequence="10"/>
+
+    <menuitem
+        id="menu_helpdesk_all_tickets"
+        name="All Tickets"
+        parent="menu_helpdesk_tickets"
+        action="action_helpdesk_ticket_all"
+        sequence="20"/>
+
+    <!-- Reporting -->
+    <menuitem
+        id="menu_helpdesk_reporting"
+        name="Reporting"
+        parent="menu_helpdesk_root"
+        sequence="20"/>
+
+    <menuitem
+        id="menu_helpdesk_ticket_analysis"
+        name="Tickets Analysis"
+        parent="menu_helpdesk_reporting"
+        action="action_helpdesk_ticket_analysis"
+        sequence="10"/>
+
+    <menuitem
+        id="menu_helpdesk_sla_analysis"
+        name="SLA Status Analysis"
+        parent="menu_helpdesk_reporting"
+        action="action_helpdesk_sla_status_analysis"
+        sequence="20"
+        groups="dotbd_helpdesk_community.group_helpdesk_manager"/>
+
+    <menuitem
+        id="menu_helpdesk_ratings"
+        name="Customer Ratings"
+        parent="menu_helpdesk_reporting"
+        action="action_helpdesk_customer_ratings"
+        sequence="30"
+        groups="dotbd_helpdesk_community.group_helpdesk_manager"/>
+
+    <!-- Configuration -->
+    <menuitem
+        id="menu_helpdesk_config"
+        name="Configuration"
+        parent="menu_helpdesk_root"
+        sequence="100"
+        groups="dotbd_helpdesk_community.group_helpdesk_manager"/>
+
+    <menuitem
+        id="menu_helpdesk_teams"
+        name="Helpdesk Teams"
+        parent="menu_helpdesk_config"
+        action="action_helpdesk_team"
+        sequence="10"/>
+
+    <menuitem
+        id="menu_helpdesk_stages"
+        name="Stages"
+        parent="menu_helpdesk_config"
+        action="action_helpdesk_stage"
+        sequence="15"
+        groups="base.group_no_one"/>
+
+    <menuitem
+        id="menu_helpdesk_sla"
+        name="SLA Policies"
+        parent="menu_helpdesk_config"
+        action="action_helpdesk_sla_policy"
+        sequence="20"/>
+
+    <menuitem
+        id="menu_helpdesk_ticket_types"
+        name="Ticket Types"
+        parent="menu_helpdesk_config"
+        action="action_helpdesk_ticket_type"
+        sequence="25"
+        groups="base.group_no_one"/>
+
+    <menuitem
+        id="menu_helpdesk_tags"
+        name="Tags"
+        parent="menu_helpdesk_config"
+        action="action_helpdesk_tag"
+        sequence="30"
+        groups="base.group_no_one"/>
+
+    <menuitem
+        id="menu_helpdesk_canned_responses"
+        name="Canned Responses"
+        parent="menu_helpdesk_config"
+        action="action_helpdesk_canned_response"
+        sequence="35"/>
+
+</odoo>

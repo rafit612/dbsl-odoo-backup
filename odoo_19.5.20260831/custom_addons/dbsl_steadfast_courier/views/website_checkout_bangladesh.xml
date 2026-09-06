@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Bangladesh Website Checkout Address Form Enhancement -->
+        <template id="address_form_fields_bangladesh" inherit_id="portal.address_form_fields" priority="20">
+
+            <!-- Change Division back to State/Province -->
+            <xpath expr="//label[@for='o_state_id']" position="replace">
+                <label class="col-form-label label-optional" for="o_state_id">
+                    State / Province
+                </label>
+            </xpath>
+
+            <xpath expr="//select[@name='state_id']/option[1]" position="replace">
+                <option value="">State / Province...</option>
+            </xpath>
+
+            <!-- Make email field mandatory again -->
+            <xpath expr="//input[@name='email']" position="attributes">
+                <attribute name="required">1</attribute>
+                <attribute name="placeholder">Email</attribute>
+            </xpath>
+
+            <!-- Update email label back to required -->
+            <xpath expr="//label[@for='o_email']" position="replace">
+                <label class="col-form-label" for="o_email">Email</label>
+            </xpath>
+
+        </template>
+
+        <!-- Website Frontend City Autocomplete JavaScript -->
+        <template id="website_city_autocomplete_assets" inherit_id="website.layout">
+            <xpath expr="//head" position="inside">
+                <script type="text/javascript">
+                    // Bangladesh cities data for frontend autocomplete
+                    window.bangladeshCitiesByDivision = {
+                        'Dhaka': [
+                            'Dhaka', 'Gazipur', 'Narayanganj', 'Savar', 'Dhamrai', 'Keraniganj', 'Dohar',
+                            'Tangail', 'Manikganj', 'Munshiganj', 'Faridpur', 'Madaripur', 'Shariatpur',
+                            'Rajbari', 'Gopalganj', 'Kishoreganj'
+                        ],
+                        'Chittagong': [
+                            'Chittagong', 'Cox\'s Bazar', 'Comilla', 'Feni', 'Brahmanbaria', 'Rangamati',
+                            'Bandarban', 'Khagrachhari', 'Noakhali', 'Lakshmipur', 'Chandpur'
+                        ],
+                        'Rajshahi': [
+                            'Rajshahi', 'Bogura', 'Pabna', 'Sirajganj', 'Natore', 'Joypurhat', 'Chapainawabganj',
+                            'Naogaon'
+                        ],
+                        'Khulna': [
+                            'Khulna', 'Jessore', 'Narail', 'Magura', 'Jhenaidah', 'Bagerhat', 'Chuadanga',
+                            'Kushtia', 'Meherpur', 'Satkhira'
+                        ],
+                        'Sylhet': [
+                            'Sylhet', 'Moulvibazar', 'Habiganj', 'Sunamganj'
+                        ],
+                        'Barisal': [
+                            'Barisal', 'Patuakhali', 'Bhola', 'Pirojpur', 'Jhalokati', 'Barguna'
+                        ],
+                        'Rangpur': [
+                            'Rangpur', 'Dinajpur', 'Gaibandha', 'Kurigram', 'Lalmonirhat', 'Nilphamari',
+                            'Panchagarh', 'Thakurgaon'
+                        ],
+                        'Mymensingh': [
+                            'Mymensingh', 'Jamalpur', 'Netrakona', 'Sherpur'
+                        ]
+                    };
+                </script>
+            </xpath>
+        </template>
+
+    </data>
+</odoo>

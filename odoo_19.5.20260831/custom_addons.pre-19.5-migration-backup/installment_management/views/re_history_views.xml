@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════
+         1. RESALE PLANS LIST
+         Shows all installment plans that are resales (is_resale=True)
+         ══════════════════════════════════════════════════════ -->
+
+    <record id="action_resale_plans" model="ir.actions.act_window">
+        <field name="name">Resale Plans</field>
+        <field name="res_model">installment.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_resale', '=', True)]</field>
+        <field name="context">{'search_default_group_project': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No resale plans yet</p>
+            <p>Plans appear here when a cancelled plan is resold to a new customer.</p>
+        </field>
+    </record>
+
+    <record id="view_resale_plans_list" model="ir.ui.view">
+        <field name="name">installment.plan.resale.list</field>
+        <field name="model">installment.plan</field>
+        <field name="arch" type="xml">
+            <list string="Resale Plans" decoration-muted="state == 'cancelled'"
+                  decoration-success="state in ('completed','in_progress')"
+                  default_order="create_date desc">
+                <field name="name" string="Plan No."/>
+                <field name="partner_id" string="New Customer"/>
+                <field name="original_plan_id" string="Original Plan"
+                       optional="show"/>
+                <field name="project_id" optional="show"/>
+                <field name="plan_re_type" string="Property Type" optional="show"/>
+                <field name="plan_re_size" string="Size" optional="show"/>
+                <field name="plan_re_size_unit_id" string="Unit" optional="show"/>
+                <field name="plan_re_location" string="Location" optional="show"/>
+                <field name="total_amount" widget="monetary" string="Plan Value"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="plan_re_selling_price_per_unit" string="Price/Unit"
+                       widget="monetary" optional="show"/>
+                <field name="selling_price_history_id" string="Price Used"
+                       optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-warning="state == 'draft'"
+                       decoration-info="state == 'confirmed'"
+                       decoration-success="state in ('in_progress','completed')"
+                       decoration-danger="state == 'cancelled'"/>
+                <field name="employee_id" string="Salesperson" optional="show"/>
+                <field name="create_date" string="Created" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         2. PLAN TRANSFER HISTORY LIST
+         All transfer events across all plans
+         ══════════════════════════════════════════════════════ -->
+
+    <record id="action_plan_transfer_history" model="ir.actions.act_window">
+        <field name="name">Transfer History</field>
+        <field name="res_model">installment.plan.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No transfers recorded yet</p>
+            <p>When a plan is transferred from one customer to another, the event is logged here.</p>
+        </field>
+    </record>
+
+    <record id="view_plan_transfer_list" model="ir.ui.view">
+        <field name="name">installment.plan.transfer.list</field>
+        <field name="model">installment.plan.transfer</field>
+        <field name="arch" type="xml">
+            <list string="Transfer History" default_order="transfer_date desc"
+                  decoration-muted="amount_refunded_to_old == 0">
+                <field name="transfer_date" string="Date"/>
+                <field name="plan_id" string="Plan"/>
+                <field name="from_partner_id" string="From Customer"/>
+                <field name="to_partner_id" string="New Customer"/>
+                <field name="amount_already_paid" widget="monetary" string="Total Paid"/>
+                <field name="amount_refunded_to_old" widget="monetary" string="Refunded"/>
+                <field name="amount_transferred" widget="monetary" string="Carried Forward"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="reason" optional="show"/>
+                <field name="done_by_id" string="Processed By" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_plan_transfer_form" model="ir.ui.view">
+        <field name="name">installment.plan.transfer.form</field>
+        <field name="model">installment.plan.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Transfer Record" create="false" edit="false">
+                <sheet>
+                    <group>
+                        <group string="Plan">
+                            <field name="plan_id"/>
+                            <field name="transfer_date"/>
+                            <field name="done_by_id"/>
+                        </group>
+                        <group string="Parties">
+                            <field name="from_partner_id"/>
+                            <field name="to_partner_id"/>
+                        </group>
+                    </group>
+                    <group string="Amounts">
+                        <group>
+                            <field name="amount_already_paid" widget="monetary"/>
+                            <field name="amount_refunded_to_old" widget="monetary"/>
+                            <field name="amount_transferred" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Reason">
+                        <field name="reason" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         3. DISTRIBUTION SHARES PER PAYMENT TYPE
+         All share lines across all payment types
+         ══════════════════════════════════════════════════════ -->
+
+    <record id="action_payment_type_shares" model="ir.actions.act_window">
+        <field name="name">Distribution Shares</field>
+        <field name="res_model">installment.payment.type.share</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_payment_type': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No distribution shares configured</p>
+            <p>Go to Configuration → Payment Types and add shares in the Distribution Shares tab.</p>
+        </field>
+    </record>
+
+    <record id="view_payment_type_share_list" model="ir.ui.view">
+        <field name="name">installment.payment.type.share.list</field>
+        <field name="model">installment.payment.type.share</field>
+        <field name="arch" type="xml">
+            <list string="Distribution Shares" default_order="payment_type_id, sequence"
+                  editable="bottom">
+                <field name="payment_type_id" string="Payment Type"
+                       options="{'no_create': True}"/>
+                <field name="sequence" widget="handle"/>
+                <field name="beneficiary_type" string="Type" widget="badge"
+                       decoration-info="beneficiary_type == 'company'"
+                       decoration-warning="beneficiary_type == 'director'"
+                       decoration-success="beneficiary_type == 'fund'"/>
+                <field name="beneficiary_partner_id" string="Beneficiary"/>
+                <field name="account_id" string="Account" optional="show"/>
+                <field name="percentage" string="%" widget="percentage"
+                       options="{'digits': [5,2]}"/>
+                <field name="notes" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_payment_type_share_form" model="ir.ui.view">
+        <field name="name">installment.payment.type.share.form</field>
+        <field name="model">installment.payment.type.share</field>
+        <field name="arch" type="xml">
+            <form string="Distribution Share">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="payment_type_id" options="{'no_create': True}"/>
+                            <field name="beneficiary_type"/>
+                            <field name="beneficiary_partner_id"/>
+                            <field name="percentage"/>
+                        </group>
+                        <group>
+                            <field name="account_id"
+                                   domain="[('account_type', 'not in', ['asset_receivable','liability_payable'])]"/>
+                            <field name="notes"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search with group by payment type -->
+    <record id="view_payment_type_share_search" model="ir.ui.view">
+        <field name="name">installment.payment.type.share.search</field>
+        <field name="model">installment.payment.type.share</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="payment_type_id"/>
+                <field name="beneficiary_partner_id"/>
+                <filter string="Company" name="type_company"
+                        domain="[('beneficiary_type','=','company')]"/>
+                <filter string="Director" name="type_director"
+                        domain="[('beneficiary_type','=','director')]"/>
+                <filter string="Fund" name="type_fund"
+                        domain="[('beneficiary_type','=','fund')]"/>
+                <separator/>
+                <filter string="Group by Payment Type" name="group_payment_type"
+                        context="{'group_by': 'payment_type_id'}"/>
+                <filter string="Group by Beneficiary Type" name="group_bene_type"
+                        context="{'group_by': 'beneficiary_type'}"/>
+            </search>
+        </field>
+    </record>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         4. SELLING PRICE CHANGE HISTORY
+         All price changes across all products
+         ══════════════════════════════════════════════════════ -->
+
+    <record id="action_selling_price_history" model="ir.actions.act_window">
+        <field name="name">Selling Price History</field>
+        <field name="res_model">product.selling.price.history</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_product': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No price history yet</p>
+            <p>Add selling price history lines from the product's Real Estate Specs tab.</p>
+        </field>
+    </record>
+
+    <record id="view_selling_price_history_list" model="ir.ui.view">
+        <field name="name">product.selling.price.history.list</field>
+        <field name="model">product.selling.price.history</field>
+        <field name="arch" type="xml">
+            <list string="Selling Price History" default_order="effective_date desc">
+                <field name="product_tmpl_id" string="Product"/>
+                <field name="effective_date" string="Effective Date"/>
+                <field name="price_per_unit" widget="monetary" string="Price / Unit"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="installment_plan_count" string="Plans Used"
+                       widget="statinfo"/>
+                <field name="notes" string="Reason" optional="show"/>
+                <field name="created_by_id" string="Changed By" optional="show"/>
+                <button name="action_view_plans" type="object"
+                        icon="fa-external-link"
+                        title="View plans using this price"
+                        invisible="installment_plan_count == 0"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_selling_price_history_form" model="ir.ui.view">
+        <field name="name">product.selling.price.history.form</field>
+        <field name="model">product.selling.price.history</field>
+        <field name="arch" type="xml">
+            <form string="Price Change">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_plans" type="object"
+                                class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="installment_plan_count == 0">
+                            <field name="installment_plan_count" widget="statinfo"
+                                   string="Plans"/>
+                        </button>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="product_tmpl_id" options="{'no_create': True}"/>
+                            <field name="effective_date"/>
+                            <field name="price_per_unit" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="created_by_id" readonly="1"/>
+                            <field name="notes"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search with group by product -->
+    <record id="view_selling_price_history_search" model="ir.ui.view">
+        <field name="name">product.selling.price.history.search</field>
+        <field name="model">product.selling.price.history</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_tmpl_id"/>
+                <field name="notes"/>
+                <field name="created_by_id"/>
+                <filter string="This Month" name="this_month"
+                        domain="[('effective_date','&gt;=', (context_today()).strftime('%Y-%m-01'))]"/>
+                <separator/>
+                <filter string="Group by Product" name="group_product"
+                        context="{'group_by': 'product_tmpl_id'}"/>
+                <filter string="Group by Month" name="group_month"
+                        context="{'group_by': 'effective_date:month'}"/>
+                <filter string="Group by Changed By" name="group_user"
+                        context="{'group_by': 'created_by_id'}"/>
+            </search>
+        </field>
+    </record>
+
+
+    <!-- ══════════════════════════════════════════════════════
+         5. CANCELLED PLANS LIST
+         All cancelled plans with reason and dates
+         ══════════════════════════════════════════════════════ -->
+
+    <record id="action_cancelled_plans" model="ir.actions.act_window">
+        <field name="name">Cancelled Plans</field>
+        <field name="res_model">installment.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'cancelled')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No cancelled plans</p>
+        </field>
+    </record>
+
+    <record id="view_cancelled_plans_list" model="ir.ui.view">
+        <field name="name">installment.plan.cancelled.list</field>
+        <field name="model">installment.plan</field>
+        <field name="arch" type="xml">
+            <list string="Cancelled Plans" default_order="cancelled_date desc"
+                  decoration-muted="not resale_plan_ids">
+                <field name="name" string="Plan No."/>
+                <field name="partner_id" string="Customer"/>
+                <field name="project_id" optional="show"/>
+                <field name="plan_re_type" string="Property Type" optional="show"/>
+                <field name="plan_re_location" string="Location" optional="show"/>
+                <field name="total_amount" widget="monetary" string="Plan Value"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="cancelled_date" string="Cancelled On"/>
+                <field name="cancellation_reason" string="Reason" optional="show"/>
+                <field name="resale_plan_ids" string="Resold To" optional="show"
+                       widget="many2many_tags"/>
+                <field name="employee_id" string="Salesperson" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

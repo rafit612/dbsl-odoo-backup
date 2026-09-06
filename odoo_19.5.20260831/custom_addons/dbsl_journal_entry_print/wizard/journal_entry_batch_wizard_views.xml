@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_journal_entry_batch_wizard_form" model="ir.ui.view">
+        <field name="name">dbsl.journal.entry.batch.wizard.form</field>
+        <field name="model">dbsl.journal.entry.batch.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Batch Print Journal Entries">
+                <div class="alert alert-warning" role="alert" style="margin-bottom:16px;">
+                    <strong>
+                        <i class="fa fa-exclamation-triangle"/> Large Selection Detected
+                    </strong>
+                    <br/>
+                    Printing too many entries at once can cause timeouts.
+                    Use batch printing to download them in safe chunks.
+                </div>
+
+                <group>
+                    <field name="total_count" readonly="1"/>
+                    <field name="batch_size"/>
+                    <field name="total_batches" readonly="1"/>
+                    <field name="batch_number"
+                           help="Which batch to download (e.g. enter 1 for the first 50, 2 for the next 50, etc.)"/>
+                    <field name="batch_info" readonly="1" string="Summary"/>
+                </group>
+
+                <footer>
+                    <button name="action_print_batch"
+                            string="Download Batch PDF"
+                            type="object"
+                            class="btn-primary"
+                            icon="fa-download"/>
+                    <button name="action_preview_batch"
+                            string="Preview Batch"
+                            type="object"
+                            class="btn-secondary"
+                            icon="fa-eye"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action to open wizard — bound to account.move list/form -->
+    <record id="action_journal_entry_batch_wizard" model="ir.actions.act_window">
+        <field name="name">Batch Print Journal Entries</field>
+        <field name="res_model">dbsl.journal.entry.batch.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_type">action</field>
+        <field name="group_ids" eval="[(4, ref('account.group_account_user'))]"/>
+    </record>
+
+</odoo>

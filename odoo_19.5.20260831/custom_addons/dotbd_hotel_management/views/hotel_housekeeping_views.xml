@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hotel_housekeeping_list" model="ir.ui.view">
+        <field name="name">hotel.housekeeping.task.list</field>
+        <field name="model">hotel.housekeeping.task</field>
+        <field name="arch" type="xml">
+            <list string="Housekeeping"
+                  decoration-danger="priority == '1' and state != 'done'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="priority" widget="priority" optional="show"/>
+                <field name="name"/>
+                <field name="room_id"/>
+                <field name="floor_id" optional="show"/>
+                <field name="task_type"/>
+                <field name="assigned_to"/>
+                <field name="checklist_progress" widget="progressbar"/>
+                <field name="issue_found" widget="boolean_toggle" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-info="state == 'in_progress'"
+                       decoration-muted="state == 'cancelled'"/>
+                <field name="done_at" optional="hide"/>
+                <field name="duration_minutes" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_housekeeping_kanban" model="ir.ui.view">
+        <field name="name">hotel.housekeeping.task.kanban</field>
+        <field name="model">hotel.housekeeping.task</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false">
+                <field name="state"/>
+                <!-- Must be declared here, not only inside a nested <field>
+                     tag, or record.X.raw_value in the t-ifs below is
+                     undefined — see the matching note in hotel_room_views.xml. -->
+                <field name="assigned_to"/>
+                <field name="issue_found"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <strong class="fs-5"><field name="room_id"/></strong>
+                            <field name="priority" widget="priority"/>
+                        </div>
+                        <div class="text-muted"><field name="task_type"/></div>
+                        <div t-if="record.assigned_to.raw_value">
+                            <i class="oi me-1" data-icon="person" title="Assigned to"></i><field name="assigned_to"/>
+                        </div>
+                        <field name="checklist_progress" widget="progressbar"/>
+                        <div t-if="record.issue_found.raw_value" class="text-danger">
+                            <i class="oi me-1" data-icon="warning"></i>Fault reported
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_hotel_housekeeping_form" model="ir.ui.view">
+        <field name="name">hotel.housekeeping.task.form</field>
+        <field name="model">hotel.housekeeping.task</field>
+        <field name="arch" type="xml">
+            <form string="Housekeeping Task">
+                <header>
+                    <button name="action_start" type="object" string="Start"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_tick_all" type="object"
+                            string="Tick Everything"
+                            invisible="state != 'in_progress'"
+                            help="For a room that needed nothing replaced."/>
+                    <button name="action_done" type="object"
+                            string="Done, Room Ready" class="btn-primary"
+                            invisible="state not in ('draft', 'in_progress')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="room_id"/>
+                            <field name="floor_id" readonly="1"/>
+                            <field name="task_type"/>
+                            <field name="booking_id"/>
+                            <field name="property_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="assigned_to"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="started_at" readonly="1"/>
+                            <field name="done_at" readonly="1"/>
+                            <field name="duration_minutes" readonly="1"/>
+                            <field name="checklist_progress" widget="progressbar"/>
+                            <field name="mandatory_done" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="mandatory_done">
+                        Every required item has to be ticked before the room can
+                        be released. A supervisor who disagrees can still mark
+                        the room ready from the room itself, and that override
+                        is logged under their name.
+                    </div>
+                    <separator string="Checklist"/>
+                    <field name="checklist_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="product_id" optional="hide"/>
+                            <field name="quantity_required"/>
+                            <field name="quantity_placed"/>
+                            <field name="quantity_consumed"
+                                   help="What the previous guest used. Anything over the allowance is charged if the kit item says so."/>
+                            <field name="is_mandatory" widget="boolean_toggle"/>
+                            <field name="is_done" widget="boolean_toggle"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                    <group>
+                        <group string="Fault">
+                            <field name="issue_found"/>
+                            <field name="issue_note" invisible="not issue_found"
+                                   required="issue_found"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hotel_housekeeping_search" model="ir.ui.view">
+        <field name="name">hotel.housekeeping.task.search</field>
+        <field name="model">hotel.housekeeping.task</field>
+        <field name="arch" type="xml">
+            <search string="Housekeeping">
+                <field name="room_id"/>
+                <field name="assigned_to"/>
+                <field name="floor_id"/>
+                <filter name="open" string="Open"
+                        domain="[('state', 'in', ('draft', 'in_progress'))]"/>
+                <filter name="mine" string="Assigned to me"
+                        domain="[('assigned_to', '=', uid)]"/>
+                <filter name="unassigned" string="Unassigned"
+                        domain="[('assigned_to', '=', False)]"/>
+                <filter name="issues" string="Faults reported"
+                        domain="[('issue_found', '=', True)]"/>
+                <group>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_floor" string="Floor"
+                            context="{'group_by': 'floor_id'}"/>
+                    <filter name="group_assigned" string="Attendant"
+                            context="{'group_by': 'assigned_to'}"/>
+                    <filter name="group_type" string="Task type"
+                            context="{'group_by': 'task_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!--
+        Phone-first view for the trolley. One card per room, the checklist
+        progress readable at arm's length, and a single tap to open. Deliberately
+        a scoped action over the same kanban rather than a bespoke screen: a
+        second implementation of the checklist would be a second thing to keep
+        correct.
+    -->
+    <record id="view_hotel_housekeeping_kanban_mobile" model="ir.ui.view">
+        <field name="name">hotel.housekeeping.task.kanban.mobile</field>
+        <field name="model">hotel.housekeeping.task</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false"
+                    class="o_hotel_hk_mobile" records_draggable="0">
+                <field name="state"/>
+                <field name="issue_found"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <span class="o_hotel_hk_room"><field name="room_id"/></span>
+                            <field name="priority" widget="priority"/>
+                        </div>
+                        <div class="text-muted"><field name="task_type"/></div>
+                        <div class="my-2">
+                            <field name="checklist_progress" widget="progressbar"/>
+                        </div>
+                        <div t-if="record.issue_found.raw_value" class="text-danger fw-bold">
+                            <i class="oi me-1" data-icon="warning"></i>Fault reported
+                        </div>
+                        <div class="o_hotel_hk_actions mt-2 d-grid gap-2">
+                            <button t-if="record.state.raw_value == 'draft'"
+                                    name="action_start" type="object"
+                                    class="btn btn-primary btn-lg">
+                                Start
+                            </button>
+                            <button t-if="record.state.raw_value == 'in_progress'"
+                                    name="action_done" type="object"
+                                    class="btn btn-success btn-lg">
+                                Done, room ready
+                            </button>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_hotel_housekeeping_mine" model="ir.actions.act_window">
+        <field name="name">My Rooms</field>
+        <field name="res_model">hotel.housekeeping.task</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="view_id" ref="view_hotel_housekeeping_kanban_mobile"/>
+        <field name="domain">[('state', 'in', ('draft', 'in_progress'))]</field>
+        <field name="context">{'search_default_mine': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing assigned to you</p>
+            <p>Rooms appear here when a guest checks out or a supervisor assigns
+               one to you. Tap a room, work the checklist, and mark it done.</p>
+        </field>
+    </record>
+
+    <record id="action_hotel_housekeeping" model="ir.actions.act_window">
+        <field name="name">Housekeeping</field>
+        <field name="res_model">hotel.housekeeping.task</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No rooms waiting</p>
+            <p>A task is raised automatically when a guest checks out. Working
+               the checklist is what turns "room ready" from an assumption into
+               a fact the front desk can see.</p>
+        </field>
+    </record>
+</odoo>

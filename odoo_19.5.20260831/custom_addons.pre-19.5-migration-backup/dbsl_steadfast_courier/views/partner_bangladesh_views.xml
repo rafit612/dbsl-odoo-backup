@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Bangladesh Partner Form View Enhancement -->
+        <record id="view_partner_form_bangladesh" model="ir.ui.view">
+            <field name="name">partner.form.bangladesh</field>
+            <field name="model">res.partner</field>
+            <field name="inherit_id" ref="base.view_partner_form"/>
+            <field name="arch" type="xml">
+                <!-- Change State to Division for Bangladesh -->
+                <xpath expr="//field[@name='state_id']" position="attributes">
+                    <attribute name="string">Division</attribute>
+                    <attribute name="placeholder">Select division...</attribute>
+                    <attribute name="help">Select the division (administrative region) in Bangladesh</attribute>
+                </xpath>
+
+                <!-- Add city auto-suggestion based on division -->
+                <xpath expr="//field[@name='city']" position="attributes">
+                    <attribute name="placeholder">Type city name...</attribute>
+                    <attribute name="help">Start typing city name for suggestions based on selected division</attribute>
+                    <attribute name="widget">city_autocomplete_bangladesh</attribute>
+                    <attribute name="options">{"source": "division_based"}</attribute>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- Bangladesh Address Enhancement for Contact Forms -->
+        <record id="view_partner_address_form_bangladesh" model="ir.ui.view">
+            <field name="name">partner.address.form.bangladesh</field>
+            <field name="model">res.partner</field>
+            <field name="inherit_id" ref="base.view_partner_address_form"/>
+            <field name="arch" type="xml">
+                <!-- Change State to Division for Bangladesh -->
+                <xpath expr="//field[@name='state_id']" position="attributes">
+                    <attribute name="string">Division</attribute>
+                    <attribute name="placeholder">Select division...</attribute>
+                    <attribute name="help">Select the division (administrative region) in Bangladesh</attribute>
+                </xpath>
+
+                <!-- Add city auto-suggestion based on division -->
+                <xpath expr="//field[@name='city']" position="attributes">
+                    <attribute name="placeholder">Type city name...</attribute>
+                    <attribute name="help">Start typing city name for suggestions based on selected division</attribute>
+                    <attribute name="widget">city_autocomplete_bangladesh</attribute>
+                    <attribute name="options">{"source": "division_based"}</attribute>
+                </xpath>
+            </field>
+        </record>
+
+
+    </data>
+</odoo>

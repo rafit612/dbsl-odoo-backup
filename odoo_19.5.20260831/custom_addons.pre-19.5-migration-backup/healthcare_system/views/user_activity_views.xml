@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- User Activity Log Views -->
+    
+    <!-- List View -->
+    <record id="view_user_activity_log_list" model="ir.ui.view">
+        <field name="name">hospital.user.activity.log.list</field>
+        <field name="model">hospital.user.activity.log</field>
+        <field name="arch" type="xml">
+            <list string="User Activity Log" create="false" edit="false">
+                <field name="activity_date"/>
+                <field name="activity_time"/>
+                <field name="user_name"/>
+                <field name="activity_type"/>
+                <field name="patient_name"/>
+                <field name="amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                <field name="ip_address" optional="hide"/>
+                <field name="location_info" optional="hide"/>
+                <field name="device_type" optional="hide"/>
+                <field name="browser" optional="hide"/>
+                <field name="os" optional="hide"/>
+                <field name="is_admin" optional="hide"/>
+                <field name="status"/>
+                <field name="description"/>
+                <field name="currency_id" invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_user_activity_log_form" model="ir.ui.view">
+        <field name="name">hospital.user.activity.log.form</field>
+        <field name="model">hospital.user.activity.log</field>
+        <field name="arch" type="xml">
+            <form string="Activity Details" create="false" edit="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="display_name"/>
+                        </h1>
+                    </div>
+                    
+                    <group>
+                        <group string="Activity Information">
+                            <field name="user_id"/>
+                            <field name="activity_type"/>
+                            <field name="status"/>
+                            <field name="activity_date"/>
+                            <field name="activity_time"/>
+                        </group>
+                        <group string="Related Records">
+                            <field name="patient_id"/>
+                            <field name="appointment_id" invisible="activity_type not in ['appointment', 'appointment_fee']"/>
+                            <field name="appointment_fee_id" invisible="activity_type != 'appointment_fee'"/>
+                            <field name="service_booking_id" invisible="activity_type not in ['service_booking', 'session_payment']"/>
+                            <field name="session_payment_id" invisible="activity_type != 'session_payment'"/>
+                            <field name="prescription_id" invisible="activity_type not in ['prescription', 'prescription_update', 'prescription_delete']"/>
+                            <field name="skin_vital_id" invisible="activity_type not in ['skin_vital', 'skin_vital_update']"/>
+                            <field name="hair_vital_id" invisible="activity_type not in ['hair_vital', 'hair_vital_update']"/>
+                            <field name="opportunity_id" invisible="activity_type != 'opportunity'"/>
+                        </group>
+                        
+                        <group string="Login Audit Information" invisible="activity_type != 'login'">
+                            <field name="ip_address"/>
+                            <field name="location_info"/>
+                            <field name="session_id"/>
+                            <field name="login_email"/>
+                            <field name="device_type"/>
+                            <field name="browser"/>
+                            <field name="browser_version"/>
+                            <field name="os"/>
+                            <field name="os_version"/>
+                        </group>
+                        
+                        <group string="System Information" invisible="activity_type != 'login'">
+                            <field name="company_name"/>
+                            <field name="db_name"/>
+                            <field name="lang"/>
+                            <field name="tz"/>
+                            <field name="is_admin"/>
+                            <field name="user_agent" widget="text"/>
+                        </group>
+                    </group>
+                    
+                    <group string="Financial Details" invisible="amount == 0">
+                        <field name="amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                    
+                    <group string="Description">
+                        <field name="description" nolabel="1" placeholder="Activity description..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_user_activity_log_kanban" model="ir.ui.view">
+        <field name="name">hospital.user.activity.log.kanban</field>
+        <field name="model">hospital.user.activity.log</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="display_name"/>
+                <field name="user_name"/>
+                <field name="activity_type"/>
+                <field name="patient_name"/>
+                <field name="amount"/>
+                <field name="activity_date"/>
+                <field name="status"/>
+                <field name="ip_address"/>
+                <field name="location_info"/>
+                <field name="device_type"/>
+                <field name="browser"/>
+                <field name="os"/>
+                <field name="is_admin"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_card" style="border-left: 4px solid #17a2b8;">
+                            <div class="oe_kanban_content">
+                                <div class="oe_kanban_details">
+                                    <strong><field name="display_name"/></strong>
+                                    <t t-if="record.is_admin.raw_value">
+                                        <span class="badge badge-warning float-right">Admin</span>
+                                    </t>
+                                    <br/>
+                                    <span class="text-muted"><i class="fa fa-user"/> <field name="user_name"/></span><br/>
+                                    <span class="badge badge-info"><field name="activity_type"/></span>
+                                    <t t-if="record.amount.raw_value &gt; 0">
+                                        <span class="badge badge-success float-right"><field name="currency_id" invisible="1"/><field name="amount"/></span>
+                                    </t>
+                                    <br/>
+                                    <t t-if="record.activity_type.raw_value == 'login'">
+                                        <t t-if="record.location_info.raw_value">
+                                            <small class="text-primary"><i class="fa fa-map-marker"/> <field name="location_info"/></small><br/>
+                                        </t>
+                                        <t t-if="record.device_type.raw_value">
+                                            <small class="text-info"><i class="fa fa-mobile"/> <field name="device_type"/></small>
+                                            <t t-if="record.browser.raw_value">
+                                                | <field name="browser"/>
+                                            </t>
+                                            <br/>
+                                        </t>
+                                    </t>
+                                    <small class="text-muted"><i class="fa fa-calendar"/> <field name="activity_date"/></small>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_user_activity_log_search" model="ir.ui.view">
+        <field name="name">hospital.user.activity.log.search</field>
+        <field name="model">hospital.user.activity.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id" string="User"/>
+                <field name="activity_type" string="Activity Type"/>
+                <field name="patient_id" string="Patient"/>
+                <field name="description" string="Description"/>
+                <field name="ip_address" string="IP Address"/>
+                <field name="location_info" string="Location"/>
+                <field name="device_type" string="Device Type"/>
+                <field name="browser" string="Browser"/>
+                <field name="os" string="Operating System"/>
+                <field name="login_email" string="Login Email"/>
+                
+                <filter string="Today" name="today" 
+                        domain="[('activity_date', '=', context_today())]"/>
+                
+                <separator/>
+                <filter string="Registrations" name="registrations" 
+                        domain="[('activity_type', '=', 'registration')]"/>
+                <filter string="Appointments" name="appointments" 
+                        domain="[('activity_type', '=', 'appointment')]"/>
+                <filter string="Appointment Fees" name="appointment_fees" 
+                        domain="[('activity_type', '=', 'appointment_fee')]"/>
+                <filter string="Service Bookings" name="service_bookings" 
+                        domain="[('activity_type', '=', 'service_booking')]"/>
+                <filter string="Session Payments" name="session_payments" 
+                        domain="[('activity_type', '=', 'session_payment')]"/>
+                <filter string="Prescriptions" name="prescriptions" 
+                        domain="[('activity_type', 'in', ['prescription', 'prescription_update', 'prescription_delete'])]"/>
+                <filter string="Vital Assessments" name="vital_assessments" 
+                        domain="[('activity_type', 'in', ['skin_vital', 'skin_vital_update', 'hair_vital', 'hair_vital_update', 'vital_assessment'])]"/>
+                <filter string="SMS Activities" name="sms_activities" 
+                        domain="[('activity_type', 'in', ['sms_sent', 'whatsapp_sent'])]"/>
+                <filter string="User Logins" name="user_logins" 
+                        domain="[('activity_type', '=', 'login')]"/>
+                
+                <separator/>
+                <filter string="Admin Logins" name="admin_logins" 
+                        domain="[('activity_type', '=', 'login'), ('is_admin', '=', True)]"/>
+                <filter string="Mobile Logins" name="mobile_logins" 
+                        domain="[('activity_type', '=', 'login'), ('device_type', '=', 'Mobile')]"/>
+                <filter string="PC Logins" name="pc_logins" 
+                        domain="[('activity_type', '=', 'login'), ('device_type', '=', 'PC')]"/>
+                <filter string="Tablet Logins" name="tablet_logins" 
+                        domain="[('activity_type', '=', 'login'), ('device_type', '=', 'Tablet')]"/>
+                
+                <separator/>
+                <filter string="With Amount" name="with_amount" 
+                        domain="[('amount', '&gt;', 0)]"/>
+                
+                
+                    <filter string="User" name="group_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Activity Type" name="group_activity_type" context="{'group_by': 'activity_type'}"/>
+                    <filter string="Date" name="group_date" context="{'group_by': 'activity_date'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                    <filter string="Device Type" name="group_device" context="{'group_by': 'device_type'}"/>
+                    <filter string="Browser" name="group_browser" context="{'group_by': 'browser'}"/>
+                    <filter string="Location" name="group_location" context="{'group_by': 'location_info'}"/>
+                    <filter string="Admin Status" name="group_admin" context="{'group_by': 'is_admin'}"/>
+                </search>
+        </field>
+    </record>
+
+    <!-- Pivot View for Analytics -->
+    <record id="view_user_activity_log_pivot" model="ir.ui.view">
+        <field name="name">hospital.user.activity.log.pivot</field>
+        <field name="model">hospital.user.activity.log</field>
+        <field name="arch" type="xml">
+            <pivot string="Activity Analytics">
+                <field name="user_id" type="row"/>
+                <field name="activity_type" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Graph View -->
+    <record id="view_user_activity_log_graph" model="ir.ui.view">
+        <field name="name">hospital.user.activity.log.graph</field>
+        <field name="model">hospital.user.activity.log</field>
+        <field name="arch" type="xml">
+            <graph string="Activity Trends">
+                <field name="activity_date" type="row" interval="day"/>
+                <field name="activity_type" type="col"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_user_activity_log" model="ir.actions.act_window">
+        <field name="name">User Activity Log</field>
+        <field name="res_model">hospital.user.activity.log</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="context">{
+            'search_default_group_user': 1,
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No activity records found!
+            </p>
+            <p>
+                User activities are automatically logged when users create patients, appointments, 
+                service bookings, session payments, and prescriptions.
+            </p>
+        </field>
+    </record>
+
+    <!-- User Performance Dashboard Action -->
+    <record id="action_user_performance_dashboard" model="ir.actions.act_window">
+        <field name="name">User Performance Dashboard</field>
+        <field name="res_model">hospital.user.activity.log</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{
+            'search_default_group_user': 1,
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Track user performance and productivity!
+            </p>
+            <p>
+                This dashboard shows how many registrations, appointments, and services 
+                each user has created, with detailed filtering and analysis options.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Items -->
+    <menuitem id="menu_user_performance" 
+              name="📊 User Performance" 
+              parent="reception" 
+              sequence="95"
+              groups="base.group_user"/>
+              
+    <menuitem id="menu_user_activity_log" 
+              name="Activity Log" 
+              parent="menu_user_performance" 
+              action="action_user_activity_log" 
+              sequence="10"/>
+              
+    <menuitem id="menu_user_performance_dashboard" 
+              name="Performance Dashboard" 
+              parent="menu_user_performance" 
+              action="action_user_performance_dashboard" 
+              sequence="20"/>
+
+    <!-- Login Audit moved to cs_login_audit_views.xml - removed duplicate -->
+</odoo>

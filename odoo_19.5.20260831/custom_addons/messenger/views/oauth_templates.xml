@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- OAuth Success Template -->
+    <template id="oauth_success" name="Instagram OAuth Success">
+        <t t-call="web.layout">
+            <div class="container mt-5">
+                <div class="row justify-content-center">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header bg-success text-white">
+                                <h3 class="mb-0">
+                                    <i class="fa fa-check-circle"/> Instagram Authorization Successful!
+                                </h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-success">
+                                    <strong>Success!</strong> Your Instagram Business Account has been authorized.
+                                </div>
+
+                                <h5>Next Steps:</h5>
+                                <ol>
+                                    <li>Copy the authorization code below</li>
+                                    <li>Go to <strong>Messenger → Configuration → Setup</strong> in Odoo</li>
+                                    <li>Click <strong>"Exchange Code for Token"</strong> button</li>
+                                    <li>Paste the code and click <strong>"Generate Token"</strong></li>
+                                </ol>
+
+                                <div class="mt-4">
+                                    <label class="form-label"><strong>Authorization Code:</strong></label>
+                                    <div class="input-group mb-3">
+                                        <input type="text" class="form-control" id="auth_code"
+                                               t-att-value="auth_code" readonly="readonly"/>
+                                        <button class="btn btn-primary" type="button" onclick="copyCode()">
+                                            <i class="fa fa-copy"/> Copy
+                                        </button>
+                                    </div>
+                                    <small class="text-muted">This code is valid for 10 minutes.</small>
+                                </div>
+
+                                <div class="mt-4">
+                                    <a href="/web#action=messenger.messenger_setup_action" class="btn btn-success btn-lg">
+                                        <i class="fa fa-arrow-right"/> Go to Messenger Setup
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                function copyCode() {
+                    var copyText = document.getElementById("auth_code");
+                    copyText.select();
+                    copyText.setSelectionRange(0, 99999);
+                    document.execCommand("copy");
+                    alert("Authorization code copied to clipboard!");
+                }
+            </script>
+        </t>
+    </template>
+
+    <!-- OAuth Error Template -->
+    <template id="oauth_error" name="Instagram OAuth Error">
+        <t t-call="web.layout">
+            <div class="container mt-5">
+                <div class="row justify-content-center">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header bg-danger text-white">
+                                <h3 class="mb-0">
+                                    <i class="fa fa-exclamation-triangle"/> Instagram Authorization Failed
+                                </h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-danger">
+                                    <strong>Error:</strong> <t t-out="error"/>
+                                </div>
+
+                                <p><strong>Error Description:</strong></p>
+                                <p t-out="error_description"/>
+
+                                <h5 class="mt-4">Common Solutions:</h5>
+                                <ul>
+                                    <li>Make sure your Instagram account is a <strong>Business Account</strong></li>
+                                    <li>Verify your Instagram account is linked to a <strong>Facebook Page</strong></li>
+                                    <li>Check that your app has the required <strong>permissions</strong>:
+                                        <ul>
+                                            <li>instagram_basic</li>
+                                            <li>instagram_manage_messages</li>
+                                            <li>pages_messaging</li>
+                                        </ul>
+                                    </li>
+                                    <li>Ensure your app is in <strong>"Live"</strong> mode (not Development)</li>
+                                </ul>
+
+                                <div class="mt-4">
+                                    <a href="/web#action=messenger.messenger_setup_action" class="btn btn-primary">
+                                        <i class="fa fa-arrow-left"/> Back to Setup
+                                    </a>
+                                    <a href="https://developers.facebook.com/apps" target="_blank" class="btn btn-secondary">
+                                        <i class="fa fa-external-link"/> Go to Meta App Dashboard
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>

@@ -1,0 +1,10 @@
+id,name,model_id,group_id/id,operation,domain
+access_menu_bookmark_user,menu.bookmark,menu.bookmark,base.group_user,crud,
+access_dbsl_salat_time_user,dbsl.salat.time.user,dbsl.salat.time,base.group_user,r,
+access_dbsl_salat_time_admin,dbsl.salat.time.admin,dbsl.salat.time,base.group_system,crud,
+access_dbsl_ramadan_schedule_user,dbsl.ramadan.schedule.user,dbsl.ramadan.schedule,base.group_user,r,
+access_dbsl_ramadan_schedule_admin,dbsl.ramadan.schedule.admin,dbsl.ramadan.schedule,base.group_system,crud,
+access_dbsl_notice_user,dbsl.notice.user,dbsl.notice,base.group_user,r,
+access_dbsl_notice_admin,dbsl.notice.admin,dbsl.notice,base.group_system,crud,
+access_dbsl_special_day_user,dbsl.special.day.user,dbsl.special.day,base.group_user,r,
+access_dbsl_special_day_admin,dbsl.special.day.admin,dbsl.special.day,base.group_system,crud,

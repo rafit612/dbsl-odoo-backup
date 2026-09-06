@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         Pure HTML/CSS org chart. No JavaScript: wkhtmltopdf runs no Odoo JS,
+         so anything drawn by the lazy-loaded org-chart widget would simply be
+         absent from the PDF.
+
+         Connector lines are drawn with borders on wrapper elements rather than
+         SVG, because wkhtmltopdf's SVG support is unreliable across versions
+         while table/border rendering is dependable.
+         ══════════════════════════════════════════════════════════════════ -->
+
+    <template id="org_chart_styles">
+        <style type="text/css">
+            .oc-page { font-family: "DejaVu Sans", Arial, sans-serif; color:#1f2937; }
+            .oc-title { text-align:center; margin:0 0 2px; font-size:20px; font-weight:700; }
+            .oc-sub { text-align:center; color:#6b7280; font-size:10px; margin-bottom:10px; }
+
+            /* ── box chart: nested tables keep columns aligned in wkhtmltopdf,
+                  which is far more reliable here than flexbox ── */
+            table.oc-tree { border-collapse:separate; border-spacing:0; margin:0 auto; }
+            table.oc-tree td { text-align:center; vertical-align:top; padding:0; }
+
+            .oc-node { display:inline-block; border:1px solid #cbd5e1; border-radius:6px;
+                       background:#ffffff; padding:5px 8px; min-width:104px; max-width:150px;
+                       text-align:center; }
+            .oc-node.lvl0 { border-color:#1f4e79; border-width:2px; background:#eef4fb; }
+            .oc-node.lvl1 { border-color:#2f6fab; background:#f6f9fd; }
+            .oc-node.lvl2 { border-color:#94a3b8; }
+            .oc-name { font-size:9.5px; font-weight:700; line-height:1.2;
+                       word-wrap:break-word; }
+            .oc-job  { font-size:8px; color:#475569; line-height:1.2; margin-top:1px; }
+            .oc-meta { font-size:7.5px; color:#94a3b8; line-height:1.2; }
+            .oc-count { font-size:7.5px; color:#1f4e79; font-weight:700; margin-top:1px; }
+
+            /* connectors */
+            .oc-down  { width:0; height:9px; border-left:1px solid #94a3b8; margin:0 auto; }
+            .oc-across{ height:0; border-top:1px solid #94a3b8; }
+            .oc-up    { width:0; height:9px; border-left:1px solid #94a3b8; margin:0 auto; }
+
+            /* ── indented tree for the deep levels a box chart cannot fit ── */
+            .oc-section { margin-top:14px; page-break-inside:auto; }
+            .oc-section-head { background:#eef4fb; border-left:4px solid #1f4e79;
+                               padding:4px 8px; font-size:11px; font-weight:700;
+                               page-break-after:avoid; }
+            ul.oc-ind, ul.oc-ind ul { list-style:none; margin:0; padding-left:14px; }
+            ul.oc-ind li { position:relative; padding:1.5px 0 1.5px 12px;
+                           border-left:1px solid #cbd5e1; font-size:9px; }
+            ul.oc-ind li:before { content:""; position:absolute; left:0; top:10px;
+                                  width:9px; border-top:1px solid #cbd5e1; }
+            ul.oc-ind li.oc-last { border-left:1px solid #ffffff; }
+            ul.oc-ind li.oc-last:before { border-top:1px solid #cbd5e1; }
+            .oc-ind-name { font-weight:600; }
+            .oc-ind-job { color:#64748b; }
+            .oc-legend { margin-top:12px; font-size:8px; color:#6b7280;
+                         border-top:1px solid #e5e7eb; padding-top:5px; }
+            .oc-up-chain { margin:0 auto 10px; text-align:center; }
+            .oc-up-chain .oc-node { border-color:#94a3b8; background:#f8fafc; }
+            .oc-up-chain .oc-focus { border-color:#1f4e79; border-width:2px; background:#eef4fb; }
+            .oc-up-label { font-size:8px; color:#6b7280; margin-bottom:4px;
+                           text-transform:uppercase; letter-spacing:.06em; }
+            .oc-warn { background:#fff7ed; border:1px solid #fdba74; color:#9a3412;
+                       padding:5px 8px; font-size:9px; margin:8px 0; }
+        </style>
+    </template>
+
+    <!-- One box + its children, recursing. Rendered as a table so each child
+         column stays under its parent. -->
+    <template id="org_chart_box">
+        <t t-set="lvl" t-value="node['depth'] if node['depth'] &lt; 3 else 2"/>
+        <div t-attf-class="oc-node lvl{{lvl}}">
+            <div class="oc-name"><t t-esc="node['employee'].name"/></div>
+            <t t-if="show_job and node['employee'].job_id">
+                <div class="oc-job"><t t-esc="node['employee'].job_id.name"/></div>
+            </t>
+            <t t-if="show_contact">
+                <div class="oc-meta">
+                    <t t-esc="node['employee'].work_phone or node['employee'].mobile_phone or ''"/>
+                </div>
+            </t>
+            <t t-if="node['descendants']">
+                <div class="oc-count"><t t-esc="node['descendants']"/> below</div>
+            </t>
+            <t t-if="node.get('truncated')">
+                <div class="oc-count">+<t t-esc="node['truncated']"/> not shown</div>
+            </t>
+        </div>
+
+        <!-- Children only while inside the box-chart levels; deeper branches
+             are printed as indented sections further down. -->
+        <t t-if="node['children'] and node['depth'] + 1 &lt; box_levels">
+            <div class="oc-down"/>
+            <table class="oc-tree">
+                <tr>
+                    <t t-foreach="node['children']" t-as="child">
+                        <td>
+                            <div class="oc-across"
+                                 t-attf-style="margin-{{ 'left' if child_first else 'right' if child_last else 'left' }}:{{'50%' if (child_first or child_last) and len(node['children']) > 1 else '0'}}"/>
+                            <div class="oc-up"/>
+                            <t t-set="node" t-value="child"/>
+                            <t t-call="dotbd_org_chart_pdf.org_chart_box"/>
+                        </td>
+                    </t>
+                </tr>
+            </table>
+        </t>
+    </template>
+
+    <!-- Indented list, recursing. This is what makes a 15-level hierarchy
+         printable: depth costs indentation, not page width. -->
+    <template id="org_chart_indent">
+        <ul class="oc-ind">
+            <t t-foreach="nodes" t-as="node">
+                <li t-attf-class="{{ 'oc-last' if node_last else '' }}">
+                    <span class="oc-ind-name"><t t-esc="node['employee'].name"/></span>
+                    <t t-if="show_job and node['employee'].job_id">
+                        <span class="oc-ind-job"> — <t t-esc="node['employee'].job_id.name"/></span>
+                    </t>
+                    <t t-if="node['descendants']">
+                        <span class="oc-ind-job"> (<t t-esc="node['descendants']"/>)</span>
+                    </t>
+                    <!-- A depth limit must be visible HERE too, not only in the
+                         box chart: the truncated nodes are usually deep, which
+                         is exactly the part printed as an indented tree. -->
+                    <t t-if="node.get('truncated')">
+                        <span class="oc-ind-job" style="color:#9a3412;">
+                            — +<t t-esc="node['truncated']"/> not shown (depth limit)
+                        </span>
+                    </t>
+                    <t t-if="node['children']">
+                        <t t-set="nodes" t-value="node['children']"/>
+                        <t t-call="dotbd_org_chart_pdf.org_chart_indent"/>
+                    </t>
+                </li>
+            </t>
+        </ul>
+    </template>
+
+    <template id="report_org_chart">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <div class="page oc-page">
+                    <t t-call="dotbd_org_chart_pdf.org_chart_styles"/>
+
+                    <h2 class="oc-title">Organization Chart</h2>
+                    <div class="oc-sub">
+                        <t t-esc="company.name"/> ·
+                        <t t-esc="total_employees"/> employee(s) ·
+                        <t t-esc="depth_reached + 1"/> level(s) ·
+                        <t t-if="direction == 'up'">reporting line upward</t>
+                        <t t-elif="direction == 'both'">upline and team</t>
+                        <t t-else="">top <t t-esc="box_levels"/> level(s) shown as boxes</t>
+                    </div>
+
+                    <t t-if="cycles">
+                        <div class="oc-warn">
+                            <b>Circular reporting line detected.</b>
+                            <t t-esc="len(cycles)"/> employee(s) report — directly or
+                            indirectly — to someone already below them, so that branch was
+                            stopped to keep the chart finite:
+                            <t t-esc="', '.join(c.name for c in cycles[:10])"/>.
+                            Fix the Manager field on those records.
+                        </div>
+                    </t>
+
+                    <!-- Upline: the reporting line ABOVE the chosen person,
+                         top-most first, ending on them. -->
+                    <t t-if="upline or (direction == 'up' and focus)">
+                        <div class="oc-up-chain">
+                            <div class="oc-up-label">Reporting line above
+                                <t t-esc="focus.name"/></div>
+                            <t t-foreach="upline" t-as="mgr">
+                                <div class="oc-node">
+                                    <div class="oc-name"><t t-esc="mgr.name"/></div>
+                                    <t t-if="show_job and mgr.job_id">
+                                        <div class="oc-job"><t t-esc="mgr.job_id.name"/></div>
+                                    </t>
+                                </div>
+                                <div class="oc-down"/>
+                            </t>
+                            <div class="oc-node oc-focus">
+                                <div class="oc-name"><t t-esc="focus.name"/></div>
+                                <t t-if="show_job and focus.job_id">
+                                    <div class="oc-job"><t t-esc="focus.job_id.name"/></div>
+                                </t>
+                            </div>
+                            <t t-if="not upline">
+                                <div class="oc-job" style="margin-top:4px;">
+                                    Already at the top — no manager above.
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+
+                    <t t-if="direction == 'both' and forest">
+                        <div class="oc-up-label" style="text-align:center;">
+                            Team below <t t-esc="focus.name"/>
+                        </div>
+                    </t>
+
+                    <t t-if="unreachable">
+                        <div class="oc-warn">
+                            <b><t t-esc="len(unreachable)"/> employee(s) are missing from
+                            this chart.</b>
+                            They cannot be reached from anyone at the top, which normally
+                            means their reporting line loops back on itself (A reports to
+                            B, B reports to A) — so they have no top-level ancestor to
+                            hang from. Fix the Manager field on:
+                            <t t-esc="', '.join(unreachable.mapped('name')[:15])"/><t t-if="len(unreachable) &gt; 15">, …</t>
+                        </div>
+                    </t>
+
+                    <t t-if="not forest">
+                        <p style="text-align:center; color:#6b7280;">
+                            No employees to chart.
+                        </p>
+                    </t>
+
+                    <!-- ── the classic top-down box chart ── -->
+                    <t t-foreach="(forest if direction != 'up' else [])" t-as="root">
+                        <div style="page-break-inside:avoid; margin-bottom:14px;">
+                            <table class="oc-tree">
+                                <tr><td>
+                                    <t t-set="node" t-value="root"/>
+                                    <t t-call="dotbd_org_chart_pdf.org_chart_box"/>
+                                </td></tr>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- ── everything below the box levels, as indented trees ── -->
+                    <t t-if="deep_sections">
+                        <div style="page-break-before:always;"/>
+                        <h2 class="oc-title">Teams in Detail</h2>
+                        <div class="oc-sub">
+                            Each manager at level <t t-esc="box_levels"/> and everyone
+                            beneath them. Printed as an indented tree because a box chart
+                            this deep does not fit on paper.
+                        </div>
+                        <t t-foreach="deep_sections" t-as="section">
+                            <div class="oc-section">
+                                <div class="oc-section-head">
+                                    <t t-esc="section['employee'].name"/>
+                                    <t t-if="section['employee'].job_id">
+                                        — <t t-esc="section['employee'].job_id.name"/>
+                                    </t>
+                                    · <t t-esc="section['descendants']"/> in team
+                                </div>
+                                <t t-set="nodes" t-value="section['children']"/>
+                                <t t-call="dotbd_org_chart_pdf.org_chart_indent"/>
+                            </div>
+                        </t>
+                    </t>
+
+                    <div class="oc-legend">
+                        Boxes show the top <t t-esc="box_levels"/> level(s); “N below” counts
+                        everyone beneath that person. Generated
+                        <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>.
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+</odoo>

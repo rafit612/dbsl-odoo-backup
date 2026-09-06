@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Pathao Location Sync Cron Job - Every 7 Days -->
+        <record id="pathao_sync_locations_cron" model="ir.cron">
+            <field name="name">Pathao: Sync All Locations (Cities, Zones, Areas)</field>
+            <field name="model_id" ref="model_pathao_configuration"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync_all_locations()</field>
+            <field name="interval_number">7</field>
+            <field name="interval_type">days</field>
+            <field name="active">True</field>
+            <field name="priority">5</field>
+            <field name="user_id" ref="base.user_root"/>
+        </record>
+
+        <!-- Pathao Auto-Creation Cron Job - Every 30 Minutes -->
+        <record id="pathao_auto_creation_cron" model="ir.cron">
+            <field name="name">Pathao: Auto-Create Consignments from Orders</field>
+            <field name="model_id" ref="model_sale_order"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_process_pending_pathao_orders()</field>
+            <field name="interval_number">30</field>
+            <field name="interval_type">minutes</field>
+            <field name="active">True</field>
+            <field name="priority">10</field>
+            <field name="user_id" ref="base.user_root"/>
+        </record>
+
+    </data>
+</odoo>

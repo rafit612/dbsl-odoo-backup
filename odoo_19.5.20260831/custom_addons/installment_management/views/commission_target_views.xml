@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Commission Target List View -->
+    <record id="view_commission_target_tree" model="ir.ui.view">
+        <field name="name">commission.target.tree</field>
+        <field name="model">commission.target</field>
+        <field name="arch" type="xml">
+            <list string="Commission Targets" decoration-success="state == 'active'" decoration-muted="state == 'closed'">
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="department_id" optional="show"/>
+                <field name="period_start"/>
+                <field name="period_end"/>
+                <field name="target_amount" sum="Total Target"/>
+                <field name="achieved_amount" sum="Total Achieved"/>
+                <field name="achievement_rate" widget="progressbar"/>
+                <field name="active_rate"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-success="state == 'active'"
+                       decoration-muted="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Commission Target Form View -->
+    <record id="view_commission_target_form" model="ir.ui.view">
+        <field name="name">commission.target.form</field>
+        <field name="model">commission.target</field>
+        <field name="arch" type="xml">
+            <form string="Commission Target">
+                <header>
+                    <button name="action_activate" string="Activate"
+                            type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_close" string="Close"
+                            type="object" class="btn-secondary"
+                            invisible="state != 'active'"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft"
+                            type="object" class="btn-secondary"
+                            invisible="state != 'closed'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,active,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Employee">
+                            <field name="employee_id"/>
+                            <field name="department_id"/>
+                            <field name="job_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Period">
+                            <field name="period_start"/>
+                            <field name="period_end"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Target &amp; Achievement">
+                            <field name="target_amount"/>
+                            <field name="achieved_amount"/>
+                            <field name="achievement_rate" widget="progressbar"/>
+                        </group>
+                        <group string="Commission Rate Tiers">
+                            <field name="rate_0_50"/>
+                            <field name="rate_50_80"/>
+                            <field name="rate_80_100"/>
+                            <field name="rate_100_plus"/>
+                            <field name="active_rate" class="fw-bold text-primary"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Commission Target Search View -->
+    <record id="view_commission_target_search" model="ir.ui.view">
+        <field name="name">commission.target.search</field>
+        <field name="model">commission.target</field>
+        <field name="arch" type="xml">
+            <search string="Commission Targets">
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_active" string="Active" domain="[('state', '=', 'active')]"/>
+                <filter name="filter_closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="filter_over_target" string="Over Target"
+                        domain="[('achievement_rate', '&gt;=', 100)]"/>
+                <group>
+                    <filter name="group_employee" string="Employee" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_period" string="Period Start" context="{'group_by': 'period_start:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Commission Target Action -->
+    <record id="action_commission_target" model="ir.actions.act_window">
+        <field name="name">Commission Targets</field>
+        <field name="res_model">commission.target</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_commission_target_search"/>
+        <field name="context">{'search_default_filter_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first commission target
+            </p>
+            <p>
+                Set monthly sales targets for employees with tiered commission rates.
+            </p>
+        </field>
+    </record>
+
+</odoo>

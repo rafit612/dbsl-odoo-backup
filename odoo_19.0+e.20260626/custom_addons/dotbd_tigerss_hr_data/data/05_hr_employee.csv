@@ -1,0 +1,18 @@
+name,department_name,job_name,job_title,calendar_name,work_phone,mobile_phone,work_email,device_id_num,sex,marital,tz,work_location_name,manager_name,coach_name
+Engr. Syed Ashraf Ali Thanvi,Inventory,Factory Manager,Factory Manager,Shift 10:00-19:00 (Friday Off),,01738-560547,,007,male,married,Asia/Dhaka,Factory,MD Sir,MD Sir
+Hasan Hawladar,Operation,Factory Worker,Factory Worker,Shift 09:00-21:00 (Friday Off),,01703-250681,,011,,single,Asia/Dhaka,Factory,Engr. Syed Ashraf Ali Thanvi,Engr. Syed Ashraf Ali Thanvi
+Jamil Ahmed Shuvo,Sales,Sales Manager,Sales Manager,Shift 10:00-19:00 (Friday Off),,01766-904409,,,,single,Asia/Dhaka,Store,MD Sir,MD Sir
+Kobir,Operation,Factory Worker,Factory Worker,Shift 09:00-21:00 (Friday Off),,01727-366115,,12,,single,Asia/Dhaka,Factory,Engr. Syed Ashraf Ali Thanvi,Engr. Syed Ashraf Ali Thanvi
+MD Sir,Management,Managing Director,Managing Director,Standard 40 hours/week,,+880 1631-113536,tigerabdullah2023@gmail.com,,,single,Asia/Dhaka,Remote,,
+Md. Aman,Accounts,Commercial Officer,Commercial Officer,Shift 10:00-19:00 (Friday Off),,01893-794874,,,,single,Asia/Dhaka,Store,Rajib Hossain Raju,Rajib Hossain Raju
+Md. Haris,Operation,Factory Worker,Factory Worker,Shift 09:00-21:00 (Friday Off),,01725-552874,,015,,single,Asia/Dhaka,Factory,Engr. Syed Ashraf Ali Thanvi,Engr. Syed Ashraf Ali Thanvi
+Md. Hasan,Inventory,Inventory Supervisor,Inventory Supervisor,Shift 10:00-19:00 (Friday Off),,01747-071410,,,,single,Asia/Dhaka,Store,MD Sir,MD Sir
+Md. Khairul Islam,Accounts,Accounts Manager,Accounts Manager,Standard 40 hours/week,,01682-741747,khairuldm2017@gmail.com,,,single,Asia/Dhaka,Store,MD Sir,MD Sir
+Md. Kishore,Accounts,Accounts Manager,Accounts Manager,Shift 10:00-19:00 (Friday Off),,01799-089902,,,,single,Asia/Dhaka,Remote,MD Sir,MD Sir
+Md. Mofazzal Ahmed,Accounts,General Manager,General Manager,Shift 10:00-19:00 (Friday Off),,01684-939973,,3,,single,Asia/Dhaka,Remote,MD Sir,MD Sir
+Md. Ruman Ahmed,Sales,Sales Manager,Sales Manager,Shift 10:00-19:00 (Friday Off),,01739-510724,,,,single,Asia/Dhaka,Store,MD Sir,MD Sir
+Md. Shamim Mia,Operation,Machine Operator,Machine Operator,Shift 09:00-18:00 (Friday Off),,01736-916132,,010,,single,Asia/Dhaka,Factory,Engr. Syed Ashraf Ali Thanvi,Engr. Syed Ashraf Ali Thanvi
+Md. Zabir,Inventory,Inventory Staff,Inventory Staff,Shift 10:00-19:00 (Friday Off),,01342-570422,,,,single,Asia/Dhaka,Store,Md. Hasan,Md. Hasan
+Rajib Hossain Raju,Accounts,Commercial Manager,Commercial Manager,Shift 10:00-19:00 (Friday Off),,01732-686187,,,,single,Asia/Dhaka,Store,MD Sir,MD Sir
+Safin Ahmed,Accounts,Commercial Manager,Commercial Manager,Shift 10:00-19:00 (Friday Off),,01990-265834,,,,single,Asia/Dhaka,Store,MD Sir,MD Sir
+Shahid Islam,Operation,Scale Operator,Scale Operator,Shift 08:00-20:00 (Friday Off),,01859-090217,,014,,single,Asia/Dhaka,Factory,Engr. Syed Ashraf Ali Thanvi,Engr. Syed Ashraf Ali Thanvi

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_tigerss_hr_import_wizard_form" model="ir.ui.view">
+        <field name="name">tigerss.hr.import.wizard.form</field>
+        <field name="model">tigerss.hr.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import HR &amp; Attendance Data">
+                <field name="state" invisible="1"/>
+                <field name="preview_count" invisible="1"/>
+
+                <div class="alert alert-info" role="status">
+                    Loads the prepared Tiger SS data into this database: departments,
+                    job positions, shift schedules, employees, the Hikvision device and
+                    the attendance history. Click <b>Preview</b> to see exactly what
+                    would happen, then <b>Import</b>. Re-running is safe - existing
+                    records are matched and left alone.
+                    <br/>
+                    Once the import is done you can uninstall this module; the records
+                    it created stay in the database.
+                </div>
+
+                <notebook>
+                    <page string="What to Import" name="stages">
+                        <group>
+                            <field name="do_structure"/>
+                            <field name="do_employees"/>
+                            <field name="do_device"/>
+                            <field name="do_attendance"/>
+                        </group>
+                        <div class="text-muted">
+                            Import in this order the first time - employees need their
+                            departments and schedules, and attendance needs its employees.
+                            Leaving all four ticked does that for you.
+                        </div>
+                    </page>
+
+                    <page string="Preview" name="preview">
+                        <field name="preview_line_ids" nolabel="1" readonly="1">
+                            <list create="false" delete="false" edit="false"
+                                  decoration-success="operation == 'create'"
+                                  decoration-info="operation == 'update'"
+                                  decoration-muted="operation == 'skip'"
+                                  decoration-danger="operation == 'warn'">
+                                <field name="stage"/>
+                                <field name="model_label"/>
+                                <field name="name"/>
+                                <field name="operation"/>
+                                <field name="detail"/>
+                            </list>
+                        </field>
+                        <div class="text-muted mt-2" invisible="preview_count">
+                            Click <b>Preview</b> to see, row by row, what the import would do.
+                        </div>
+                    </page>
+
+                    <page string="Log" name="log">
+                        <field name="log" readonly="1" widget="text" nolabel="1"
+                               style="white-space: pre-wrap; font-family: monospace;"/>
+                    </page>
+                </notebook>
+
+                <footer>
+                    <button name="action_preview" type="object" string="Preview"
+                            class="btn-primary"/>
+                    <button name="action_import" type="object" string="Import"
+                            class="btn-primary"
+                            confirm="This creates records in the database. Continue?"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_tigerss_hr_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import HR &amp; Attendance Data</field>
+        <field name="res_model">tigerss.hr.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Reachable from both apps the data belongs to, so it is where you look
+         for it whichever one you happen to be in. -->
+    <menuitem id="menu_tigerss_hr_import_employees"
+              name="Import HR &amp; Attendance Data"
+              parent="hr.menu_human_resources_configuration"
+              action="action_tigerss_hr_import_wizard"
+              groups="hr.group_hr_manager"
+              sequence="99"/>
+
+    <menuitem id="menu_tigerss_hr_import_attendance"
+              name="Import HR &amp; Attendance Data"
+              parent="hr_attendance.menu_hr_attendance_configuration"
+              action="action_tigerss_hr_import_wizard"
+              groups="hr_attendance.group_hr_attendance_manager"
+              sequence="99"/>
+</odoo>

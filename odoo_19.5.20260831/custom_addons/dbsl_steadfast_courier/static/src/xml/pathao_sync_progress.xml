@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="dbsl_steadfast_courier.PathaoSyncProgressDialog" owl="1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">
+                        <i class="fa fa-globe"></i>
+                        Pathao Location Sync Progress
+                    </h4>
+                    <button type="button" class="btn-close" aria-label="Close" t-on-click="this.onClose" t-if="this.state.is_completed or this.state.status === 'error'"></button>
+                </div>
+
+                <div class="modal-body">
+                    <!-- Status Header -->
+                    <div class="d-flex align-items-center mb-3">
+                        <i t-att-class="'fa ' + this.getStatusIcon() + ' fa-2x me-3'"></i>
+                        <div>
+                            <h5 class="mb-1" t-out="this.getStatusText()"></h5>
+                            <small class="text-muted" t-out="this.state.current_message"></small>
+                        </div>
+                    </div>
+
+                    <!-- Overall Progress Bar -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="fw-bold">Overall Progress</span>
+                            <span t-out="Math.round(this.state.percentage)"></span>%
+                        </div>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                                 t-att-class="this.getProgressBarClass()"
+                                 t-att-style="'width: ' + this.state.percentage + '%'">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Current Activity -->
+                    <div class="row mb-3" t-if="!this.state.is_completed and this.state.status !== 'error'">
+                        <div class="col-md-6" t-if="this.state.current_city_name">
+                            <div class="card border-primary">
+                                <div class="card-body py-2">
+                                    <h6 class="card-title mb-1">
+                                        <i class="fa fa-map-marker text-primary"></i> Current City
+                                    </h6>
+                                    <p class="card-text mb-0" t-out="this.state.current_city_name"></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6" t-if="this.state.current_zone_name">
+                            <div class="card border-info">
+                                <div class="card-body py-2">
+                                    <h6 class="card-title mb-1">
+                                        <i class="fa fa-map text-info"></i> Current Zone
+                                    </h6>
+                                    <p class="card-text mb-0" t-out="this.state.current_zone_name"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Grid -->
+                    <div class="row text-center mb-3">
+                        <div class="col-md-3">
+                            <div class="border rounded p-2">
+                                <div class="h4 text-primary mb-0" t-out="this.state.processed_cities"></div>
+                                <small class="text-muted">/ <t t-out="this.state.total_cities"/> Cities</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border rounded p-2">
+                                <div class="h4 text-info mb-0" t-out="this.state.processed_zones"></div>
+                                <small class="text-muted">/ <t t-out="this.state.total_zones"/> Zones</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border rounded p-2">
+                                <div class="h4 text-success mb-0" t-out="this.state.processed_areas"></div>
+                                <small class="text-muted">Areas Synced</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3" t-if="this.state.failed_zones > 0 or this.state.failed_areas > 0">
+                            <div class="border rounded p-2 border-warning">
+                                <div class="h4 text-warning mb-0" t-out="this.state.failed_zones + this.state.failed_areas"></div>
+                                <small class="text-muted">Failed Items</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Error Message -->
+                    <div class="alert alert-danger" t-if="this.state.error_message">
+                        <h6 class="alert-heading">
+                            <i class="fa fa-exclamation-triangle"></i> Error Occurred
+                        </h6>
+                        <p class="mb-0" t-out="this.state.error_message"></p>
+                    </div>
+
+                    <!-- Completion Message -->
+                    <div class="alert" t-if="this.state.is_completed"
+                         t-att-class="(this.state.failed_zones > 0 or this.state.failed_areas > 0) ? 'alert-warning' : 'alert-success'">
+                        <h6 class="alert-heading">
+                            <i t-att-class="(this.state.failed_zones > 0 or this.state.failed_areas > 0) ? 'fa fa-exclamation-triangle' : 'fa fa-check-circle'"></i>
+                            Sync Completed
+                        </h6>
+                        <div t-out="this.state.completion_message" style="white-space: pre-line;"></div>
+                    </div>
+                </div>
+
+                <div class="modal-footer" t-if="this.state.is_completed or this.state.status === 'error'">
+                    <button type="button" class="btn btn-secondary" t-on-click="this.onClose">Close</button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

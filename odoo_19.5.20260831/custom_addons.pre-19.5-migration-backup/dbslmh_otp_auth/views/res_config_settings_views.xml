@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Simple settings extension - adds OTP toggle to General Settings -->
+    <record id="res_config_settings_view_form_otp" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.auth.mobile.login</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <!-- Add to the end of the settings form -->
+            <xpath expr="//form" position="inside">
+                <app string="OTP Auth" name="dbslmh_otp_auth">
+                    <block title="OTP Authentication">
+                        <setting id="mobile_login_otp_setting" 
+                                 title="Enable OTP Verification"
+                                 help="Require OTP verification after password login">
+                            <field name="auth_otp_enabled"/>
+                            <div class="text-muted mt-2">
+                                <p class="mb-1">When enabled:</p>
+                                <ul class="mb-0">
+                                    <li>Users can log in with email OR mobile number</li>
+                                    <li>After password, an OTP code is sent</li>
+                                    <li>Mobile login → SMS OTP</li>
+                                    <li>Email login → Email OTP</li>
+                                </ul>
+                            </div>
+                        </setting>
+                        <setting id="mobile_login_portal_otp_setting" 
+                                 title="Enable OTP for All Portal Users"
+                                 help="Automatically require OTP for all portal users"
+                                 invisible="not auth_otp_enabled">
+                            <field name="auth_otp_portal_users"/>
+                            <div class="text-muted mt-2">
+                                <p class="mb-1">When enabled, all portal users must use OTP. Portal users can still toggle it on/off from their portal account settings.</p>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

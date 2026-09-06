@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Delivery Price Adjustment Wizard Form View -->
+    <record id="view_delivery_price_adjustment_wizard_form" model="ir.ui.view">
+        <field name="name">delivery.price.adjustment.wizard.form</field>
+        <field name="model">delivery.price.adjustment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Bulk Delivery Price Adjustment">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>💰 Bulk Price Adjustment</h1>
+                        <p>Adjust delivery pricing for location, weight, COD changes, or market conditions</p>
+                    </div>
+
+                    <group>
+                        <group name="adjustment_type" string="Adjustment Type">
+                            <field name="adjustment_type" widget="radio" required="1"/>
+                        </group>
+                    </group>
+
+                    <group invisible="adjustment_type not in ['location_wise']">
+                        <group name="location_selection" string="Location Selection">
+                            <field name="location_type" required="1"
+                                   invisible="adjustment_type != 'location_wise'"/>
+                        </group>
+                    </group>
+
+                    <separator string="Adjustment Values" invisible="adjustment_type == False"/>
+
+                    <group invisible="adjustment_type not in ['location_wise', 'percentage']">
+                        <group name="base_price" string="Base Price Changes">
+                            <field name="base_price_adjustment"
+                                   invisible="adjustment_type == 'percentage'"
+                                   placeholder="e.g., +10 or -5"/>
+                            <field name="percentage_adjustment"
+                                   invisible="adjustment_type != 'percentage'"
+                                   placeholder="e.g., +10 for 10% increase, -5 for 5% decrease"/>
+                        </group>
+                    </group>
+
+                    <group invisible="adjustment_type not in ['location_wise', 'weight_wise', 'percentage']">
+                        <group name="weight_charges" string="Weight Charges">
+                            <field name="weight_charge_adjustment"
+                                   invisible="adjustment_type == 'percentage'"
+                                   placeholder="e.g., +2 or -1"/>
+                        </group>
+                    </group>
+
+                    <group invisible="adjustment_type not in ['location_wise', 'cod_wise']">
+                        <group name="cod_charges" string="COD Charges">
+                            <field name="cod_percentage_adjustment"
+                                   placeholder="e.g., +0.5 or -0.2"/>
+                        </group>
+                    </group>
+
+                    <separator string="Preview Changes"/>
+
+                    <group>
+                        <field name="affected_rules_count" readonly="1"/>
+                        <field name="preview_text" readonly="1" widget="text"/>
+                    </group>
+
+                    <div class="alert alert-info mt-3" role="alert">
+                        <h5>💡 Pricing Adjustment Examples:</h5>
+                        <ul class="mb-0">
+                            <li><strong>Market Rate Increase:</strong> Use percentage adjustment (+10% for all prices)</li>
+                            <li><strong>Fuel Price Impact:</strong> Increase base prices by fixed amount (+10 BDT)</li>
+                            <li><strong>Weight Policy Change:</strong> Adjust weight charges per location</li>
+                            <li><strong>COD Fee Update:</strong> Increase/decrease COD percentage</li>
+                        </ul>
+                    </div>
+
+                </sheet>
+
+                <footer>
+                    <button name="action_apply_adjustment" type="object"
+                            string="Apply Adjustment" class="btn-primary"
+                            invisible="affected_rules_count == 0"/>
+                    <button name="action_reset_to_defaults" type="object"
+                            string="🔄 Reset All to Defaults" class="btn-warning"
+                            confirm="This will delete all current pricing rules and restore defaults. Continue?"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Delivery Price Adjustment Wizard Action -->
+    <record id="action_delivery_price_adjustment_wizard" model="ir.actions.act_window">
+        <field name="name">Bulk Price Adjustment</field>
+        <field name="res_model">delivery.price.adjustment.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

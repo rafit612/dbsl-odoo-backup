@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Payment Receipt List View -->
+    <record id="view_installment_payment_receipt_tree" model="ir.ui.view">
+        <field name="name">installment.payment.receipt.tree</field>
+        <field name="model">installment.payment.receipt</field>
+        <field name="arch" type="xml">
+            <list string="Payment Receipts" decoration-success="state=='confirmed'" decoration-muted="state=='cancelled'" decoration-danger="state=='refunded'">
+                <field name="name"/>
+                <field name="schedule_id"/>
+                <field name="partner_id"/>
+                <field name="payment_date"/>
+                <field name="amount" widget="monetary"/>
+                <field name="payment_method"/>
+                <field name="state" widget="badge" decoration-success="state=='confirmed'" decoration-danger="state=='refunded'" decoration-muted="state=='cancelled'"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Payment Receipt Form View -->
+    <record id="view_installment_payment_receipt_form" model="ir.ui.view">
+        <field name="name">installment.payment.receipt.form</field>
+        <field name="model">installment.payment.receipt</field>
+        <field name="arch" type="xml">
+            <form string="Payment Receipt">
+                <header>
+                    <button name="action_refund" string="Refund" type="object" class="btn-danger" invisible="state != 'confirmed' or is_refunded"/>
+                    <button name="action_cancel" string="Cancel" type="object" class="btn-secondary" invisible="state != 'confirmed'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="schedule_id" readonly="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="plan_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="payment_date" readonly="1"/>
+                            <field name="amount" widget="monetary" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="payment_method" readonly="1"/>
+                            <field name="payment_reference" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Refund Information" invisible="not is_refunded">
+                        <group>
+                            <field name="is_refunded" readonly="1"/>
+                            <field name="refund_id" readonly="1"/>
+                            <field name="refund_date" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Payment Receipt Action -->
+    <record id="action_installment_payment_receipt" model="ir.actions.act_window">
+        <field name="name">Payment Receipts</field>
+        <field name="res_model">installment.payment.receipt</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No payment receipts yet
+            </p>
+            <p>
+                Payment receipts are automatically generated when payments are recorded.
+            </p>
+        </field>
+    </record>
+</odoo>

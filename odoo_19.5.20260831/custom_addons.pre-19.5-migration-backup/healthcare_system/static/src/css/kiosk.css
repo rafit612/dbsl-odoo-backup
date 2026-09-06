@@ -1,0 +1,537 @@
+/*
+FILE: static/src/css/kiosk.css
+PURPOSE: Modern Odoo 19 compatible kiosk styles with dark/light theme support
+CRITICAL: All styles are scoped to .kiosk_form class
+VERSION: Odoo 19 Enhanced with Theme Support
+*/
+
+/* ==========================================================================
+   CSS VARIABLES FOR THEME SUPPORT (Odoo 19 Dark/Light Mode)
+   ========================================================================== */
+
+:root {
+    /* Light Theme Colors (Default) */
+    --kiosk-bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --kiosk-bg-secondary: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    --kiosk-bg-card: #ffffff;
+    --kiosk-bg-hover: #f8f9fa;
+    --kiosk-text-primary: #2c3e50;
+    --kiosk-text-secondary: #495057;
+    --kiosk-text-light: #6c757d;
+    --kiosk-border-color: #007bff;
+    --kiosk-shadow: 0 20px 60px rgba(0,0,0,0.1);
+    --kiosk-shadow-hover: 0 25px 70px rgba(0,0,0,0.15);
+    --kiosk-accent-blue: #007bff;
+    --kiosk-accent-blue-dark: #0056b3;
+    --kiosk-accent-green: #28a745;
+    --kiosk-accent-yellow: #ffc107;
+    --kiosk-accent-red: #dc3545;
+    --kiosk-info-bg: #e7f3ff;
+    --kiosk-warning-bg: #fff3cd;
+    --kiosk-error-bg: #f8d7da;
+    --kiosk-gradient-header: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --kiosk-gradient-button: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+}
+
+/* Dark Theme Colors */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --kiosk-bg-primary: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+        --kiosk-bg-secondary: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+        --kiosk-bg-card: #2d3748;
+        --kiosk-bg-hover: #4a5568;
+        --kiosk-text-primary: #f7fafc;
+        --kiosk-text-secondary: #e2e8f0;
+        --kiosk-text-light: #cbd5e0;
+        --kiosk-border-color: #4299e1;
+        --kiosk-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        --kiosk-shadow-hover: 0 25px 70px rgba(0,0,0,0.6);
+        --kiosk-accent-blue: #4299e1;
+        --kiosk-accent-blue-dark: #3182ce;
+        --kiosk-accent-green: #48bb78;
+        --kiosk-accent-yellow: #ecc94b;
+        --kiosk-accent-red: #f56565;
+        --kiosk-info-bg: #2c5282;
+        --kiosk-warning-bg: #744210;
+        --kiosk-error-bg: #742a2a;
+        --kiosk-gradient-header: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+        --kiosk-gradient-button: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+    }
+}
+
+/* Odoo 19 Dark Mode Override (when .o_dark class is present) */
+.o_dark .kiosk_form,
+body.o_dark .kiosk_form {
+    --kiosk-bg-primary: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+    --kiosk-bg-secondary: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+    --kiosk-bg-card: #2d3748;
+    --kiosk-bg-hover: #4a5568;
+    --kiosk-text-primary: #f7fafc;
+    --kiosk-text-secondary: #e2e8f0;
+    --kiosk-text-light: #cbd5e0;
+    --kiosk-border-color: #4299e1;
+    --kiosk-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    --kiosk-shadow-hover: 0 25px 70px rgba(0,0,0,0.6);
+    --kiosk-accent-blue: #4299e1;
+    --kiosk-accent-blue-dark: #3182ce;
+    --kiosk-accent-green: #48bb78;
+    --kiosk-accent-yellow: #ecc94b;
+    --kiosk-accent-red: #f56565;
+    --kiosk-info-bg: #2c5282;
+    --kiosk-warning-bg: #744210;
+    --kiosk-error-bg: #742a2a;
+    --kiosk-gradient-header: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+    --kiosk-gradient-button: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+}
+
+/* ==========================================================================
+   KIOSK BASE STYLES
+   ========================================================================== */
+
+.kiosk_form {
+    background: var(--kiosk-bg-secondary);
+    min-height: 100vh;
+    font-family: 'Inter', 'Segoe UI', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--kiosk-text-primary);
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+.kiosk_form .o_form_view {
+    background: transparent;
+    box-shadow: none;
+}
+
+.kiosk_form .o_form_sheet_bg {
+    background: var(--kiosk-bg-card);
+    border-radius: 24px;
+    box-shadow: var(--kiosk-shadow);
+    margin: 20px;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* ==========================================================================
+   MODERN HEADER DESIGN
+   ========================================================================== */
+
+.kiosk_form .kiosk-header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding: 40px 30px;
+    background: var(--kiosk-gradient-header);
+    border-radius: 24px;
+    color: white;
+    box-shadow: 0 15px 40px rgba(102, 126, 234, 0.25);
+    position: relative;
+    overflow: hidden;
+}
+
+.kiosk_form .kiosk-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 10%, transparent 10%);
+    background-size: 20px 20px;
+    animation: moveBg 20s linear infinite;
+    opacity: 0.3;
+}
+
+@keyframes moveBg {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(50px, 50px); }
+}
+
+.kiosk_form .kiosk-header h1 {
+    margin: 0;
+    font-size: 3.2rem;
+    font-weight: 700;
+    text-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+    animation: fadeInDown 0.8s ease-out;
+    position: relative;
+    z-index: 1;
+    letter-spacing: -0.5px;
+}
+
+.kiosk_form .kiosk-header p {
+    margin: 15px 0 0 0;
+    font-size: 1.4rem;
+    opacity: 0.95;
+    font-weight: 400;
+    position: relative;
+    z-index: 1;
+}
+
+/* ==========================================================================
+   SEARCH SECTION - MODERN GLASS MORPHISM
+   ========================================================================== */
+
+.kiosk_form .search-section {
+    text-align: center;
+    margin-bottom: 40px;
+    padding: 40px 30px;
+    background: var(--kiosk-bg-card);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    border: 2px solid var(--kiosk-border-color);
+    animation: fadeInUp 0.8s ease-out;
+    box-shadow: var(--kiosk-shadow);
+    transition: all 0.3s ease;
+}
+
+.kiosk_form .search-section:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--kiosk-shadow-hover);
+}
+
+.kiosk_form .search-section h2 {
+    color: var(--kiosk-text-primary);
+    margin-bottom: 25px;
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--kiosk-accent-blue), var(--kiosk-accent-blue-dark));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.kiosk_form .search-section input {
+    padding: 18px 25px !important;
+    font-size: 1.6rem !important;
+    border: 3px solid var(--kiosk-border-color) !important;
+    border-radius: 60px !important;
+    width: 380px !important;
+    max-width: 100% !important;
+    text-align: center !important;
+    outline: none !important;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    background: var(--kiosk-bg-card) !important;
+    color: var(--kiosk-text-primary) !important;
+    box-shadow: 0 10px 30px rgba(0, 123, 255, 0.15);
+    font-weight: 600;
+}
+
+.kiosk_form .search-section input:focus {
+    border-color: var(--kiosk-accent-blue-dark) !important;
+    box-shadow: 0 0 0 6px rgba(66, 153, 225, 0.15),
+                0 20px 40px rgba(66, 153, 225, 0.2) !important;
+    transform: translateY(-3px) scale(1.02);
+}
+
+.kiosk_form .search-section input::placeholder {
+    color: var(--kiosk-text-light);
+    font-weight: 400;
+}
+
+/* ==========================================================================
+   APPOINTMENTS SECTION - MODERN CARD DESIGN
+   ========================================================================== */
+
+.kiosk_form .appointments-section {
+    animation: fadeInLeft 1s ease-out;
+}
+
+.kiosk_form .appointments-section h2 {
+    text-align: center;
+    color: var(--kiosk-text-primary);
+    margin-bottom: 35px;
+    font-size: 2.2rem;
+    font-weight: 700;
+}
+
+/* Modern List Styling */
+.kiosk_form .o_list_view .o_data_row {
+    background: var(--kiosk-bg-card);
+    border-radius: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+    border: none !important;
+    border-left: 6px solid var(--kiosk-border-color) !important;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.kiosk_form .o_list_view .o_data_row:hover {
+    transform: translateY(-6px) translateX(4px);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+    border-left-width: 8px !important;
+}
+
+.kiosk_form .o_list_view .o_data_cell {
+    padding: 22px 18px !important;
+    border: none !important;
+    font-size: 1.15rem;
+    vertical-align: middle;
+    color: var(--kiosk-text-secondary);
+    transition: all 0.3s ease;
+}
+
+.kiosk_form .o_list_view thead {
+    background: var(--kiosk-gradient-header);
+    color: white;
+    border-radius: 20px 20px 0 0;
+    overflow: hidden;
+}
+
+.kiosk_form .o_list_view thead th {
+    padding: 20px 18px !important;
+    font-size: 1.3rem;
+    font-weight: 700;
+    border: none !important;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Serial Number Badge - Modern Design */
+.kiosk_form .o_data_cell:first-child {
+    background: var(--kiosk-gradient-header);
+    color: white;
+    font-weight: 800;
+    font-size: 1.5rem;
+    text-align: center;
+    border-radius: 15px 0 0 15px;
+    min-width: 90px;
+    position: relative;
+    overflow: hidden;
+}
+
+.kiosk_form .o_data_cell:first-child::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: shine 3s infinite;
+}
+
+@keyframes shine {
+    to { left: 100%; }
+}
+
+/* ==========================================================================
+   STATUS BADGES - MODERN PILL DESIGN
+   ========================================================================== */
+
+.kiosk_form .badge {
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transition: all 0.3s ease;
+}
+
+.kiosk_form .badge:hover {
+    transform: scale(1.05);
+}
+
+.kiosk_form .badge-info {
+    background: linear-gradient(135deg, #17a2b8, #138496);
+    color: white;
+}
+
+.kiosk_form .badge-warning {
+    background: linear-gradient(135deg, var(--kiosk-accent-yellow), #e0a800);
+    color: #212529;
+    animation: warningPulse 2s infinite;
+}
+
+@keyframes warningPulse {
+    0%, 100% { box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3); }
+    50% { box-shadow: 0 4px 12px rgba(255, 193, 7, 0.6), 0 0 20px rgba(255, 193, 7, 0.4); }
+}
+
+.kiosk_form .badge-success {
+    background: linear-gradient(135deg, var(--kiosk-accent-green), #1e7e34);
+    color: white;
+}
+
+.kiosk_form .badge-secondary {
+    background: linear-gradient(135deg, #6c757d, #545b62);
+    color: white;
+}
+
+/* ==========================================================================
+   INSTRUCTIONS & EMERGENCY - MODERN ALERT BOXES
+   ========================================================================== */
+
+.kiosk_form .instructions-section {
+    margin-top: 40px;
+    padding: 30px;
+    background: var(--kiosk-info-bg);
+    border-radius: 20px;
+    border-left: 6px solid var(--kiosk-accent-blue);
+    animation: fadeInRight 1.2s ease-out;
+    box-shadow: var(--kiosk-shadow);
+}
+
+.kiosk_form .instructions-section h3 {
+    color: var(--kiosk-accent-blue-dark);
+    margin-bottom: 20px;
+    font-size: 1.6rem;
+    font-weight: 700;
+}
+
+.kiosk_form .instructions-section ul {
+    color: var(--kiosk-text-secondary);
+    font-size: 1.15rem;
+    line-height: 1.8;
+}
+
+.kiosk_form .emergency-contact {
+    text-align: center;
+    margin-top: 35px;
+    padding: 25px;
+    background: var(--kiosk-error-bg);
+    border-radius: 20px;
+    border: 3px solid var(--kiosk-accent-red);
+    animation: emergencyPulse 3s infinite;
+    box-shadow: var(--kiosk-shadow);
+}
+
+@keyframes emergencyPulse {
+    0%, 90%, 100% { box-shadow: 0 8px 25px rgba(220, 53, 69, 0.2); }
+    95% { box-shadow: 0 8px 25px rgba(220, 53, 69, 0.5), 0 0 30px rgba(220, 53, 69, 0.3); }
+}
+
+.kiosk_form .emergency-contact h4 {
+    color: #721c24;
+    margin-bottom: 12px;
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.kiosk_form .emergency-contact p {
+    color: #721c24;
+    font-size: 1.15rem;
+    margin: 0;
+}
+
+/* ==========================================================================
+   ANIMATIONS
+   ========================================================================== */
+
+@keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInLeft {
+    from { opacity: 0; transform: translateX(-30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fadeInRight {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* ==========================================================================
+   MOBILE RESPONSIVENESS
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    .kiosk_form .kiosk-header h1 { font-size: 2.2rem; }
+    .kiosk_form .search-section h2 { font-size: 1.6rem; }
+    .kiosk_form .search-section input {
+        width: 100% !important;
+        max-width: 320px !important;
+        font-size: 1.3rem !important;
+        padding: 15px 20px !important;
+    }
+    .kiosk_form .o_list_view .o_data_cell {
+        padding: 18px 12px !important;
+        font-size: 1rem;
+    }
+    .kiosk_form .kiosk-header { padding: 25px 20px; }
+    .kiosk_form .search-section { padding: 25px 20px; }
+}
+
+/* ==========================================================================
+   HIDE UI ELEMENTS IN KIOSK MODE
+   ========================================================================== */
+
+.kiosk_form .o_form_statusbar,
+.kiosk_form .o_cp_top,
+.kiosk_form .o_cp_bottom,
+.kiosk_form .oe_title,
+.kiosk_form .o_form_sheet .o_notebook_headers {
+    display: none !important;
+}
+
+/* ==========================================================================
+   LOADING SPINNER - MODERN DESIGN
+   ========================================================================== */
+
+.kiosk_form .loading-spinner {
+    display: inline-block;
+    width: 50px;
+    height: 50px;
+    border: 5px solid rgba(0,0,0,0.1);
+    border-top: 5px solid var(--kiosk-accent-blue);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   AUTO-REFRESH INDICATOR
+   ========================================================================== */
+
+.kiosk_form .refresh-indicator {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background: var(--kiosk-accent-green);
+    color: white;
+    padding: 12px 18px;
+    border-radius: 30px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    animation: fadeInOut 3s infinite;
+    backdrop-filter: blur(10px);
+}
+
+@keyframes fadeInOut {
+    0%, 100% { opacity: 0.8; }
+    50% { opacity: 1; }
+}
+
+/* ==========================================================================
+   ACCESSIBILITY - FOCUS STATES
+   ========================================================================== */
+
+.kiosk_form button:focus,
+.kiosk_form input:focus,
+.kiosk_form select:focus {
+    outline: 3px solid var(--kiosk-accent-blue);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   REDUCED MOTION SUPPORT
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .kiosk_form * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

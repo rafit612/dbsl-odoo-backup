@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_installment_transfer_wizard_form" model="ir.ui.view">
+        <field name="name">installment.transfer.wizard.form</field>
+        <field name="model">installment.transfer.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Transfer Plan to New Customer">
+                <group>
+                    <group string="Plan &amp; Current Customer">
+                        <field name="plan_id" readonly="1"/>
+                        <field name="from_partner_id"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                    <group string="New Customer">
+                        <field name="to_partner_id"
+                               options="{'no_open': False, 'no_create': False}"
+                               context="{'res_partner_search_mode': 'customer', 'default_customer_rank': 1}"/>
+                    </group>
+                </group>
+                <group string="Financial Summary">
+                    <group>
+                        <field name="amount_already_paid" widget="monetary"/>
+                        <field name="amount_to_refund" widget="monetary"/>
+                        <field name="amount_carried_forward" widget="monetary"/>
+                    </group>
+                </group>
+                <group>
+                    <field name="reason" placeholder="e.g. Customer requested transfer to spouse. Paid 5 lakh BDT — refunding 2 lakh per policy."
+                           required="1"/>
+                </group>
+                <footer>
+                    <button name="action_transfer" type="object"
+                            string="Transfer Plan" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

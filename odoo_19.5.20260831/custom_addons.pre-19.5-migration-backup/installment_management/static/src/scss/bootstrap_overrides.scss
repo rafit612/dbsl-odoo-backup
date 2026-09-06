@@ -1,0 +1,84 @@
+// =====================================================
+// Bootstrap 5 Variable Overrides
+// Customize Bootstrap using Odoo variables
+// =====================================================
+
+// Note: primary_variables is loaded before this file in manifest
+// DO NOT use @import - Odoo loads all files through manifest
+
+// Override Bootstrap Variables
+$primary: $o-brand-primary;
+$secondary: $o-brand-secondary;
+$success: $o-brand-success;
+$danger: $o-brand-danger;
+$warning: $o-brand-warning;
+$info: $o-brand-info;
+
+// Grays
+$gray-100: $o-gray-100;
+$gray-200: $o-gray-200;
+$gray-300: $o-gray-300;
+$gray-400: $o-gray-400;
+$gray-500: $o-gray-500;
+$gray-600: $o-gray-600;
+$gray-700: $o-gray-700;
+$gray-800: $o-gray-800;
+$gray-900: $o-gray-900;
+
+// Typography
+$font-family-base: $o-font-family-base;
+$font-size-base: $o-font-size-base;
+$font-weight-normal: $o-font-weight-normal;
+$font-weight-bold: $o-font-weight-bold;
+
+// Spacing
+$spacer: $o-spacer;
+
+// Border Radius
+$border-radius: $o-border-radius;
+$border-radius-sm: $o-border-radius-sm;
+$border-radius-lg: $o-border-radius-lg;
+
+// Shadows
+$box-shadow-sm: $o-shadow-sm;
+$box-shadow: $o-shadow;
+$box-shadow-lg: $o-shadow-lg;
+
+// Transitions
+$transition-base: $o-transition-base;
+
+// Cards
+$card-border-radius: $o-card-border-radius;
+$card-border-color: $o-card-border-color;
+$card-box-shadow: $o-card-shadow;
+$card-cap-bg: $o-gray-100;
+
+// Buttons
+$btn-padding-y: $o-btn-padding-y;
+$btn-padding-x: $o-btn-padding-x;
+$btn-font-weight: $o-btn-font-weight;
+$btn-border-radius: $o-btn-border-radius;
+$btn-box-shadow: $o-btn-shadow;
+
+// Forms
+$input-bg: $o-input-bg;
+$input-border-color: $o-input-border-color;
+$input-border-radius: $o-input-border-radius;
+$input-focus-border-color: $o-input-focus-border-color;
+$input-focus-box-shadow: $o-input-focus-shadow;
+
+// Tables
+$table-border-color: $o-table-border-color;
+$table-hover-bg: $o-table-hover-bg;
+$table-striped-bg: $o-table-striped-bg;
+
+// Badges
+$badge-padding-y: $o-badge-padding-y;
+$badge-padding-x: $o-badge-padding-x;
+$badge-border-radius: $o-badge-border-radius;
+$badge-font-weight: $o-badge-font-weight;
+
+// Progress
+$progress-height: $o-progress-height;
+$progress-bg: $o-progress-bg;
+$progress-border-radius: $o-progress-border-radius;

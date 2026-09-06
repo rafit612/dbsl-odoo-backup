@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Sequence for Transaction Search -->
+    <record id="seq_aamarpay_transaction_search" model="ir.sequence">
+        <field name="name">aamarPay Transaction Search</field>
+        <field name="code">aamarpay.transaction.search</field>
+        <field name="prefix">AMP/SEARCH/</field>
+        <field name="padding">5</field>
+        <field name="number_increment">1</field>
+    </record>
+
+    <!-- Sequence for IPN Log -->
+    <record id="seq_aamarpay_ipn_log" model="ir.sequence">
+        <field name="name">aamarPay IPN Log</field>
+        <field name="code">aamarpay.ipn.log</field>
+        <field name="prefix">AMP/IPN/</field>
+        <field name="padding">5</field>
+        <field name="number_increment">1</field>
+    </record>
+
+</odoo>

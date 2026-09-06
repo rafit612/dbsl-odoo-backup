@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dbsl_birthday.BirthdayWidget" owl="1">
+        <div t-if="this.state.showWidget" class="o_birthday_widget alert alert-info m-3" role="alert" style="border-left: 4px solid #17a2b8;">
+            <div class="d-flex align-items-center">
+                <i class="fa fa-birthday-cake fa-3x me-3 text-info"/>
+                <div class="flex-grow-1">
+                    <h4 class="alert-heading mb-2">
+                        <i class="fa fa-gift"/> Birthday Celebration! 🎉
+                    </h4>
+                    <t t-if="this.state.birthdays.length === 1">
+                        <p class="mb-1">
+                            <strong>Today is <t t-out="this.state.birthdays[0] ? this.state.birthdays[0].name : 'Unknown'"/>'s birthday!</strong>
+                        </p>
+                        <p class="mb-0 text-muted">
+                            <t t-if="this.state.birthdays[0] and this.state.birthdays[0].department and this.state.birthdays[0].department !== 'N/A'">
+                                <i class="fa fa-building-o"/> <t t-out="this.state.birthdays[0].department"/> •
+                            </t>
+                            <i class="fa fa-briefcase"/> <t t-out="this.state.birthdays[0] ? this.state.birthdays[0].job_title : ''"/>
+                        </p>
+                        <p class="mb-0 mt-2">
+                            <em>Don't forget to wish them a happy birthday! 🎂</em>
+                        </p>
+                    </t>
+                    <t t-else="">
+                        <p class="mb-2">
+                            <strong>Today we celebrate <t t-out="this.state.birthdays.length"/> birthdays!</strong>
+                        </p>
+                        <ul class="mb-0 ps-3">
+                            <t t-foreach="this.state.birthdays" t-as="person" t-key="person_index">
+                                <li class="mb-1" t-if="person">
+                                    <strong><t t-out="person.name or 'Unknown'"/></strong>
+                                    <span class="text-muted">
+                                        - <t t-out="person.job_title or ''"/>
+                                        <t t-if="person.department and person.department !== 'N/A'">
+                                            (<t t-out="person.department"/>)
+                                        </t>
+                                    </span>
+                                </li>
+                            </t>
+                        </ul>
+                        <p class="mb-0 mt-2">
+                            <em>Don't forget to wish them all a happy birthday! 🎂🎉</em>
+                        </p>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

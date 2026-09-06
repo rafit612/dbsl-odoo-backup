@@ -1,5 +1,0 @@
-id,name
-dotbd_import.dept_accounts,Accounts
-dotbd_import.dept_sales,Sales
-dotbd_import.dept_inventory,Inventory
-dotbd_import.dept_operation,Operation

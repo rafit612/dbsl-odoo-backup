@@ -1,0 +1,127 @@
+test_name,category,male_range,female_range,child_range,adult_range,unit,methodology,clinical_significance,notes
+Ammonia,electrolytes,,,,10-80,g/dL,,,10-80 mcg/dL or 6-47 μmol/L
+Ceruloplasmin,electrolytes,,,,23-50 mg/dL,mg/dL,,,23-50 mg/dL or 230-500 mg/L
+Chloride,electrolytes,,,,98-106 mEq/L,mEq/L,,,98-106 mEq/L or 98-106 mmol/L
+Copper,electrolytes,,,,100-200 μg/dL,μg/dL,,,"100-200 μg/dL, in urine: 0-100 μg/24 h"
+Creatinine,electrolytes,0.6-1.2 mg/dL,0.5-1.1 mg/dL,,,mg/dL,,,0.8-1.3 mg/dL; males: 0.6-1.2 mg/dL or 53-106 μmol/L; females: 0.5-1.1 mg/dL or 44-97 μmol/L
+Blood urea nitrogen,electrolytes,,,,10-20 mg/dL,mg/dL,,,10-20 mg/dL or 3.6-7.1 mmol/L
+Ferritin,electrolytes,10-150 ng/mL,10-150 ng/mL,,,ng/mL,,,Females: 10-150 ng/mL or 10-150 mcg/L; males: 12-300 ng/mL or 12-300 mcg/L
+Glucose,electrolytes,,,,74-106 mg/dL,mg/dL,,,74-106 mg/dL
+Inorganic phosphorous,electrolytes,,,,3-4.5 mg/dL,mg/dL,,,3-4.5 mg/dL or 0.97-1.45 mmol/L (SI units)
+Ionized calcium,electrolytes,,,,4.5-5.6 mg/dL,mg/dL,,,4.5-5.6 mg/dL or 1.05-1.3 mmol/L
+Magnesium,electrolytes,,,,1.3-2.1 mEq/L,mEq/L,,,1.3-2.1 mEq/L or 0.65-1.05 mmol/L
+Phosphate,electrolytes,,,,3-4.5 mg/dL,mg/dL,,,3-4.5 mg/dL or 0.97-1.45 mmol/L
+Potassium,electrolytes,,,,3.5-5.0 mEq/L,mEq/L,,,3.5-5.0 mEq/L or 3.5-5 mmol/L
+Pyruvate,electrolytes,,,,0.08-0.16 mmol/L,mmol/L,,,0.08-0.16 mmol/L [9]
+Sodium,electrolytes,,,,136-145 mEq/L,mEq/L,,,136-145 mEq/L or 136-145 mmol/L
+calcium,electrolytes,,,,2-2.6 mmol/L,mmol/L,,,2-2.6 mmol/L (9-10.5 mg/dL) or 2.25-2.62 mmol/L
+iron-binding capacity,electrolytes,,,,250-310 μg/dL,μg/dL,,,250-310 μg/dL
+serum iron,electrolytes,,,,50-150 μg/dL,μg/dL,,,50-150 μg/dL
+Transferrin,electrolytes,,,,215-365 mg/dL,mg/dL,,,215-365 mg/dL or 2.15-3.65 g/L
+Urea,electrolytes,,,,1.2-3 mmol/L,mmol/L,,,1.2-3 mmol/L
+Uric acid,electrolytes,4-8.5 mg/dL,2.7-7.3 mg/dL,,,mg/dL,,,Blood: Males: 4-8.5 mg/dL or 0.24-0.51 mmol/L; females: 2.7-7.3 mg/dL or 0.16-0.43 mmol/L. Urine: 250-750 mg/24 h or 1.48-4.43 mmol/day
+Zinc,electrolytes,,,,75-140 μg/dL,μg/dL,,,75-140 μg/dL
+Hemoglobin,hematology,12-16 g/dL,12-16 g/dL,,,g/dL,,,Females: 12-16 g/dL or 7.4-9.9 mmol/L; males: 14-18 g/dL or 8.7-11.2 mmol/L
+Hematocrit,hematology,37-47%,37-47%,,,%,,,"Females: 37-47%, volume fraction: 0.37-0.47; males: 42-50%, volume fraction: 0.42-0.52"
+Glycosylated hemoglobin,hematology,,,,4.0-5.9%,%,,,4.0-5.9%
+Mean corpuscular volume,hematology,,,,80-95,,,,80-95 fL
+Red blood cell distribution width,hematology,,,,11-14.5%,%,,,11-14.5%
+Mean corpuscular hemoglobin,hematology,,,,27-31,,,,27-31 pg
+Mean corpuscular hemoglobin concentration,hematology,,,,32-36 g/dL,g/dL,,,32-36 g/dL or 32-36%
+Reticulocytes,hematology,,,,0.5-2%,%,,,0.5-2% of red cells
+White blood cells,hematology,,,,5000-10,/mm3,,,"5000-10,000/mm3 or 5-10 × 109/L"
+Neutrophils,hematology,,,,2500-8000/mm3,/mm3,,,2500-8000/mm3 or 55-70%
+Bands,hematology,,,,1 × 109/L,× 109/L,,,< 1 × 109/L
+Lymphocytes,hematology,,,,1000-4000/mm3,/mm3,,,1000-4000/mm3 or 20-40%
+Monocytes,hematology,,,,100-700/mm3,/mm3,,,100-700/mm3 or 2-8%
+Eosinophils,hematology,,,,50-500/mm3,/mm3,,,50-500/mm3 or 1-4%
+Platelets,hematology,,,,150,/mm3,,,"150,000-400,000/mm3 (150-400 × 109/L)"
+Prothrombin time,hematology,,,,11-12.5,,,,11-12.5 s
+International normalized ratio,hematology,,,,0.8-1.1,,,,0.8-1.1
+Activated partial thromboplastin time,hematology,,,,30-40,,,,30-40 s
+Fibrinogen,hematology,,,,200-400 mg/dL,mg/dL,,,200-400 mg/dL or 2-4 g/L
+Bleeding time,hematology,,,,9,,,,˂ 9 min
+Triglycerides,lipids,40-160 mg/dL,35-135 mg/dL,,,mg/dL,,,Males: 40-160 mg/dL or 0.45-1.81 mmol/L; females: 35-135 mg/dL or 0.40-1.52 mmol/L
+cholesterol,lipids,,,,200 mg/dL,mg/dL,,,< 200 mg/dL or < 5.2 mmol/L
+High-density lipoprotein,lipids,,,,55 mg/dL,mg/dL,,,Females: > 55 mg/dL or > 0.91 mmol/L; males: > 45 mg/dL or > 0.75 mmol/L
+Low-density lipoprotein,lipids,,,,130 mg/dL,mg/dL,,,< 130 mg/dL
+Normal acid-base ranges include the following [8],acid_base,,,,,,,,
+pH,acid_base,,,,7.35-7.45,,,,7.35-7.45
+Base excess,acid_base,,,,0,mEq/L,,,0 ± 2 mEq/L
+H+,acid_base,,,,36-44,,,,36-44 nmol/L
+Partial pressure of oxygen (pO2),acid_base,,,,80-100,,,,80-100 mm Hg
+Oxygen saturation,acid_base,,,,95%,%,,,≥ 95%
+Partial pressure of carbon dioxide (pCO2),acid_base,,,,35-45,,,,35-45 mm Hg
+Bicarbonate(HCO3),acid_base,,,,21-28 mEq/L,mEq/L,,,21-28 mEq/L
+Normal gastrointestinal function ranges include the following [8],gastrointestinal_function,,,,,,,,
+Albumin,gastrointestinal_function,,,,3.5-5.5 g/dL,g/dL,,,3.5-5.5 g/dL
+Alkaline phosphatase,gastrointestinal_function,,,,30-120 U/L,U/L,,,30-120 U/L
+Alanine aminotransferase,gastrointestinal_function,,,,4-36 U/L,U/L,,,4-36 U/L
+Amylase,gastrointestinal_function,,,,60-120,units/L,,,60-120 Somogyi units/dL or 30-220 units/L
+Aspartate aminotransferase,gastrointestinal_function,,,,0-35 U/L,U/L,,,0-35 U/L
+Direct bilirubin,gastrointestinal_function,,,,0.1-0.3 mg/dL,mg/dL,,,0.1-0.3 mg/dL or 1.7-5.1 μmol/L
+γ glutamyl transferase,gastrointestinal_function,,,,45,units/L,,,Males and females aged 45 years and older: 8-38 units/L or 8-38 international units/L. Females younger than 45 years: 5-27 units/L or 5-27 international units/L
+Lipase,gastrointestinal_function,,,,0-160 units/L,units/L,,,0-160 units/L
+bilirubin,gastrointestinal_function,,,,0.3-1.0 mg/dL,mg/dL,,,0.3-1.0 mg/dL or 5.1-17 μmol/L
+protein,gastrointestinal_function,,,,6.4-8.3 g/dL,g/dL,,,6.4-8.3 g/dL
+Normal cardiac enzyme ranges include the following [8],cardiac_enzymes,,,,,,,,
+Creatine kinase,cardiac_enzymes,,,,20-200 U/L,U/L,,,20-200 U/L
+Creatine kinase MB (CKMB),cardiac_enzymes,,,,5%,%,,,˂ 5% of total CK levels
+Cardiac Troponin,cardiac_enzymes,,,,0.1 ng/mL,ng/mL,,,Cardiac troponin T: < 0.1 ng/mL
+Cardiac troponin I,cardiac_enzymes,,,,0.03 ng/mL,ng/mL,,,< 0.03 ng/mL
+hsTnT,cardiac_enzymes,,,,22,,,,Males: < 22 ng/L; females: < 14ng/L
+"Normal hormone ranges include the following [8, 9]",hormones,,,,,,,,
+"17-hydroxyprogesterone (female, follicular)",hormones,,,,80,g/dL,,,˂ 80 ng/dL
+Adrenocorticotropic hormone,hormones,,,,19,pg/mL,,,Males aged 19 years and older: 7-69 pg/mL; females aged 19 years and older: 6-58 pg/mL
+Estradiol,hormones,10-50 pg/mL,,,,pg/mL,,,"Adult males: 10-50 pg/mL; adult females, follicular phase: 20-350 pg/mL, midcycle peak: 150-750 pg/mL, luteal phase: 30-450 pg/mL, postmenopause: ≤ 20 pg/mL"
+Free T3,hormones,,,,2.3-4.2 pg/mL,pg/mL,,,2.3-4.2 pg/mL [9]
+Free T4,hormones,,,,0.8-1.8,g/dL,,,0.8-1.8 ng/dL [9]
+Follicle-stimulating hormone,hormones,1.42-15.4,,,,U/L,,,"Males: 1.42-15.4 IU/L; females, follicular phase: 1.37-9.9 IU/L, ovulatory peak: 6.17-17.2 IU/L, luteal phase: 1.09-9.2 IU/L, postmenopause: 19.3-100.6 IU/L"
+Growth hormone (fasting),hormones,,,,5 ng/mL,ng/mL,,,Males: < 5 ng/mL (mcg/L [SI units]); females: < 10 ng/mL (mcg/L [SI units])
+Progesterone,hormones,10-50,,,,g/dL,,,"Adult males: 10-50 ng/dL; adult females, follicular phase: < 50 ng/dL, luteal: 300-2500 ng/dL, postmenopausal: < 40 ng/dL. In pregnancy, first trimester: 725-4400 ng/dL, second trimester: 1950-8250 ng/dL, third trimester: 6500-22,900 ng/dL"
+Prolactin,hormones,3-13 ng/mL,3-27 ng/mL,,,ng/mL,,,Adult males: 3-13 ng/mL; adult females: 3-27 ng/mL; pregnant females: 20-400 ng/mL
+Testosterone,hormones,18-54,18-54,,,g/dL,,,"Males, 291-1100 ng/dL; females: 18-54 ng/dL"
+Thyroxine-binding globulin,hormones,,,,12-27,,,,12-27 µg/mL
+Thyroid-stimulating hormone,hormones,,,,0.5-4.0,U/L,,,0.5-4.0 μU/mL (0.5-4.0 mU/L)
+T4,hormones,4-12,5-12,,,g/dL,,,Adult males: 4-12 mcg/dL or 59-135 nmol/L; adult females: 5-12 mcg/dL or 71-142 nmol/L
+T3,hormones,,,,80-180,g/dL,,,80-180 ng/dL
+Normal vitamin ranges include the following [8],vitamins,,,,,,,,
+Folate (serum),vitamins,,,,5-25 ng/mL,ng/mL,,,5-25 ng/mL or 11-57 nmol/L
+Vitamin A,vitamins,,,,32.5-78.0 μg/dL,μg/dL,,,32.5-78.0 μg/dL
+Vitamin B12,vitamins,,,,200-800 pg/mL,pg/mL,,,200-800 pg/mL
+Vitamin C,vitamins,,,,0.4-1.5 mg/dL,mg/dL,,,0.4-1.5 mg/dL
+Vitamin D,vitamins,,,,1,pg/mL,,,"1,25-Dihydroxyvitamin D: 15-60 pg/mL; 25-Hydroxyvitamin D: 30-60 ng/mL [9]"
+Serum,vitamins,,,,5-20,μmol/L,,,5-20 mcg/mL (11.6-46.4 μmol/L)
+Plasma,vitamins,,,,5.7-19.9,μmol/L,,,5.7-19.9 mg/L (11.4-39.8 μmol/L)
+Vitamin K,vitamins,,,,0.2-1.0,,,,0.2-1.0 ng/ml
+Normal tumor marker ranges include the following [8],tumor_markers,,,,,,,,
+α fetoprotein,tumor_markers,,,,40 ng/mL,ng/mL,,,"Adults: < 40 ng/mL or < 40 mcg/L; β human chorionic gonadotropin: females, premenopausal nonpregnant: ˂ 1.0 U/L, postmenopausal: ˂ 7.0 U/L; males: ˂ 1.4 U/L"
+CA19.9,tumor_markers,,,,0-37,,,,0-37 U/mL
+Carcinoembryonic antigen,tumor_markers,,,,2.5 ng/mL,ng/mL,,,˂ 2.5 ng/mL
+Prostatic acid phosphatase,tumor_markers,,,,0-3,,,,0-3 U/dL
+Prostate-specific antigen,tumor_markers,,,,0-2.5 ng/mL,ng/mL,,,0-2.5 ng/mL
+"Additional normal ranges include the following [8, 9]",miscellaneous,,,,,,,,
+α 1-antitrypsin,miscellaneous,,,,85-213 mg/dL,mg/dL,,,85-213 mg/dL or 0.85-2.13 g/L
+Angiotensin-converting enzyme,miscellaneous,,,,8-53 U/L,U/L,,,8-53 U/L
+C-reactive protein,miscellaneous,,,,1.0 mg/dL,mg/dL,,,1.0 mg/dL or < 10 mg/L
+D-dimer,miscellaneous,,,,500,,,,500 µg/L or < 0.5 mg/L Fibrinogen Equivalent Units
+Erythrocyte sedimentation rate,miscellaneous,,,,15,,,,Males: < 15 mm/h; females: ≤ 20 mm/h
+Lactate dehydrogenase,miscellaneous,,,,100-190 units/L,units/L,,,100-190 units/L at 37° C (lactate - pyruvate) or 100-190 units/L
+Lead,miscellaneous,,,,10,g/dL,,,< 10 µg/dL
+Rheumatoid factor,miscellaneous,,,,60,,,,Negative (< 60 units/mL by nephelometric testing)
+ALT (Alanine aminotransferase),liver_function,10-55 units/L,7-30 units/L,,,units/L,,"Liver function marker, elevated in hepatitis and liver damage",
+AST (Aspartate aminotransferase),liver_function,10-40 units/L,9-25 units/L,,,units/L,,Liver and muscle damage marker,
+Bilirubin Total,liver_function,,,,0.0-1.0 mg/dL,mg/dL,,Liver function and hemolysis marker,
+Bilirubin Direct,liver_function,,,,0.0-0.4 mg/dL,mg/dL,,"Conjugated bilirubin, liver obstruction marker",
+White Blood Cell Count (WBC),hematology,,,,4.5-11.0 x 10³/mm³,10³/mm³,,Infection and immune system marker,
+Platelet Count,hematology,,,,130-400 x 10³/μL,10³/μL,,Blood clotting function,
+Blood Urea Nitrogen (BUN),kidney_function,,,,8-25 mg/dL,mg/dL,,Kidney function and protein metabolism,
+Total Cholesterol,lipid_profile,,,,<200 mg/dL,mg/dL,,Cardiovascular risk marker,"Marginal: 200-239 mg/dL, High: >239 mg/dL"
+LDL Cholesterol,lipid_profile,,,,<100 mg/dL,mg/dL,,"Bad cholesterol, cardiovascular risk","Marginal: 100-159, High: 160-189, Very High: >190"
+HDL Cholesterol,lipid_profile,,,,>60 mg/dL,mg/dL,,"Good cholesterol, protective factor","Moderate: 40-60, Low risk: <40"
+TSH (Thyroid Stimulating Hormone),thyroid_function,,,,0.5-4.0 μU/mL,μU/mL,,Thyroid function regulation marker,
+Glucose (Fasting),diabetes,,,,70-110 mg/dL,mg/dL,,Diabetes screening and monitoring,"Prediabetes: 100-125, Diabetes: ≥126"
+HbA1c (Glycated Hemoglobin),diabetes,,,,4.0-5.9%,%,,3-month average blood glucose,"Prediabetes: 5.7-6.4%, Diabetes: ≥6.5%"
+Troponin I,cardiac_markers,,,,<0.03 ng/mL,ng/mL,,Heart attack marker,
+Troponin T,cardiac_markers,,,,<0.1 ng/mL,ng/mL,,Heart attack marker,
+Creatine Kinase (CK),cardiac_markers,60-400 units/L,40-150 units/L,,,units/L,,Heart and muscle damage marker,

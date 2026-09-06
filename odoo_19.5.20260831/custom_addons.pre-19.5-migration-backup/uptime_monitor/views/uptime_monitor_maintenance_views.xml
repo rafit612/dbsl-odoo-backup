@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="view_uptime_monitor_maintenance_list" model="ir.ui.view">
+            <field name="name">uptime.monitor.maintenance.list</field>
+            <field name="model">uptime.monitor.maintenance</field>
+            <field name="arch" type="xml">
+                <list string="Maintenance Windows">
+                    <field name="name"/>
+                    <field name="start_date"/>
+                    <field name="duration"/>
+                    <field name="end_date"/>
+                    <field name="type"/>
+                    <field name="state" widget="badge" decoration-info="state == 'scheduled'" decoration-warning="state == 'active'" decoration-success="state == 'completed'"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_uptime_monitor_maintenance_form" model="ir.ui.view">
+            <field name="name">uptime.monitor.maintenance.form</field>
+            <field name="model">uptime.monitor.maintenance</field>
+            <field name="arch" type="xml">
+                <form string="Maintenance Window">
+                    <header>
+                        <field name="state" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <label for="name"/>
+                            <h1><field name="name"/></h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="start_date"/>
+                                <field name="duration"/>
+                                <field name="end_date"/>
+                            </group>
+                            <group>
+                                <field name="type"/>
+                                <field name="active"/>
+                            </group>
+                        </group>
+                        <group string="Affected Monitors">
+                            <field name="monitor_ids" widget="many2many_tags" nolabel="1"/>
+                        </group>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_uptime_monitor_maintenance" model="ir.actions.act_window">
+            <field name="name">Maintenance Windows</field>
+            <field name="res_model">uptime.monitor.maintenance</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+    </data>
+</odoo>

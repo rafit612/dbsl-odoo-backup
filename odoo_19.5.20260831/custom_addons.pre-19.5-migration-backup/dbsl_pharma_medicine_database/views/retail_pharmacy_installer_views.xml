@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Retail Pharmacy Installer Form View -->
+        <record id="view_retail_pharmacy_installer_form" model="ir.ui.view">
+            <field name="name">retail.pharmacy.installer.form</field>
+            <field name="model">retail.pharmacy.installer</field>
+            <field name="arch" type="xml">
+                <form string="Retail Pharmacy Database Installer">
+                    <header>
+                        <button name="action_install_database" string="🚀 Install Database" type="object"
+                                class="btn-primary" invisible="state != 'start'"/>
+                        <button name="action_restart" string="🔄 Restart" type="object"
+                                class="btn-secondary" invisible="state == 'start'"/>
+                        <button name="action_view_pharmacies" string="📋 View Pharmacies" type="object"
+                                class="btn-success" invisible="state != 'done'"/>
+                        <field name="state" widget="statusbar"/>
+                    </header>
+
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>🏥 Retail Pharmacy Database Installer</h1>
+                            <h3>Install Complete Multi-Type Pharmacy Database (9,155+ Records)</h3>
+                        </div>
+
+                        <div class="alert alert-info" role="alert" invisible="state != 'start'">
+                            <h4><i class="fa fa-info-circle"/> Database Information</h4>
+                            <p>This installer will load the complete retail pharmacy database containing all pharmacy types:</p>
+                            <ul>
+                                <li><strong>🌿 Ayurvedic Pharmacies:</strong> ~738 records</li>
+                                <li><strong>🌱 Herbal Pharmacies:</strong> ~84 records</li>
+                                <li><strong>⚗️ Homeopathic Pharmacies:</strong> ~5,025 records</li>
+                                <li><strong>🏺 Unani Pharmacies:</strong> ~1,137 records</li>
+                                <li><strong>🏪 Wholesale Pharmacies:</strong> ~2,171 records</li>
+                            </ul>
+                            <p><strong>Total:</strong> 9,155+ pharmacy records with license information</p>
+                        </div>
+
+                        <div class="alert alert-warning" role="alert" invisible="state != 'installing'">
+                            <h4><i class="fa fa-cog fa-spin"/> Installation in Progress</h4>
+                            <p>Please wait while the pharmacy database is being installed. This may take several minutes...</p>
+                        </div>
+
+                        <div class="alert alert-success" role="alert" invisible="state != 'done'">
+                            <h4><i class="fa fa-check-circle"/> Installation Completed Successfully!</h4>
+                            <p>The retail pharmacy database has been installed successfully. You can now access all pharmacy records through the menu.</p>
+                        </div>
+
+                        <div class="alert alert-danger" role="alert" invisible="state != 'error'">
+                            <h4><i class="fa fa-exclamation-circle"/> Installation Error</h4>
+                            <p>An error occurred during installation. Please check the error log below and try again.</p>
+                        </div>
+
+                        <!-- Installation Options -->
+                        <group string="Installation Options" invisible="state != 'start'">
+                            <field name="update_existing"/>
+                            <field name="skip_duplicates"/>
+                        </group>
+
+                        <!-- Progress Information -->
+                        <group string="Installation Progress" invisible="state == 'start'">
+                            <group>
+                                <field name="total_records" readonly="1"/>
+                                <field name="processed_records" readonly="1"/>
+                                <field name="created_records" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="skipped_records" readonly="1"/>
+                                <field name="error_records" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <!-- Statistics by Type -->
+                        <group string="Records by Pharmacy Type" invisible="state in ['start', 'installing']">
+                            <group>
+                                <field name="ayurvedic_count" readonly="1" string="🌿 Ayurvedic"/>
+                                <field name="herbal_count" readonly="1" string="🌱 Herbal"/>
+                                <field name="homeopathic_count" readonly="1" string="⚗️ Homeopathic"/>
+                            </group>
+                            <group>
+                                <field name="unani_count" readonly="1" string="🏺 Unani"/>
+                                <field name="wholesale_count" readonly="1" string="🏪 Wholesale"/>
+                            </group>
+                        </group>
+
+                        <!-- Installation Log -->
+                        <group string="Installation Log" invisible="not installation_log">
+                            <field name="installation_log" nolabel="1" readonly="1" widget="text"/>
+                        </group>
+
+                        <!-- Error Log -->
+                        <group string="Error Log" invisible="not error_log or error_log == 'No errors'">
+                            <field name="error_log" nolabel="1" readonly="1" widget="text"/>
+                        </group>
+
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Retail Pharmacy Installer Action -->
+        <record id="action_retail_pharmacy_installer" model="ir.actions.act_window">
+            <field name="name">Retail Pharmacy Database Installer</field>
+            <field name="res_model">retail.pharmacy.installer</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{}</field>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Enhanced Prescription Report Template -->
+        <template id="prescription_report_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page" style="font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #333; padding: 15px; background: white;">
+
+                            <!-- Professional Header -->
+                            <div style="border-bottom: 3px solid #2c5530; margin-bottom: 15px; padding-bottom: 10px;">
+                                <div style="float: left; width: 60%;">
+                                    <h2 style="color: #2c5530; margin: 0; font-size: 24px; font-weight: bold;">MEDICAL PRESCRIPTION</h2>
+                                </div>
+
+                            <!-- Treatment Advice Section - SIMPLE LAYOUT LIKE PATIENT INFO -->
+
+                                <div style="float: right; width: 35%; text-align: right;">
+                                    <p style="margin: 0; font-size: 12px;"><strong>Date:</strong> <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y')"/></p>
+                                    <p style="margin: 4px 0 0 0; font-size: 12px;"><strong>Time:</strong> <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%H:%M')"/></p>
+                                </div>
+                                <div style="clear: both;"></div>
+                            </div>
+
+                            <!-- Patient & Doctor Information - ORIGINAL DESIGN -->
+                            <div style="background: #f8f9fa; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd;">
+                                <div style="float: left; width: 48%; padding: 8px; border-right: 1px solid #ddd;">
+                                    <h4 style="color: #2c5530; margin: 0 0 5px 0; font-size: 14px;">PATIENT INFORMATION</h4>
+                                    <p style="margin: 2px 0;"><strong>Name:</strong> <span t-field="doc.patient_name"/></p>
+                                    <p style="margin: 2px 0;"><strong>Age:</strong> <span t-field="doc.patient_age"/></p>
+                                    <p t-if="doc.condition" style="margin: 2px 0;"><strong>Condition:</strong> <span t-field="doc.condition"/></p>
+                                    <p t-if="doc.diagnosis_date" style="margin: 2px 0;"><strong>Diagnosed:</strong> <span t-field="doc.diagnosis_date"/></p>
+                                </div>
+                                <div style="float: right; width: 48%; padding: 8px;">
+                                    <h4 style="color: #2c5530; margin: 0 0 5px 0; font-size: 14px;">CONSULTANT INFORMATION</h4>
+                                    <p style="margin: 2px 0;"><strong>Consultant:</strong> <span t-field="doc.doctor_id.name"/></p>
+                                    <p t-if="doc.doctor_id.function" style="margin: 2px 0;"><strong>Title:</strong> <span t-field="doc.doctor_id.function"/></p>
+                                    <p t-if="doc.doctor_id.phone" style="margin: 2px 0;"><strong>Mobile:</strong> <span t-field="doc.doctor_id.phone"/></p>
+                                    <p t-if="doc.doctor_id.email" style="margin: 2px 0;"><strong>Email:</strong> <span t-field="doc.doctor_id.email"/></p>
+                                </div>
+                                <div style="clear: both;"></div>
+                            </div>
+
+                            <!-- Examination/Test Information - FIRST -->
+                            <div t-if="doc.test_type_ids or doc.test_type" style="margin-bottom: 15px; background: #fff8e1; padding: 8px; border-radius: 5px; border-left: 4px solid #ff9800;">
+                                <h4 style="color: #e65100; margin: 0 0 5px 0; font-size: 14px;">EXAMINATION/TESTS Needed</h4>
+                                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                    <span t-if="doc.test_type" style="background: white; padding: 4px 10px; border-radius: 15px; font-size: 12px; border: 1px solid #ff9800;">
+                                        <span t-field="doc.test_type"/>
+                                    </span>
+                                    <t t-foreach="doc.test_type_ids" t-as="test">
+                                        <span style="background: white; padding: 4px 10px; border-radius: 15px; font-size: 12px; border: 1px solid #ff9800;">
+                                            <span t-field="test.name"/>
+                                        </span>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <!-- Treatment Plans Section -->
+                            <div t-if="doc.treatment_line_ids" style="margin-bottom: 15px;">
+                                <h4 style="color: #2c5530; margin: 10px 0 8px 0; font-size: 16px; font-weight: bold;">TREATMENT PLANS</h4>
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                    <thead>
+                                        <tr style="background: linear-gradient(135deg, #ffe6e6, #ffcccc); color: black;">
+                                            <th style="padding: 8px 6px; text-align: left; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">INDICATION</th>
+                                            <th style="padding: 8px 6px; text-align: left; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">SUGGESTED SERVICE</th>
+                                            <th style="padding: 8px 6px; text-align: left; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">SERVICE NAME</th>
+                                            <th style="padding: 8px 6px; text-align: left; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">TREATMENT</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">SESSIONS</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">INTERVALS</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">AREA</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">INTENSITY</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">STATUS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="doc.treatment_line_ids" t-as="treatment">
+                                            <tr style="background: white; border-bottom: 1px solid #e0e0e0;">
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; vertical-align: top;">
+                                                    <!-- Display Many2many indications -->
+                                                    <t t-if="treatment.indication_ids">
+                                                        <t t-foreach="treatment.indication_ids" t-as="indication">
+                                                            <span t-field="indication.name" style="font-weight: 500; color: #2c5530; background: #e8f5e8; padding: 2px 6px; border-radius: 10px; font-size: 10px; margin-right: 4px; margin-bottom: 2px; display: inline-block;"/>
+                                                        </t>
+                                                    </t>
+                                                    <!-- Fallback to legacy indication field -->
+                                                    <t t-if="not treatment.indication_ids and treatment.indication">
+                                                        <span t-field="treatment.indication" style="font-weight: 500; color: #2c5530;"/>
+                                                    </t>
+                                                    <!-- Show placeholder if no indications -->
+                                                    <t t-if="not treatment.indication_ids and not treatment.indication">
+                                                        <span style="font-style: italic; color: #999;">No indication specified</span>
+                                                    </t>
+                                                </td>
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; vertical-align: top;">
+                                                    <span t-field="treatment.service_package_id.name" style="font-weight: 500; color: #1976d2;"/>
+                                                </td>
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; vertical-align: top;">
+                                                    <span t-field="treatment.service_name" style="font-weight: 500; color: #388e3c;"/>
+                                                </td>
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; vertical-align: top;">
+                                                    <span t-field="treatment.treatment_name" style="font-weight: 500;"/>
+                                                </td>
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-field="treatment.sessions"/>
+                                                </td>
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-field="treatment.time_intervals"/>
+                                                </td>
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-field="treatment.treatment_area"/>
+                                                </td>
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-field="treatment.intensity_level"/>
+                                                </td>
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-field="treatment.treatment_status" style="padding: 2px 6px; border-radius: 10px; font-size: 10px; background: #e8f5e8; color: #2c5530;"/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Prescription Table - Professional Style -->
+                            <h4 style="color: #2c5530; margin: 10px 0 8px 0; font-size: 16px; font-weight: bold;">PRESCRIBED MEDICINES</h4>
+                            <div t-if="not doc.medicine_line_ids" style="background: #f0f0f0; padding: 15px; text-align: center; border-radius: 5px; margin-bottom: 15px;">
+                                <p style="margin: 0; color: #666; font-style: italic;">No medicines prescribed at this time</p>
+                            </div>
+
+                            <div t-if="doc.medicine_line_ids">
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                    <thead>
+                                        <tr style="background: linear-gradient(135deg, #ffe6e6, #ffcccc);">
+                                            <th style="padding: 8px 6px; text-align: left; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">MEDICINE NAME</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">DOSAGE</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">DURATION</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">PRIORITY</th>
+                                            <th style="padding: 8px 6px; text-align: center; font-size: 11px; font-weight: bold; border: 1px solid #ffb3b3; color: black;">SCHEDULE PATTERN</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="doc.medicine_line_ids" t-as="medicine">
+                                            <tr style="background: white; border-bottom: 1px solid #e0e0e0;">
+                                                <!-- Medicine Name with Priority Color -->
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; vertical-align: top;">
+                                                    <!-- Medicine Name Only - Clean Display -->
+                                                    <span t-if="medicine.display_medicine_name" t-field="medicine.display_medicine_name" style="font-weight: 500; color: #2c5530;"/>
+                                                    <span t-if="not medicine.display_medicine_name and medicine.medicine_name" t-field="medicine.medicine_name" style="font-weight: 500; color: #2c5530;"/>
+                                                    <span t-if="not medicine.display_medicine_name and not medicine.medicine_name" style="font-weight: 500; color: #d32f2f;">[Medicine Name Missing]</span>
+                                                </td>
+
+                                                <!-- Dosage -->
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-field="medicine.dosage" style="font-weight: 500;"/>
+                                                </td>
+
+                                                <!-- Duration -->
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-field="medicine.duration" style="color: #666;"/>
+                                                </td>
+
+                                                <!-- Priority Column -->
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-if="medicine.priority == 'high'" style="color: #d32f2f; font-size: 12px; font-weight: bold;">H</span>
+                                                    <span t-if="medicine.priority == 'medium'" style="color: #f57c00; font-size: 12px; font-weight: bold;">M</span>
+                                                    <span t-if="medicine.priority == 'normal'" style="color: #616161; font-size: 12px; font-weight: bold;">N</span>
+                                                    <span t-if="medicine.priority == 'low'" style="color: #424242; font-size: 12px; font-weight: bold;">L</span>
+                                                    <span t-if="not medicine.priority or medicine.priority == 'normal'" style="color: #616161; font-size: 12px;">-</span>
+                                                </td>
+
+                                                <!-- Single Schedule Pattern Column -->
+                                                <td style="padding: 6px; border: 1px solid #e0e0e0; text-align: center; vertical-align: top;">
+                                                    <span t-field="medicine.dosage_schedule" style="background: linear-gradient(135deg, #4caf50, #2196f3); color: black; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; display: inline-block; min-width: 60px;"/>
+                                                    <!-- Add medicine notes if present -->
+                                                    <div t-if="medicine.notes" style="margin-top: 4px; font-size: 9px; color: #666; font-style: italic; text-align: left;">
+                                                        <span t-field="medicine.notes"/>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div t-if="doc.pre_treatment_advice or doc.post_treatment_advice" style="margin-bottom: 15px;">
+                                <h4 style="color: #2c5530; margin: 10px 0 8px 0; font-size: 16px; font-weight: bold;">📋 TREATMENT ADVICE</h4>
+
+                                <div style="background: #f8f9fa; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd;">
+                                    <!-- Pre-Treatment Advice - Left Side -->
+                                    <div t-if="doc.pre_treatment_advice" style="float: left; width: 48%; padding: 8px; border-right: 1px solid #ddd;">
+                                        <h5 style="color: #e65100; margin: 0 0 5px 0; font-size: 13px;">⚠️ PRE-TREATMENT INSTRUCTIONS</h5>
+                                        <span t-field="doc.pre_treatment_advice" style="white-space: pre-line; font-size: 11px; line-height: 1.5;"/>
+                                    </div>
+
+                                    <!-- Post-Treatment Advice - Right Side -->
+                                    <div t-if="doc.post_treatment_advice" style="float: right; width: 48%; padding: 8px;">
+                                        <h5 style="color: #2e7d32; margin: 0 0 5px 0; font-size: 13px;">✅ POST-TREATMENT CARE</h5>
+                                        <span t-field="doc.post_treatment_advice" style="white-space: pre-line; font-size: 11px; line-height: 1.5;"/>
+                                    </div>
+                                    <div style="clear: both;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Additional Notes -->
+                            <div t-if="doc.notes" style="margin-bottom: 15px; background: #f3e5f5; padding: 10px; border-radius: 6px; border-left: 4px solid #9c27b0;">
+                                <h4 style="color: #7b1fa2; margin: 0 0 5px 0; font-size: 14px;">📝 ADDITIONAL NOTES</h4>
+                                <span t-field="doc.notes" style="white-space: pre-line; font-size: 11px; line-height: 1.5;"/>
+                            </div>
+
+                            <!-- Professional Footer -->
+                            <div style="margin-top: 25px; border-top: 2px solid #2c5530; padding-top: 10px;">
+                                <div style="float: left; width: 50%;">
+                                    <p style="margin: 0; font-size: 10px; color: #666;"><strong>Next Follow-up:</strong> As advised by Consultant</p>
+                                    <t t-set="company" t-value="doc.env.company"/>
+                                    <p style="margin: 2px 0 0 0; font-size: 10px; color: #666;">
+                                        <strong>Hotline:</strong>
+                                        <t t-if="company.phone">
+                                            <span t-field="company.phone"/>
+                                        </t>
+                                        <t t-else="">
+                                            <span t-field="doc.doctor_id.phone"/>
+                                        </t>
+                                    </p>
+                                </div>
+                                <div style="float: right; width: 45%; text-align: right;">
+                                    <div style="border-top: 1px solid #333; padding-top: 5px; margin-top: 20px;">
+                                        <p style="margin: 0; font-size: 11px; font-weight: bold;">Consultant's Signature</p>
+                                        <p style="margin: 2px 0 0 0; font-size: 10px; color: #666;">Consultant <span t-field="doc.doctor_id.name"/></p>
+                                    </div>
+                                </div>
+                                <div style="clear: both;"></div>
+                            </div>
+
+                            <!-- Legend for Medicine Schedule Pattern
+                            <div style="background: #f8f9fa; padding: 8px; border-radius: 5px; margin-top: 10px; font-size: 9px; color: #666; text-align: center;">
+                                <strong style="color: #2c5530;">Medicine Schedule Legend:</strong><br/>
+                                <strong>Priority:</strong> H=High | M=Medium | N=Normal | L=Low<br/>
+                                <strong>Schedule Pattern:</strong> Morning | Afternoon | Night | 
+                                <strong>Codes:</strong> B=Before Food | A=After Food | 0=No dose
+                            </div> -->
+
+                            <!-- CSS for Professional Single Page -->
+                            <style>
+                                @media print {
+                                    @page {
+                                        margin: 12mm;
+                                        size: A4 portrait;
+                                    }
+                                    .page {
+                                        page-break-after: avoid;
+                                        height: auto;
+                                        overflow: visible;
+                                    }
+                                    body {
+                                        margin: 0;
+                                        padding: 0;
+                                    }
+                                }
+                                table {
+                                    border-spacing: 0;
+                                    border-collapse: collapse;
+                                }
+                            </style>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <!-- Report Action -->
+        <record id="action_report_prescription" model="ir.actions.report">
+            <field name="name">Patient Prescription</field>
+            <field name="model">hospital.medical.history</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.prescription_report_template</field>
+            <field name="report_file">healthcare_system.prescription_report_template</field>
+            <field name="print_report_name">'Prescription_' + object.patient_name</field>
+            <field name="attachment_use">False</field>
+            <field name="binding_model_id" ref="model_hospital_medical_history"/>
+            <field name="binding_type">report</field>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Hair Transplant Booking Receipt Report
+LOCATION: healthcare_system/report/hair_transplant_booking_receipt_report.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Hair Transplant Booking Receipt Report Action -->
+        <record id="action_report_hair_transplant_booking_receipt" model="ir.actions.report">
+            <field name="name">Hair Transplant Booking Receipt</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.hair_transplant_booking_receipt_template</field>
+            <field name="report_file">healthcare_system.hair_transplant_booking_receipt_template</field>
+            <field name="binding_model_id" ref="model_hospital_service_booking"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Hair Transplant Booking Receipt Template -->
+        <template id="hair_transplant_booking_receipt_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="booking">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+
+                            <!-- Header -->
+                            <div class="row">
+                                <div class="col-12 text-center">
+                                    <h3 style="color: #2c5aa0;">HAIR TRANSPLANT BOOKING RECEIPT</h3>
+                                    <p class="text-muted">Booking Reference: <span t-field="booking.name"/></p>
+                                    <div class="alert alert-success">
+                                        <strong>✅ Hair Transplant Booking Confirmed!</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Customer Information -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <strong>Patient Information:</strong><br/>
+                                    <span t-field="booking.patient_id.name"/><br/>
+                                    <span t-if="booking.patient_id.contact_number">Mobile: <span t-field="booking.patient_id.contact_number"/><br/></span>
+                                    <span t-if="booking.patient_id.patient_id">Patient ID: <span t-field="booking.patient_id.patient_id"/><br/></span>
+                                </div>
+                                <div class="col-6">
+                                    <strong>Booking Information:</strong><br/>
+                                    Booking Date: <span t-field="booking.booking_date"/><br/>
+                                    Status: <span t-field="booking.state"/><br/>
+                                    Payment Status: <span t-field="booking.payment_status"/><br/>
+                                    Procedure Type: <strong style="color: #2c5aa0;"><span t-field="booking.service_package_id.category"/></strong>
+                                </div>
+                            </div>
+
+                            <!-- Hair Transplant Service Information -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <strong>🧑‍⚕️ Hair Transplant Service Details:</strong><br/>
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-primary">
+                                            <tr>
+                                                <th>Hair Transplant Procedure</th>
+                                                <th>Total Grafts</th>
+                                                <th>Selling Price per Graft</th>
+                                                <th>Total Session Price</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><strong><span t-field="booking.service_name"/></strong></td>
+                                                <td class="text-center"><strong><span t-field="booking.total_grafts"/> grafts</strong></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-field="booking.actual_selling_price_per_graft" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td><strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.selling_price_total_grafts" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+
+                            <!-- Hair Transplant Manual Discount Section -->
+                            <div class="row mt-4" t-if="booking.manual_discount_per_graft > 0">
+                                <div class="col-12">
+                                    <div class="alert alert-success">
+                                        <strong>💰 Graft Discount Applied:</strong><br/>
+                                        <div class="row">
+                                            <div class="col-6">
+                                                Discount per Graft: <strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.manual_discount_per_graft" t-options="{'widget': 'float', 'precision': 2}"/></strong>
+                                                (<strong><span t-field="booking.manual_discount_per_graft_percentage"/>%</strong>)<br/>
+                                                Selling Cost per Graft After Discount: <strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.selling_price_per_graft_after_discount" t-options="{'widget': 'float', 'precision': 2}"/></strong>
+                                            </div>
+                                            <div class="col-6">
+                                                Total Before Discount: <strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.selling_price_total_grafts" t-options="{'widget': 'float', 'precision': 2}"/></strong><br/>
+                                                Total Graft Discount: <strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.manual_discount_total_grafts" t-options="{'widget': 'float', 'precision': 2}"/></strong><br/>
+                                                Total After Discount: <strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.total_selling_after_discount" t-options="{'widget': 'float', 'precision': 2}"/></strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Payment Summary -->
+                            <div class="row mt-4">
+                                <div class="col-8">
+                                    <!-- Additional Discounts -->
+                                    <div t-if="booking.discount_amount > 0" class="alert alert-success">
+                                        <strong>🎉 Additional Discount Applied!</strong><br/>
+
+                                        <!-- Code/Referral Discounts -->
+                                        <span t-if="booking.discount_type == 'discount' or booking.discount_type == 'combined'">
+                                            💎 Discount Code: <strong><span t-field="booking.discount_code_id"/></strong><br/>
+                                            Code Discount: <strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.discount_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong><br/>
+                                        </span>
+                                        <span t-if="booking.discount_type == 'referral' or booking.discount_type == 'combined'">
+                                            👥 Referral Code: <strong><span t-field="booking.referral_code_id"/></strong><br/>
+                                            Referral Discount: <strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.discount_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong><br/>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <table class="table table-sm table-bordered">
+                                        <tr>
+                                            <td><strong>Base Graft Price:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="booking.selling_price_total_grafts" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr t-if="booking.manual_discount_per_graft > 0" style="background-color: #fff3cd;">
+                                            <td><strong>Graft Discount (<span t-field="booking.manual_discount_per_graft_percentage" t-options="{'widget': 'percentage'}"/>):</strong></td>
+                                            <td class="text-right text-danger"><strong>-<span t-esc="o.currency_id.symbol"/><span t-field="booking.manual_discount_total_grafts" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                        <tr t-if="booking.discount_amount > 0">
+                                            <td><strong>Additional Discount:</strong></td>
+                                            <td class="text-right text-success">-<span t-esc="o.currency_id.symbol"/><span t-field="booking.discount_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr class="table-primary">
+                                            <td><strong>Final Session Price:</strong></td>
+                                            <td class="text-right"><strong style="font-size: 1.1em;"><span t-esc="o.currency_id.symbol"/><span t-field="booking.final_price" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                        <tr class="table-success">
+                                            <td><strong>Booking Amount Paid:</strong></td>
+                                            <td class="text-right"><strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.booking_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                        <tr class="table-warning">
+                                            <td><strong>Remaining Amount:</strong></td>
+                                            <td class="text-right"><strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.remaining_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+
+                            <!-- Terms and Conditions -->
+                            <div class="row mt-4" t-if="booking.service_package_id.terms_conditions">
+                                <div class="col-12">
+                                    <strong>Terms &amp; Conditions:</strong><br/>
+                                    <small><span t-field="booking.service_package_id.terms_conditions"/></small>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+<!--                            <div class="row mt-5">-->
+<!--                                <div class="col-12 text-center">-->
+<!--                                    <small class="text-muted">-->
+<!--                                        <strong>🧑‍⚕️ Hair Transplant Booking Receipt</strong><br/>-->
+<!--                                        Thank you for choosing our hair transplant services! Keep this receipt for your records.<br/>-->
+<!--                                        Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/>-->
+<!--                                    </small>-->
+<!--                                </div>-->
+<!--                            </div>-->
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

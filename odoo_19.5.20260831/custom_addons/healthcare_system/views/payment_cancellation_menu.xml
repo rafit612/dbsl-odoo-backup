@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        
+        <!-- Payment Cancellation Menu Structure -->
+        
+        <!-- Main Menu Item under Booking Payments -->
+        <menuitem id="menu_payment_cancellations_main" 
+                  name="❌ Payment Cancellations" 
+                  parent="menu_booking_payments_parent"
+                  sequence="40"
+                  groups="healthcare_system.group_hospital_manager"/>
+
+        <!-- Sub Menu Items -->
+        <menuitem id="menu_payment_cancellations_all" 
+                  name="All Cancellations" 
+                  parent="menu_payment_cancellations_main"
+                  action="action_payment_cancellation"
+                  sequence="10"/>
+
+        <menuitem id="menu_today_cancellations" 
+                  name="Today's Cancellations" 
+                  parent="menu_payment_cancellations_main"
+                  action="action_today_payment_cancellations"
+                  sequence="20"/>
+
+        <menuitem id="menu_full_package_cancellations" 
+                  name="Full Package Cancellations" 
+                  parent="menu_payment_cancellations_main"
+                  action="action_full_package_cancellations"
+                  sequence="30"/>
+
+        <menuitem id="menu_cancellation_analytics" 
+                  name="Cancellation Analytics" 
+                  parent="menu_payment_cancellations_main"
+                  action="action_payment_cancellation_analytics"
+                  sequence="40"/>
+
+    </data>
+</odoo>

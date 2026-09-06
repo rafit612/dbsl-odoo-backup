@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    
+    <!-- CSV Import Wizard Form View -->
+    <record id="view_marketing_csv_import_form" model="ir.ui.view">
+        <field name="name">hospital.marketing.csv.import.form</field>
+        <field name="model">hospital.marketing.csv.import</field>
+        <field name="arch" type="xml">
+            <form string="Import Contacts from CSV">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <i class="fa fa-file-text-o"/> Import Contacts from CSV
+                        </h1>
+                        <p>Upload a CSV file (.csv) with contact names and phone numbers to add to your campaign.</p>
+                    </div>
+                    
+                    <group>
+                        <group>
+                            <field name="campaign_id" readonly="1"/>
+                            <field name="csv_file" widget="binary" filename="filename"/>
+                            <field name="filename" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="has_header"/>
+                            <field name="start_row"/>
+                        </group>
+                    </group>
+                    
+                    <group string="Column Mapping" invisible="not csv_file">
+                        <group>
+                            <field name="name_column"/>
+                            <field name="phone_column"/>
+                        </group>
+                        <group>
+                            <field name="service_column"/>
+                        </group>
+                    </group>
+                    
+                    <group string="File Statistics" invisible="not csv_file">
+                        <group>
+                            <field name="total_rows" readonly="1"/>
+                            <field name="valid_contacts" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="invalid_contacts" readonly="1"/>
+                        </group>
+                    </group>
+                    
+                    <group string="Preview (First 10 Rows)" invisible="not preview_data">
+                        <field name="preview_data" widget="text" readonly="1" nolabel="1"/>
+                    </group>
+                    
+                    <div class="alert alert-info" role="alert" invisible="csv_file">
+                        <strong>CSV File Format:</strong><br/>
+                        • Column 1: Contact Name (e.g., "John Doe")<br/>
+                        • Column 2: Phone Number (e.g., "01700000000" or "8801700000000")<br/>
+                        • Column 3: Service Type (optional, e.g., "Hair Transplant")<br/>
+                        • First row can be headers if you enable "Has Header Row"<br/>
+                        • Supported format: .csv<br/>
+                    </div>
+                    
+                    <div class="alert alert-warning" role="alert" invisible="not csv_file or valid_contacts == 0">
+                        <strong>Import Summary:</strong><br/>
+                        • Valid contacts to import: <field name="valid_contacts" readonly="1"/><br/>
+                        • Invalid rows (will be skipped): <field name="invalid_contacts" readonly="1"/><br/>
+                        Phone numbers must be 11 digits starting with "01" (Bangladesh format).
+                    </div>
+                    
+                </sheet>
+                <footer>
+                    <button name="action_import_contacts" type="object" 
+                            string="Import Contacts" 
+                            class="btn-primary"
+                            invisible="not csv_file or valid_contacts == 0"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+
+</odoo>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- List View -->
+    <record id="shurjopay_transaction_search_list" model="ir.ui.view">
+        <field name="name">shurjopay.transaction.search.list</field>
+        <field name="model">shurjopay.transaction.search</field>
+        <field name="arch" type="xml">
+            <list string="shurjoPay Transaction Searches" decoration-success="state=='searched'" decoration-danger="state=='error'">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="sp_order_id"/>
+                <field name="transaction_status"/>
+                <field name="bank_status"/>
+                <field name="amount"/>
+                <field name="method"/>
+                <field name="search_date"/>
+                <field name="state" widget="badge" decoration-success="state=='searched'" decoration-danger="state=='error'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="shurjopay_transaction_search_form" model="ir.ui.view">
+        <field name="name">shurjopay.transaction.search.form</field>
+        <field name="model">shurjopay.transaction.search</field>
+        <field name="arch" type="xml">
+            <form string="shurjoPay Transaction Search">
+                <header>
+                    <button name="action_search_transaction"
+                            string="Search Transaction"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,searched"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="provider_id" options="{'no_create': True}"/>
+                            <field name="order_id" placeholder="e.g., SHP-20251002091200" readonly="state != 'draft'"/>
+                            <field name="transaction_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="search_date"/>
+                        </group>
+                    </group>
+
+                    <notebook invisible="state == 'draft'">
+                        <page string="Transaction Details" invisible="state != 'searched'">
+                            <group>
+                                <group string="Payment Information">
+                                    <field name="sp_order_id"/>
+                                    <field name="transaction_status"/>
+                                    <field name="bank_status"/>
+                                    <field name="method"/>
+                                </group>
+                                <group string="Amount Details">
+                                    <field name="amount"/>
+                                    <field name="currency"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Bank Details">
+                                    <field name="bank_trx_id"/>
+                                    <field name="transaction_time"/>
+                                </group>
+                                <group string="Customer Details">
+                                    <field name="customer_name"/>
+                                    <field name="customer_email"/>
+                                    <field name="customer_phone"/>
+                                    <field name="customer_address"/>
+                                    <field name="customer_city"/>
+                                </group>
+                            </group>
+                            <group string="Full Response">
+                                <field name="full_response" widget="ace" options="{'mode': 'json'}" nolabel="1"/>
+                            </group>
+                        </page>
+                        <page string="Error" invisible="state != 'error'">
+                            <group>
+                                <field name="error_message" nolabel="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="shurjopay_transaction_search_search" model="ir.ui.view">
+        <field name="name">shurjopay.transaction.search.search</field>
+        <field name="model">shurjopay.transaction.search</field>
+        <field name="arch" type="xml">
+            <search string="Search Transactions">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="sp_order_id"/>
+                <field name="customer_name"/>
+                <field name="customer_email"/>
+                <filter string="Searched" name="searched" domain="[('state', '=', 'searched')]"/>
+                <filter string="Error" name="error" domain="[('state', '=', 'error')]"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <filter string="Search Date" name="search_date" date="search_date"/>
+                <filter string="Provider" name="group_provider" context="{'group_by': 'provider_id'}"/>
+                <filter string="Status" name="group_status" context="{'group_by': 'state'}"/>
+                <filter string="Transaction Status" name="group_transaction_status" context="{'group_by': 'transaction_status'}"/>
+                <filter string="Payment Method" name="group_method" context="{'group_by': 'method'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_shurjopay_transaction_search" model="ir.actions.act_window">
+        <field name="name">Search Transactions</field>
+        <field name="res_model">shurjopay.transaction.search</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_searched': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Search shurjoPay Transaction
+            </p>
+            <p>
+                Use this feature to search and verify transaction details from shurjoPay gateway.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_shurjopay_root"
+              name="shurjoPay"
+              parent="account.menu_finance"
+              sequence="110"/>
+
+    <menuitem id="menu_shurjopay_transaction_search"
+              name="Search Transactions"
+              parent="menu_shurjopay_root"
+              action="action_shurjopay_transaction_search"
+              sequence="10"/>
+
+</odoo>

@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_installment_plan">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="oe_structure"/>
+
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12">
+                                <h2 class="text-center">
+                                    <span>Installment Plan</span>
+                                </h2>
+                            </div>
+                        </div>
+
+                        <!-- Plan Information -->
+                        <div class="row mt-4 mb-4">
+                            <div class="col-6">
+                                <strong>Reference:</strong> <span t-field="o.name"/><br/>
+                                <strong>Date:</strong> <span t-field="o.create_date" t-options="{'widget': 'date'}"/><br/>
+                                <strong>Status:</strong>
+                                <span class="badge" t-att-class="{'badge-info': o.state == 'draft', 'badge-success': o.state in ['confirmed', 'in_progress', 'completed'], 'badge-danger': o.state == 'cancelled'}">
+                                    <t t-out="dict(o._fields['state'].selection).get(o.state)"/>
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <strong>Sales Representative:</strong> <span t-field="o.employee_id"/><br/>
+                                <strong>Responsible:</strong> <span t-field="o.user_id"/><br/>
+                            </div>
+                        </div>
+
+                        <!-- Customer Information -->
+                        <div class="row">
+                            <div class="col-12">
+                                <h4 class="mt-3 mb-2">Customer Information</h4>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td width="30%"><strong>Name:</strong></td>
+                                        <td><span t-field="o.partner_id"/></td>
+                                    </tr>
+                                    <tr t-if="o.partner_email">
+                                        <td><strong>Email:</strong></td>
+                                        <td><span t-field="o.partner_email"/></td>
+                                    </tr>
+                                    <tr t-if="o.partner_phone">
+                                        <td><strong>Phone:</strong></td>
+                                        <td><span t-field="o.partner_phone"/></td>
+                                    </tr>
+                                    <tr t-if="o.partner_mobile">
+                                        <td><strong>Mobile:</strong></td>
+                                        <td><span t-field="o.partner_mobile"/></td>
+                                    </tr>
+                                    <tr t-if="o.partner_address">
+                                        <td><strong>Address:</strong></td>
+                                        <td><span t-field="o.partner_address"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Product Lines -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h4 class="mb-2">Products</h4>
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Product</th>
+                                            <th class="text-right">Quantity</th>
+                                            <th class="text-right">Unit Price</th>
+                                            <th class="text-right">Subtotal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="o.product_line_ids" t-as="line">
+                                            <td><span t-field="line.name"/></td>
+                                            <td class="text-right"><span t-field="line.quantity"/></td>
+                                            <td class="text-right"><span t-field="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                            <td class="text-right"><span t-field="line.price_subtotal" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Payment Summary -->
+                        <div class="row mt-4">
+                            <div class="col-7">
+                            </div>
+                            <div class="col-5">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td><strong>Total Amount:</strong></td>
+                                        <td class="text-right">
+                                            <span t-field="o.total_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Payment Structure (shown when enabled) -->
+                                    <t t-if="o.use_payment_structure and o.payment_structure_ids">
+                                        <tr class="table-secondary">
+                                            <td colspan="2"><strong>Payment Structure:</strong></td>
+                                        </tr>
+                                        <t t-foreach="o.payment_structure_ids" t-as="payment_line">
+                                            <tr>
+                                                <td style="padding-left: 20px;">
+                                                    <span t-field="payment_line.payment_type_name"/>
+                                                    <t t-if="payment_line.payment_date">
+                                                        <small class="text-muted"> (Due: <span t-field="payment_line.payment_date"/>)</small>
+                                                    </t>
+                                                </td>
+                                                <td class="text-right">
+                                                    <span t-field="payment_line.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                                    <small class="text-muted"> (<span t-field="payment_line.percentage" t-options="{'precision': 2}"/>%)</small>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                        <tr class="border-top">
+                                            <td><strong>Total Payment Structure:</strong></td>
+                                            <td class="text-right">
+                                                <strong><span t-field="o.total_payment_structure" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></strong>
+                                            </td>
+                                        </tr>
+                                    </t>
+
+                                    <!-- Traditional Down Payment (shown when NOT using payment structure) -->
+                                    <t t-if="not o.use_payment_structure">
+                                        <tr>
+                                            <td><strong>Down Payment:</strong></td>
+                                            <td class="text-right">
+                                                <span t-field="o.down_payment" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+
+                                    <tr class="border-top">
+                                        <td><strong>Financed Amount (for Monthly Installments):</strong></td>
+                                        <td class="text-right">
+                                            <strong><span t-field="o.financed_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></strong>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Installment Details -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h4 class="mb-2">Installment Details</h4>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td width="30%"><strong>Duration:</strong></td>
+                                        <td><span t-field="o.installment_months"/> Months</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Interest Rate:</strong></td>
+                                        <td><span t-field="o.interest_rate"/>% per annum (<span t-field="o.interest_type"/>)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Total Interest:</strong></td>
+                                        <td><span t-field="o.total_interest" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Total Payable:</strong></td>
+                                        <td><strong><span t-field="o.total_with_interest" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></strong></td>
+                                    </tr>
+                                    <tr class="table-primary">
+                                        <td><strong>Monthly Installment:</strong></td>
+                                        <td><h5 class="mb-0"><span t-field="o.monthly_installment" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></h5></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Billing Day:</strong></td>
+                                        <td>Day <span t-field="o.billing_date"/> of each month</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>First Payment Date:</strong></td>
+                                        <td><span t-field="o.first_installment_date" t-options="{'widget': 'date'}"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Terms and Conditions -->
+                        <div class="row mt-5" t-if="o.terms_conditions">
+                            <div class="col-12">
+                                <h4 class="mb-2">Terms &amp; Conditions</h4>
+                                <div t-field="o.terms_conditions"/>
+                            </div>
+                        </div>
+
+                        <!-- Signatures -->
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <h4 class="mb-4">Agreement &amp; Signatures</h4>
+                                <p style="font-size: 11px; line-height: 1.6;">
+                                    I, <strong><span t-field="o.partner_id"/></strong>, hereby confirm that I have read, understood, and agree to all the terms and conditions
+                                    mentioned in this installment plan. I commit to making timely payments as per the schedule and understand that failure to do so
+                                    may result in late fees and penalties.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4 pt-4">
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <!-- Signature Box -->
+                                    <div style="border: 2px solid #000; height: 100px; margin-bottom: 15px; background-color: #f9f9f9; position: relative;">
+                                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ccc; font-size: 14px;">
+                                            [Customer Signature]
+                                        </div>
+                                    </div>
+                                    <div class="border-top pt-2" style="border-top: 2px solid #000 !important; width: 80%; margin: 0 auto;">
+                                        <strong><span t-field="o.partner_id"/></strong><br/>
+                                        <span style="font-size: 10px;">Customer Name</span><br/>
+                                        <span style="font-size: 10px;">Date: _________________</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <!-- Signature Box -->
+                                    <div style="border: 2px solid #000; height: 100px; margin-bottom: 15px; background-color: #f9f9f9; position: relative;">
+                                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ccc; font-size: 14px;">
+                                            [Authorized Signature]
+                                        </div>
+                                    </div>
+                                    <div class="border-top pt-2" style="border-top: 2px solid #000 !important; width: 80%; margin: 0 auto;">
+                                        <strong><span t-field="o.company_id.name"/></strong><br/>
+                                        <span style="font-size: 10px;">Authorized Representative</span><br/>
+                                        <span style="font-size: 10px;">Date: _________________</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Digital signature notice rendered by `installment_management_enterprise` -->
+
+                        <div class="oe_structure"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

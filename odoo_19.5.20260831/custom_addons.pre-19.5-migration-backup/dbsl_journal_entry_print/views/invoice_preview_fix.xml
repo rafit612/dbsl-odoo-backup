@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Odoo core bug fix: o.tax_totals is a computed field that can return
+        False in the document-layout preview context (no invoice lines).
+        The template calls .get() on it without a safe guard, causing:
+            AttributeError: 'bool' object has no attribute 'get'
+
+        We inherit the preview template and replace both tax_totals
+        assignments with `o.tax_totals or {}` so .get() never crashes.
+    -->
+    <template id="fix_invoice_preview_tax_totals"
+              inherit_id="account.report_invoice_document_preview">
+
+        <!-- Fix 1: tax_totals passed into document_tax_totals call body -->
+        <xpath expr="//t[@t-call='account.document_tax_totals']/t[@t-set='tax_totals']"
+               position="replace">
+            <t t-set="tax_totals" t-value="o.tax_totals or {}"/>
+        </xpath>
+
+        <!-- Fix 2: tax_totals used before company-currency template -->
+        <xpath expr="//t[@t-call='account.document_tax_totals_company_currency_template']/../t[@t-set='tax_totals']"
+               position="replace">
+            <t t-set="tax_totals" t-value="o.tax_totals or {}"/>
+        </xpath>
+
+        <!-- Fix 3: guard the company-currency t-if so it never calls
+                    .get() directly on a potentially-False value -->
+        <xpath expr="//t[@t-if=\"o.tax_totals and o.tax_totals.get('display_in_company_currency')\"]"
+               position="attributes">
+            <attribute name="t-if">o.tax_totals and (o.tax_totals or {}).get('display_in_company_currency')</attribute>
+        </xpath>
+
+    </template>
+</odoo>

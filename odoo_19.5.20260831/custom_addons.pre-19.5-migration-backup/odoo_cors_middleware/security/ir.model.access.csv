@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cors_config_admin,cors.config admin,model_cors_config,base.group_system,1,1,1,1
+access_cors_allowed_origin_admin,cors.allowed.origin admin,model_cors_allowed_origin,base.group_system,1,1,1,1
+access_cors_proxy_server_admin,cors.proxy.server admin,model_cors_proxy_server,base.group_system,1,1,1,1

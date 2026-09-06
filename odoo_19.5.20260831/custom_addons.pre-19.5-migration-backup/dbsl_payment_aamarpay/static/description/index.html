@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>aamarPay Payment Gateway for Odoo 19</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <div class="container my-5">
+        <!-- Hero Banner -->
+        <div class="text-center bg-white p-4 rounded shadow mb-5">
+            <img src="images/aamarpay_banner.png" alt="aamarPay Banner" class="img-fluid rounded shadow mb-4"
+                style="max-width: 800px;">
+        </div>
+
+        <!-- Header -->
+        <div class="bg-white p-5 text-center mb-0 border-bottom border-5 border-success shadow rounded">
+            <img src="icon.png" alt="aamarPay Logo" class="img-fluid mb-4" style="max-height: 100px;">
+            <br>
+            <img src="https://odoocdn.com/openerp_website/static/src/img/assets/svg/odoo_ready_partners_rgb.svg"
+                alt="Odoo Ready Partner" class="img-fluid mb-3" style="max-width: 200px;">
+            <h1 class="display-4 fw-bold mb-3" style="color: #00796b;">🚀 aamarPay Payment Gateway for Odoo 19</h1>
+            <p class="lead text-muted mb-3">Bangladesh's Trusted Payment Solution - Complete Integration</p>
+            <p class="alert alert-secondary d-inline-block px-4 py-2 rounded-pill">
+                <strong>Version 19.0.1.0</strong> | October 2025
+            </p>
+            <div class="mt-4">
+                <span class="badge bg-success fs-6 px-3 py-2 me-2">✅ Production Ready</span>
+                <span class="badge fs-6 px-3 py-2 me-2" style="background: #00796b; color: white;">🔐 PCI DSS
+                    Compliant</span>
+                <span class="badge fs-6 px-3 py-2 me-2" style="background: #00b4d8; color: white;">⚡ Real-time
+                    Processing</span>
+                <span class="badge fs-6 px-3 py-2" style="background: #06d6a0; color: white;">🔄 Multi-Currency</span>
+            </div>
+        </div>
+
+        <!-- Integration Showcase -->
+        <div class="my-5">
+            <h2 class="border-bottom border-3 border-success pb-3 mb-4">💎 Complete aamarPay Integration</h2>
+            <p class="lead mb-4">
+                This module provides seamless integration between Odoo 19 Enterprise and aamarPay,
+                enabling businesses to accept payments from millions of customers across Bangladesh and beyond.
+            </p>
+            <div class="alert alert-success">
+                <h3 class="h5 alert-heading">🎉 New in v19.0.1.0: Complete Payment Solution!</h3>
+                <p class="mb-0">
+                    Includes transaction search, IPN webhooks, and comprehensive payment monitoring.
+                    Full-featured payment gateway integration ready for production use!
+                </p>
+            </div>
+        </div>
+
+        <!-- Core Features -->
+        <div class="mb-5">
+            <h2 class="border-bottom border-3 border-success pb-3 mb-4">⭐ Core Features</h2>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <ul class="list-unstyled row g-3">
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Secure Payment Processing</strong> (PCI DSS Compliant)
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Multi-Currency Support</strong> (BDT, USD, and more)
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Credit/Debit Cards</strong> (Visa, MasterCard, Amex)
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Mobile Banking</strong> (bKash, Nagad, Rocket, Upay)
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Internet Banking</strong> (All major Bangladesh banks)
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Digital Wallets Support</strong>
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Transaction Search & Monitoring</strong>
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Real-time IPN Webhooks</strong>
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Comprehensive Analytics & Reporting</strong>
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Full Refund Support</strong>
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Test & Live Environment</strong>
+                        </li>
+                        <li class="col-md-6">
+                            <span class="text-success fs-5 me-2">✅</span>
+                            <strong>Automatic Payment Verification</strong>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Methods -->
+        <div class="mb-5">
+            <h2 class="border-bottom border-3 border-success pb-3 mb-4">💳 Supported Payment Methods</h2>
+
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card h-100 border-start border-4 border-success shadow-sm">
+                        <div class="card-body">
+                            <h3 class="h5 card-title">Cards</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-success">✅</span> Visa, MasterCard, American Express
+                                </li>
+                                <li class="mb-2"><span class="text-success">✅</span> Domestic and International Cards
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 border-start border-4 border-success shadow-sm">
+                        <div class="card-body">
+                            <h3 class="h5 card-title">Mobile Banking</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-success">✅</span> bKash - Leading mobile financial
+                                    service</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Nagad - Digital financial service
+                                </li>
+                                <li class="mb-2"><span class="text-success">✅</span> Rocket - Dutch-Bangla Bank mobile
+                                    banking</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Upay - United Commercial Bank
+                                    mobile banking</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 border-start border-4 border-success shadow-sm">
+                        <div class="card-body">
+                            <h3 class="h5 card-title">Internet Banking</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-success">✅</span> All major banks in Bangladesh</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Secure bank-to-merchant transfers
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Installation Guide -->
+        <div class="mb-5">
+            <h2 class="border-bottom border-3 border-success pb-3 mb-4">📦 Installation Guide</h2>
+
+            <div class="alert alert-success">
+                <h3 class="h5 alert-heading">Prerequisites:</h3>
+                <ul class="mb-0">
+                    <li>Odoo 19 Enterprise Edition</li>
+                    <li>aamarPay Merchant Account with API Access</li>
+                    <li>Valid SSL Certificate (for production webhooks)</li>
+                    <li>Python 3.12+ with requests library</li>
+                </ul>
+            </div>
+
+            <h3 class="h4 mb-4" style="color: #00796b;">Step-by-Step Installation</h3>
+
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="card border-start border-4 border-success shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 40px; height: 40px;">
+                                <strong>1</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #00796b;">Download Module</strong>
+                                <p class="mb-0 text-muted">Download the payment_aamarpay module</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 border-success shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 40px; height: 40px;">
+                                <strong>2</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #00796b;">Copy to Addons</strong>
+                                <p class="mb-0 text-muted">Copy module to your Odoo addons directory</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 border-success shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 40px; height: 40px;">
+                                <strong>3</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #00796b;">Install Dependencies</strong>
+                                <p class="mb-0 text-muted">Install dependencies:
+                                    <code>pip install -r requirements.txt</code>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 border-success shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 40px; height: 40px;">
+                                <strong>4</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #00796b;">Update Apps List</strong>
+                                <p class="mb-0 text-muted">In Odoo: Apps → Update Apps List</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 border-success shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 40px; height: 40px;">
+                                <strong>5</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #00796b;">Install Module</strong>
+                                <p class="mb-0 text-muted">Search for "aamarPay Payment Gateway" and click Install</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 border-success shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 40px; height: 40px;">
+                                <strong>6</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #00796b;">Configure Credentials</strong>
+                                <p class="mb-0 text-muted">Configure your aamarPay credentials (Store ID & Signature
+                                    Key)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 border-success shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 40px; height: 40px;">
+                                <strong>7</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #00796b;">Setup Webhooks</strong>
+                                <p class="mb-0 text-muted">Provide IPN webhook URL to aamarPay support team</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 border-success shadow-sm">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                style="width: 40px; height: 40px;">
+                                <strong>8</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #00796b;">Enable & Test</strong>
+                                <p class="mb-0 text-muted">Enable the payment provider and start accepting payments!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security & Compliance -->
+        <div class="mb-5">
+            <h2 class="border-bottom border-3 border-success pb-3 mb-4">🛡️ Security & Compliance</h2>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h3 class="h5 mb-4" style="color: #00796b;">Enterprise Security Features</h3>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><span class="text-success">✅</span> Signature-based Authentication</li>
+                        <li class="mb-2"><span class="text-success">✅</span> HTTPS/TLS Encryption</li>
+                        <li class="mb-2"><span class="text-success">✅</span> IPN Webhook Signature Verification</li>
+                        <li class="mb-2"><span class="text-success">✅</span> Input Validation and Sanitization</li>
+                        <li class="mb-2"><span class="text-success">✅</span> Comprehensive Audit Trails</li>
+                        <li class="mb-2"><span class="text-success">✅</span> Encrypted Credential Storage</li>
+                        <li class="mb-2"><span class="text-success">✅</span> PCI DSS Compliance</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Odoo Integration -->
+        <div class="mb-5">
+            <h2 class="border-bottom border-3 border-success pb-3 mb-4">🔗 Seamless Odoo Integration</h2>
+            <p class="lead mb-4">Fully compatible with Odoo 19's payment framework, accounting system, and e-commerce
+                platform.</p>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2"><span class="text-success">✅</span> Automatic Sales Order Creation</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Invoice Generation</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Payment Journal Entries</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Customer Portal Integration</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2"><span class="text-success">✅</span> Email Notifications</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Multi-Company Support</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Multi-Currency Ready</li>
+                                <li class="mb-2"><span class="text-success">✅</span> Real-time Payment Status Updates
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Business Benefits -->
+        <div class="mb-5">
+            <h2 class="border-bottom border-3 border-success pb-3 mb-4">📈 Business Benefits</h2>
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Accept Payments from
+                                    Multiple Sources</li>
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Increase Conversion Rates
+                                </li>
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Reduce Cart Abandonment
+                                </li>
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Enhanced Customer
+                                    Experience</li>
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Automated Payment
+                                    Processing</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-unstyled mb-0">
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Real-time Payment
+                                    Confirmations</li>
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Comprehensive Reporting &
+                                    Analytics</li>
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Enterprise-Grade
+                                    Reliability</li>
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> 24/7 Automated Processing
+                                </li>
+                                <li class="mb-2"><span class="text-success fs-5 me-2">✅</span> Competitive Transaction
+                                    Costs</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <!-- Support Section -->
+        <div class="card bg-success text-dark mb-5"
+            style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;">
+            <div class="card-body text-center p-5">
+                <h3 class="mb-3" style="color: black !important;">🌐 Professional Support</h3>
+                <p class="mb-4" style="color: black !important;">Get expert assistance from the Dot BD Solutions Limited
+                    team</p>
+                <div class="row mt-4">
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 rounded" style="background: rgba(255,255,255,0.5);">
+                            <strong class="d-block mb-2" style="color: black !important;">📧 Email</strong>
+                            <a href="mailto:info@dotbdsolutions.com" class="text-dark text-decoration-none"
+                                style="color: black !important;">info@dotbdsolutions.com</a>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 rounded" style="background: rgba(255,255,255,0.5);">
+                            <strong class="d-block mb-2" style="color: black !important;">🌐 Web Resources</strong>
+                            <a href="https://www.dotbdsolutions.com" target="_blank"
+                                class="text-dark text-decoration-none d-block"
+                                style="color: black !important;">www.dotbdsolutions.com</a>
+                            <a href="https://learn.dotbdsolutions.com" target="_blank"
+                                class="text-dark text-decoration-none d-block"
+                                style="color: black !important;">learn.dotbdsolutions.com</a>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 rounded" style="background: rgba(255,255,255,0.5);">
+                            <strong class="d-block mb-2" style="color: black !important;">📞 WhatsApp</strong>
+                            <a href="https://wa.me/8801810025181" target="_blank" class="text-dark text-decoration-none"
+                                style="color: black !important;">+8801810025181</a>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="p-3 rounded" style="background: rgba(255,255,255,0.5);">
+                            <strong class="d-block mb-2" style="color: black !important;">📱 Social Media</strong>
+                            <a href="https://www.facebook.com/dotbdsolutions" target="_blank"
+                                class="text-dark text-decoration-none d-block"
+                                style="color: black !important;">https://www.facebook.com/dotbdsolutions</a>
+                            <a href="https://www.linkedin.com/company/dot-bd-solutions/" target="_blank"
+                                class="text-dark text-decoration-none d-block"
+                                style="color: black !important;">https://www.linkedin.com/company/dot-bd-solutions/</a>
+                            <a href="https://www.youtube.com/@DotBdSolutionsLimited" target="_blank"
+                                class="text-dark text-decoration-none d-block"
+                                style="color: black !important;">https://www.youtube.com/@DotBdSolutionsLimited</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <img src="https://odoocdn.com/openerp_website/static/src/img/assets/svg/odoo_ready_partners_rgb.svg"
+                        alt="Odoo Ready Partner" class="img-fluid"
+                        style="background-color: white; padding: 10px; border-radius: 5px; max-width: 200px;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="bg-light py-5 text-center border-top border-primary" style="border-width: 3px !important;">
+            <div class="container">
+                <img src="images/img.png" alt="Dot BD Solutions Logo" class="img-fluid mb-3" style="max-width: 180px;">
+                <p class="mb-2" style="color: #000000;"><strong>Dot BD Solutions Limited</strong></p>
+                <p class="mb-2" style="color: #000000;">Copyright © 2025 Dot BD Solutions Limited. All rights reserved.
+                </p>
+                <p class="mb-2" style="color: #000000;">Author: Rafiur Rahman Rafit</p>
+                <p class="mb-3" style="color: #000000;">Licensed under <a
+                        href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank"
+                        class="text-primary font-weight-bold">LGPL-3</a></p>
+                <div class="mt-3">
+                    <p class="mb-1"><strong>Website:</strong> <a href="https://www.dotbdsolutions.com" target="_blank"
+                            class="text-primary">www.dotbdsolutions.com</a></p>
+                    <p class="mb-1"><strong>Email:</strong> <a href="mailto:info@dotbdsolutions.com"
+                            class="text-primary">info@dotbdsolutions.com</a></p>
+                    <br class="d-md-none">
+                    <p class="mb-1"><strong>LinkedIn:</strong> <a
+                            href="https://www.linkedin.com/company/dot-bd-solutions/" target="_blank"
+                            class="text-primary">https://www.linkedin.com/company/dot-bd-solutions/</a></p>
+                    <p class="mb-1"><strong>YouTube:</strong> <a href="https://www.youtube.com/@DotBdSolutionsLimited"
+                            target="_blank" class="text-primary">https://www.youtube.com/@DotBdSolutionsLimited</a></p>
+                    <p class="mb-1"><strong>Facebook:</strong> <a href="https://www.facebook.com/dotbdsolutions"
+                            target="_blank" class="text-primary">https://www.facebook.com/dotbdsolutions</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Inherit Sale Advance Payment Invoice Wizard -->
+    <record id="view_sale_advance_payment_inv_installment" model="ir.ui.view">
+        <field name="name">sale.advance.payment.inv.installment</field>
+        <field name="model">sale.advance.payment.inv</field>
+        <field name="inherit_id" ref="sale.view_sale_advance_payment_inv"/>
+        <field name="arch" type="xml">
+
+            <!-- Add installment info message -->
+            <xpath expr="//group[@name='down_payment_specification']" position="after">
+                <group name="installment_info" invisible="advance_payment_method not in ['payment_structure', 'installments']">
+                    <div class="alert alert-info" role="alert">
+                        <p invisible="advance_payment_method != 'payment_structure'">
+                            <strong>Payment Structure Invoices</strong><br/>
+                            This will create invoices for all configured payment types: Booking Money, Down Payment, Construction Payments, etc.<br/>
+                            Each payment will be invoiced separately with its own due date.
+                        </p>
+                        <p invisible="advance_payment_method != 'installments'">
+                            <strong>Monthly Installment Invoices</strong><br/>
+                            This will create invoices for all monthly installments as per the payment term schedule.<br/>
+                            Each installment will have its specific due date according to the plan.
+                        </p>
+                    </div>
+                </group>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

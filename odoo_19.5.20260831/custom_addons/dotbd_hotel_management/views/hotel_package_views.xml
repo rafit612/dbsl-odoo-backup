@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hotel_package_list" model="ir.ui.view">
+        <field name="name">hotel.package.list</field>
+        <field name="model">hotel.package</field>
+        <field name="arch" type="xml">
+            <list string="Packages">
+                <field name="sequence" widget="handle"/>
+                <field name="property_id" optional="show"/>
+                <field name="name"/>
+                <field name="price_mode"/>
+                <field name="price"/>
+                <field name="min_nights"/>
+                <field name="inclusion_summary" string="Includes"/>
+                <field name="date_from" optional="hide"/>
+                <field name="date_to" optional="hide"/>
+                <field name="website_published" widget="boolean_toggle"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_package_form" model="ir.ui.view">
+        <field name="name">hotel.package.form</field>
+        <field name="model">hotel.package</field>
+        <field name="arch" type="xml">
+            <form string="Package">
+                <sheet>
+                    <field name="image_1920" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Couple Package, 1 Night 2 Days"/></h1>
+                        <h3><field name="code" placeholder="Code"/></h3>
+                    </div>
+                    <group>
+                        <group string="Scope">
+                            <field name="property_id"/>
+                            <field name="room_type_ids" widget="many2many_tags"
+                                   placeholder="Leave empty for every room type"/>
+                            <field name="min_nights"/>
+                            <field name="sequence"/>
+                            <field name="active" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Price">
+                            <field name="price_mode" widget="radio"/>
+                            <field name="price" invisible="price_mode == 'included'"
+                                   required="price_mode != 'included'"/>
+                            <field name="product_id"
+                                   invisible="price_mode == 'included'"
+                                   required="price_mode != 'included'"/>
+                            <field name="deposit_percent"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert"
+                         invisible="price_mode != 'included'">
+                        An <em>included</em> package costs the guest nothing
+                        extra. It exists to grant entitlements alongside a rate
+                        plan, which is how offers are usually built: the rate
+                        plan carries the discount, the package carries the
+                        complimentary breakfast.
+                    </div>
+                    <notebook>
+                        <page string="What the Guest Gets" name="inclusions">
+                            <p class="text-muted">
+                                <strong>When</strong> decides which days of the
+                                stay the inclusion is granted on. Breakfast is
+                                normally <em>from the second day</em>, so a
+                                guest arriving at 2 PM and leaving at noon the
+                                next day gets exactly one, served on the morning
+                                they check out. <strong>Covered</strong> at 100
+                                is complimentary; less is a discount the guest
+                                pays the rest of.
+                            </p>
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"/>
+                                    <field name="name"/>
+                                    <field name="qty_basis" string="Per"/>
+                                    <field name="quantity"/>
+                                    <field name="day_rule" string="When"/>
+                                    <field name="discount_percent" string="Covered %"/>
+                                    <field name="free_hours" string="Free hours"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Validity" name="validity">
+                            <group>
+                                <field name="date_from"/>
+                                <field name="date_to"/>
+                            </group>
+                        </page>
+                        <page string="Website" name="website">
+                            <group>
+                                <field name="website_published"/>
+                                <field name="short_description"/>
+                                <field name="description"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hotel_package" model="ir.actions.act_window">
+        <field name="name">Packages</field>
+        <field name="res_model">hotel.package</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Build your packages</p>
+            <p>A package grants entitlements: complimentary breakfast from the
+               second morning, an hour of pool, a free airport transfer. When a
+               booking is confirmed those rules become dated rows a waiter can
+               check, rather than a policy to re-argue at the buffet.</p>
+        </field>
+    </record>
+</odoo>

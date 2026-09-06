@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Penalty Config List View -->
+    <record id="view_installment_penalty_config_tree" model="ir.ui.view">
+        <field name="name">installment.penalty.config.tree</field>
+        <field name="model">installment.penalty.config</field>
+        <field name="arch" type="xml">
+            <list string="Penalty Configurations" decoration-muted="not active">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="penalty_type"/>
+                <field name="fixed_amount" widget="monetary" invisible="penalty_type != 'fixed'"/>
+                <field name="percentage" invisible="penalty_type != 'percentage'"/>
+                <field name="grace_period_days"/>
+                <field name="apply_to_duration"/>
+                <field name="active" widget="boolean_toggle"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Penalty Config Form View -->
+    <record id="view_installment_penalty_config_form" model="ir.ui.view">
+        <field name="name">installment.penalty.config.form</field>
+        <field name="model">installment.penalty.config</field>
+        <field name="arch" type="xml">
+            <form string="Penalty Configuration">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="penalty_type"/>
+                            <field name="fixed_amount" widget="monetary" invisible="penalty_type != 'fixed'"/>
+                            <field name="percentage" invisible="penalty_type != 'percentage'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="grace_period_days"/>
+                            <field name="max_penalty_amount" widget="monetary"/>
+                            <field name="apply_to_duration"/>
+                            <field name="active"/>
+                            <field name="sequence"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Penalty Config Action -->
+    <record id="action_installment_penalty_config" model="ir.actions.act_window">
+        <field name="name">Penalty Configurations</field>
+        <field name="res_model">installment.penalty.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first penalty configuration
+            </p>
+            <p>
+                Set up automatic late fee calculations for overdue installments.
+            </p>
+        </field>
+    </record>
+</odoo>

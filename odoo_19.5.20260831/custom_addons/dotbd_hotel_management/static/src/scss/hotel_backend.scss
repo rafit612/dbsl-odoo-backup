@@ -1,0 +1,40 @@
+// Back-office touches. Kept minimal on purpose: the room board reads better
+// with Odoo's own kanban styling than with a bespoke grid, so only the things
+// that genuinely need distinguishing are styled here.
+
+.o_hotel_room_kanban {
+    .o_kanban_record {
+        min-height: 7rem;
+    }
+}
+
+// Folio charges that are already settled should recede, so the eye lands on
+// what the guest still owes.
+.o_form_view .o_field_x2many_list {
+    .o_data_row.o_hotel_charge_settled {
+        opacity: .6;
+    }
+}
+
+// Housekeeping on a phone. An attendant is holding a trolley with one hand, so
+// the room number has to be readable at arm's length and the buttons hittable
+// without aiming.
+.o_hotel_hk_mobile {
+    .o_hotel_hk_room {
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .o_hotel_hk_actions .btn {
+        min-height: 3rem;
+        font-size: 1.05rem;
+    }
+
+    @media (max-width: 767.98px) {
+        .o_kanban_record {
+            width: 100% !important;
+            max-width: none;
+        }
+    }
+}

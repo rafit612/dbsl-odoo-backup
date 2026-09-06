@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Manual Discount Audit Views
+LOCATION: healthcare_system/views/manual_discount_audit_views.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Manual Discount Audit List View -->
+        <record id="view_manual_discount_audit_tree" model="ir.ui.view">
+            <field name="name">Manual Discount Audit List</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="priority">20</field>
+            <field name="arch" type="xml">
+                <list string="Manual Discount Audit" default_order="manual_discount_date desc" create="false" edit="false">
+                    <field name="name" string="Booking Reference"/>
+                    <field name="patient_id" string="Patient"/>
+                    <field name="service_name" string="Service"/>
+                    <field name="manual_discount_amount" string="Discount Amount" sum="Total Discount"/>
+                    <field name="manual_discount_authorized_by" string="Authorized By"/>
+                    <field name="manual_discount_given_by" string="Applied By"/>
+                    <field name="manual_discount_reason" string="Reason"/>
+                    <field name="manual_discount_date" string="Date Applied"/>
+                    <field name="final_price" string="Final Price"/>
+                    <field name="original_price" string="Original Price"/>
+                    <field name="state" string="Booking Status"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Manual Discount by Authorizer List View -->
+        <record id="view_manual_discount_authorizer_tree" model="ir.ui.view">
+            <field name="name">Manual Discount by Authorizer List</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="priority">21</field>
+            <field name="arch" type="xml">
+                <list string="Manual Discounts by Authorizer" default_order="manual_discount_authorized_by,manual_discount_date desc" create="false" edit="false">
+                    <field name="manual_discount_authorized_by" string="Authorized By"/>
+                    <field name="name" string="Booking Reference"/>
+                    <field name="patient_id" string="Patient"/>
+                    <field name="manual_discount_amount" string="Discount Amount" sum="Total by Authorizer"/>
+                    <field name="manual_discount_reason" string="Reason"/>
+                    <field name="manual_discount_date" string="Date Applied"/>
+                    <field name="manual_discount_given_by" string="Applied By"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Manual Discount by Period List View -->
+        <record id="view_manual_discount_period_tree" model="ir.ui.view">
+            <field name="name">Manual Discount by Period List</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="priority">22</field>
+            <field name="arch" type="xml">
+                <list string="Manual Discounts by Period" default_order="manual_discount_date desc" create="false" edit="false">
+                    <field name="manual_discount_date" string="Date Applied"/>
+                    <field name="name" string="Booking Reference"/>
+                    <field name="patient_id" string="Patient"/>
+                    <field name="manual_discount_amount" string="Discount Amount" sum="Total by Period"/>
+                    <field name="manual_discount_authorized_by" string="Authorized By"/>
+                    <field name="manual_discount_reason" string="Reason"/>
+                    <field name="service_name" string="Service"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Recent Manual Discounts List View -->
+        <record id="view_recent_manual_discount_tree" model="ir.ui.view">
+            <field name="name">Recent Manual Discounts List</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="priority">23</field>
+            <field name="arch" type="xml">
+                <list string="Recent Manual Discounts (Last 30 Days)" default_order="manual_discount_date desc" create="false" edit="false" decoration-success="manual_discount_date >= (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d')" decoration-warning="manual_discount_amount >= 5000">
+                    <field name="manual_discount_date" string="Date Applied"/>
+                    <field name="name" string="Booking Reference"/>
+                    <field name="patient_id" string="Patient"/>
+                    <field name="service_name" string="Service"/>
+                    <field name="manual_discount_amount" string="Discount Amount" sum="Total Recent Discounts"/>
+                    <field name="manual_discount_authorized_by" string="Authorized By"/>
+                    <field name="manual_discount_given_by" string="Applied By"/>
+                    <field name="manual_discount_reason" string="Reason"/>
+                    <field name="original_price" string="Original Price"/>
+                    <field name="final_price" string="Final Price"/>
+                    <button name="action_view_booking_details" type="object" icon="fa-eye" title="View Booking Details"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Manual Discount Search View -->
+        <record id="view_manual_discount_audit_search" model="ir.ui.view">
+            <field name="name">Manual Discount Audit Search</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="priority">20</field>
+            <field name="arch" type="xml">
+                <search string="Manual Discount Search">
+                    <!-- Search Fields -->
+                    <field name="name" string="Booking Reference"/>
+                    <field name="patient_id" string="Patient" filter_domain="['|', ('patient_id.name', 'ilike', self), ('patient_id.patient_id', 'ilike', self)]"/>
+                    <field name="manual_discount_authorized_by" string="Authorized By"/>
+                    <field name="manual_discount_given_by" string="Applied By"/>
+                    <field name="manual_discount_reason" string="Reason"/>
+                    <field name="service_name" string="Service"/>
+
+                    <!-- Filters -->
+                    <filter name="this_week" string="This Week" domain="[('manual_discount_date', '&gt;=', 'today -7d')]"/>
+                    <filter name="this_month" string="This Month" domain="[('manual_discount_date', '&gt;=', '=1d')]"/>
+                    <filter name="this_quarter" string="This Quarter" domain="[('manual_discount_date', '&gt;=', 'today -90d')]"/>
+                    
+                    <separator/>
+                    <filter name="high_discount" string="High Discount (&gt;5000)" domain="[('manual_discount_amount', '&gt;=', 5000)]"/>
+                    <filter name="medium_discount" string="Medium Discount (1000-5000)" domain="[('manual_discount_amount', '&gt;=', 1000), ('manual_discount_amount', '&lt;', 5000)]"/>
+                    <filter name="low_discount" string="Low Discount (&lt;1000)" domain="[('manual_discount_amount', '&lt;', 1000)]"/>
+                    
+                    <separator/>
+                    <filter name="aid_reason" string="Aid Cases" domain="[('manual_discount_reason', 'ilike', 'aid')]"/>
+                    <filter name="special_reason" string="Special Cases" domain="[('manual_discount_reason', 'ilike', 'special')]"/>
+                    
+                    <!-- Group By -->
+                    
+                        <filter name="group_by_authorized_by" string="Authorized By" context="{'group_by': 'manual_discount_authorized_by'}"/>
+                        <filter name="group_by_given_by" string="Applied By" context="{'group_by': 'manual_discount_given_by'}"/>
+                        <filter name="group_by_patient" string="Patient" context="{'group_by': 'patient_id'}"/>
+                        <filter name="group_by_service" string="Service" context="{'group_by': 'service_name'}"/>
+                        <filter name="group_by_date" string="Date" context="{'group_by': 'manual_discount_date:month'}"/>
+                        <filter name="group_by_month" string="Month" context="{'group_by': 'manual_discount_date:month'}"/>
+                        <filter name="group_by_week" string="Week" context="{'group_by': 'manual_discount_date:week'}"/>
+                    </search>
+            </field>
+        </record>
+
+        <!-- Manual Discount Pivot View -->
+        <record id="view_manual_discount_pivot" model="ir.ui.view">
+            <field name="name">Manual Discount Pivot</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="priority">20</field>
+            <field name="arch" type="xml">
+                <pivot string="Manual Discount Analysis" sample="1">
+                    <field name="manual_discount_authorized_by" type="row"/>
+                    <field name="manual_discount_date" interval="month" type="col"/>
+                    <field name="manual_discount_amount" type="measure"/>
+                    <field name="original_price" type="measure"/>
+                    <field name="final_price" type="measure"/>
+                </pivot>
+            </field>
+        </record>
+
+        <!-- Manual Discount Graph View -->
+        <record id="view_manual_discount_graph" model="ir.ui.view">
+            <field name="name">Manual Discount Graph</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="priority">20</field>
+            <field name="arch" type="xml">
+                <graph string="Manual Discount Analytics" sample="1">
+                    <field name="manual_discount_authorized_by"/>
+                    <field name="manual_discount_amount" type="measure"/>
+                </graph>
+            </field>
+        </record>
+
+        <!-- Detailed Manual Discount Form View -->
+        <record id="view_manual_discount_detail_form" model="ir.ui.view">
+            <field name="name">Manual Discount Detail Form</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="priority">25</field>
+            <field name="arch" type="xml">
+                <form string="Manual Discount Details" create="false" edit="false">
+                    <header>
+                        <field name="state" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name"/>
+                            </h1>
+                            <h2>
+                                Manual Discount: <field name="currency_id" invisible="1"/><field name="manual_discount_amount" class="oe_inline"/>
+                            </h2>
+                        </div>
+                        
+                        <group>
+                            <group string="Patient Information">
+                                <field name="patient_id"/>
+                                <field name="service_name"/>
+                                <field name="booking_date"/>
+                            </group>
+                            <group string="Pricing Information">
+                                <field name="original_price"/>
+                                <field name="discount_amount" string="Code/Referral Discount"/>
+                                <field name="manual_discount_amount"/>
+                                <field name="final_price"/>
+                                <field name="total_discount_amount"/>
+                                <field name="discount_percentage" string="Total Discount %"/>
+                            </group>
+                        </group>
+
+                        <group string="Manual Discount Authorization">
+                            <group>
+                                <field name="manual_discount_authorized_by"/>
+                                <field name="manual_discount_given_by"/>
+                                <field name="manual_discount_date"/>
+                            </group>
+                            <group>
+                                <field name="manual_discount_reason" widget="text"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="Session Payments">
+                                <field name="session_payment_ids" readonly="1">
+                                    <list>
+                                        <field name="session_number"/>
+                                        <field name="session_date"/>
+                                        <field name="session_price"/>
+                                        <field name="final_price"/>
+                                        <field name="paid_status"/>
+                                        <field name="payment_date"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+    </data>
+</odoo>

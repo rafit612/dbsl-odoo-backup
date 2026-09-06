@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Auto-assign admin user to Steadfast Manager group -->
+        <record id="admin_steadfast_manager_assignment" model="res.users">
+            <field name="id" ref="base.user_admin"/>
+            <field name="groups_id" eval="[(4, ref('dbsl_steadfast_courier.group_steadfast_manager'))]"/>
+        </record>
+
+        <!-- Auto-assign any existing users to Steadfast User group -->
+        <function model="res.users" name="_auto_assign_steadfast_groups"/>
+
+    </data>
+</odoo>

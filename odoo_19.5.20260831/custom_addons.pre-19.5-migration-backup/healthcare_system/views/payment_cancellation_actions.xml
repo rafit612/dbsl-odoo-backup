@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        
+        <!-- Payment Cancellation Tracking Actions -->
+        
+        <!-- Main Action -->
+        <record id="action_payment_cancellation" model="ir.actions.act_window">
+            <field name="name">Payment Cancellations</field>
+            <field name="res_model">hospital.payment.cancellation</field>
+            <field name="view_mode">list,form,kanban</field>
+            <field name="view_id" ref="view_payment_cancellation_list"/>
+            <field name="search_view_id" ref="view_payment_cancellation_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No payment cancellations recorded yet
+                </p>
+                <p>
+                    Payment cancellations are automatically tracked when payments are cancelled.<br/>
+                    This provides a complete audit trail of all cancelled payments.
+                </p>
+                <p>
+                    <strong>Features:</strong><br/>
+                    • Complete cancellation history<br/>
+                    • Reason tracking<br/>
+                    • Impact assessment<br/>
+                    • Financial audit trail
+                </p>
+            </field>
+            <field name="context">{
+                'search_default_filter_this_month': 1,
+                'search_default_group_payment_type': 1
+            }</field>
+        </record>
+
+        <!-- Analytics Action -->
+        <record id="action_payment_cancellation_analytics" model="ir.actions.act_window">
+            <field name="name">Cancellation Analytics</field>
+            <field name="res_model">hospital.payment.cancellation.analytics</field>
+            <field name="view_mode">graph,pivot</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No cancellation data for analytics yet
+                </p>
+                <p>
+                    Payment cancellation analytics help you understand:<br/>
+                    • Cancellation trends over time<br/>
+                    • Most cancelled payment types<br/>
+                    • Financial impact of cancellations<br/>
+                    • Session impact analysis
+                </p>
+            </field>
+        </record>
+
+        <!-- Today's Cancellations Action -->
+        <record id="action_today_payment_cancellations" model="ir.actions.act_window">
+            <field name="name">Today's Cancellations</field>
+            <field name="res_model">hospital.payment.cancellation</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('cancellation_date', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0))), ('cancellation_date', '&lt;=', datetime.datetime.combine(context_today(), datetime.time(23,59,59)))]</field>
+            <field name="context">{'search_default_group_payment_type': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No payment cancellations today
+                </p>
+                <p>Great! No payments were cancelled today.</p>
+            </field>
+        </record>
+
+        <!-- Full Package Cancellations Action -->
+        <record id="action_full_package_cancellations" model="ir.actions.act_window">
+            <field name="name">Full Package Cancellations</field>
+            <field name="res_model">hospital.payment.cancellation</field>
+            <field name="view_mode">list,form,kanban</field>
+            <field name="domain">[('original_payment_type', '=', 'full')]</field>
+            <field name="context">{'search_default_filter_this_month': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No full package payment cancellations
+                </p>
+                <p>
+                    Full package payment cancellations have the highest impact as they:<br/>
+                    • Revert all sessions to unpaid status<br/>
+                    • May revert booking status to draft<br/>
+                    • Affect multiple treatment sessions
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

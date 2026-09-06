@@ -1,0 +1,29 @@
+<templates>
+    <t t-name="dbsl_info_board.WidgetSalat">
+        <div class="dbsl-card dbsl-card-salat">
+            <div class="dbsl-card-body">
+                <t t-if="this.props.salatTimes">
+                    <div class="dbsl-salat-container" t-custom-ref="salatContainer">
+                        <t t-foreach="this.prayers" t-as="prayer" t-key="prayer.key">
+                            <t t-if="this.isUpcoming(prayer.key)">
+                                <div class="dbsl-salat-card featured">
+                                    <div class="dbsl-salat-label">Upcoming Prayer</div>
+                                    <div class="dbsl-salat-name" t-out="prayer.name"/>
+                                    <div class="dbsl-salat-countdown" t-out="this.state.countdown"/>
+                                    <div class="dbsl-salat-next-time" t-out="prayer.time"/>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="dbsl-salat-card">
+                                    <div class="dbsl-salat-name" t-out="prayer.name"/>
+                                    <div class="dbsl-salat-time" t-out="prayer.time"/>
+                                </div>
+                            </t>
+                        </t>
+                    </div>
+                </t>
+                <div t-else="" class="text-muted p-3 text-center">No salat times configured</div>
+            </div>
+        </div>
+    </t>
+</templates>

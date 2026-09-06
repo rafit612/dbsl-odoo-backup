@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- In-charge Commission report: used by the date-range wizard. -->
+    <record id="action_report_incharge_commission" model="ir.actions.report">
+        <field name="name">In-charge Commission Report</field>
+        <field name="model">commission.record</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">installment_management.report_incharge_commission</field>
+        <field name="report_file">installment_management.report_incharge_commission</field>
+        <field name="print_report_name">'In-charge Commissions'</field>
+    </record>
+
+</odoo>

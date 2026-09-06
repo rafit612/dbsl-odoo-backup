@@ -1,0 +1,209 @@
+<!-- views/kiosk_views.xml -->
+<odoo>
+    <!-- Kiosk Display Form View -->
+    <record id="view_kiosk_display_form" model="ir.ui.view">
+        <field name="name">kiosk.display.form</field>
+        <field name="model">kiosk.display</field>
+        <field name="arch" type="xml">
+            <form string="Patient Appointment Kiosk" class="kiosk_form" create="false" edit="false">
+                <sheet>
+                    <!-- Header Section -->
+                    <div class="kiosk-header" style="text-align: center; margin-bottom: 40px; padding: 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 20px; color: white;">
+                        <h1 style="margin: 0; font-size: 3em; font-weight: 300; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
+                            🏥 Avante Aesthetic Center
+                        </h1>
+                        <p style="margin: 15px 0 0 0; font-size: 1.3em; opacity: 0.9;">
+                            Patient Appointment Information Kiosk
+                        </p>
+                    </div>
+
+                    <!-- Search Section -->
+                    <div class="search-section" style="text-align: center; margin-bottom: 40px; padding: 30px; background: #f8f9fa; border-radius: 15px; border: 2px dashed #007bff;">
+                        <h2 style="color: #2c3e50; margin-bottom: 20px; font-size: 1.8em;">
+                            📱 Enter Your Mobile Number
+                        </h2>
+                        <div style="display: inline-block; position: relative;">
+                            <field name="search_mobile"
+                                   placeholder="Enter 11-digit mobile number"
+                                   style="padding: 15px 20px; font-size: 1.5em; border: 3px solid #007bff; border-radius: 50px; width: 350px; text-align: center; outline: none;"/>
+                            <div style="margin-top: 15px; font-size: 1em; color: #6c757d;">
+                                Example: 01754XXXXXX
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Patient Name Display -->
+                    <div invisible="not patient_name" style="text-align: center; margin-bottom: 20px; padding: 15px; background: #e7f3ff; border-radius: 10px; border: 2px solid #007bff;">
+                        <h3 style="margin: 0; color: #0056b3;">
+                            👤 Welcome, <field name="patient_name" readonly="1" style="font-weight: bold; color: #0056b3;" nolabel="1"/>
+                        </h3>
+                    </div>
+
+                    <!-- Appointments Display Section -->
+                    <div class="appointments-section" invisible="not appointment_ids">
+                        <h2 style="text-align: center; color: #2c3e50; margin-bottom: 30px; font-size: 2em;">
+                            📅 Your Appointments Today
+                        </h2>
+
+                        <field name="appointment_ids" readonly="1" nolabel="1">
+                            <list decoration-info="state == 'draft'"
+                                  decoration-warning="state == 'confirmed'"
+                                  decoration-success="state == 'ongoing'"
+                                  decoration-muted="state == 'done'"
+                                  create="false"
+                                  edit="false"
+                                  delete="false">
+
+                                <field name="serial_number" string="Serial #"
+                                       widget="badge"
+                                       decoration-bf="1"/>
+
+                                <field name="appointment_date" string="Time"/>
+
+                                <field name="doctor_id" string="👨‍⚕️ Doctor"/>
+
+                                <field name="service_name" string="🏥 Service"/>
+
+                                <field name="queue_position" string="Queue Position"
+                                       optional="show"/>
+
+                                <field name="estimated_time" string="⏰ Estimated Wait"
+                                       optional="show"/>
+
+                                <field name="state" string="Status"
+                                       widget="badge"
+                                       decoration-info="state == 'draft'"
+                                       decoration-warning="state == 'confirmed'"
+                                       decoration-success="state == 'ongoing'"
+                                       decoration-muted="state == 'done'"/>
+                            </list>
+                        </field>
+                    </div>
+
+                    <!-- No Appointments Message -->
+                    <div invisible="appointment_ids or not search_mobile"
+                         style="text-align: center; padding: 40px; background: #fff3cd; border-radius: 15px; border: 2px solid #ffc107; margin-top: 20px;">
+                        <h3 style="color: #856404; margin-bottom: 15px;">
+                            ⚠️ No Appointments Found
+                        </h3>
+                        <p style="color: #856404; font-size: 1.1em;">
+                            No appointments found for this mobile number today.<br/>
+                            Please check your number or contact reception for assistance.
+                        </p>
+                    </div>
+
+                    <!-- Instructions Section -->
+                    <div style="margin-top: 40px; padding: 20px; background: #e7f3ff; border-radius: 15px; border-left: 5px solid #007bff;">
+                        <h3 style="color: #0056b3; margin-bottom: 15px;">📋 Instructions:</h3>
+                        <ul style="color: #0056b3; font-size: 1.1em; line-height: 1.6;">
+                            <li><strong>Serial Number:</strong> Your position in today's appointment list</li>
+                            <li><strong>Queue Position:</strong> How many patients are ahead of you</li>
+                            <li><strong>Status:</strong>
+                                <span style="color: #17a2b8;">Draft</span> = Scheduled,
+                                <span style="color: #ffc107;">Confirmed</span> = Confirmed,
+                                <span style="color: #28a745;">Ongoing</span> = In Progress
+                            </li>
+                            <li><strong>Need Help?</strong> Please visit the reception desk</li>
+                        </ul>
+                    </div>
+
+                    <!-- Emergency Contact -->
+                    <div style="text-align: center; margin-top: 30px; padding: 20px; background: #f8d7da; border-radius: 15px; border: 2px solid #dc3545;">
+                        <h4 style="color: #721c24; margin-bottom: 10px;">🚨 Emergency Contact</h4>
+                        <p style="color: #721c24; font-size: 1.1em;">
+                            For emergencies, please contact reception immediately<br/>
+                            📞 Emergency: +880-XXX-XXXX
+                        </p>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Kiosk Settings Form View -->
+    <record id="view_kiosk_settings_form" model="ir.ui.view">
+        <field name="name">kiosk.settings.form</field>
+        <field name="model">kiosk.settings</field>
+        <field name="arch" type="xml">
+            <form string="Kiosk Settings">
+                <sheet>
+                    <group>
+                        <group string="Display Settings">
+                            <field name="name"/>
+                            <field name="welcome_message"/>
+                            <field name="refresh_interval"/>
+                        </group>
+                        <group string="Features">
+                            <field name="show_queue_position"/>
+                            <field name="show_estimated_time"/>
+                            <field name="emergency_message"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Kiosk Settings List View -->
+    <record id="view_kiosk_settings_list" model="ir.ui.view">
+        <field name="name">kiosk.settings.list</field>
+        <field name="model">kiosk.settings</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="refresh_interval"/>
+                <field name="show_queue_position"/>
+                <field name="show_estimated_time"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_kiosk_display" model="ir.actions.act_window">
+        <field name="name">Patient Kiosk</field>
+        <field name="res_model">kiosk.display</field>
+        <field name="view_mode">form</field>
+        <field name="target">fullscreen</field>
+        <field name="context">{'create': False, 'edit': False}</field>
+    </record>
+
+    <record id="action_kiosk_settings" model="ir.actions.act_window">
+        <field name="name">Kiosk Settings</field>
+        <field name="res_model">kiosk.settings</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Public Kiosk Action (no login required) -->
+    <record id="action_public_kiosk" model="ir.actions.act_window">
+        <field name="name">Appointment Kiosk</field>
+        <field name="res_model">kiosk.display</field>
+        <field name="view_mode">form</field>
+        <field name="target">fullscreen</field>
+        <field name="context">{'form_view_initial_mode': 'edit', 'create': False, 'edit': True}</field>
+    </record>
+
+    <!-- Menu Items -->
+    <menuitem id="kiosk_main_menu"
+              name="🖥️ Kiosk Mode"
+              sequence="99"
+              web_icon="healthcare_system,static/description/kiosk_icon.png"/>
+
+    <menuitem id="menu_kiosk_display"
+              name="Patient Kiosk Display"
+              parent="kiosk_main_menu"
+              action="action_kiosk_display"
+              sequence="1"/>
+
+    <menuitem id="menu_kiosk_settings"
+              name="Kiosk Settings"
+              parent="kiosk_main_menu"
+              action="action_kiosk_settings"
+              sequence="2"/>
+
+    <!-- Add Kiosk to Reception Menu as well -->
+    <menuitem id="menu_reception_kiosk"
+              name="🖥️ Patient Kiosk"
+              parent="reception"
+              action="action_kiosk_display"
+              sequence="99"/>
+</odoo>

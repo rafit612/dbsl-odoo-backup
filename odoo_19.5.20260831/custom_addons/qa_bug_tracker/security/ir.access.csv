@@ -1,0 +1,19 @@
+id,name,model_id,group_id/id,operation,domain
+access_qa_bug_report_user,qa.bug.report.user,qa.bug.report,base.group_user,cru,
+access_qa_bug_report_manager,qa.bug.report.manager,qa.bug.report,project.group_project_manager,crud,
+qa_bug_report_comp_rule,Bug Report: multi-company,qa.bug.report,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_qa_bug_stage_user,qa.bug.stage.user,qa.bug.stage,base.group_user,r,
+access_qa_bug_stage_manager,qa.bug.stage.manager,qa.bug.stage,project.group_project_manager,crud,
+access_qa_environment_user,qa.environment.user,qa.environment,base.group_user,cru,
+access_qa_environment_manager,qa.environment.manager,qa.environment,project.group_project_manager,crud,
+access_qa_test_run_user,qa.test.run.user,qa.test.run,base.group_user,cru,
+access_qa_test_run_manager,qa.test.run.manager,qa.test.run,project.group_project_manager,crud,
+access_qa_test_case_user,qa.test.case.user,qa.test.case,base.group_user,cru,
+access_qa_test_case_manager,qa.test.case.manager,qa.test.case,project.group_project_manager,crud,
+qa_test_case_comp_rule,Test Case: multi-company,qa.test.case,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_qa_test_execution_user,qa.test.execution.user,qa.test.execution,base.group_user,cru,
+access_qa_test_execution_manager,qa.test.execution.manager,qa.test.execution,project.group_project_manager,crud,
+access_qa_audit_user,qa.audit.user,qa.audit,base.group_user,cru,
+access_qa_audit_manager,qa.audit.manager,qa.audit,project.group_project_manager,crud,
+access_qa_audit_item_user,qa.audit.item.user,qa.audit.item,base.group_user,cru,
+access_qa_audit_item_manager,qa.audit.item.manager,qa.audit.item,project.group_project_manager,crud,

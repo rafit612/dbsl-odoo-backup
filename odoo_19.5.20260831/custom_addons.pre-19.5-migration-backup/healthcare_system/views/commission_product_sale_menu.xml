@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Commission Product Sale Main Menu -->
+    <menuitem 
+        id="menu_commission_product_sale_main" 
+        name="Commission Products"
+        parent="menu_services_main"
+        sequence="45"/>
+
+    <!-- Commission Product Sale Sub-Menus -->
+    
+    <!-- Today's Sales -->
+    <menuitem 
+        id="menu_commission_product_sale_today" 
+        name="Today's Sales"
+        parent="menu_commission_product_sale_main"
+        action="action_commission_product_sale"
+        sequence="10"/>
+    
+    <!-- All Sales -->
+    <menuitem 
+        id="menu_commission_product_sale_all" 
+        name="All Sales"
+        parent="menu_commission_product_sale_main"
+        action="action_commission_product_sale_all"
+        sequence="20"/>
+
+    <!-- Draft Sales -->
+    <menuitem 
+        id="menu_commission_product_sale_draft" 
+        name="Draft Sales"
+        parent="menu_commission_product_sale_main"
+        action="action_commission_product_sale_draft"
+        sequence="30"/>
+
+    <!-- Confirmed Sales -->
+    <menuitem 
+        id="menu_commission_product_sale_confirmed" 
+        name="Confirmed Sales"
+        parent="menu_commission_product_sale_main"
+        action="action_commission_product_sale_confirmed"
+        sequence="40"/>
+
+    <!-- Delivered Sales -->
+    <menuitem 
+        id="menu_commission_product_sale_delivered" 
+        name="Delivered Sales"
+        parent="menu_commission_product_sale_main"
+        action="action_commission_product_sale_delivered"
+        sequence="50"/>
+
+    <!-- Payment Management Sub-Menu -->
+    <menuitem 
+        id="menu_commission_product_sale_payment" 
+        name="Payment Management"
+        parent="menu_commission_product_sale_main"
+        sequence="60"/>
+
+    <!-- Payment Pending -->
+    <menuitem 
+        id="menu_commission_product_sale_payment_pending" 
+        name="Payment Pending"
+        parent="menu_commission_product_sale_payment"
+        action="action_commission_product_sale_payment_pending"
+        sequence="10"/>
+
+    <!-- Customer Management Sub-Menu -->
+    <menuitem 
+        id="menu_commission_product_sale_customers" 
+        name="Customer Management"
+        parent="menu_commission_product_sale_main"
+        sequence="70"/>
+
+    <!-- Non-Registered Customers -->
+    <menuitem 
+        id="menu_commission_product_sale_non_registered" 
+        name="Non-Registered Customer Sales"
+        parent="menu_commission_product_sale_customers"
+        action="action_commission_product_sale_non_registered"
+        sequence="10"/>
+
+    <!-- Analytics Sub-Menu -->
+    <menuitem 
+        id="menu_commission_product_sale_analytics" 
+        name="Sales Analytics"
+        parent="menu_commission_product_sale_main"
+        sequence="80"/>
+    
+    <!-- Product Sales Analytics -->
+    <menuitem 
+        id="menu_commission_product_analytics" 
+        name="Product Performance"
+        parent="menu_commission_product_sale_analytics"
+        action="action_commission_product_analytics"
+        sequence="10"/>
+    
+    <!-- Top Selling Products -->
+    <menuitem 
+        id="menu_commission_top_sellers" 
+        name="Top Selling Products"
+        parent="menu_commission_product_sale_analytics"
+        action="action_commission_product_top_sellers"
+        sequence="20"/>
+
+</odoo>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Delivery Status Checking Wizard Form View -->
+        <record id="view_steadfast_delivery_status_wizard_form" model="ir.ui.view">
+            <field name="name">steadfast.delivery.status.wizard.form</field>
+            <field name="model">steadfast.delivery.status.wizard</field>
+            <field name="arch" type="xml">
+                <form string="🔍 Check Delivery Status">
+                    <header>
+                        <button name="action_search_status" string="🔍 Search Status" type="object"
+                                class="btn-primary" invisible="search_executed"/>
+                        <button name="action_save_as_log" string="💾 Save as Log Entry" type="object"
+                                class="btn-success" invisible="not can_save" confirm="Save this consignment as a log entry for automatic tracking?"/>
+                        <button name="action_check_balance" string="💰 Check Balance" type="object"
+                                class="btn-info"/>
+                        <button name="action_test_api_connection" string="🔧 Test API" type="object"
+                                class="btn-warning"/>
+                        <button name="action_reset_search" string="🔄 New Search" type="object"
+                                class="btn-secondary" invisible="not search_executed"/>
+                        <button name="action_open_tracking_portal" string="🌐 Open Tracking Portal" type="object"
+                                class="btn-warning" invisible="not tracking_code"/>
+                    </header>
+
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="search_type" widget="radio" options="{'horizontal': true}"
+                                       invisible="search_executed"/>
+                                <span invisible="not search_executed">Search Results</span>
+                            </h1>
+                        </div>
+
+                        <!-- Search Section -->
+                        <group name="search_section" string="Search Parameters" invisible="search_executed">
+                            <group>
+                                <field name="search_value" placeholder="Enter ID/Code to search..."
+                                       required="1" invisible="search_executed"/>
+                                <field name="steadfast_config_id" options="{'no_create': True}"/>
+                            </group>
+                        </group>
+
+                        <!-- Results Section -->
+                        <group name="results_section" string="Search Results" invisible="not search_executed">
+                            <group name="result_status" invisible="result_found">
+                                <div class="alert alert-warning" invisible="not search_executed or result_found">
+                                    <strong>No Results Found</strong>
+                                    <p><field name="error_message" nolabel="1" readonly="1"/></p>
+                                </div>
+                            </group>
+
+                            <group name="consignment_details" invisible="not result_found">
+                                <div class="alert alert-success" invisible="not result_found">
+                                    <strong>✅ Consignment Found!</strong>
+                                </div>
+                                <field name="consignment_id" readonly="1"/>
+                                <field name="invoice_id" readonly="1"/>
+                                <field name="tracking_code" readonly="1"/>
+                                <field name="status" readonly="1" widget="badge"/>
+                                <field name="delivery_charge" readonly="1"/>
+                                <field name="cod_amount" readonly="1"/>
+                                <field name="last_update" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <!-- Tracking Message -->
+                        <group name="tracking_message_section" invisible="not result_found">
+                            <field name="tracking_message" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Save Options -->
+                        <group name="save_options" string="Save Options" invisible="not can_save">
+                            <field name="save_as_log" widget="boolean_toggle"/>
+                        </group>
+
+                        <!-- Hidden Fields -->
+                        <group invisible="1">
+                            <field name="search_executed"/>
+                            <field name="can_save"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Delivery Status Checking Wizard Action -->
+        <record id="action_steadfast_delivery_status_wizard" model="ir.actions.act_window">
+            <field name="name">🔍 Check Delivery Status</field>
+            <field name="res_model">steadfast.delivery.status.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{}</field>
+        </record>
+
+    </data>
+</odoo>

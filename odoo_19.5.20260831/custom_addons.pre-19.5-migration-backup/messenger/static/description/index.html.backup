@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meta Connect Pro - Facebook & Instagram Messenger for Odoo</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: #f5f5f5; color: #333; line-height: 1.6;">
+
+    <!-- Hero Banner -->
+    <div style="background: linear-gradient(135deg, #0084ff 0%, #667eea 50%, #e94057 100%); color: white; padding: 60px 20px; text-align: center;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <img src="banner.png" alt="Meta Connect Pro Banner" style="max-width: 100%; height: auto; margin-bottom: 20px;">
+            <h1 style="font-size: 2.5em; margin: 20px 0; font-weight: 700;">Meta Connect Pro</h1>
+            <p style="font-size: 1.3em; margin: 15px 0;">Facebook & Instagram Messaging for Odoo</p>
+            <p style="font-size: 1.1em; opacity: 0.95;">🚀 Handle 1000+ Messages/Minute | 📱 Dual Platform Support | 🏢 Unlimited Pages</p>
+        </div>
+    </div>
+
+    <!-- Features Grid -->
+    <div style="background: white; padding: 60px 20px;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <h2 style="text-align: center; font-size: 2.2em; margin-bottom: 50px; color: #2c3e50;">✨ Key Features</h2>
+
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 50%; padding: 20px; vertical-align: top;">
+                        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; min-height: 250px;">
+                            <div style="font-size: 3em; margin-bottom: 15px;">📱</div>
+                            <h3 style="color: #0084ff; font-size: 1.4em; margin-bottom: 15px;">Dual Platform Support</h3>
+                            <p style="margin: 0; line-height: 1.8;">
+                                ✓ Facebook Messenger (Official API)<br>
+                                ✓ Instagram Direct Messages<br>
+                                ✓ Automatic platform detection<br>
+                                ✓ Unified inbox in Odoo Discuss<br>
+                                ✓ Real-time sync
+                            </p>
+                        </div>
+                    </td>
+                    <td style="width: 50%; padding: 20px; vertical-align: top;">
+                        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; min-height: 250px;">
+                            <div style="font-size: 3em; margin-bottom: 15px;">⚡</div>
+                            <h3 style="color: #0084ff; font-size: 1.4em; margin-bottom: 15px;">High-Volume Performance</h3>
+                            <p style="margin: 0; line-height: 1.8;">
+                                ✓ 1000+ messages per minute<br>
+                                ✓ Asynchronous queue processing<br>
+                                ✓ Auto-retry for failed messages<br>
+                                ✓ Perfect for ad campaigns<br>
+                                ✓ No timeout issues
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="width: 50%; padding: 20px; vertical-align: top;">
+                        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; min-height: 250px;">
+                            <div style="font-size: 3em; margin-bottom: 15px;">💬</div>
+                            <h3 style="color: #0084ff; font-size: 1.4em; margin-bottom: 15px;">Rich Media Support</h3>
+                            <p style="margin: 0; line-height: 1.8;">
+                                ✓ Text messages<br>
+                                ✓ Images and photos<br>
+                                ✓ Videos and GIFs<br>
+                                ✓ Audio & voice notes<br>
+                                ✓ File attachments
+                            </p>
+                        </div>
+                    </td>
+                    <td style="width: 50%; padding: 20px; vertical-align: top;">
+                        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; min-height: 250px;">
+                            <div style="font-size: 3em; margin-bottom: 15px;">🏢</div>
+                            <h3 style="color: #0084ff; font-size: 1.4em; margin-bottom: 15px;">Multi-Page Management</h3>
+                            <p style="margin: 0; line-height: 1.8;">
+                                ✓ Unlimited Facebook Pages<br>
+                                ✓ Multiple Instagram accounts<br>
+                                ✓ Page-specific tokens<br>
+                                ✓ Independent configs<br>
+                                ✓ Per-page tracking
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- Marketing Images -->
+    <div style="background: #f8f9fa; padding: 60px 20px;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <h2 style="text-align: center; font-size: 2.2em; margin-bottom: 50px; color: #2c3e50;">🚀 Why Choose Meta Connect Pro?</h2>
+
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 50%; padding: 15px; vertical-align: top;">
+                        <div style="background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 5px 20px rgba(0,0,0,0.1);">
+                            <img src="images/e732409b-ca01-40f9-829e-b5dd6c47911c.png" alt="Seamless Integration" style="width: 100%; display: block;">
+                            <div style="padding: 25px; text-align: center;">
+                                <h4 style="color: #1f2937; margin: 0 0 15px 0; font-size: 1.3em;">Seamless Integration</h4>
+                                <p style="color: #6b7280; margin: 0; line-height: 1.7;">Connect Facebook & Instagram to Odoo. Handle all conversations from one unified inbox with real-time sync.</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="width: 50%; padding: 15px; vertical-align: top;">
+                        <div style="background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 5px 20px rgba(0,0,0,0.1);">
+                            <img src="images/d8dd2145-27f7-4a89-8186-e2458bee8170.png" alt="Feature Rich" style="width: 100%; display: block;">
+                            <div style="padding: 25px; text-align: center;">
+                                <h4 style="color: #1f2937; margin: 0 0 15px 0; font-size: 1.3em;">Complete Solution</h4>
+                                <p style="color: #6b7280; margin: 0; line-height: 1.7;">Unlimited pages • 1000+ msgs/min • Real-time sync • Page-specific security • Multi-platform</p>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- Visual Setup Guide Header -->
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 60px 20px;">
+        <div style="max-width: 1200px; margin: 0 auto; text-align: center; color: white;">
+            <h2 style="font-size: 2.2em; margin: 0 0 20px 0;">📸 Visual Setup Guide</h2>
+            <p style="font-size: 1.2em; margin: 0; opacity: 0.95;">Follow these step-by-step screenshots to complete your setup in minutes</p>
+        </div>
+    </div>
+
+    <!-- Screenshots -->
+    <div style="background: white; padding: 40px 20px;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+
+            <!-- Step 1 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #1877f2; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #1877f2; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">1</span>
+                    Go to Facebook Developer Portal
+                </h3>
+                <img src="screenshot/one_go to developer_facebook_com.png" alt="Step 1" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 2 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #1877f2; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #1877f2; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">2</span>
+                    Click "My Apps"
+                </h3>
+                <img src="screenshot/two_click_my_apps.png" alt="Step 2" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 3 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #1877f2; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #1877f2; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">3</span>
+                    Open Existing App or Create New One
+                </h3>
+                <img src="screenshot/three_if_you_have_created_apps_open_it_or_create_new_ones.png" alt="Step 3" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 4 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #1877f2; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #1877f2; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">4</span>
+                    Provide App Information
+                </h3>
+                <img src="screenshot/four_if_you_want_to_create_apps_then_give_this_information.png" alt="Step 4" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 5 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #1877f2; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #1877f2; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">5</span>
+                    Select These Options
+                </h3>
+                <img src="screenshot/five_select_this_options.png" alt="Step 5" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 6 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #1877f2; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #1877f2; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">6</span>
+                    Select or Create Business Profile
+                </h3>
+                <img src="screenshot/six_select_bussiness_profile_or_create.png" alt="Step 6" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 7 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #1877f2; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #1877f2; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">7</span>
+                    Complete Required Steps
+                </h3>
+                <img src="screenshot/seven_complete_this_steps_and_go_to_dashboard.png" alt="Step 7a" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); margin-bottom: 15px;">
+                <img src="screenshot/seven_complete_requirement_step.png" alt="Step 7b" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 8 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #c13584; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: linear-gradient(135deg, #1877f2 0%, #c13584 100%); color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">8</span>
+                    Setup Messenger and Instagram
+                </h3>
+                <img src="screenshot/eight_setup_messenger_and_instragram.png" alt="Step 8" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 9 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #1877f2; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #1877f2; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">9</span>
+                    Configure Messenger in App Dashboard
+                </h3>
+                <img src="screenshot/nine_configure_messenger.png" alt="Step 9" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 10 -->
+            <div style="background: #f8f9fa; padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1);">
+                <h3 style="color: #c13584; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #c13584; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">10</span>
+                    Configure Instagram in App Dashboard
+                </h3>
+                <img src="screenshot/ten_configure_instragram.png" alt="Step 10" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 11 -->
+            <div style="background: linear-gradient(to right, #e0f2fe 0%, #f0f9ff 100%); padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1); border: 2px solid #0ea5e9;">
+                <h3 style="color: #0369a1; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #0ea5e9; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">11</span>
+                    Configure Messenger in Odoo
+                </h3>
+                <img src="screenshot/eleven_also_configure_messenger_in_odoo.png" alt="Step 11" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+            <!-- Step 12 -->
+            <div style="background: linear-gradient(to right, #fef3c7 0%, #fde68a 100%); padding: 30px; margin-bottom: 30px; border-radius: 15px; box-shadow: 0 3px 15px rgba(0,0,0,0.1); border: 2px solid #f59e0b;">
+                <h3 style="color: #92400e; margin: 0 0 20px 0; font-size: 1.5em;">
+                    <span style="background: #f59e0b; color: white; padding: 8px 16px; border-radius: 50%; margin-right: 10px;">12</span>
+                    Configure Instagram in Odoo
+                </h3>
+                <img src="screenshot/twelve_also_configure_instragram.png" alt="Step 12" style="width: 100%; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Features List -->
+    <div style="background: #f8f9fa; padding: 60px 20px;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <h2 style="text-align: center; font-size: 2.2em; margin-bottom: 50px; color: #2c3e50;">📋 Complete Feature List</h2>
+
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 50%; padding: 20px; vertical-align: top;">
+                        <h3 style="color: #1877f2; font-size: 1.4em; margin-bottom: 15px;">🔄 Core Integration</h3>
+                        <ul style="line-height: 2; margin: 0; padding-left: 20px;">
+                            <li>Facebook Messenger (Graph API v21.0)</li>
+                            <li>Instagram Direct Messages (Graph API v21.0)</li>
+                            <li>Real-time bidirectional messaging</li>
+                            <li>Automatic platform detection</li>
+                            <li>Unified Odoo Discuss inbox</li>
+                            <li>Webhook verification & security</li>
+                        </ul>
+                    </td>
+                    <td style="width: 50%; padding: 20px; vertical-align: top;">
+                        <h3 style="color: #1877f2; font-size: 1.4em; margin-bottom: 15px;">📊 Multi-Page Support</h3>
+                        <ul style="line-height: 2; margin: 0; padding-left: 20px;">
+                            <li>Unlimited Facebook Pages</li>
+                            <li>Unlimited Instagram Business accounts</li>
+                            <li>Page-specific access tokens</li>
+                            <li>Independent page configurations</li>
+                            <li>Per-page performance tracking</li>
+                            <li>Separate Facebook & Instagram setups</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="width: 50%; padding: 20px; vertical-align: top;">
+                        <h3 style="color: #1877f2; font-size: 1.4em; margin-bottom: 15px;">⚡ Performance</h3>
+                        <ul style="line-height: 2; margin: 0; padding-left: 20px;">
+                            <li>Handles 1000+ messages per minute</li>
+                            <li>Asynchronous queue processing</li>
+                            <li>Automatic retry logic</li>
+                            <li>Perfect for ad campaigns</li>
+                            <li>No timeout issues</li>
+                            <li>Enterprise-grade scalability</li>
+                        </ul>
+                    </td>
+                    <td style="width: 50%; padding: 20px; vertical-align: top;">
+                        <h3 style="color: #1877f2; font-size: 1.4em; margin-bottom: 15px;">👥 User Management</h3>
+                        <ul style="line-height: 2; margin: 0; padding-left: 20px;">
+                            <li>Auto-assign conversations</li>
+                            <li>Round-robin distribution</li>
+                            <li>Least-busy agent assignment</li>
+                            <li>Random assignment option</li>
+                            <li>Manual assignment override</li>
+                            <li>Per-page assignment rules</li>
+                        </ul>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- Support Section -->
+    <div style="background: white; padding: 60px 20px;">
+        <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+            <h2 style="font-size: 2.2em; margin-bottom: 40px; color: #2c3e50;">📞 Support & Contact</h2>
+
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 25%; padding: 20px; text-align: center; vertical-align: top;">
+                        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; min-height: 150px;">
+                            <div style="font-size: 2.5em; margin-bottom: 15px;">✉️</div>
+                            <h4 style="color: #0084ff; margin: 0 0 10px 0;">Email Support</h4>
+                            <p style="margin: 0; color: #666;">info@dotbdsolutions.com</p>
+                        </div>
+                    </td>
+                    <td style="width: 25%; padding: 20px; text-align: center; vertical-align: top;">
+                        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; min-height: 150px;">
+                            <div style="font-size: 2.5em; margin-bottom: 15px;">🌐</div>
+                            <h4 style="color: #0084ff; margin: 0 0 10px 0;">Website</h4>
+                            <p style="margin: 0; color: #666;">dotbdsolutions.com</p>
+                        </div>
+                    </td>
+                    <td style="width: 25%; padding: 20px; text-align: center; vertical-align: top;">
+                        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; min-height: 150px;">
+                            <div style="font-size: 2.5em; margin-bottom: 15px;">📱</div>
+                            <h4 style="color: #0084ff; margin: 0 0 10px 0;">Free Support</h4>
+                            <p style="margin: 0; color: #666;">90 Days Included</p>
+                        </div>
+                    </td>
+                    <td style="width: 25%; padding: 20px; text-align: center; vertical-align: top;">
+                        <div style="background: #f8f9fa; padding: 30px; border-radius: 15px; min-height: 150px;">
+                            <div style="font-size: 2.5em; margin-bottom: 15px;">💼</div>
+                            <h4 style="color: #0084ff; margin: 0 0 10px 0;">Custom Dev</h4>
+                            <p style="margin: 0; color: #666;">Available on Request</p>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="background: #2c3e50; color: white; padding: 40px 20px; text-align: center;">
+        <div style="max-width: 1200px; margin: 0 auto;">
+            <p style="margin: 10px 0; font-size: 1.1em;"><strong>Meta Connect Pro</strong> - Facebook & Instagram Messenger Integration</p>
+            <p style="margin: 10px 0;">Developed by <strong>Dot BD Solutions Limited</strong></p>
+            <p style="margin: 10px 0;">Lead Developer: Rafiur Rahman Rafit</p>
+            <p style="margin: 10px 0;">Certified Odoo Partner | 5+ Years Experience</p>
+            <p style="margin: 20px 0 10px 0; opacity: 0.8;">© 2025 Dot BD Solutions Limited. All rights reserved.</p>
+            <p style="margin: 0; opacity: 0.7; font-size: 0.9em;">License: LGPL-3</p>
+        </div>
+    </div>
+
+</body>
+</html>

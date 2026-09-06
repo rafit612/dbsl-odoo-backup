@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Commission Withdrawal Wizard Form View -->
+    <record id="view_commission_withdrawal_wizard_form" model="ir.ui.view">
+        <field name="name">commission.withdrawal.wizard.form</field>
+        <field name="model">commission.withdrawal.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Create Commission Withdrawal">
+                <group>
+                    <group>
+                        <field name="employee_id"/>
+                        <field name="available_amount"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                    <group>
+                        <field name="withdrawal_amount"/>
+                        <field name="payment_date"/>
+                        <field name="auto_pay"/>
+                    </group>
+                </group>
+                <group>
+                    <field name="notes" placeholder="Optional notes..."/>
+                </group>
+                <footer>
+                    <button name="action_create_withdrawal" string="Create Withdrawal"
+                            type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Commission Withdrawal Wizard Action -->
+    <record id="action_commission_withdrawal_wizard" model="ir.actions.act_window">
+        <field name="name">Create Withdrawal</field>
+        <field name="res_model">commission.withdrawal.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

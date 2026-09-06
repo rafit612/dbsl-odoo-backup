@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- bKash Payment Icon (shown in payment method list) -->
+    <template id="payment_icon_bkash" name="bKash Payment Icon">
+        <span class="payment_icon_bkash">
+            <img src="/dbsl_payment_bkash/static/description/images/bkash_logo.png"
+                 alt="bKash"
+                 style="max-height: 40px; max-width: 40px; vertical-align: middle;"/>
+        </span>
+    </template>
+
+    <!-- bKash Payment Form Template -->
+    <template id="payment_form" name="bKash Payment Form">
+        <div class="o_payment_form">
+            <input type="hidden" name="provider_code" t-att-value="provider_code"/>
+            <input type="hidden" name="payment_method_code" t-att-value="payment_method_code"/>
+            <input type="hidden" name="amount" t-att-value="amount"/>
+            <input type="hidden" name="currency_id" t-att-value="currency_id"/>
+            <input type="hidden" name="reference" t-att-value="reference"/>
+
+            <div class="bkash_payment_info" style="text-align: center; padding: 20px;">
+                <img src="/dbsl_payment_bkash/static/description/images/bkash_logo.png"
+                     alt="bKash"
+                     style="max-height: 80px; margin-bottom: 15px;"/>
+                <p>You will be redirected to bKash to complete your payment securely.</p>
+                <p>Amount: <strong t-out="amount"/> <t t-out="currency_id and currency_id.name or 'BDT'"/></p>
+            </div>
+        </div>
+    </template>
+
+    <!-- bKash Payment Redirect Template -->
+    <template id="redirect_form" name="bKash Payment Redirect">
+        <t t-if="api_url">
+            <t t-set="url_parts" t-value="api_url.split('?')"/>
+            <t t-set="base_url" t-value="url_parts[0]"/>
+            <t t-set="query_string" t-value="url_parts[1] if len(url_parts) > 1 else ''"/>
+
+            <form t-att-action="base_url" method="get">
+                <!-- Parse query string and create hidden inputs for each parameter -->
+                <t t-if="query_string">
+                    <t t-foreach="query_string.rstrip('/').split('&amp;')" t-as="param">
+                        <t t-set="param_parts" t-value="param.split('=')"/>
+                        <t t-if="len(param_parts) == 2">
+                            <input type="hidden" t-att-name="param_parts[0]" t-att-value="param_parts[1]"/>
+                        </t>
+                    </t>
+                </t>
+            </form>
+        </t>
+        <t t-else="">
+            <div class="alert alert-danger">
+                <p>Error: Payment URL not available. Please try again.</p>
+            </div>
+        </t>
+    </template>
+
+    <!-- Snippet for Payment Partners Section on Homepage -->
+    <template id="payment_partner_snippet" name="bKash Payment Partner">
+        <section class="s_text_block pt32 pb32" data-snippet="s_text_block" data-name="Payment Partners">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-12 text-center">
+                        <h2 class="mb-3">Accepted Payment Methods</h2>
+                        <div class="payment_partners d-flex justify-content-center align-items-center flex-wrap gap-4">
+                            <div class="payment_partner_logo">
+                                <img src="/dbsl_payment_bkash/static/description/images/bkash_logo.png"
+                                     alt="bKash Payment Gateway"
+                                     class="img-fluid"
+                                     style="max-height: 80px; max-width: 80px;"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+
+</odoo>

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- Tree View -->
+        <record id="view_birthday_notification_log_tree" model="ir.ui.view">
+            <field name="name">birthday.notification.log.tree</field>
+            <field name="model">birthday.notification.log</field>
+            <field name="arch" type="xml">
+                <list string="Notification Logs" create="false" edit="false"
+                      decoration-success="status == 'sent'"
+                      decoration-danger="status == 'failed'">
+                    <field name="name"/>
+                    <field name="date"/>
+                    <field name="employee_id" optional="show"/>
+                    <field name="partner_id" optional="show"/>
+                    <field name="notification_type" widget="badge"
+                           decoration-info="notification_type == 'email'"
+                           decoration-warning="notification_type == 'sms'"/>
+                    <field name="status" widget="badge"
+                           decoration-success="status == 'sent'"
+                           decoration-danger="status == 'failed'"/>
+                    <field name="error_message" optional="hide"/>
+                    <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="view_birthday_notification_log_form" model="ir.ui.view">
+            <field name="name">birthday.notification.log.form</field>
+            <field name="model">birthday.notification.log</field>
+            <field name="arch" type="xml">
+                <form string="Notification Log" create="false" edit="false">
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button class="oe_stat_button" icon="fa-check-circle text-success"
+                                    invisible="status != 'sent'" disabled="1">
+                                <span class="o_stat_text">Sent</span>
+                            </button>
+                            <button class="oe_stat_button" icon="fa-times-circle text-danger"
+                                    invisible="status != 'failed'" disabled="1">
+                                <span class="o_stat_text">Failed</span>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <h1><field name="name"/></h1>
+                        </div>
+                        <group>
+                            <group string="Recipient">
+                                <field name="date"/>
+                                <field name="employee_id" invisible="not employee_id"/>
+                                <field name="partner_id" invisible="not partner_id"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                            <group string="Notification Details">
+                                <field name="notification_type"/>
+                                <field name="status"/>
+                            </group>
+                        </group>
+                        <group string="Error Details" invisible="status == 'sent'">
+                            <field name="error_message" readonly="1" nolabel="1"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Search View -->
+        <record id="view_birthday_notification_log_search" model="ir.ui.view">
+            <field name="name">birthday.notification.log.search</field>
+            <field name="model">birthday.notification.log</field>
+            <field name="arch" type="xml">
+                <search string="Search Logs">
+                    <field name="name"/>
+                    <field name="employee_id"/>
+                    <field name="partner_id"/>
+                    <separator/>
+                    <filter string="Sent" name="sent" domain="[('status', '=', 'sent')]"/>
+                    <filter string="Failed" name="failed" domain="[('status', '=', 'failed')]"/>
+                    <separator/>
+                    <filter string="Email" name="email" domain="[('notification_type', '=', 'email')]"/>
+                    <filter string="SMS" name="sms" domain="[('notification_type', '=', 'sms')]"/>
+                    <separator/>
+                    <filter string="Today" name="today" domain="[('date', '&gt;=', (context_today()).strftime('%Y-%m-%d 00:00:00')), ('date', '&lt;=', (context_today()).strftime('%Y-%m-%d 23:59:59'))]"/>
+                    <filter string="This Week" name="this_week" domain="[('date', '&gt;=', (context_today() - relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                    <filter string="This Month" name="this_month" domain="[('date', '&gt;=', (context_today()).strftime('%Y-%m-01'))]"/>
+                    <group expand="0" string="Group By">
+                        <filter string="Date" name="group_date" context="{'group_by': 'date:day'}"/>
+                        <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                        <filter string="Type" name="group_type" context="{'group_by': 'notification_type'}"/>
+                        <filter string="Employee" name="group_employee" context="{'group_by': 'employee_id'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="action_birthday_notification_logs" model="ir.actions.act_window">
+            <field name="name">Notification Logs</field>
+            <field name="res_model">birthday.notification.log</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_birthday_notification_log_search"/>
+            <field name="context">{'search_default_today': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No notification logs yet
+                </p>
+                <p>Birthday notification logs will appear here after sending notifications.</p>
+            </field>
+        </record>
+
+        <!-- Menu under Birthday -->
+        <menuitem id="menu_birthday_logs"
+            name="Notification Logs"
+            parent="menu_birthday_root"
+            action="action_birthday_notification_logs"
+            sequence="30"
+            groups="dbsl_birthday.group_birthday_manager"/>
+    </data>
+</odoo>

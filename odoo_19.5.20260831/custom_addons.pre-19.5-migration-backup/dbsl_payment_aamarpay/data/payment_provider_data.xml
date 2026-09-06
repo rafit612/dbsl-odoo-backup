@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="payment_provider_aamarpay" model="payment.provider">
+        <field name="code">aamarpay</field>
+        <field name="name">aamarPay</field>
+        <field name="image_128" type="base64" file="dbsl_payment_aamarpay/static/description/icon.png"/>
+        <field name="state">disabled</field>
+        <field name="is_published">False</field>
+        <field name="module_id" ref="base.module_dbsl_payment_aamarpay"/>
+        <field name="redirect_form_view_id" ref="aamarpay_redirect_form"/>
+    </record>
+
+</odoo>

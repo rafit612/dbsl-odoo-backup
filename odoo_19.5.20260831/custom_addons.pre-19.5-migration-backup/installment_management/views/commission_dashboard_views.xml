@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Management Dashboard Action -->
+    <record id="action_commission_dashboard" model="ir.actions.client">
+        <field name="name">Management Dashboard</field>
+        <field name="tag">commission_dashboard_action</field>
+        <field name="target">current</field>
+    </record>
+
+    <!-- Keep original client action (required by existing DB record) -->
+    <record id="action_org_chart_page" model="ir.actions.client">
+        <field name="name">Organization Chart</field>
+        <field name="tag">org_chart_page_action</field>
+        <field name="target">current</field>
+    </record>
+
+    <!-- New window action for org chart via employee kanban -->
+    <record id="action_org_chart_employees" model="ir.actions.act_window">
+        <field name="name">Organization Chart</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('active', '=', True)]</field>
+        <field name="context">{'search_default_group_parent': 1}</field>
+        <field name="target">current</field>
+    </record>
+
+    <!-- Dashboard Menu Item - Moved to commission_menu.xml to fix loading order -->
+
+    <!-- Portal Menu Items - Removed due to portal.portal_orders_menu not existing in Odoo 19 -->
+    <!-- Portal pages are accessible via direct URLs:
+         - /my/commission (Employee Portal)
+         - /my/sales (Employee Sales)
+         - /my/customers (Employee Customers)
+         - /my/installments (Customer Portal)
+         - /installment/check (Public Lookup)
+    -->
+
+</odoo>

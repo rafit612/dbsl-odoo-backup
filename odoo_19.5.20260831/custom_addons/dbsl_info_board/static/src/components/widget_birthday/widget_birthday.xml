@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetBirthday">
+        <div t-if="this.hasAny" class="dbsl-card dbsl-card-birthday" t-att-class="this.props.class">
+            <div class="dbsl-card-header border-0 mb-0 pb-0">
+                <div class="dbsl-card-icon"><i class="fa fa-gift"/></div>
+                <h3 class="dbsl-card-title ms-2">Celebrations</h3>
+            </div>
+            <div class="dbsl-card-body d-flex flex-column justify-content-center ps-2">
+                <t t-if="this.hasBirthdays">
+                    <div t-foreach="this.props.birthdays" t-as="bday" t-key="bday_index"
+                         class="dbsl-birthday-wish">
+                        <i class="fa fa-birthday-cake text-danger me-2"/>
+                        <span t-out="bday.message"/>
+                    </div>
+                </t>
+                <t t-if="this.hasSpecialDays">
+                    <div t-foreach="this.props.specialDays" t-as="special" t-key="special_index"
+                         class="dbsl-special-wish">
+                        <i class="fa fa-star text-warning me-2"/>
+                        <strong t-out="special.name"/>
+                        <span t-if="special.message" class="ms-1" t-out="special.message"/>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

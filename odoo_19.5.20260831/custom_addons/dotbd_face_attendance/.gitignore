@@ -1,0 +1,11 @@
+# Secrets / local-only
+CLAUDE.local.md
+*.env
+
+# Python
+__pycache__/
+*.pyc
+
+# The recognition server app lives in its own separate repo/folder
+# (../dotbd_face_attendance_server, a sibling of this Odoo installation, not nested inside
+# this module) — see ARCHITECTURE.md. Nothing server-related belongs in this .gitignore.

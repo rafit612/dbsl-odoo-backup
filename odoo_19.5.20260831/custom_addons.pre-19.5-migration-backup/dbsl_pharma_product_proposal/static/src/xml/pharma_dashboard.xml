@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+<t t-name="dbsl_pharma_product_proposal.PharmaDashboard">
+    <div class="pharma-dashboard">
+
+        <!-- ═══ HEADER ═══ -->
+        <div class="pd-header">
+            <div class="pd-header-left">
+                <div class="pd-header-icon">
+                    <i class="fa fa-flask"></i>
+                </div>
+                <div>
+                    <h1 class="pd-title">Regulatory Command Center</h1>
+                    <p class="pd-subtitle">
+                        Welcome, <t t-esc="state.data and state.data.user.name or 'User'"/>
+                        <span class="pd-badge pd-badge-role" t-if="state.data and state.data.user.is_admin">Admin</span>
+                        <span class="pd-badge pd-badge-role" t-elif="state.data and state.data.user.is_manager">Manager</span>
+                        <span class="pd-badge pd-badge-role" t-else="">User</span>
+                    </p>
+                </div>
+            </div>
+            <div class="pd-header-right">
+                <select class="pd-select" t-on-change="onDateFilterChange">
+                    <option value="all" t-att-selected="state.dateFilter === 'all' ? 'selected' : undefined">All Time</option>
+                    <option value="this_month" t-att-selected="state.dateFilter === 'this_month' ? 'selected' : undefined">This Month</option>
+                    <option value="this_quarter" t-att-selected="state.dateFilter === 'this_quarter' ? 'selected' : undefined">This Quarter</option>
+                    <option value="this_year" t-att-selected="state.dateFilter === 'this_year' ? 'selected' : undefined">This Year</option>
+                </select>
+                <button class="pd-btn pd-btn-refresh" t-on-click="onRefresh">
+                    <i class="fa fa-refresh"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div class="pd-loading" t-if="state.loading">
+            <div class="pd-spinner"></div>
+            <p>Loading dashboard data...</p>
+        </div>
+
+        <t t-if="!state.loading and state.data">
+
+            <!-- ═══ TAB NAVIGATION ═══ -->
+            <div class="pd-tabs">
+                <button t-att-class="'pd-tab ' + (state.activeTab === 'overview' ? 'active' : '')"
+                        t-on-click="() => this.setTab('overview')">
+                    <i class="fa fa-th-large"></i> Overview
+                </button>
+                <button t-att-class="'pd-tab ' + (state.activeTab === 'pipeline' ? 'active' : '')"
+                        t-on-click="() => this.setTab('pipeline')">
+                    <i class="fa fa-sitemap"></i> Pipeline
+                </button>
+                <button t-att-class="'pd-tab ' + (state.activeTab === 'analytics' ? 'active' : '')"
+                        t-on-click="() => this.setTab('analytics')">
+                    <i class="fa fa-bar-chart"></i> Analytics
+                </button>
+                <button t-att-class="'pd-tab ' + (state.activeTab === 'activity' ? 'active' : '')"
+                        t-on-click="() => this.setTab('activity')">
+                    <i class="fa fa-bell"></i> Activity
+                </button>
+            </div>
+
+            <!-- ═══════════════════════════════════════════════════════
+                 TAB: OVERVIEW (KPI Cards)
+                 ═══════════════════════════════════════════════════════ -->
+            <div t-if="state.activeTab === 'overview'" class="pd-tab-content pd-fade-in">
+
+                <!-- KPI Cards -->
+                <div class="pd-kpi-grid">
+                    <div class="pd-kpi-card pd-kpi-total" t-on-click="() => this.onKpiClick('total')">
+                        <div class="pd-kpi-icon"><i class="fa fa-file-text"></i></div>
+                        <div class="pd-kpi-body">
+                            <span class="pd-kpi-value" t-esc="state.data.kpis.total"/>
+                            <span class="pd-kpi-label">Total Proposals</span>
+                        </div>
+                    </div>
+                    <div class="pd-kpi-card pd-kpi-approved" t-on-click="() => this.onKpiClick('approved')">
+                        <div class="pd-kpi-icon"><i class="fa fa-check-circle"></i></div>
+                        <div class="pd-kpi-body">
+                            <span class="pd-kpi-value" t-esc="state.data.kpis.approved"/>
+                            <span class="pd-kpi-label">Approved</span>
+                        </div>
+                    </div>
+                    <div class="pd-kpi-card pd-kpi-progress" t-on-click="() => this.onKpiClick('in_progress')">
+                        <div class="pd-kpi-icon"><i class="fa fa-spinner"></i></div>
+                        <div class="pd-kpi-body">
+                            <span class="pd-kpi-value" t-esc="state.data.kpis.in_progress"/>
+                            <span class="pd-kpi-label">In Progress</span>
+                        </div>
+                    </div>
+                    <div class="pd-kpi-card pd-kpi-cancelled" t-on-click="() => this.onKpiClick('cancelled')">
+                        <div class="pd-kpi-icon"><i class="fa fa-times-circle"></i></div>
+                        <div class="pd-kpi-body">
+                            <span class="pd-kpi-value" t-esc="state.data.kpis.cancelled"/>
+                            <span class="pd-kpi-label">Cancelled</span>
+                        </div>
+                    </div>
+                    <div class="pd-kpi-card pd-kpi-workflow" t-on-click="() => this.onKpiClick('workflows')">
+                        <div class="pd-kpi-icon"><i class="fa fa-random"></i></div>
+                        <div class="pd-kpi-body">
+                            <span class="pd-kpi-value" t-esc="state.data.kpis.workflows"/>
+                            <span class="pd-kpi-label">Active Workflows</span>
+                        </div>
+                    </div>
+                    <div class="pd-kpi-card pd-kpi-countries" t-on-click="() => this.onKpiClick('countries')">
+                        <div class="pd-kpi-icon"><i class="fa fa-globe"></i></div>
+                        <div class="pd-kpi-body">
+                            <span class="pd-kpi-value" t-esc="state.data.kpis.countries"/>
+                            <span class="pd-kpi-label">Countries</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Charts Row -->
+                <div class="pd-chart-row">
+                    <div class="pd-card pd-card-chart">
+                        <h3 class="pd-card-title"><i class="fa fa-pie-chart"></i> By Workflow</h3>
+                        <div class="pd-chart-wrap">
+                            <canvas t-ref="workflowChart"/>
+                        </div>
+                    </div>
+                    <div class="pd-card pd-card-chart">
+                        <h3 class="pd-card-title"><i class="fa fa-line-chart"></i> Monthly Trend</h3>
+                        <div class="pd-chart-wrap">
+                            <canvas t-ref="trendChart"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Approval Rates -->
+                <div class="pd-card" t-if="state.data.approval_rates.length">
+                    <h3 class="pd-card-title"><i class="fa fa-trophy"></i> Approval Rates by Workflow</h3>
+                    <div class="pd-approval-rates">
+                        <t t-foreach="state.data.approval_rates" t-as="ar" t-key="ar.id">
+                            <div class="pd-approval-row" t-on-click="() => this.onWorkflowClick(ar.id)">
+                                <div class="pd-approval-info">
+                                    <span class="pd-approval-name" t-esc="ar.name"/>
+                                    <span class="pd-approval-stat">
+                                        <t t-esc="ar.approved"/> / <t t-esc="ar.total"/>
+                                    </span>
+                                </div>
+                                <div class="pd-progress-bar">
+                                    <div class="pd-progress-fill" t-attf-style="width: #{ar.rate}%;">
+                                        <span t-esc="ar.rate + '%'"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════════════════
+                 TAB: PIPELINE (Stage Funnels)
+                 ═══════════════════════════════════════════════════════ -->
+            <div t-if="state.activeTab === 'pipeline'" class="pd-tab-content pd-fade-in">
+                <t t-foreach="state.data.pipeline" t-as="wf" t-key="wf.id">
+                    <div class="pd-card pd-pipeline-card">
+                        <div class="pd-pipeline-header" t-on-click="() => this.onWorkflowClick(wf.id)">
+                            <div class="pd-pipeline-title">
+                                <span class="pd-pipeline-code" t-esc="wf.code"/>
+                                <span t-esc="wf.name"/>
+                            </div>
+                            <span class="pd-badge pd-badge-count">
+                                <t t-esc="wf.total"/> proposals
+                            </span>
+                        </div>
+                        <div class="pd-pipeline-stages">
+                            <t t-foreach="wf.stages" t-as="st" t-key="st.id">
+                                <div t-att-class="'pd-stage-pill ' + (st.is_approved ? 'pd-stage-approved' : (st.is_starting ? 'pd-stage-start' : ''))"
+                                     t-on-click="() => this.onStageClick(st.id)">
+                                    <span class="pd-stage-name" t-esc="st.name"/>
+                                    <span class="pd-stage-count" t-esc="st.count"/>
+                                </div>
+                                <t t-if="!st_last">
+                                    <div class="pd-stage-arrow">
+                                        <i class="fa fa-chevron-right"></i>
+                                    </div>
+                                </t>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+                <div class="pd-empty" t-if="!state.data.pipeline.length">
+                    <i class="fa fa-inbox"></i>
+                    <p>No pipelines to display</p>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════════════════
+                 TAB: ANALYTICS (Charts)
+                 ═══════════════════════════════════════════════════════ -->
+            <div t-if="state.activeTab === 'analytics'" class="pd-tab-content pd-fade-in">
+                <div class="pd-chart-row">
+                    <div class="pd-card pd-card-chart">
+                        <h3 class="pd-card-title"><i class="fa fa-bar-chart"></i> Proposal Types</h3>
+                        <div class="pd-chart-wrap">
+                            <canvas t-ref="typeChart"/>
+                        </div>
+                    </div>
+                    <div class="pd-card pd-card-chart">
+                        <h3 class="pd-card-title"><i class="fa fa-heartbeat"></i> Therapeutic Areas</h3>
+                        <div class="pd-chart-wrap pd-chart-wrap-tall">
+                            <canvas t-ref="therapeuticChart"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- eCTD Module Activity -->
+                <div class="pd-card" t-if="state.data.ectd_modules.length">
+                    <h3 class="pd-card-title"><i class="fa fa-book"></i> eCTD Module Activity</h3>
+                    <div class="pd-ectd-grid">
+                        <t t-foreach="state.data.ectd_modules" t-as="em" t-key="em.code">
+                            <div class="pd-ectd-item">
+                                <div class="pd-ectd-bar">
+                                    <div class="pd-ectd-fill" t-attf-style="width: #{Math.min(100, (em.count / (state.data.kpis.total || 1)) * 100)}%;"/>
+                                </div>
+                                <div class="pd-ectd-info">
+                                    <span class="pd-ectd-label" t-esc="em.label"/>
+                                    <span class="pd-ectd-count" t-esc="em.count"/>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════════════════
+                 TAB: ACTIVITY (Feed + Alerts)
+                 ═══════════════════════════════════════════════════════ -->
+            <div t-if="state.activeTab === 'activity'" class="pd-tab-content pd-fade-in">
+                <div class="pd-activity-grid">
+                    <!-- Recent Activity -->
+                    <div class="pd-card">
+                        <h3 class="pd-card-title"><i class="fa fa-history"></i> Recent Activity</h3>
+                        <div class="pd-activity-list" t-if="state.data.recent_activity.length">
+                            <t t-foreach="state.data.recent_activity" t-as="act" t-key="act_index">
+                                <div class="pd-activity-item" t-on-click="() => this.onProposalClick(act.proposal_id)">
+                                    <div class="pd-activity-icon" t-attf-style="color: #{getActionColor(act.action_type)}">
+                                        <i t-attf-class="fa #{getActionIcon(act.action_type)}"/>
+                                    </div>
+                                    <div class="pd-activity-body">
+                                        <div class="pd-activity-title">
+                                            <strong t-esc="act.user"/>
+                                            <span class="pd-activity-action" t-esc="getActionLabel(act.action_type)"/>
+                                            <span class="pd-activity-proposal" t-esc="act.proposal_name"/>
+                                        </div>
+                                        <div class="pd-activity-meta">
+                                            <span t-if="act.from_stage"><t t-esc="act.from_stage"/> <i class="fa fa-long-arrow-right"/> </span>
+                                            <span t-esc="act.to_stage"/>
+                                            <span class="pd-activity-date" t-esc="act.date"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                        <div class="pd-empty-small" t-else="">
+                            <i class="fa fa-check-circle"/>
+                            <p>No recent activity</p>
+                        </div>
+                    </div>
+
+                    <!-- Deadline Alerts -->
+                    <div class="pd-card">
+                        <h3 class="pd-card-title"><i class="fa fa-clock-o"></i> Deadline Alerts</h3>
+                        <div class="pd-deadline-list" t-if="state.data.deadline_alerts.length">
+                            <t t-foreach="state.data.deadline_alerts" t-as="dl" t-key="dl.id">
+                                <div t-att-class="'pd-deadline-item pd-deadline-' + dl.status"
+                                     t-on-click="() => this.onProposalClick(dl.id)">
+                                    <div class="pd-deadline-indicator">
+                                        <i t-attf-class="fa #{getDeadlineIcon(dl.status)}"/>
+                                    </div>
+                                    <div class="pd-deadline-body">
+                                        <div class="pd-deadline-title" t-esc="dl.name"/>
+                                        <div class="pd-deadline-meta">
+                                            <span t-esc="dl.workflow"/> &#8212; <span t-esc="dl.stage"/>
+                                        </div>
+                                    </div>
+                                    <div class="pd-deadline-right">
+                                        <div class="pd-deadline-date" t-esc="dl.deadline"/>
+                                        <div class="pd-deadline-delta" t-esc="getDeadlineLabel(dl)"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                        <div class="pd-empty-small" t-else="">
+                            <i class="fa fa-calendar-check-o"/>
+                            <p>No upcoming deadlines</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </t>
+    </div>
+</t>
+</templates>

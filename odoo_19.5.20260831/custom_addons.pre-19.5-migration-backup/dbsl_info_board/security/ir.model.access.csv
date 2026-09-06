@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_menu_bookmark_user,menu.bookmark,model_menu_bookmark,base.group_user,1,1,1,1
+access_dbsl_salat_time_user,dbsl.salat.time.user,model_dbsl_salat_time,base.group_user,1,0,0,0
+access_dbsl_salat_time_admin,dbsl.salat.time.admin,model_dbsl_salat_time,base.group_system,1,1,1,1
+access_dbsl_ramadan_schedule_user,dbsl.ramadan.schedule.user,model_dbsl_ramadan_schedule,base.group_user,1,0,0,0
+access_dbsl_ramadan_schedule_admin,dbsl.ramadan.schedule.admin,model_dbsl_ramadan_schedule,base.group_system,1,1,1,1
+access_dbsl_notice_user,dbsl.notice.user,model_dbsl_notice,base.group_user,1,0,0,0
+access_dbsl_notice_admin,dbsl.notice.admin,model_dbsl_notice,base.group_system,1,1,1,1
+access_dbsl_special_day_user,dbsl.special.day.user,model_dbsl_special_day,base.group_user,1,0,0,0
+access_dbsl_special_day_admin,dbsl.special.day.admin,model_dbsl_special_day,base.group_system,1,1,1,1

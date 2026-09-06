@@ -1,0 +1,904 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="face_floor_edit_page" name="Face Attendance Floor Map Editor">
+        <html>
+            <head>
+                <title>Floor Map — <t t-esc="floor_rec.name"/></title>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <style>
+                    body{margin:0;background:#0b0f19;color:#e5e7eb;
+                         font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+                         padding-right:220px;box-sizing:border-box}
+                    header{padding:12px 18px;background:#111827;display:flex;
+                           align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+                    header h1{font-size:16px;margin:0}
+                    .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 18px 0}
+                    .tabs a{color:#9ca3af;text-decoration:none;padding:6px 12px;border-radius:6px 6px 0 0;
+                            background:#111827;font-size:13px}
+                    .tabs a.active{color:#e5e7eb;background:#1f2937;font-weight:600}
+                    .toolbar{display:flex;gap:8px;align-items:center;padding:10px 18px;
+                             background:#111827;flex-wrap:wrap}
+                    button{background:#1f2937;color:#e5e7eb;border:1px solid #374151;
+                           border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+                    button:hover{background:#374151}
+                    button.danger{border-color:#7f1d1d;color:#fca5a5}
+                    select,input[type=text]{background:#1f2937;color:#e5e7eb;border:1px solid #374151;
+                           border-radius:6px;padding:4px 8px}
+                    .stage{padding:20px;overflow:auto}
+                    #canvas{position:relative;background:#111827 no-repeat center/contain;
+                            border:1px solid #1f2937;border-radius:8px}
+                    .floorObj{position:absolute;display:flex;align-items:center;justify-content:center;
+                              font-size:11px;color:#0b0f19;font-weight:600;cursor:move;
+                              user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+                    .floorObj.selected{outline:2px solid #f59e0b;outline-offset:2px}
+                    .floorObj .cone{position:absolute;top:-2px;left:50%;transform:translateX(-50%);
+                              width:0;height:0;border-left:7px solid transparent;
+                              border-right:7px solid transparent;border-bottom:12px solid #0b0f19}
+                    .rotateHandle{position:absolute;width:14px;height:14px;border-radius:50%;
+                              background:#f59e0b;border:2px solid #111827;cursor:grab;z-index:5}
+                    #coverageCanvas{position:absolute;top:0;left:0;pointer-events:none;z-index:1}
+                    #coverageCanvas.drawing{pointer-events:auto;cursor:crosshair}
+                    #zoneCanvas{position:absolute;top:0;left:0;pointer-events:none;z-index:2}
+                    #zoneCanvas.drawing{pointer-events:auto;cursor:crosshair}
+                    .sidepanel{position:fixed;right:220px;top:0;bottom:0;width:260px;background:#111827;
+                              border-left:1px solid #1f2937;padding:14px;display:none;overflow:auto}
+                    .sidepanel.open{display:block}
+                    .sidepanel label{display:block;margin:8px 0 2px;color:#9ca3af;font-size:11px}
+                    .sidepanel input,.sidepanel select{width:100%;box-sizing:border-box}
+                    .elementsPanel{position:fixed;right:0;top:0;bottom:0;width:220px;background:#111827;
+                              border-left:1px solid #1f2937;padding:14px;overflow:auto}
+                    .elementsPanel h3{margin-top:0;font-size:13px}
+                    .elRow{display:flex;align-items:center;gap:6px;padding:5px 2px;cursor:pointer;
+                           border-bottom:1px solid #1f2937;font-size:12px}
+                    .elRow:hover{background:#1f2937}
+                    .elSwatch{width:10px;height:10px;border-radius:2px;flex:none}
+                    .elName{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+                    .elKind{color:#9ca3af;font-size:10px;flex:none}
+                    .legend{font-size:11px;color:#9ca3af;padding:0 18px 10px}
+                </style>
+            </head>
+            <body>
+                <header>
+                    <h1>Floor Map — <t t-esc="floor_rec.name"/></h1>
+                    <div class="toolbar" style="padding:0;background:none;flex-wrap:wrap">
+                        <button id="addTable" type="button">+ Table</button>
+                        <button id="addChair" type="button">+ Chair</button>
+                        <button id="addWall" type="button">+ Wall</button>
+                        <button id="addGlassWall" type="button">+ Glass Wall</button>
+                        <button id="addDoor" type="button">+ Door</button>
+                        <button id="addLift" type="button">+ Lift</button>
+                        <button id="addWalkway" type="button">+ Walkway</button>
+                        <button id="addCamera" type="button">+ Camera</button>
+                        <button id="zoneToolBtn" type="button">▱ Draw Zone</button>
+                        <button id="aiFixLayoutBtn" type="button">✨ AI Fix Layout</button>
+                    </div>
+                </header>
+                <div class="tabs">
+                    <t t-foreach="floors" t-as="f">
+                        <a t-att-href="'/face_attendance/floor/%s/edit' % f.id"
+                           t-attf-class="#{f.id == floor_rec.id and 'active' or ''}">
+                            <t t-esc="f.name"/>
+                        </a>
+                    </t>
+                </div>
+                <p class="legend">Drag an object to move it. Click it to select — drag the orange
+                    handle above it to rotate (cameras: this is the direction it faces). Camera
+                    icons link to their real camera record.</p>
+                <div class="stage">
+                    <div id="canvasWrap" style="position:relative;display:inline-block">
+                        <div id="canvas" t-att-data-floor-id="floor_rec.id"
+                             t-att-style="'width:%spx;height:%spx' % (floor_rec.canvas_width, floor_rec.canvas_height)"/>
+                        <canvas id="coverageCanvas"
+                                t-att-width="floor_rec.canvas_width" t-att-height="floor_rec.canvas_height"
+                                t-att-style="'width:%spx;height:%spx' % (floor_rec.canvas_width, floor_rec.canvas_height)"/>
+                        <canvas id="zoneCanvas"
+                                t-att-width="floor_rec.canvas_width" t-att-height="floor_rec.canvas_height"
+                                t-att-style="'width:%spx;height:%spx' % (floor_rec.canvas_width, floor_rec.canvas_height)"/>
+                    </div>
+                </div>
+                <div class="elementsPanel" id="elementsPanel">
+                    <h3>All Elements</h3>
+                    <div id="elementsList"/>
+                </div>
+                <div class="sidepanel" id="zonePanel">
+                    <h3 style="margin-top:0;font-size:13px">Zone</h3>
+                    <label>Name</label>
+                    <input type="text" id="zName" placeholder="e.g. Reception area"/>
+                    <label>Kind</label>
+                    <select id="zKind">
+                        <option value="area">Area</option>
+                        <option value="desk">Desk</option>
+                        <option value="chair">Chair</option>
+                        <option value="restricted">Restricted (allow-list only)</option>
+                        <option value="visitor">Visitor Zone</option>
+                    </select>
+                    <label>Camera (enforces this zone)</label>
+                    <select id="zCamera"/>
+                    <div id="zAssignedWrap">
+                        <label>Assigned to (optional — empty = anyone)</label>
+                        <select id="zIdentity"><option value="">— Anyone —</option></select>
+                    </div>
+                    <div id="zAllowedWrap" style="display:none">
+                        <label>Allowed (Restricted/Visitor — ctrl/cmd-click for multiple)</label>
+                        <select id="zAllowed" multiple="multiple" size="4"/>
+                    </div>
+                    <label>
+                        <input type="checkbox" id="zTimeRestricted"/>
+                        Time-restricted (e.g. after hours)
+                    </label>
+                    <div id="zTimeWrap" style="display:none">
+                        <label>Restricted from (24h, e.g. 20 = 8pm)</label>
+                        <input type="text" id="zFrom" placeholder="20"/>
+                        <label>Restricted to (24h, e.g. 6 = 6am)</label>
+                        <input type="text" id="zTo" placeholder="6"/>
+                    </div>
+                    <div class="text-muted" style="font-size:11px;color:#9ca3af;margin-top:8px">
+                        This places the zone's rough shape on the schematic and picks which
+                        camera enforces it. The exact pixel boundary actually used for
+                        detection is fine-tuned from that camera's Live View page afterward —
+                        a real photo has real pixels; this schematic doesn't.
+                    </div>
+                    <div style="margin-top:10px">
+                        <button id="zAiEnhanceBtn" type="button" style="width:100%">✨ AI Enhance Shape</button>
+                    </div>
+                    <div style="margin-top:14px;display:flex;gap:6px">
+                        <button id="zSave" type="button">Save</button>
+                        <button id="zDelete" type="button" class="danger" style="display:none">Delete</button>
+                        <button id="zCancel" type="button">Cancel</button>
+                    </div>
+                </div>
+                <div class="sidepanel" id="sidePanel">
+                    <h3 style="margin-top:0;font-size:13px">Object</h3>
+                    <label>Name</label>
+                    <input type="text" id="fName"/>
+                    <label>Camera (kind=Camera only)</label>
+                    <select id="fCamera"><option value="">— none —</option></select>
+                    <label>Width</label>
+                    <input type="text" id="fWidth"/>
+                    <label>Height</label>
+                    <input type="text" id="fHeight"/>
+                    <label>Color</label>
+                    <input type="text" id="fColor"/>
+                    <div id="fCoverageWrap" style="display:none;margin-top:10px">
+                        <button id="fDrawCoverage" type="button" style="width:100%">▭ Draw Coverage Area</button>
+                        <div class="text-muted" style="font-size:11px;color:#9ca3af;margin-top:4px">
+                            Rough field-of-view cone, for visual reference — click points, click
+                            near the first point (or double-click) to finish. Not re-computed if
+                            you rotate the camera afterward.
+                        </div>
+                    </div>
+                    <div id="fZoneWrap" style="margin-top:10px">
+                        <label>Tracking Zone (links this icon to a real camera zone)</label>
+                        <select id="fZone"><option value="">— none —</option></select>
+                        <div class="text-muted" style="font-size:11px;color:#9ca3af;margin-top:4px">
+                            Link this table/chair/door to the zone that actually tracks who's
+                            there (drawn on this floor map or in that camera's Live View) —
+                            presence dots then show up at this icon's exact spot instead of
+                            just "somewhere on that camera".
+                        </div>
+                    </div>
+                    <div style="margin-top:14px;display:flex;gap:6px">
+                        <button id="fSave" type="button">Save</button>
+                        <button id="fDelete" type="button" class="danger">Delete</button>
+                    </div>
+                </div>
+                <script>
+                    <![CDATA[
+                    var floorId = document.getElementById('canvas').getAttribute('data-floor-id');
+                    var canvas = document.getElementById('canvas');
+                    var objects = [];
+                    var cameras = [];
+                    var zoneOptions = [];
+                    var selectedId = null;
+
+                    var KIND_COLOR = {wall: '#4b5563', glass_wall: '#93c5fd', table: '#a16207',
+                                       chair: '#065f46', camera: '#1d4ed8', door: '#78350f',
+                                       lift: '#7c3aed', walkway: '#334155', other: '#6b7280'};
+                    var KIND_DEFAULT_SIZE = {wall: [120, 10], glass_wall: [120, 6], table: [70, 45],
+                                              chair: [30, 30], camera: [26, 26], door: [40, 10],
+                                              lift: [50, 50], walkway: [150, 40], other: [40, 40]};
+
+                    // ---- Camera coverage-area drawing (freeform, floor-map pixel space) ----
+                    var covCanvas = document.getElementById('coverageCanvas');
+                    var covCtx = covCanvas.getContext('2d');
+                    var covDrawing = false;
+                    var covPoints = [];     // {x,y} in progress, same px space as objects
+                    var covRubberband = null;
+                    var COV_CLOSE_DIST = 10;
+
+                    // A varied per-item palette (instead of one fixed color per kind) so that
+                    // when shapes overlap — a coverage cone crossing another camera's cone, or
+                    // a zone drawn over another zone — the overlap blends into a visibly
+                    // DIFFERENT third tone instead of just a deeper shade of the same color,
+                    // which was indistinguishable and confusing once a few shapes stacked up.
+                    var PALETTE = ['#22d3ee', '#a78bfa', '#f472b6', '#facc15', '#34d399',
+                                    '#fb923c', '#60a5fa', '#f87171', '#c084fc', '#4ade80'];
+                    function paletteColor(id){
+                        return PALETTE[Math.abs(id || 0) % PALETTE.length];
+                    }
+
+                    // Coverage points are stored RELATIVE to the camera's own center, in the
+                    // camera's rotation=0 reference frame — NOT absolute floor-map coordinates.
+                    // This is what makes the cone follow the camera icon on move/rotate instead
+                    // of staying fixed in place where it was originally drawn.
+                    function toRelative(px, py, cam){
+                        var ccx = cam.x + cam.width / 2, ccy = cam.y + cam.height / 2;
+                        var dx = px - ccx, dy = py - ccy;
+                        var rad = -(cam.rotation || 0) * Math.PI / 180;
+                        return [dx * Math.cos(rad) - dy * Math.sin(rad),
+                                dx * Math.sin(rad) + dy * Math.cos(rad)];
+                    }
+                    function toAbsolute(rdx, rdy, cam){
+                        var ccx = cam.x + cam.width / 2, ccy = cam.y + cam.height / 2;
+                        var rad = (cam.rotation || 0) * Math.PI / 180;
+                        return [ccx + (rdx * Math.cos(rad) - rdy * Math.sin(rad)),
+                                ccy + (rdx * Math.sin(rad) + rdy * Math.cos(rad))];
+                    }
+
+                    function renderCoverage(){
+                        covCtx.clearRect(0, 0, covCanvas.width, covCanvas.height);
+                        objects.forEach(function(o){
+                            if(o.kind !== 'camera' || !o.coverage_points || !o.coverage_points.length){ return; }
+                            var abs = o.coverage_points.map(function(p){ return toAbsolute(p[0], p[1], o); });
+                            drawCoveragePoly(abs, o.id === selectedId ? '#fbbf24' : paletteColor(o.id));
+                        });
+                        if(covPoints.length){
+                            covCtx.strokeStyle = '#facc15';
+                            covCtx.lineWidth = 2;
+                            covCtx.beginPath();
+                            covCtx.moveTo(covPoints[0].x, covPoints[0].y);
+                            for(var i=1;i<covPoints.length;i++){ covCtx.lineTo(covPoints[i].x, covPoints[i].y); }
+                            if(covRubberband){ covCtx.lineTo(covRubberband.x, covRubberband.y); }
+                            covCtx.stroke();
+                            covPoints.forEach(function(p, i){
+                                covCtx.beginPath();
+                                covCtx.arc(p.x, p.y, i===0?6:4, 0, Math.PI*2);
+                                covCtx.fillStyle = i===0 ? '#22c55e' : '#facc15';
+                                covCtx.fill();
+                            });
+                        }
+                    }
+                    function drawCoveragePoly(pts, color){
+                        covCtx.beginPath();
+                        covCtx.moveTo(pts[0][0], pts[0][1]);
+                        for(var i=1;i<pts.length;i++){ covCtx.lineTo(pts[i][0], pts[i][1]); }
+                        covCtx.closePath();
+                        covCtx.fillStyle = color + '33';
+                        covCtx.fill();
+                        covCtx.strokeStyle = color;
+                        covCtx.lineWidth = 1.5;
+                        covCtx.stroke();
+                    }
+                    function finishCoverage(){
+                        if(covPoints.length < 3){ return; }
+                        var o = objects.filter(function(x){ return x.id === selectedId; })[0];
+                        if(o){
+                            o.coverage_points = covPoints.map(function(p){ return toRelative(p.x, p.y, o); });
+                            saveObject(o);
+                        }
+                        covPoints = [];
+                        covRubberband = null;
+                        render();
+                    }
+                    covCanvas.addEventListener('click', function(ev){
+                        var r = covCanvas.getBoundingClientRect();
+                        var x = ev.clientX - r.left, y = ev.clientY - r.top;
+                        if(covPoints.length >= 3){
+                            var first = covPoints[0];
+                            if(Math.hypot(x-first.x, y-first.y) <= COV_CLOSE_DIST){ finishCoverage(); return; }
+                        }
+                        covPoints.push({x: x, y: y});
+                        renderCoverage();
+                    });
+                    covCanvas.addEventListener('dblclick', function(ev){ ev.preventDefault(); finishCoverage(); });
+                    covCanvas.addEventListener('mousemove', function(ev){
+                        if(!covPoints.length){ return; }
+                        var r = covCanvas.getBoundingClientRect();
+                        covRubberband = {x: ev.clientX - r.left, y: ev.clientY - r.top};
+                        renderCoverage();
+                    });
+                    document.addEventListener('keydown', function(ev){
+                        if(ev.key === 'Escape' && covPoints.length){
+                            covPoints = []; covRubberband = null; renderCoverage();
+                        }
+                    });
+                    document.getElementById('fDrawCoverage').addEventListener('click', function(){
+                        covDrawing = !covDrawing;
+                        covCanvas.classList.toggle('drawing', covDrawing);
+                        covPoints = []; covRubberband = null; renderCoverage();
+                    });
+
+                    // ---- Zones (freeform polygons drawn directly on the floor schematic) ----
+                    // Shares the SAME face.zone records used by each camera's Live View zone
+                    // list (see controllers/main.py's floor_zone_save) — this only captures
+                    // WHERE the zone sits on the schematic (floor_points) and which camera/
+                    // employee/restrictions apply; the real per-camera detection boundary
+                    // (face.zone.points, camera-frame pixel space) still gets fine-tuned from
+                    // that camera's own Live View page, same tool as before.
+                    var zoneCanvas = document.getElementById('zoneCanvas');
+                    var zoneCtx = zoneCanvas.getContext('2d');
+                    var zoneToolBtn = document.getElementById('zoneToolBtn');
+                    var zonePanel = document.getElementById('zonePanel');
+                    var floorZones = [];
+                    var identities = [];
+                    var zoneDrawing = false;
+                    var zoneDrawPoints = [];
+                    var zoneRubberband = null;
+                    var ZONE_CLOSE_DIST = 10;
+                    var editZoneId = null;
+                    var pendingZonePoints = null;
+
+                    function zoneColor(z){
+                        // Restricted/visitor stays red regardless — that's a safety signal,
+                        // not just a category color, and must never blend in with the rest.
+                        return (z.kind === 'restricted' || z.kind === 'visitor') ? '#ef4444' : paletteColor(z.id);
+                    }
+                    function zoneLabel(z){
+                        var tag = z.kind === 'restricted' ? ' [restricted]' : z.kind === 'visitor' ? ' [visitor]' : '';
+                        return (z.name || 'Zone') + tag;
+                    }
+                    function drawZonePoly(pts, color, label){
+                        if(pts.length < 2){ return; }
+                        zoneCtx.beginPath();
+                        zoneCtx.moveTo(pts[0][0], pts[0][1]);
+                        for(var i=1;i<pts.length;i++){ zoneCtx.lineTo(pts[i][0], pts[i][1]); }
+                        zoneCtx.closePath();
+                        zoneCtx.fillStyle = color + '33';
+                        zoneCtx.fill();
+                        zoneCtx.strokeStyle = color;
+                        zoneCtx.lineWidth = 1.5;
+                        zoneCtx.stroke();
+                        if(label){
+                            zoneCtx.font = '11px sans-serif';
+                            var tw = zoneCtx.measureText(label).width;
+                            zoneCtx.fillStyle = color;
+                            zoneCtx.fillRect(pts[0][0], Math.max(0, pts[0][1] - 16), tw + 6, 16);
+                            zoneCtx.fillStyle = '#111827';
+                            zoneCtx.fillText(label, pts[0][0] + 3, Math.max(11, pts[0][1] - 4));
+                        }
+                    }
+                    function renderZones(){
+                        zoneCtx.clearRect(0, 0, zoneCanvas.width, zoneCanvas.height);
+                        floorZones.forEach(function(z){
+                            if(!z.floor_points || z.floor_points.length < 3){ return; }
+                            drawZonePoly(z.floor_points, zoneColor(z), zoneLabel(z));
+                        });
+                        if(pendingZonePoints && pendingZonePoints.length >= 3){
+                            drawZonePoly(pendingZonePoints, '#fbbf24', null);
+                        }
+                        if(zoneDrawPoints.length){
+                            zoneCtx.strokeStyle = '#facc15';
+                            zoneCtx.lineWidth = 2;
+                            zoneCtx.beginPath();
+                            zoneCtx.moveTo(zoneDrawPoints[0].x, zoneDrawPoints[0].y);
+                            for(var i=1;i<zoneDrawPoints.length;i++){ zoneCtx.lineTo(zoneDrawPoints[i].x, zoneDrawPoints[i].y); }
+                            if(zoneRubberband){ zoneCtx.lineTo(zoneRubberband.x, zoneRubberband.y); }
+                            zoneCtx.stroke();
+                            zoneDrawPoints.forEach(function(p, i){
+                                zoneCtx.beginPath();
+                                zoneCtx.arc(p.x, p.y, i===0?6:4, 0, Math.PI*2);
+                                zoneCtx.fillStyle = i===0 ? '#22c55e' : '#facc15';
+                                zoneCtx.fill();
+                            });
+                        }
+                    }
+                    function pointInPolygonXY(px, py, pts){
+                        var inside = false;
+                        for(var i=0, j=pts.length-1; i<pts.length; j=i++){
+                            var xi=pts[i][0], yi=pts[i][1], xj=pts[j][0], yj=pts[j][1];
+                            var intersect = ((yi>py) !== (yj>py))
+                                && (px < (xj-xi) * (py-yi) / ((yj-yi) || 1e-9) + xi);
+                            if(intersect){ inside = !inside; }
+                        }
+                        return inside;
+                    }
+                    function zoneAtXY(x, y){
+                        for(var i=floorZones.length-1;i>=0;i--){
+                            if(floorZones[i].floor_points && pointInPolygonXY(x, y, floorZones[i].floor_points)){
+                                return floorZones[i];
+                            }
+                        }
+                        return null;
+                    }
+                    function updateZoneKindVisibility(){
+                        var isAllowlistKind = (document.getElementById('zKind').value === 'restricted'
+                            || document.getElementById('zKind').value === 'visitor');
+                        document.getElementById('zAllowedWrap').style.display = isAllowlistKind ? '' : 'none';
+                        document.getElementById('zAssignedWrap').style.display = isAllowlistKind ? 'none' : '';
+                    }
+                    function updateZoneTimeVisibility(){
+                        document.getElementById('zTimeWrap').style.display =
+                            document.getElementById('zTimeRestricted').checked ? '' : 'none';
+                    }
+                    document.getElementById('zKind').addEventListener('change', updateZoneKindVisibility);
+                    document.getElementById('zTimeRestricted').addEventListener('change', updateZoneTimeVisibility);
+
+                    function openZoneForm(zone, points){
+                        selectedId = null;
+                        document.getElementById('sidePanel').classList.remove('open');
+                        editZoneId = zone ? zone.id : null;
+                        pendingZonePoints = points || (zone ? zone.floor_points : null);
+                        document.getElementById('zName').value = zone ? zone.name : '';
+                        document.getElementById('zKind').value = zone ? zone.kind : 'area';
+                        document.getElementById('zCamera').value = zone ? zone.camera_id
+                            : (cameras[0] ? cameras[0].id : '');
+                        document.getElementById('zIdentity').value = zone && zone.identity_id ? zone.identity_id : '';
+                        var allowed = (zone && zone.allowed_ids) || [];
+                        Array.prototype.forEach.call(document.getElementById('zAllowed').options, function(opt){
+                            opt.selected = allowed.indexOf(parseInt(opt.value, 10)) !== -1;
+                        });
+                        document.getElementById('zTimeRestricted').checked = !!(zone && zone.time_restricted);
+                        document.getElementById('zFrom').value = zone && zone.restricted_from != null ? zone.restricted_from : 20;
+                        document.getElementById('zTo').value = zone && zone.restricted_to != null ? zone.restricted_to : 6;
+                        updateZoneKindVisibility();
+                        updateZoneTimeVisibility();
+                        document.getElementById('zDelete').style.display = zone ? '' : 'none';
+                        zonePanel.classList.add('open');
+                        render();
+                    }
+                    function closeZoneForm(){
+                        zonePanel.classList.remove('open');
+                        editZoneId = null;
+                        pendingZonePoints = null;
+                        zoneDrawPoints = [];
+                        zoneRubberband = null;
+                        render();
+                    }
+
+                    zoneToolBtn.addEventListener('click', function(){
+                        zoneDrawing = !zoneDrawing;
+                        zoneCanvas.classList.toggle('drawing', zoneDrawing);
+                        zoneDrawPoints = []; zoneRubberband = null;
+                        if(!zoneDrawing){ closeZoneForm(); } else { render(); }
+                    });
+                    function finishZoneShape(){
+                        if(zoneDrawPoints.length < 3){ return; }
+                        var pts = zoneDrawPoints.map(function(p){ return [p.x, p.y]; });
+                        zoneDrawPoints = []; zoneRubberband = null;
+                        zoneDrawing = false;
+                        zoneCanvas.classList.remove('drawing');
+                        openZoneForm(null, pts);
+                    }
+                    zoneCanvas.addEventListener('click', function(ev){
+                        var r = zoneCanvas.getBoundingClientRect();
+                        var x = ev.clientX - r.left, y = ev.clientY - r.top;
+                        if(zoneDrawPoints.length >= 3){
+                            var first = zoneDrawPoints[0];
+                            if(Math.hypot(x-first.x, y-first.y) <= ZONE_CLOSE_DIST){ finishZoneShape(); return; }
+                        }
+                        zoneDrawPoints.push({x: x, y: y});
+                        renderZones();
+                    });
+                    zoneCanvas.addEventListener('dblclick', function(ev){ ev.preventDefault(); finishZoneShape(); });
+                    zoneCanvas.addEventListener('mousemove', function(ev){
+                        if(!zoneDrawPoints.length){ return; }
+                        var r = zoneCanvas.getBoundingClientRect();
+                        zoneRubberband = {x: ev.clientX - r.left, y: ev.clientY - r.top};
+                        renderZones();
+                    });
+                    document.addEventListener('keydown', function(ev){
+                        if(ev.key === 'Escape' && zoneDrawPoints.length){
+                            zoneDrawPoints = []; zoneRubberband = null; renderZones();
+                        }
+                    });
+
+                    document.getElementById('zAiEnhanceBtn').addEventListener('click', function(){
+                        if(!pendingZonePoints || pendingZonePoints.length < 3){ alert('Draw a shape first.'); return; }
+                        var btn = document.getElementById('zAiEnhanceBtn');
+                        var orig = btn.textContent;
+                        btn.disabled = true; btn.textContent = 'Enhancing…';
+                        fetch('/face_attendance/floor/zone/ai_enhance', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {
+                                floor_id: floorId, points: pendingZonePoints,
+                            }}),
+                        })
+                          .then(function(r){ return r.json(); })
+                          .then(function(res){
+                            var data = res.result || res;
+                            if(!data.ok){ alert(data.error || 'AI enhance failed'); return; }
+                            pendingZonePoints = data.points;
+                            renderZones();
+                          })
+                          .finally(function(){ btn.disabled = false; btn.textContent = orig; });
+                    });
+                    document.getElementById('zSave').addEventListener('click', function(){
+                        if(!pendingZonePoints || pendingZonePoints.length < 3){ alert('Draw a shape first.'); return; }
+                        var camVal = document.getElementById('zCamera').value;
+                        if(!camVal){ alert('Pick a camera.'); return; }
+                        var allowedIds = Array.prototype.filter.call(document.getElementById('zAllowed').options, function(o){ return o.selected; })
+                            .map(function(o){ return parseInt(o.value, 10); });
+                        var identityVal = document.getElementById('zIdentity').value;
+                        var body = {
+                            floor_id: floorId, zone_id: editZoneId || 0,
+                            name: document.getElementById('zName').value || 'Zone',
+                            kind: document.getElementById('zKind').value,
+                            camera_id: parseInt(camVal, 10),
+                            identity_id: identityVal ? parseInt(identityVal, 10) : null,
+                            identity_ids: allowedIds,
+                            time_restricted: document.getElementById('zTimeRestricted').checked,
+                            restricted_from: parseFloat(document.getElementById('zFrom').value) || 0,
+                            restricted_to: parseFloat(document.getElementById('zTo').value) || 0,
+                            floor_points: pendingZonePoints,
+                        };
+                        var btn = document.getElementById('zSave');
+                        btn.disabled = true;
+                        fetch('/face_attendance/floor/zone/save', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: body}),
+                        })
+                          .then(function(r){ return r.json(); })
+                          .then(function(res){
+                            var data = res.result || res;
+                            if(!data.ok){ alert(data.error || 'Save failed'); return; }
+                            closeZoneForm();
+                            loadFloor();
+                          })
+                          .finally(function(){ btn.disabled = false; });
+                    });
+                    document.getElementById('zDelete').addEventListener('click', function(){
+                        if(!editZoneId || !confirm('Delete this zone?')){ return; }
+                        fetch('/face_attendance/floor/zone/delete', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {
+                                floor_id: floorId, zone_id: editZoneId,
+                            }}),
+                        })
+                          .then(function(r){ return r.json(); })
+                          .then(function(res){
+                            var data = res.result || res;
+                            if(!data.ok){ alert(data.error || 'Delete failed'); return; }
+                            closeZoneForm();
+                            loadFloor();
+                          });
+                    });
+                    document.getElementById('zCancel').addEventListener('click', closeZoneForm);
+
+                    function loadFloor(){
+                        fetch('/face_attendance/floor/' + floorId + '/data')
+                          .then(function(r){ return r.json(); })
+                          .then(function(d){
+                            if(!d.ok){ return; }
+                            objects = d.floor.objects || [];
+                            cameras = d.cameras || [];
+                            floorZones = d.floor.zones || [];
+                            identities = d.identities || [];
+                            zoneOptions = d.zone_options || [];
+                            var camSel = document.getElementById('fCamera');
+                            camSel.innerHTML = '<option value="">— none —</option>';
+                            var zCamSel = document.getElementById('zCamera');
+                            zCamSel.innerHTML = '';
+                            cameras.forEach(function(c){
+                                var opt = document.createElement('option');
+                                opt.value = c.id; opt.textContent = c.name;
+                                camSel.appendChild(opt);
+                                zCamSel.appendChild(opt.cloneNode(true));
+                            });
+                            var fZoneSel = document.getElementById('fZone');
+                            fZoneSel.innerHTML = '<option value="">— none —</option>';
+                            zoneOptions.forEach(function(z){
+                                var opt = document.createElement('option');
+                                opt.value = z.id;
+                                opt.textContent = z.name + ' (' + z.camera_name + ')';
+                                fZoneSel.appendChild(opt);
+                            });
+                            var zIdentitySel = document.getElementById('zIdentity');
+                            zIdentitySel.innerHTML = '<option value="">— Anyone —</option>';
+                            var zAllowedSel = document.getElementById('zAllowed');
+                            zAllowedSel.innerHTML = '';
+                            identities.forEach(function(i){
+                                var opt = document.createElement('option');
+                                opt.value = i.id; opt.textContent = i.name;
+                                zIdentitySel.appendChild(opt);
+                                zAllowedSel.appendChild(opt.cloneNode(true));
+                            });
+                            renderZones();
+                            if(d.floor.background_image){
+                                canvas.style.backgroundImage = 'none'; // objects only for now
+                            }
+                            render();
+                          });
+                    }
+
+                    function render(){
+                        canvas.innerHTML = '';
+                        objects.forEach(function(o){ canvas.appendChild(buildObjEl(o)); });
+                        if(selectedId != null){ addRotateHandle(); }
+                        renderCoverage();
+                        renderZones();
+                        renderElementsList();
+                    }
+
+                    // Always-visible inventory of every object + zone on this floor, since
+                    // overlapping shapes can hide each other visually — clicking a row selects/
+                    // opens that element the same as clicking it on the canvas would.
+                    function renderElementsList(){
+                        var el = document.getElementById('elementsList');
+                        el.innerHTML = '';
+                        var rows = [];
+                        objects.forEach(function(o){
+                            rows.push({
+                                label: o.name || o.kind, sub: o.kind,
+                                color: o.color || KIND_COLOR[o.kind] || '#6b7280',
+                                onClick: function(){ selectObject(o.id); },
+                            });
+                        });
+                        floorZones.forEach(function(z){
+                            rows.push({
+                                label: z.name, sub: 'zone: ' + z.kind, color: zoneColor(z),
+                                onClick: function(){ openZoneForm(z, null); },
+                            });
+                        });
+                        if(!rows.length){
+                            el.innerHTML = '<div style="color:#6b7280;font-size:12px">Nothing placed yet.</div>';
+                            return;
+                        }
+                        rows.forEach(function(r){
+                            var row = document.createElement('div');
+                            row.className = 'elRow';
+                            var sw = document.createElement('span');
+                            sw.className = 'elSwatch';
+                            sw.style.background = r.color;
+                            var name = document.createElement('span');
+                            name.className = 'elName';
+                            name.textContent = r.label;
+                            var kind = document.createElement('span');
+                            kind.className = 'elKind';
+                            kind.textContent = r.sub;
+                            row.appendChild(sw); row.appendChild(name); row.appendChild(kind);
+                            row.addEventListener('click', r.onClick);
+                            el.appendChild(row);
+                        });
+                    }
+
+                    function buildObjEl(o){
+                        var el = document.createElement('div');
+                        el.className = 'floorObj' + (o.id === selectedId ? ' selected' : '');
+                        el.style.left = o.x + 'px';
+                        el.style.top = o.y + 'px';
+                        el.style.width = o.width + 'px';
+                        el.style.height = o.height + 'px';
+                        el.setAttribute('data-id', o.id);
+                        el.title = o.name || o.kind;
+
+                        if(o.kind === 'camera'){
+                            // Outer el stays UNROTATED (drag hit-area + a readable, upright
+                            // label) — only the inner "dot" rotates, since it's the direction
+                            // indicator. Rotating the whole thing (label included) is what made
+                            // the name unreadable at odd angles.
+                            var dot = document.createElement('div');
+                            dot.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;'
+                                + 'border-radius:50%;background:' + (o.color || KIND_COLOR.camera)
+                                + ';box-shadow:0 1px 3px rgba(0,0,0,.5);'
+                                + 'transform:rotate(' + (o.rotation || 0) + 'deg);transform-origin:center center';
+                            var cone = document.createElement('div');
+                            cone.className = 'cone';
+                            dot.appendChild(cone);
+                            el.appendChild(dot);
+
+                            var camLabel = document.createElement('div');
+                            camLabel.textContent = o.name || ('Cam ' + (o.sequence || ''));
+                            camLabel.style.cssText = 'position:absolute;top:100%;left:50%;'
+                                + 'transform:translateX(-50%);margin-top:3px;font-size:10px;'
+                                + 'color:#e5e7eb;white-space:nowrap;background:#111827dd;'
+                                + 'padding:1px 5px;border-radius:4px;pointer-events:none;max-width:120px;'
+                                + 'overflow:hidden;text-overflow:ellipsis';
+                            el.appendChild(camLabel);
+                        } else {
+                            el.style.background = o.color || KIND_COLOR[o.kind] || '#6b7280';
+                            el.style.borderRadius = o.shape === 'round' ? '50%' : '4px';
+                            el.style.transform = 'rotate(' + (o.rotation || 0) + 'deg)';
+                            el.style.transformOrigin = 'center center';
+                            var label = document.createElement('span');
+                            label.textContent = o.name || o.kind;
+                            el.appendChild(label);
+                        }
+
+                        el.addEventListener('mousedown', function(ev){ startMove(ev, o); });
+                        el.addEventListener('click', function(ev){
+                            ev.stopPropagation();
+                            selectObject(o.id);
+                        });
+                        return el;
+                    }
+
+                    function addRotateHandle(){
+                        var o = objects.filter(function(x){ return x.id === selectedId; })[0];
+                        if(!o){ return; }
+                        var handle = document.createElement('div');
+                        handle.className = 'rotateHandle';
+                        var cx = o.x + o.width / 2, cy = o.y + o.height / 2;
+                        // Capped, not proportional to the raw size — a long thin wall (e.g.
+                        // width=500) would otherwise push the handle ~270px away from the
+                        // object it controls, looking completely disconnected/broken. Capping
+                        // keeps it close regardless of how large one dimension gets.
+                        var r = Math.min(Math.max(o.width, o.height) / 2 + 15, 50);
+                        var rad = ((o.rotation || 0) - 90) * Math.PI / 180;
+                        handle.style.left = (cx + r * Math.cos(rad) - 7) + 'px';
+                        handle.style.top = (cy + r * Math.sin(rad) - 7) + 'px';
+                        handle.addEventListener('mousedown', function(ev){ startRotate(ev, o); });
+                        canvas.appendChild(handle);
+                    }
+
+                    var drag = null;
+                    function startMove(ev, o){
+                        ev.stopPropagation();
+                        var r = canvas.getBoundingClientRect();
+                        // Track the offset from the object's CENTER, not its top-left corner —
+                        // the top-left corner of the UNROTATED box moves away from where the
+                        // shape is actually drawn once rotation != 0 (CSS transform-origin is
+                        // center center), so tracking it made a rotated wall seem to hit an
+                        // invisible limit well before the real canvas edge. The center point
+                        // never moves under a pure rotation, so this stays correct at any angle.
+                        var cx = o.x + o.width / 2, cy = o.y + o.height / 2;
+                        drag = {
+                            o: o, mode: 'move',
+                            offsetX: (ev.clientX - r.left) - cx,
+                            offsetY: (ev.clientY - r.top) - cy,
+                        };
+                    }
+                    function startRotate(ev, o){
+                        ev.stopPropagation();
+                        drag = {o: o, mode: 'rotate'};
+                    }
+                    canvas.parentElement.addEventListener('mousemove', function(ev){
+                        if(!drag){ return; }
+                        var r = canvas.getBoundingClientRect();
+                        var mx = ev.clientX - r.left, my = ev.clientY - r.top;
+                        if(drag.mode === 'move'){
+                            var newCx = mx - drag.offsetX, newCy = my - drag.offsetY;
+                            drag.o.x = Math.max(0, newCx - drag.o.width / 2);
+                            drag.o.y = Math.max(0, newCy - drag.o.height / 2);
+                        } else {
+                            var cx = drag.o.x + drag.o.width / 2, cy = drag.o.y + drag.o.height / 2;
+                            var deg = Math.atan2(my - cy, mx - cx) * 180 / Math.PI + 90;
+                            drag.o.rotation = Math.round((deg + 360) % 360);
+                        }
+                        render();
+                    });
+                    document.addEventListener('mouseup', function(){
+                        if(drag){ saveObject(drag.o); drag = null; }
+                    });
+                    canvas.addEventListener('click', function(ev){
+                        var r = canvas.getBoundingClientRect();
+                        var x = ev.clientX - r.left, y = ev.clientY - r.top;
+                        var z = zoneAtXY(x, y);
+                        if(z){ openZoneForm(z, null); return; }
+                        selectObject(null);
+                    });
+
+                    function selectObject(id){
+                        selectedId = id;
+                        covDrawing = false;
+                        covCanvas.classList.remove('drawing');
+                        covPoints = []; covRubberband = null;
+                        zonePanel.classList.remove('open');
+                        editZoneId = null;
+                        pendingZonePoints = null;
+                        var panel = document.getElementById('sidePanel');
+                        var o = objects.filter(function(x){ return x.id === id; })[0];
+                        if(!o){ panel.classList.remove('open'); render(); return; }
+                        document.getElementById('fName').value = o.name || '';
+                        document.getElementById('fCamera').value = o.camera_id || '';
+                        document.getElementById('fWidth').value = o.width;
+                        document.getElementById('fHeight').value = o.height;
+                        document.getElementById('fColor').value = o.color || '';
+                        document.getElementById('fCoverageWrap').style.display = o.kind === 'camera' ? '' : 'none';
+                        document.getElementById('fZoneWrap').style.display = o.kind === 'camera' ? 'none' : '';
+                        document.getElementById('fZone').value = o.zone_id || '';
+                        panel.classList.add('open');
+                        render();
+                    }
+
+                    function saveObject(o){
+                        fetch('/face_attendance/floor/object/save', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {
+                                floor_id: floorId, object_id: o.id, kind: o.kind, name: o.name || '',
+                                camera_id: o.camera_id || null, x: o.x, y: o.y,
+                                width: o.width, height: o.height, rotation: o.rotation || 0,
+                                shape: o.shape || 'rect', color: o.color || '',
+                                coverage_points: o.coverage_points || null,
+                                zone_id: o.zone_id || null,
+                            }}),
+                        })
+                          .then(function(r){ return r.json(); })
+                          .then(function(res){
+                            var data = res.result || res;
+                            if(!data.ok){ alert(data.error || 'Save failed'); return; }
+                            o.id = data.object_id;
+                          });
+                    }
+
+                    function addObject(kind){
+                        var size = KIND_DEFAULT_SIZE[kind] || [40, 40];
+                        var o = {
+                            id: null, kind: kind, name: '', camera_id: null,
+                            x: 40, y: 40, width: size[0], height: size[1], rotation: 0,
+                            shape: 'rect', color: KIND_COLOR[kind], sequence: objects.length + 1,
+                        };
+                        objects.push(o);
+                        saveObject(o);
+                        render();
+                    }
+                    document.getElementById('addTable').addEventListener('click', function(){ addObject('table'); });
+                    document.getElementById('addChair').addEventListener('click', function(){ addObject('chair'); });
+                    document.getElementById('addWall').addEventListener('click', function(){ addObject('wall'); });
+                    document.getElementById('addGlassWall').addEventListener('click', function(){ addObject('glass_wall'); });
+                    document.getElementById('addDoor').addEventListener('click', function(){ addObject('door'); });
+                    document.getElementById('addLift').addEventListener('click', function(){ addObject('lift'); });
+                    document.getElementById('addWalkway').addEventListener('click', function(){ addObject('walkway'); });
+                    document.getElementById('addCamera').addEventListener('click', function(){
+                        if(!cameras.length){ alert('No cameras available to place.'); return; }
+                        var o = {
+                            id: null, kind: 'camera', name: cameras[0].name, camera_id: cameras[0].id,
+                            x: 40, y: 40, width: 26, height: 26, rotation: 0,
+                            shape: 'round', color: KIND_COLOR.camera, sequence: objects.length + 1,
+                        };
+                        objects.push(o);
+                        saveObject(o);
+                        render();
+                    });
+
+                    document.getElementById('fSave').addEventListener('click', function(){
+                        var o = objects.filter(function(x){ return x.id === selectedId; })[0];
+                        if(!o){ return; }
+                        o.name = document.getElementById('fName').value;
+                        o.camera_id = document.getElementById('fCamera').value || null;
+                        o.width = parseFloat(document.getElementById('fWidth').value) || o.width;
+                        o.height = parseFloat(document.getElementById('fHeight').value) || o.height;
+                        o.color = document.getElementById('fColor').value || o.color;
+                        var zoneVal = document.getElementById('fZone').value;
+                        o.zone_id = zoneVal ? parseInt(zoneVal, 10) : null;
+                        saveObject(o);
+                        render();
+                    });
+                    document.getElementById('fDelete').addEventListener('click', function(){
+                        var o = objects.filter(function(x){ return x.id === selectedId; })[0];
+                        if(!o || !o.id || !confirm('Delete this object?')){ return; }
+                        fetch('/face_attendance/floor/object/delete', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {
+                                floor_id: floorId, object_id: o.id,
+                            }}),
+                        }).then(function(){
+                            objects = objects.filter(function(x){ return x.id !== o.id; });
+                            selectObject(null);
+                            loadFloor();
+                        });
+                    });
+
+                    document.getElementById('aiFixLayoutBtn').addEventListener('click', function(){
+                        if(!confirm('AI will straighten walls and align furniture across the '
+                            + 'WHOLE floor. Camera positions are left untouched. Continue?')){ return; }
+                        var btn = document.getElementById('aiFixLayoutBtn');
+                        var orig = btn.textContent;
+                        btn.disabled = true; btn.textContent = 'Fixing…';
+                        fetch('/face_attendance/floor/' + floorId + '/ai_fix_layout', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({jsonrpc: '2.0', method: 'call', params: {}}),
+                        })
+                          .then(function(r){ return r.json(); })
+                          .then(function(res){
+                            var data = res.result || res;
+                            if(!data.ok){ alert(data.error || 'AI fix failed'); return; }
+                            selectObject(null);
+                            loadFloor();
+                          })
+                          .finally(function(){ btn.disabled = false; btn.textContent = orig; });
+                    });
+
+                    loadFloor();
+                    ]]>
+                </script>
+            </body>
+        </html>
+    </template>
+</odoo>

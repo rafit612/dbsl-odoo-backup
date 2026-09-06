@@ -1,0 +1,1766 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Main Dashboard Template -->
+    <t t-name="installment_management.CommissionDashboard" owl="1">
+        <div t-attf-class="o_commission_dashboard dbsl-modern {{this.state.theme === 'dark' ? 'dbsl-theme-dark' : 'dbsl-theme-light'}}">
+            <div class="container-fluid">
+
+                <!-- Welcome strip -->
+                <div class="dbsl-welcome-strip mb-4">
+                    <div>
+                        <div class="dbsl-welcome-greeting">Hello, <span t-out="this.userName"/>!</div>
+                        <div class="dbsl-welcome-subtitle">Manage installments, projects, investments and commissions in one place.</div>
+                    </div>
+                    <div class="dbsl-welcome-actions">
+                        <span class="dbsl-welcome-pill"><i class="fa fa-calendar"/> <t t-out="(new Date()).toLocaleDateString('en-GB', {weekday:'long', year:'numeric', month:'long', day:'numeric'})"/></span>
+                    </div>
+                </div>
+
+                <!-- Header -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <h2 class="mb-0">Dashboard</h2>
+                            <div class="d-flex gap-2 align-items-center flex-wrap">
+                                <button type="button"
+                                        class="dbsl-theme-switch"
+                                        t-on-click="this.toggleTheme"
+                                        title="Toggle light / dark theme">
+                                    <i t-attf-class="fa {{this.state.theme === 'dark' ? 'fa-sun-o' : 'fa-moon-o'}}"/>
+                                    <span t-out="this.state.theme === 'dark' ? 'Light' : 'Dark'"/>
+                                </button>
+                                <!-- Date Range Filter -->
+                                <div class="d-flex gap-2 align-items-center">
+                                    <input type="date"
+                                           class="form-control form-control-sm"
+                                           t-custom-model="this.state.dateFrom"
+                                           t-on-change="this.onDateChange"
+                                           placeholder="From Date"/>
+                                    <span class="text-muted">to</span>
+                                    <input type="date"
+                                           class="form-control form-control-sm"
+                                           t-custom-model="this.state.dateTo"
+                                           t-on-change="this.onDateChange"
+                                           placeholder="To Date"/>
+                                    <button class="btn btn-sm btn-secondary"
+                                            t-on-click="this.clearDateFilter"
+                                            t-if="this.state.dateFrom || this.state.dateTo">
+                                        <i class="fa fa-times"/> Clear
+                                    </button>
+                                </div>
+
+                                <!-- Period Selector -->
+                                <select class="form-select form-select-sm w-auto" t-on-change="this.onPeriodChange">
+                                    <option value="month" t-att-selected="this.state.selectedPeriod === 'month'">Monthly</option>
+                                    <option value="quarter" t-att-selected="this.state.selectedPeriod === 'quarter'">Quarterly</option>
+                                    <option value="year" t-att-selected="this.state.selectedPeriod === 'year'">Yearly</option>
+                                </select>
+
+                                <!-- Create New Plan Button -->
+                                <button class="btn btn-sm btn-success"
+                                        t-on-click="this.createNewPlan"
+                                        title="Create a new installment plan">
+                                    <i class="fa fa-plus-circle"/> New Plan
+                                </button>
+
+                                <!-- Sync Payment Status Button -->
+                                <button class="btn btn-sm btn-info"
+                                        t-on-click="this.syncPaymentStatus"
+                                        title="Sync installment status with invoice payment status">
+                                    <i class="fa fa-refresh"/> Sync Payment Status
+                                </button>
+
+                                <!-- PDF Download Button -->
+                                <button class="btn btn-sm btn-primary"
+                                        t-on-click="this.downloadPDF">
+                                    <i class="fa fa-download"/> Download PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading -->
+                <t t-if="this.state.loading">
+                    <div class="text-center py-5">
+                        <i class="fa fa-spinner fa-spin fa-3x"/>
+                        <p class="mt-3">Loading dashboard...</p>
+                    </div>
+                </t>
+
+                <!-- Content -->
+                <t t-else="">
+                    <!-- Comprehensive Quick Navigation (Categorized) -->
+                    <div class="dbsl-section mb-4" style="background: transparent; box-shadow: none; padding: 0;">
+                        
+                        <!-- Row 1: Core Operations -->
+                        <h5 class="mb-3 fw-bold text-muted"><i class="fa fa-briefcase me-2"/>Core Operations</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #198754;" t-on-click="this.createNewPlan">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-plus-circle fa-2x text-success mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">New Plan</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #0d6efd;" t-on-click="() => this.openAction('installment_management.action_installment_plan')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-file-text-o fa-2x text-primary mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">All Plans</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #ffc107;" t-on-click="() => this.openAction('installment_management.action_installment_schedule')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-calendar fa-2x text-warning mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Schedules</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #fd7e14;" t-on-click="() => this.openAction('installment_management.action_installment_schedule_pending')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-clock-o fa-2x mb-2" style="color: #fd7e14;"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Pending Dues</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #0dcaf0;" t-on-click="() => this.openAction('installment_management.action_installment_payment_receipt')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-file-invoice-dollar fa-2x text-info mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Receipts</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #adb5bd;" t-on-click="() => this.openAction('installment_management.action_installment_payment_refund')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-undo fa-2x text-secondary mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Refunds</h6>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Investments & Projects -->
+                        <h5 class="mb-3 fw-bold text-muted"><i class="fa fa-building me-2"/>Investments &amp; Projects</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #20c997;" t-on-click="() => this.openAction('installment_management.action_real_estate_projects')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-building-o fa-2x mb-2" style="color: #20c997;"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">RE Projects</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #055160;" t-on-click="() => this.openAction('installment_management.action_investment_record')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-line-chart fa-2x mb-2" style="color: #055160;"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Investments</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #087990;" t-on-click="() => this.openAction('installment_management.action_investment_tier')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-star fa-2x mb-2" style="color: #087990;"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Inv. Tiers</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #0dcaf0;" t-on-click="() => this.openAction('installment_management.action_installment_payment_structure')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-money fa-2x text-info mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Upfront Pay</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #6610f2;" t-on-click="() => this.openAction('installment_management.action_royalty_config')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-cogs fa-2x mb-2" style="color: #6610f2;"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Royalty Cfg</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #d63384;" t-on-click="() => this.openAction('installment_management.action_royalty_line')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-list fa-2x mb-2" style="color: #d63384;"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Royalty Lines</h6>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Commissions & MLM -->
+                        <h5 class="mb-3 fw-bold text-muted"><i class="fa fa-sitemap me-2"/>Commissions &amp; MLM</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #0d6efd;" t-on-click="() => this.openAction('installment_management.action_org_chart_page')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-sitemap fa-2x text-primary mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Org Chart</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #6f42c1;" t-on-click="() => this.openAction('installment_management.action_commission_record')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-percent fa-2x mb-2" style="color: #6f42c1;"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Comm. Records</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #ffc107;" t-on-click="() => this.openAction('installment_management.action_commission_withdrawal')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-bank fa-2x text-warning mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Withdrawals</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #198754;" t-on-click="() => this.openAction('installment_management.action_commission_target')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-bullseye fa-2x text-success mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Targets</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #dc3545;" t-on-click="() => this.openAction('installment_management.action_designation_rule')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-id-badge fa-2x text-danger mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Designation Rules</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #0dcaf0;" t-on-click="() => this.openAction('installment_management.action_promotion_rule')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-level-up fa-2x text-info mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Promotion Rules</h6>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 4: Customers & Settings -->
+                        <h5 class="mb-3 fw-bold text-muted"><i class="fa fa-users me-2"/>Customers &amp; Settings</h5>
+                        <div class="row g-3">
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #dc3545;" t-on-click="() => this.openAction('installment_management.action_partner_payment_analytics')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-users fa-2x text-danger mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">All Customers</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #212529;" t-on-click="() => this.openAction('installment_management.action_partner_defaulters')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-exclamation-triangle fa-2x text-dark mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Defaulters</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #0d6efd;" t-on-click="() => this.openAction('installment_management.action_customer_mass_communication_wizard')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-bullhorn fa-2x text-primary mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Mass Comm.</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #6c757d;" t-on-click="() => this.openAction('installment_management.action_installment_config_settings')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-cog fa-2x text-secondary mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Settings</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #adb5bd;" t-on-click="() => this.openAction('installment_management.action_installment_sms_log')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-envelope fa-2x text-secondary mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">SMS Log</h6>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #198754;" t-on-click="() => this.openAction('installment_management.action_installment_help_setup')">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-center">
+                                        <i class="fa fa-question-circle fa-2x text-success mb-2"/>
+                                        <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Help &amp; Setup</h6>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Cards (sectioned) -->
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-shopping-cart"/>
+                            <h3>Sales &amp; Plans</h3>
+                            <span class="dbsl-section-sub">Plan creation and confirmation snapshot</span>
+                        </div>
+                        <div class="stats-grid">
+                        <!-- Row 1: Sales & Plans -->
+                        <div class="stat-card stat-primary" style="cursor: pointer;" t-on-click="() => this.openInstallmentPlans('confirmed')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Total Sales</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.total_sales || 0)"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.state.statistics.confirmed_plans || 0"/> Confirmed Plans</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-shopping-cart"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-success" style="cursor: pointer;" t-on-click="() => this.openUpfrontPayments(true)">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Paid Upfront</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.paid_payment_structure || 0)"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.state.statistics.paid_upfront_count || 0"/> Payments</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-check-square-o"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-warning" style="cursor: pointer;" t-on-click="() => this.openUpfrontPayments(false)">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Unpaid Upfront</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.unpaid_payment_structure || 0)"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.state.statistics.unpaid_upfront_count || 0"/> Pending</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-square-o"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-success" style="cursor: pointer;" t-on-click="() => this.openInstallmentPlans('completed')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Completed Plans</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.successful_plans || 0"/></div>
+                                    <div class="stat-subtitle">Fully Paid</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-trophy"/></div>
+                            </div>
+                        </div>
+
+                        </div>
+                    </div>
+
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-credit-card"/>
+                            <h3>Payments &amp; Collections</h3>
+                            <span class="dbsl-section-sub">Booking, down-payment, and installment receipts</span>
+                        </div>
+                        <div class="stats-grid">
+                        <!-- Row 2: Payments -->
+                        <div class="stat-card stat-success" style="cursor: pointer;" t-on-click="() => this.openInstallmentSchedules('paid')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Total Paid</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.total_amount_paid || 0)"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.state.statistics.paid_schedules || 0"/> Payments</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-check-circle"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-warning" style="cursor: pointer;" t-on-click="() => this.openInstallmentSchedules('unpaid')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Pending Payments</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.total_amount_due || 0)"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.state.statistics.due_schedules || 0"/> Due</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-clock-o"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-danger" style="cursor: pointer;" t-on-click="() => this.openInstallmentSchedules('overdue')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Overdue Payments</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.total_overdue_amount || 0)"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.state.statistics.overdue_schedules || 0"/> Overdue</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-exclamation-triangle"/></div>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Schedules & Receipts -->
+                        <div class="stat-card stat-info" style="cursor: pointer;" t-on-click="() => this.openInstallmentSchedules()">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Payment Schedules</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.total_schedules || 0"/></div>
+                                    <div class="stat-subtitle">All Schedules</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-calendar"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-primary" style="cursor: pointer;" t-on-click="() => this.openPaymentReceipts()">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Payment Receipts</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.total_receipts || 0"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.formatCurrency(this.state.statistics.total_receipt_amount || 0)"/></div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-file-text"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-danger" style="cursor: pointer;" t-on-click="() => this.openRefunds()">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Refunds</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.total_refunds || 0"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.formatCurrency(this.state.statistics.total_refund_amount || 0)"/></div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-undo"/></div>
+                            </div>
+                        </div>
+
+                        </div>
+                    </div>
+
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-percent"/>
+                            <h3>Commission</h3>
+                            <span class="dbsl-section-sub">Earned, withdrawn, and pending across the team</span>
+                        </div>
+                        <div class="stats-grid">
+                        <!-- Row 4: Commission -->
+                        <div class="stat-card stat-success" style="cursor: pointer;" t-on-click="() => this.openCommissionRecords('approved')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Total Commission</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.total_commission || 0)"/></div>
+                                    <div class="stat-subtitle">Approved</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-money"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-warning" style="cursor: pointer;" t-on-click="() => this.openCommissionRecords('pending')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Pending Commission</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.pending_commission || 0)"/></div>
+                                    <div class="stat-subtitle">Awaiting Approval</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-hourglass-half"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-primary" style="cursor: pointer;" t-on-click="() => this.openCommissionWithdrawals('paid')">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Withdrawals</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.total_withdrawn || 0)"/></div>
+                                    <div class="stat-subtitle">Paid Out</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-credit-card"/></div>
+                            </div>
+                        </div>
+
+                        <!-- Row 5: Others -->
+                        <div class="stat-card stat-info" style="cursor: pointer;" t-on-click="() => this.openInvoices()">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Invoices</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.total_invoices || 0"/></div>
+                                    <div class="stat-subtitle">Generated</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-file-pdf-o"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-success">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">SMS Sent</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.total_sms_sent || 0"/></div>
+                                    <div class="stat-subtitle"><t t-out="this.state.statistics.total_sms_failed || 0"/> Failed</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-envelope"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-info">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Collection Rate</div>
+                                    <div class="stat-value"><t t-out="Math.round(this.state.statistics.payment_collection_rate || 0)"/>%</div>
+                                    <div class="stat-subtitle">Success Rate</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-percent"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    </div>
+
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-building"/>
+                            <h3>Projects &amp; Investments</h3>
+                            <span class="dbsl-section-sub">Capital raised, royalties, and unit sell-through per project</span>
+                        </div>
+                    <!-- Row 6: Real Estate Projects + Investment KPIs (Phase A/D) -->
+                    <div class="stats-grid">
+                        <div class="stat-card stat-primary">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Real Estate Projects</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.total_projects || 0"/></div>
+                                    <div class="stat-subtitle">
+                                        <t t-out="this.state.statistics.units_sold || 0"/> /
+                                        <t t-out="this.state.statistics.units_total || 0"/> units sold
+                                    </div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-building"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-success">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Capital Raised</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.capital_raised || 0)"/></div>
+                                    <div class="stat-subtitle">
+                                        <t t-out="(this.state.statistics.capital_raise_rate || 0).toFixed(1)"/>% of target
+                                    </div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-line-chart"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-info">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Active Investments</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.active_investments || 0"/></div>
+                                    <div class="stat-subtitle">
+                                        <t t-out="this.state.statistics.matured_investments || 0"/> matured
+                                    </div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-handshake-o"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-warning">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Royalty Obligation</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.royalty_obligation || 0)"/></div>
+                                    <div class="stat-subtitle">Pending + Due</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-clock-o"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-success">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Royalty Paid</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.royalty_paid || 0)"/></div>
+                                    <div class="stat-subtitle">Disbursed</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-check-circle"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-info">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Referral Commission</div>
+                                    <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.referral_commission || 0)"/></div>
+                                    <div class="stat-subtitle">Investor onboarding</div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-share-alt"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-warning">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Maturing in 30 Days</div>
+                                    <div class="stat-value"><t t-out="this.state.statistics.maturing_30_days || 0"/></div>
+                                    <div class="stat-subtitle">
+                                        <t t-out="this.state.statistics.maturing_90_days || 0"/> in 90 days
+                                    </div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-calendar"/></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card stat-primary">
+                            <div class="stat-header">
+                                <div class="stat-content">
+                                    <div class="stat-label">Sell-through Rate</div>
+                                    <div class="stat-value"><t t-out="(this.state.statistics.unit_sell_through_rate || 0).toFixed(1)"/>%</div>
+                                    <div class="stat-subtitle">
+                                        <t t-out="this.state.statistics.units_available || 0"/> available
+                                    </div>
+                                </div>
+                                <div class="stat-icon"><i class="fa fa-th"/></div>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+
+                    <!-- New Commission Detail Cards -->
+                    <div class="row mb-4">
+                        <!-- Commission Generation Stats Card -->
+                        <div class="col-lg-4 mb-4">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0"><i class="fa fa-cogs"/> Commission Generation</h5>
+                                    <button class="btn btn-sm btn-light" t-on-click="this.generateCommissions">
+                                        <i class="fa fa-plus"/> Generate
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <h6 class="text-muted">Total Generated</h6>
+                                        <h3 class="mb-0"><t t-out="this.formatNumber(this.state.generationStats.total_count || 0)"/> Records</h3>
+                                        <p class="text-success mb-0"><t t-out="this.formatCurrency(this.state.generationStats.total_amount || 0)"/></p>
+                                    </div>
+                                    <hr/>
+                                    <h6 class="mb-2">By Payment Status:</h6>
+                                    <div class="list-group list-group-flush">
+                                        <t t-foreach="Object.keys(this.state.generationStats.by_payment_state || {})" t-as="paymentState" t-key="paymentState">
+                                            <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                                               t-on-click.prevent="() => this.openInvoices(paymentState)">
+                                                <span>
+                                                    <i class="fa fa-circle" t-att-class="{
+                                                        'text-success': paymentState === 'paid',
+                                                        'text-warning': paymentState === 'in_payment',
+                                                        'text-danger': paymentState === 'not_paid',
+                                                        'text-info': paymentState === 'partial',
+                                                        'text-secondary': paymentState === 'reversed'
+                                                    }"/>
+                                                    <t t-out="this.state.generationStats.by_payment_state[paymentState].name"/>
+                                                </span>
+                                                <span>
+                                                    <span class="badge bg-primary me-2"><t t-out="this.state.generationStats.by_payment_state[paymentState].count"/></span>
+                                                    <small class="text-muted"><t t-out="this.formatCurrency(this.state.generationStats.by_payment_state[paymentState].amount)"/></small>
+                                                </span>
+                                            </a>
+                                        </t>
+                                    </div>
+                                    <hr/>
+                                    <h6 class="mb-2">Top Employees:</h6>
+                                    <div class="list-group list-group-flush" style="max-height: 200px; overflow-y: auto;">
+                                        <t t-foreach="this.state.generationStats.by_employee?.slice(0, 5) || []" t-as="emp" t-key="emp.employee_id">
+                                            <div class="list-group-item d-flex justify-content-between">
+                                                <span><t t-out="emp.employee_name"/></span>
+                                                <span class="text-muted"><t t-out="this.formatCurrency(emp.amount)"/></span>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Commission Records Stats Card -->
+                        <div class="col-lg-4 mb-4">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0"><i class="fa fa-list"/> Commission Records</h5>
+                                    <button class="btn btn-sm btn-light" t-on-click="this.approveCommissions">
+                                        <i class="fa fa-check"/> Approve All Pending
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <h6 class="text-muted">Total Records</h6>
+                                        <h3 class="mb-0"><t t-out="this.formatNumber(this.state.recordsStats.total_count || 0)"/> Records</h3>
+                                        <p class="text-success mb-0"><t t-out="this.formatCurrency(this.state.recordsStats.total_amount || 0)"/></p>
+                                    </div>
+                                    <hr/>
+                                    <h6 class="mb-2">By Status:</h6>
+                                    <div class="list-group list-group-flush">
+                                        <t t-foreach="Object.keys(this.state.recordsStats.by_state || {})" t-as="recordState" t-key="recordState">
+                                            <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                                               t-on-click.prevent="() => this.openCommissionRecords(recordState)">
+                                                <span>
+                                                    <i class="fa fa-circle" t-att-class="{
+                                                        'text-warning': recordState === 'pending',
+                                                        'text-info': recordState === 'approved',
+                                                        'text-success': recordState === 'paid',
+                                                        'text-danger': recordState === 'cancelled'
+                                                    }"/>
+                                                    <t t-out="this.state.recordsStats.by_state[recordState].name"/>
+                                                </span>
+                                                <span>
+                                                    <span class="badge bg-primary me-2"><t t-out="this.state.recordsStats.by_state[recordState].count"/></span>
+                                                    <small class="text-muted"><t t-out="this.formatCurrency(this.state.recordsStats.by_state[recordState].amount)"/></small>
+                                                </span>
+                                            </a>
+                                        </t>
+                                    </div>
+                                    <hr/>
+                                    <h6 class="mb-2">Top Employees:</h6>
+                                    <div class="list-group list-group-flush" style="max-height: 200px; overflow-y: auto;">
+                                        <t t-foreach="this.state.recordsStats.by_employee?.slice(0, 5) || []" t-as="emp" t-key="emp.employee_id">
+                                            <div class="list-group-item d-flex justify-content-between">
+                                                <span><t t-out="emp.employee_name"/></span>
+                                                <div class="text-end">
+                                                    <div class="text-muted small">
+                                                        P:<t t-out="emp.pending_count"/> | A:<t t-out="emp.approved_count"/> | Pd:<t t-out="emp.paid_count"/>
+                                                    </div>
+                                                    <div class="text-success"><t t-out="this.formatCurrency(emp.total_amount)"/></div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Commission Withdrawals Stats Card -->
+                        <div class="col-lg-4 mb-4">
+                            <div class="card shadow-sm h-100">
+                                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0"><i class="fa fa-money"/> Commission Withdrawals</h5>
+                                    <button class="btn btn-sm btn-light" t-on-click="this.approveWithdrawals">
+                                        <i class="fa fa-check"/> Approve All Submitted
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <h6 class="text-muted">Total Withdrawals</h6>
+                                        <h3 class="mb-0"><t t-out="this.formatNumber(this.state.withdrawalStats.total_count || 0)"/> Requests</h3>
+                                        <p class="text-success mb-0"><t t-out="this.formatCurrency(this.state.withdrawalStats.total_amount || 0)"/></p>
+                                    </div>
+                                    <hr/>
+                                    <h6 class="mb-2">By Status:</h6>
+                                    <div class="list-group list-group-flush">
+                                        <t t-foreach="Object.keys(this.state.withdrawalStats.by_state || {})" t-as="withdrawalState" t-key="withdrawalState">
+                                            <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                                               t-on-click.prevent="() => this.openCommissionWithdrawals(withdrawalState)">
+                                                <span>
+                                                    <i class="fa fa-circle" t-att-class="{
+                                                        'text-warning': withdrawalState === 'submitted',
+                                                        'text-info': withdrawalState === 'approved',
+                                                        'text-primary': withdrawalState === 'in_payment',
+                                                        'text-success': withdrawalState === 'paid',
+                                                        'text-danger': withdrawalState === 'rejected'
+                                                    }"/>
+                                                    <t t-out="this.state.withdrawalStats.by_state[withdrawalState].name"/>
+                                                </span>
+                                                <span>
+                                                    <span class="badge bg-primary me-2"><t t-out="this.state.withdrawalStats.by_state[withdrawalState].count"/></span>
+                                                    <small class="text-muted"><t t-out="this.formatCurrency(this.state.withdrawalStats.by_state[withdrawalState].amount)"/></small>
+                                                </span>
+                                            </a>
+                                        </t>
+                                    </div>
+                                    <hr/>
+                                    <h6 class="mb-2">By Employee:</h6>
+                                    <div class="list-group list-group-flush" style="max-height: 200px; overflow-y: auto;">
+                                        <t t-foreach="this.state.withdrawalStats.by_employee?.slice(0, 5) || []" t-as="emp" t-key="emp.employee_id">
+                                            <div class="list-group-item d-flex justify-content-between">
+                                                <span><t t-out="emp.employee_name"/></span>
+                                                <div class="text-end">
+                                                    <div class="text-muted small">
+                                                        S:<t t-out="emp.pending_count"/> | A:<t t-out="emp.approved_count"/> | Pd:<t t-out="emp.paid_count"/>
+                                                    </div>
+                                                    <div class="text-success"><t t-out="this.formatCurrency(emp.total_amount)"/></div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer KPI section -->
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-users"/>
+                            <h3>Customer KPIs</h3>
+                            <span class="dbsl-section-sub">Reach, retention, and payment behaviour</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-info">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Total Customers</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.total_customers || 0"/></div>
+                                            <div class="stat-subtitle"><t t-out="this.state.statistics.customers_with_plans || 0"/> with plans</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-id-card-o"/></div>
+                                    </div>
+                                    <Sparkline points="this.state.statistics.new_customer_series || []" color="'#0ea5e9'" fill="'rgba(14,165,233,0.12)'"/>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-success">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">New This Month</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.new_customers_month || 0"/></div>
+                                            <div class="stat-subtitle">Onboarded</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-user-plus"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-warning">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Defaulters</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.defaulter_count || 0"/></div>
+                                            <div class="stat-subtitle">Needs follow-up</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-exclamation-triangle"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-primary">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Avg. Payment Score</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.avg_customer_score || 0"/></div>
+                                            <div class="stat-subtitle">Out of 100</div>
+                                        </div>
+                                        <Gauge pct="this.state.statistics.avg_customer_score || 0"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Salesman / Employee KPI section -->
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-user-circle-o"/>
+                            <h3>Salesman KPIs</h3>
+                            <span class="dbsl-section-sub">Active sellers, targets, promotions</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-info">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Active Salesmen</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.active_salesmen || 0"/></div>
+                                            <div class="stat-subtitle">With sales this period</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-users"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-warning">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Promotions Pending</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.promotions_pending || 0"/></div>
+                                            <div class="stat-subtitle">Awaiting manager approval</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-trophy"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-primary">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Total Commission</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.total_commission || 0)"/></div>
+                                            <div class="stat-subtitle">Earned this period</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-percent"/></div>
+                                    </div>
+                                    <Sparkline points="this.state.statistics.commission_series || []"/>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-success">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Withdrawn</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.total_withdrawn || 0)"/></div>
+                                            <div class="stat-subtitle">Paid out</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-money"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Project KPI section + pinboard -->
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-building-o"/>
+                            <h3>Project KPIs</h3>
+                            <span class="dbsl-section-sub">Capital + sell-through across active projects</span>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-info">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Active Projects</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.total_projects || 0"/></div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-cubes"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-success">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Capital Raised</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.capital_raised || 0)"/></div>
+                                            <div class="stat-subtitle"><t t-out="(this.state.statistics.capital_raise_rate || 0).toFixed(1)"/>% of target</div>
+                                        </div>
+                                        <ProgressRing pct="this.state.statistics.capital_raise_rate || 0" size="64" stroke="7" color="'#16a34a'"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-warning">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Units Sold</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.units_sold || 0"/> / <t t-out="this.state.statistics.units_total || 0"/></div>
+                                            <div class="stat-subtitle"><t t-out="(this.state.statistics.unit_sell_through_rate || 0).toFixed(1)"/>% sell-through</div>
+                                        </div>
+                                        <ProgressRing pct="this.state.statistics.unit_sell_through_rate || 0" size="64" stroke="7" color="'#d97706'"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-purple">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Royalty Obligation</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.royalty_obligation || 0)"/></div>
+                                            <div class="stat-subtitle">Pending + Due</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-clock-o"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <h6 class="mt-3 mb-2 text-muted text-uppercase small">Top Projects</h6>
+                        <div class="dbsl-pinboard">
+                            <t t-foreach="this.state.statistics.project_pinboard || []" t-as="p" t-key="p.id">
+                                <div class="dbsl-pin-card">
+                                    <div class="dbsl-pin-card-name"><t t-out="p.name"/></div>
+                                    <div class="dbsl-pin-mini">
+                                        <span><t t-out="p.units_sold"/>/<t t-out="p.units_total"/> units</span>
+                                        <div class="dbsl-pin-mini-bar">
+                                            <div class="dbsl-pin-mini-fill" t-attf-style="width: {{ Math.min(100, p.units_pct) }}%"/>
+                                        </div>
+                                        <span><t t-out="p.units_pct.toFixed(0)"/>%</span>
+                                    </div>
+                                    <div class="dbsl-pin-mini">
+                                        <span><t t-out="this.formatCurrency(p.capital_raised)"/></span>
+                                        <div class="dbsl-pin-mini-bar">
+                                            <div class="dbsl-pin-mini-fill" t-attf-style="width: {{ Math.min(100, p.capital_pct) }}%; background: #0ea5e9;"/>
+                                        </div>
+                                        <span><t t-out="p.capital_pct.toFixed(0)"/>%</span>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Investment KPI section + plan funnel -->
+                    <div class="dbsl-section">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-line-chart"/>
+                            <h3>Investment KPIs</h3>
+                            <span class="dbsl-section-sub">Active stakes and royalty pipeline</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-info">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Active Investments</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.active_investments || 0"/></div>
+                                            <div class="stat-subtitle"><t t-out="this.state.statistics.matured_investments || 0"/> matured</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-handshake-o"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-warning">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Maturing 30 Days</div>
+                                            <div class="stat-value"><t t-out="this.state.statistics.maturing_30_days || 0"/></div>
+                                            <div class="stat-subtitle"><t t-out="this.state.statistics.maturing_90_days || 0"/> in 90 days</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-calendar"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-success">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Royalty Paid</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.royalty_paid || 0)"/></div>
+                                            <div class="stat-subtitle">Distributed</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-check-circle"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-primary">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Referral Commission</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.statistics.referral_commission || 0)"/></div>
+                                            <div class="stat-subtitle">From investor onboarding</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-share-alt"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h6 class="mt-4 mb-3 text-muted text-uppercase small">Plan State Funnel</h6>
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <Funnel stages="this.state.statistics.plan_funnel || []"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Analytics Section -->
+                    <div class="row mb-4" t-if="this.state.customerAnalytics.total_customers > 0">
+                        <div class="col-12">
+                            <div class="customer-analytics-card">
+                                <div class="chart-header">
+                                    <h4><i class="fa fa-users me-2"/>Customer Payment Analytics</h4>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-sm btn-outline-primary"
+                                                t-on-click="() => this.openMassCommunication()">
+                                            <i class="fa fa-envelope"/> Mass Communication
+                                        </button>
+                                        <button class="btn btn-sm btn-primary"
+                                                t-on-click="() => this.openCustomerAnalytics()">
+                                            <i class="fa fa-external-link"/> View All
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-3">
+                                    <!-- Summary Stats -->
+                                    <div class="col-lg-4">
+                                        <div class="analytics-summary-stats">
+                                            <div class="analytics-stat-item" style="cursor: pointer;"
+                                                 t-on-click="() => this.openCustomerAnalytics()">
+                                                <div class="analytics-stat-value">
+                                                    <t t-out="this.state.customerAnalytics.total_customers || 0"/>
+                                                </div>
+                                                <div class="analytics-stat-label">Total Customers</div>
+                                            </div>
+                                            <div class="analytics-stat-item text-success" style="cursor: pointer;"
+                                                 t-on-click="() => this.openCustomerAnalytics('good')">
+                                                <div class="analytics-stat-value">
+                                                    <t t-out="this.state.customerAnalytics.good_standing || 0"/>
+                                                </div>
+                                                <div class="analytics-stat-label">Good Standing</div>
+                                            </div>
+                                            <div class="analytics-stat-item text-danger" style="cursor: pointer;"
+                                                 t-on-click="() => this.openCustomerAnalytics('bad')">
+                                                <div class="analytics-stat-value">
+                                                    <t t-out="this.state.customerAnalytics.bad_standing || 0"/>
+                                                </div>
+                                                <div class="analytics-stat-label">Defaulters</div>
+                                            </div>
+                                            <div class="analytics-stat-item text-purple" style="cursor: pointer;"
+                                                 t-on-click="() => this.openCustomerAnalytics('non_payer')">
+                                                <div class="analytics-stat-value">
+                                                    <t t-out="this.state.customerAnalytics.non_payers || 0"/>
+                                                </div>
+                                                <div class="analytics-stat-label">Non-Payers</div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Classification Distribution -->
+                                        <div class="classification-distribution mt-3">
+                                            <h6 class="text-muted mb-2">Classification Breakdown</h6>
+                                            <t t-foreach="Object.keys(this.state.customerAnalytics.classification_data || {})" t-as="cls" t-key="cls">
+                                                <div class="classification-bar-item" style="cursor: pointer;"
+                                                     t-on-click="() => this.openCustomerAnalytics(cls)">
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <span class="small">
+                                                            <span class="classification-dot"
+                                                                  t-attf-style="background-color: #{this.getClassificationColor(cls)}"></span>
+                                                            <t t-out="this.getClassificationLabel(cls)"/>
+                                                        </span>
+                                                        <span class="badge bg-secondary">
+                                                            <t t-out="this.state.customerAnalytics.classification_data[cls]"/>
+                                                        </span>
+                                                    </div>
+                                                    <div class="progress" style="height: 6px;">
+                                                        <div class="progress-bar"
+                                                             t-attf-style="width: #{this.state.customerAnalytics.total_customers ? Math.round(this.state.customerAnalytics.classification_data[cls] / this.state.customerAnalytics.total_customers * 100) : 0}%; background-color: #{this.getClassificationColor(cls)}">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+
+                                    <!-- Top 5 Defaulters -->
+                                    <div class="col-lg-8">
+                                        <h6 class="text-muted mb-2">Top Defaulters</h6>
+                                        <t t-if="this.state.customerAnalytics.top_defaulters?.length > 0">
+                                            <table class="table table-sm table-hover">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th>Customer</th>
+                                                        <th>Phone</th>
+                                                        <th>Status</th>
+                                                        <th class="text-center">Overdue</th>
+                                                        <th class="text-end">Total Amount</th>
+                                                        <th class="text-end">Paid</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <t t-foreach="this.state.customerAnalytics.top_defaulters" t-as="defaulter" t-key="defaulter.id">
+                                                        <tr>
+                                                            <td><strong><t t-out="defaulter.name"/></strong></td>
+                                                            <td class="text-muted"><t t-out="defaulter.phone"/></td>
+                                                            <td>
+                                                                <span t-attf-class="classification-badge #{
+                                                                    defaulter.classification === 'defaulter' ? 'badge-defaulter' :
+                                                                    defaulter.classification === 'non_payer' ? 'badge-non-payer' :
+                                                                    'badge-partial-defaulter'
+                                                                }">
+                                                                    <t t-out="this.getClassificationLabel(defaulter.classification)"/>
+                                                                </span>
+                                                            </td>
+                                                            <td class="text-center text-danger fw-bold">
+                                                                <t t-out="defaulter.overdue_count"/>
+                                                            </td>
+                                                            <td class="text-end">
+                                                                <t t-out="this.formatCurrency(defaulter.total_amount)"/>
+                                                            </td>
+                                                            <td class="text-end text-success">
+                                                                <t t-out="this.formatCurrency(defaulter.paid_amount)"/>
+                                                            </td>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                        </t>
+                                        <t t-else="">
+                                            <div class="alert alert-success text-center">
+                                                <i class="fa fa-check-circle fa-2x mb-2"/><br/>
+                                                No defaulters found. All customers are in good standing!
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Investment Analytics (tier breakdown / state / top investors / royalty forecast) -->
+                    <div class="dbsl-section" t-if="this.state.investmentAnalytics">
+                        <div class="dbsl-section-head">
+                            <i class="fa fa-line-chart"/>
+                            <h3>Investment Analytics</h3>
+                            <span class="dbsl-section-sub">Tier mix, top investors, royalty pipeline</span>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-info">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Active Capital</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.investmentAnalytics.total_capital || 0)"/></div>
+                                            <div class="stat-subtitle"><t t-out="this.state.investmentAnalytics.total_active || 0"/> investments</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-line-chart"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-primary">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Avg. Ticket</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.investmentAnalytics.avg_ticket || 0)"/></div>
+                                            <div class="stat-subtitle">Per investor</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-tag"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-success">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Royalty Disbursed</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.investmentAnalytics.total_royalty_paid || 0)"/></div>
+                                            <div class="stat-subtitle">Lifetime</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-check-circle"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6">
+                                <div class="stat-card stat-warning">
+                                    <div class="stat-header">
+                                        <div class="stat-content">
+                                            <div class="stat-label">Royalty Pending</div>
+                                            <div class="stat-value"><t t-out="this.formatCurrency(this.state.investmentAnalytics.total_royalty_pending || 0)"/></div>
+                                            <div class="stat-subtitle">Awaiting payout</div>
+                                        </div>
+                                        <div class="stat-icon"><i class="fa fa-clock-o"/></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <!-- Tier breakdown table -->
+                            <div class="col-lg-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="fa fa-bars"/> Tier Breakdown</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <t t-if="(this.state.investmentAnalytics.tier_breakdown || []).length === 0">
+                                            <div class="text-muted text-center py-4">
+                                                No investments yet — generate demo data to see tier mix.
+                                            </div>
+                                        </t>
+                                        <t t-else="">
+                                            <table class="table table-sm align-middle">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Tier</th>
+                                                        <th class="text-end">Investors</th>
+                                                        <th class="text-end">Capital</th>
+                                                        <th class="text-end">Royalty Paid</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <t t-foreach="this.state.investmentAnalytics.tier_breakdown || []" t-as="t" t-key="t.tier_id">
+                                                        <tr>
+                                                            <td>
+                                                                <span class="badge text-bg-primary"><t t-out="t.code"/></span>
+                                                                <span class="ms-2"><t t-out="t.name"/></span>
+                                                            </td>
+                                                            <td class="text-end"><t t-out="t.count"/></td>
+                                                            <td class="text-end"><t t-out="this.formatCurrency(t.amount)"/></td>
+                                                            <td class="text-end"><t t-out="this.formatCurrency(t.royalty_paid)"/></td>
+                                                        </tr>
+                                                    </t>
+                                                </tbody>
+                                            </table>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- State distribution (Funnel-styled) -->
+                            <div class="col-lg-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="fa fa-tasks"/> Investment State Distribution</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <Funnel stages="(this.state.investmentAnalytics.state_breakdown || []).map(s => ({label: s.label, count: s.count}))"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Top investors leaderboard -->
+                            <div class="col-lg-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="fa fa-trophy"/> Top Investors</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <t t-if="(this.state.investmentAnalytics.top_investors || []).length === 0">
+                                            <div class="text-muted text-center py-4">No investors yet.</div>
+                                        </t>
+                                        <t t-else="">
+                                            <t t-foreach="this.state.investmentAnalytics.top_investors || []" t-as="i" t-key="i.partner_id">
+                                                <div class="top-item-card">
+                                                    <div t-attf-class="top-rank rank-{{i_index + 1}}">
+                                                        <t t-out="i_index + 1"/>
+                                                    </div>
+                                                    <div class="top-item-info">
+                                                        <div class="top-item-name" t-out="i.name"/>
+                                                        <div class="top-item-detail">
+                                                            <t t-out="i.count"/> investment(s) • Royalty paid
+                                                            <t t-out="this.formatCurrency(i.royalty_paid)"/>
+                                                        </div>
+                                                    </div>
+                                                    <div class="top-item-value">
+                                                        <t t-out="this.formatCurrency(i.amount)"/>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 12-month royalty forecast chart -->
+                            <div class="col-lg-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="fa fa-area-chart"/> 12-Month Royalty Forecast</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <CommissionChart
+                                            chartType="'line'"
+                                            chartData="{
+                                                labels: this.state.investmentAnalytics.forecast_labels || [],
+                                                datasets: [{
+                                                    label: 'Royalty obligation',
+                                                    data: this.state.investmentAnalytics.forecast_values || [],
+                                                    borderColor: '#7c3aed',
+                                                    backgroundColor: 'rgba(124, 58, 237, 0.12)',
+                                                    fill: true,
+                                                    tension: 0.35,
+                                                }],
+                                            }"
+                                            height="220"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Performers Row -->
+                    <div class="row mb-4">
+                        <!-- Top Employees -->
+                        <div class="col-lg-6 mb-4">
+                            <div class="chart-card">
+                                <div class="chart-header">
+                                    <h4>Top Employees</h4>
+                                    <span class="badge bg-primary">This <t t-out="this.state.selectedPeriod"/></span>
+                                </div>
+                                <div class="top-performers-grid">
+                                    <t t-foreach="this.state.topPerformers.slice(0, 5)" t-as="performer" t-key="performer.employee_id">
+                                        <div class="top-item-card">
+                                            <div t-attf-class="top-rank rank-{{performer_index + 1}}">
+                                                <t t-out="performer_index + 1"/>
+                                            </div>
+                                            <div class="top-item-info">
+                                                <div class="top-item-name"><t t-out="performer.employee_name"/></div>
+                                                <div class="top-item-detail">
+                                                    <t t-out="performer.job_title"/> • <t t-out="performer.sales_count"/> Sales • Qty: <t t-out="Math.round(performer.products_qty || 0)"/>
+                                                </div>
+                                            </div>
+                                            <div class="top-item-value">
+                                                <t t-out="this.formatCurrency(performer.total_sales_amount || 0)"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Top Customers -->
+                        <div class="col-lg-6 mb-4">
+                            <div class="chart-card">
+                                <div class="chart-header">
+                                    <h4>Top Customers</h4>
+                                    <span class="badge bg-success">All Time</span>
+                                </div>
+                                <div class="top-performers-grid">
+                                    <t t-foreach="this.state.topCustomers" t-as="customer" t-key="customer.customer_id">
+                                        <div class="top-item-card">
+                                            <div t-attf-class="top-rank rank-{{customer_index + 1}}">
+                                                <t t-out="customer_index + 1"/>
+                                            </div>
+                                            <div class="top-item-info">
+                                                <div class="top-item-name"><t t-out="customer.customer_name"/></div>
+                                                <div class="top-item-detail"><t t-out="customer.customer_phone"/> • <t t-out="customer.plans_count"/> Plans</div>
+                                            </div>
+                                            <div class="top-item-value">
+                                                <t t-out="this.formatCurrency(customer.total_purchase)"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Products -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="chart-card">
+                                <div class="chart-header">
+                                    <h4>Top Products Sold</h4>
+                                    <span class="badge bg-primary">All Time</span>
+                                </div>
+                                <div class="top-performers-grid">
+                                    <t t-foreach="this.state.topProducts.slice(0, 6)" t-as="product" t-key="product.product_id">
+                                        <div class="top-item-card">
+                                            <div t-attf-class="top-rank rank-{{product_index + 1}}">
+                                                <t t-out="product_index + 1"/>
+                                            </div>
+                                            <div class="top-item-info">
+                                                <div class="top-item-name"><t t-out="product.product_name"/></div>
+                                                <div class="top-item-detail">
+                                                    <t t-out="product.product_code"/> • Qty: <t t-out="Math.round(product.quantity_sold)"/> • <t t-out="product.plans_count"/> Plans
+                                                </div>
+                                            </div>
+                                            <div class="top-item-value">
+                                                <t t-out="this.formatCurrency(product.total_revenue)"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Employee Target Fulfillment -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="chart-card">
+                                <div class="chart-header">
+                                    <h4>Employee Target Status</h4>
+                                    <span class="badge bg-info">This Month</span>
+                                </div>
+                                <div class="target-progress-section">
+                                    <t t-foreach="this.state.employeeTargets" t-as="target" t-key="target.employee_id">
+                                        <div class="employee-progress">
+                                            <div class="employee-avatar">
+                                                <t t-out="target.employee_name.substring(0, 1).toUpperCase()"/>
+                                            </div>
+                                            <div class="employee-info">
+                                                <div class="employee-name">
+                                                    <t t-out="target.employee_name"/> • <small class="text-muted"><t t-out="target.job_title"/></small>
+                                                </div>
+                                                <div class="progress-bar-wrapper">
+                                                    <div t-attf-class="progress-bar-fill {{target.target_percentage &lt; 50 ? 'danger' : target.target_percentage &lt; 80 ? 'warning' : ''}}"
+                                                         t-attf-style="width: {{target.target_percentage}}%"></div>
+                                                </div>
+                                                <div class="progress-label">
+                                                    <t t-out="this.formatCurrency(target.total_sales)"/> / <t t-out="this.formatCurrency(target.monthly_target)"/>
+                                                    • <t t-out="target.plans_count"/> Plans
+                                                </div>
+                                            </div>
+                                            <div class="employee-target-value">
+                                                <div t-attf-class="target-percentage {{target.target_percentage &lt; 50 ? 'danger' : target.target_percentage &lt; 80 ? 'warning' : ''}}">
+                                                    <t t-out="Math.round(target.target_percentage)"/>%
+                                                </div>
+                                                <div class="target-label">of target</div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Chart -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="chart-card">
+                                <div class="chart-header">
+                                    <h4>Commission Analytics</h4>
+                                </div>
+                                <div class="chart-body">
+                                    <CommissionChart
+                                        data="this.state.analytics"
+                                        chartType="'line'"
+                                        title="'Commission Trends'"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <!-- Organization Chart Template (Standalone Page) -->
+    <t t-name="installment_management.OrgChartPage" owl="1">
+        <div class="o_org_chart_page" style="background: #f8f9fa; color: #212529;">
+            <div class="container-fluid py-3">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h2 class="mb-0"><i class="fa fa-sitemap me-2"/>Organization Chart</h2>
+                        <small class="text-muted">Employee hierarchy with commission info — search by name or filter by department</small>
+                    </div>
+                </div>
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <OrgChart data="this.state.orgChartData" onFilterChange="(deptId) => this.onFilterChange(deptId)"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Organization Chart Sub-Template (Search + Department Filter) -->
+    <t t-name="installment_management.OrgChart" owl="1">
+        <div class="o_org_chart">
+            <!-- Toolbar: Search + Department Filter -->
+            <div class="org-chart-toolbar d-flex gap-3 mb-3 flex-wrap align-items-start">
+                <!-- Search Input with Autocomplete -->
+                <div class="org-search-wrapper position-relative flex-grow-1" style="max-width: 400px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="fa fa-search"/></span>
+                        <input type="text"
+                               class="form-control"
+                               placeholder="Search employee by name, job, or department..."
+                               t-custom-ref="searchInput"
+                               t-att-value="this.state.searchQuery"
+                               t-on-input="this.onSearchInput"
+                               t-on-focus="this.onSearchFocus"
+                               t-on-blur="this.onSearchBlur"/>
+                        <button class="btn btn-outline-secondary" t-on-click="this.clearSearch"
+                                t-if="this.state.searchQuery">
+                            <i class="fa fa-times"/>
+                        </button>
+                    </div>
+                    <!-- Autocomplete suggestions -->
+                    <div class="org-search-suggestions list-group position-absolute w-100 shadow-sm"
+                         style="z-index: 1050; max-height: 300px; overflow-y: auto;"
+                         t-if="this.state.showSuggestions">
+                        <t t-foreach="this.state.suggestions" t-as="s" t-key="s.id">
+                            <a href="#" class="list-group-item list-group-item-action py-2"
+                               t-on-click.prevent="() => this.onSelectEmployee(s)">
+                                <div>
+                                    <strong><t t-out="s.name"/></strong>
+                                    <t t-if="s.designation">
+                                        <span class="badge bg-warning text-dark ms-1" style="font-size: 10px;">
+                                            <t t-out="s.designation"/>
+                                        </span>
+                                    </t>
+                                </div>
+                                <small class="text-muted">
+                                    <t t-if="s.job_title"><i class="fa fa-briefcase me-1"/><t t-out="s.job_title"/></t>
+                                    <t t-if="s.department"> · <i class="fa fa-building me-1"/><t t-out="s.department"/></t>
+                                </small>
+                            </a>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- Department Filter -->
+                <div class="org-dept-filter" style="min-width: 200px;">
+                    <select class="form-select" t-on-change="this.onDepartmentChange">
+                        <option value="">All Departments</option>
+                        <t t-foreach="this.state.departments" t-as="d" t-key="d.id">
+                            <option t-att-value="d.id"
+                                    t-att-selected="this.state.selectedDeptId === d.id">
+                                <t t-out="d.name"/>
+                            </option>
+                        </t>
+                    </select>
+                </div>
+
+                <!-- Back to full tree -->
+                <t t-if="this.isFocusedView">
+                    <button class="btn btn-outline-primary btn-sm" t-on-click="this.clearSearch">
+                        <i class="fa fa-sitemap me-1"/> Show Full Tree
+                    </button>
+                </t>
+            </div>
+
+            <!-- Loading -->
+            <t t-if="this.state.loading">
+                <div class="text-center py-5">
+                    <i class="fa fa-spinner fa-spin fa-2x text-primary"/>
+                    <div class="text-muted mt-2">Loading hierarchy...</div>
+                </div>
+            </t>
+
+            <!-- Focused View (after search select) -->
+            <t t-elif="this.isFocusedView">
+                <!-- Upline breadcrumb -->
+                <t t-if="this.uplineChain.length &gt; 0">
+                    <div class="org-upline-trail mb-3 p-2 bg-light rounded">
+                        <div class="d-flex align-items-center flex-wrap gap-1" style="font-size: 13px;">
+                            <span class="text-muted me-1"><i class="fa fa-level-up"/> Reports to:</span>
+                            <t t-foreach="this.uplineChain" t-as="u" t-key="u.id">
+                                <a href="#" class="text-decoration-none"
+                                   t-on-click.prevent="() => this.onSelectEmployee(u)">
+                                    <span class="badge bg-light text-dark border">
+                                        <t t-out="u.name"/>
+                                        <small class="text-muted ms-1" t-if="u.designation">(<t t-out="u.designation"/>)</small>
+                                    </span>
+                                </a>
+                                <i class="fa fa-chevron-right text-muted" style="font-size: 10px;"
+                                   t-if="!u_last"/>
+                            </t>
+                            <i class="fa fa-chevron-right text-muted" style="font-size: 10px;"/>
+                            <span class="badge bg-primary">
+                                <i class="fa fa-user me-1"/><t t-out="this.focusedNode.name"/>
+                            </span>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Focused employee subtree -->
+                <div class="org-chart-container">
+                    <t t-if="this.focusedNode">
+                        <OrgChartNode node="this.focusedNode" highlightId="this.highlightId"/>
+                    </t>
+                </div>
+            </t>
+
+            <!-- Full list view -->
+            <t t-elif="this.props.data.length">
+                <div class="org-chart-container">
+                    <t t-foreach="this.props.data" t-as="node" t-key="node.id">
+                        <OrgChartNode node="node" highlightId="0"/>
+                    </t>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="alert alert-info">
+                    <i class="fa fa-info-circle me-2"/>
+                    No employees found. Set up Job Positions with Commission Designations first.
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- Organization Chart Node Template -->
+    <t t-name="installment_management.OrgChartNode" owl="1">
+        <div class="org-chart-node">
+            <div t-attf-class="employee-card {{this.getLevelClass()}} {{this.isHighlighted ? 'org-highlight' : ''}}">
+                <!-- Header -->
+                <div class="employee-header">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h5 class="mb-0 org-node-name" t-on-click="this.openEmployee"
+                            style="cursor: pointer;" title="Open employee record">
+                            <t t-out="this.props.node.name"/>
+                            <i class="fa fa-external-link ms-1" style="font-size: 11px; opacity: 0.55;"/>
+                        </h5>
+                        <t t-if="this.hasChildren">
+                            <button class="btn btn-sm btn-outline-primary ms-2"
+                                    t-on-click="this.toggleChildren"
+                                    t-att-title="this.state.expanded ? 'Hide team' : 'Show team'"
+                                    style="min-width: 34px; padding: 2px 8px; font-size: 11px;">
+                                <i t-attf-class="fa fa-chevron-{{this.state.expanded ? 'up' : 'down'}}"/>
+                                <span class="ms-1 fw-bold" style="font-size: 10px;"><t t-out="this.childCount"/></span>
+                            </button>
+                        </t>
+                    </div>
+                    <div class="mt-1">
+                        <span class="badge bg-primary me-1" t-if="this.props.node.job_title">
+                            <t t-out="this.props.node.job_title"/>
+                        </span>
+                        <span class="badge bg-warning text-dark me-1" t-if="this.designation">
+                            <i class="fa fa-star me-1"/><t t-out="this.designation"/>
+                        </span>
+                        <span class="badge bg-secondary" t-if="this.department">
+                            <i class="fa fa-building me-1"/><t t-out="this.department"/>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="employee-body">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <small class="text-muted">💰 Balance:</small>
+                            <div class="fw-bold text-success">
+                                <t t-out="this.formatCurrency(this.props.node.commission_balance)"/>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">📊 Total Earned:</small>
+                            <div class="fw-bold">
+                                <t t-out="this.formatCurrency(this.props.node.total_earned)"/>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">🛒 Products Sold:</small>
+                            <div class="fw-bold"><t t-out="this.formatNumber(this.props.node.products_sold)"/></div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">💵 Sales Amount:</small>
+                            <div class="fw-bold">
+                                <t t-out="this.formatCurrency(this.props.node.sales_amount)"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Commission Rates (expandable) -->
+                    <t t-if="this.hasRates">
+                        <div class="mt-2 border-top pt-2">
+                            <a href="#" class="small text-decoration-none"
+                               t-on-click.prevent="this.toggleRates">
+                                <i t-attf-class="fa fa-{{this.state.showRates ? 'minus' : 'plus'}}-square me-1"/>
+                                Commission Rates (<t t-out="this.commissionRates.length"/> types)
+                            </a>
+                            <div t-if="this.state.showRates" class="mt-1">
+                                <table class="table table-sm table-borderless mb-0" style="font-size: 11px;">
+                                    <t t-foreach="this.commissionRates" t-as="r" t-key="r.payment_code">
+                                        <tr>
+                                            <td class="py-0 text-muted"><t t-out="r.payment_type"/></td>
+                                            <td class="py-0 text-end fw-bold"><t t-out="this.formatRate(r)"/></td>
+                                        </tr>
+                                    </t>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- Children -->
+            <t t-if="this.hasChildren and this.state.expanded">
+                <div class="org-chart-children">
+                    <t t-foreach="this.props.node.children" t-as="child" t-key="child.id">
+                        <OrgChartNode node="child" highlightId="this.props.highlightId"/>
+                    </t>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- Chart Component Template -->
+    <t t-name="installment_management.CommissionChart" owl="1">
+        <div class="o_commission_chart" t-att-style="this.props.height ? ('height: ' + this.props.height + 'px;') : ''">
+            <canvas t-custom-ref="canvas"/>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_hotel_room_type_list" model="ir.ui.view">
+        <field name="name">hotel.room.type.list</field>
+        <field name="model">hotel.room.type</field>
+        <field name="arch" type="xml">
+            <list string="Room Types">
+                <field name="sequence" widget="handle"/>
+                <field name="property_id" optional="show"/>
+                <field name="name"/>
+                <field name="code" optional="hide"/>
+                <field name="bed_summary" string="Beds"/>
+                <field name="base_adults" string="Adults incl."/>
+                <field name="max_adults" string="Max adults"/>
+                <field name="max_children" string="Max children" optional="hide"/>
+                <field name="rack_rate"/>
+                <field name="extra_adult_price" optional="hide"/>
+                <field name="room_count" string="Rooms"/>
+                <field name="website_published" widget="boolean_toggle"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_room_type_kanban" model="ir.ui.view">
+        <field name="name">hotel.room.type.kanban</field>
+        <field name="model">hotel.room.type</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex">
+                            <field name="image_1920" widget="image"
+                                   class="me-2"
+                                   options="{'img_class': 'object-fit-cover rounded'}"
+                                   style="width:80px;height:60px;"
+                                   alt="Room"/>
+                            <div class="flex-grow-1">
+                                <strong><field name="name"/></strong>
+                                <div class="text-muted"><field name="bed_summary"/></div>
+                                <div>
+                                    <field name="rack_rate" widget="monetary"/>
+                                    <span class="text-muted"> / night</span>
+                                </div>
+                                <div class="text-muted">
+                                    <field name="base_adults"/> adults included,
+                                    up to <field name="max_adults"/>
+                                </div>
+                                <div><field name="room_count"/> room(s)</div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_hotel_room_type_form" model="ir.ui.view">
+        <field name="name">hotel.room.type.form</field>
+        <field name="model">hotel.room.type</field>
+        <field name="arch" type="xml">
+            <form string="Room Type">
+                <sheet>
+                    <field name="image_1920" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Deluxe Sea View with Balcony"/></h1>
+                        <h3><field name="code" placeholder="Code"/></h3>
+                    </div>
+                    <group>
+                        <group string="Identity">
+                            <field name="property_id"/>
+                            <field name="product_id"/>
+                            <field name="tax_ids" widget="many2many_tags"/>
+                            <field name="sequence"/>
+                            <field name="active" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                        <group string="Pricing">
+                            <field name="rack_rate"/>
+                            <div class="text-muted" colspan="2">
+                                The rack rate is the published price. Rate plans
+                                express offers as a percentage off it, so a
+                                fifty percent weekday discount stays correct
+                                when the rack rate changes.
+                            </div>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Capacity &amp; Beds" name="capacity">
+                            <group>
+                                <group string="Occupancy">
+                                    <field name="base_adults"/>
+                                    <field name="max_adults"/>
+                                    <field name="max_children"/>
+                                    <field name="max_occupancy"/>
+                                    <field name="is_couple_friendly"/>
+                                </group>
+                                <group string="Extra Guests">
+                                    <field name="extra_adult_price"/>
+                                    <field name="extra_adult_product_id"
+                                           required="max_adults > base_adults"/>
+                                    <field name="extra_adult_includes"
+                                           placeholder="e.g. extra bed, breakfast and pool access"/>
+                                    <field name="extra_bed_price"/>
+                                    <field name="extra_bed_product_id"/>
+                                </group>
+                            </group>
+                            <separator string="Bed Mix"/>
+                            <field name="bed_line_ids">
+                                <list editable="bottom">
+                                    <field name="bed_type_id"/>
+                                    <field name="quantity"/>
+                                    <field name="sleeps_total" string="Sleeps"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Amenities" name="amenities">
+                            <group>
+                                <field name="kit_id"/>
+                                <field name="area_sqft"/>
+                            </group>
+                            <field name="amenity_ids" widget="many2many_tags"
+                                   options="{'color_field': 'category'}"/>
+                        </page>
+                        <page string="Rooms" name="rooms">
+                            <field name="room_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="floor_id"/>
+                                    <field name="status" widget="badge"
+                                           decoration-success="status in ('available', 'ready')"
+                                           decoration-warning="status in ('dirty', 'cleaning', 'reserved')"
+                                           decoration-danger="status in ('blocked', 'out_of_order')"/>
+                                    <field name="has_balcony"/>
+                                    <field name="view_type"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Website" name="website">
+                            <group>
+                                <group>
+                                    <field name="website_published"/>
+                                    <field name="video_url"
+                                           placeholder="https://www.youtube.com/watch?v=..."/>
+                                </group>
+                            </group>
+                            <group>
+                                <field name="short_description"
+                                       placeholder="One line shown on availability cards."/>
+                                <field name="website_description"/>
+                            </group>
+                            <separator string="Photo Gallery"/>
+                            <field name="image_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="image_1920" widget="image" options="{'size': [90, 60]}"/>
+                                    <field name="name"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hotel_room_type_search" model="ir.ui.view">
+        <field name="name">hotel.room.type.search</field>
+        <field name="model">hotel.room.type</field>
+        <field name="arch" type="xml">
+            <search string="Room Types">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="property_id"/>
+                <filter name="published" string="Published"
+                        domain="[('website_published', '=', True)]"/>
+                <filter name="couple" string="Couple friendly"
+                        domain="[('is_couple_friendly', '=', True)]"/>
+                <group>
+                    <filter name="group_property" string="Property"
+                            context="{'group_by': 'property_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hotel_room_type" model="ir.actions.act_window">
+        <field name="name">Room Types</field>
+        <field name="res_model">hotel.room.type</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your room types</p>
+            <p>Guests buy a room type, not a room number. The type owns the
+               price, the capacity rules and the service product it invoices
+               through.</p>
+        </field>
+    </record>
+
+</odoo>

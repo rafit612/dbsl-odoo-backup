@@ -1,0 +1,446 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_hotel_booking_list" model="ir.ui.view">
+        <field name="name">hotel.booking.list</field>
+        <field name="model">hotel.booking</field>
+        <field name="arch" type="xml">
+            <list string="Bookings"
+                  decoration-info="state == 'confirmed'"
+                  decoration-success="state == 'checked_in'"
+                  decoration-warning="state in ('pending_payment', 'cancel_requested')"
+                  decoration-muted="state in ('cancelled', 'no_show')">
+                <field name="name"/>
+                <field name="property_id" optional="show"/>
+                <field name="guest_name"/>
+                <field name="guest_mobile" optional="show"/>
+                <field name="room_names" string="Rooms"/>
+                <field name="arrival"/>
+                <field name="departure"/>
+                <field name="nights" optional="hide"/>
+                <field name="adults" optional="hide"/>
+                <field name="children" optional="hide"/>
+                <field name="booking_source" optional="show"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="amount_paid" sum="Paid" optional="show"/>
+                <field name="balance_due" sum="Due" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state in ('checked_in', 'done')"
+                       decoration-info="state == 'confirmed'"
+                       decoration-warning="state in ('pending_payment', 'cancel_requested')"
+                       decoration-danger="state in ('cancelled', 'no_show')"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_booking_form" model="ir.ui.view">
+        <field name="name">hotel.booking.form</field>
+        <field name="model">hotel.booking</field>
+        <field name="arch" type="xml">
+            <form string="Booking">
+                <header>
+                    <button name="action_request_deposit" type="object"
+                            string="Request Deposit" class="btn-primary"
+                            invisible="state != 'draft'"
+                            help="Raise the deposit invoice and hold the booking until the advance clears."/>
+                    <button name="action_confirm" type="object"
+                            string="Confirm" class="btn-primary"
+                            invisible="state not in ('draft', 'pending_payment')"
+                            help="Hold the rooms now. Use this for a walk-in paying at the desk or a corporate account on credit."/>
+                    <button name="action_check_in" type="object"
+                            string="Check In" class="btn-primary"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_check_out" type="object"
+                            string="Check Out" class="btn-primary"
+                            invisible="state != 'checked_in'"/>
+                    <button name="action_create_final_invoice" type="object"
+                            string="Create Invoice"
+                            invisible="state not in ('checked_in', 'checked_out')"/>
+                    <button name="action_no_show" type="object" string="No Show"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_open_cancel_wizard" type="object"
+                            string="Cancel"
+                            invisible="state in ('cancelled', 'checked_out', 'done')"/>
+                    <button name="action_reset_to_draft" type="object"
+                            string="Back to Draft"
+                            invisible="state not in ('cancelled', 'no_show', 'pending_payment')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,pending_payment,confirmed,checked_in,checked_out,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_folio" type="object"
+                                class="oe_stat_button" icon="list_alt"
+                                invisible="not folio_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Folio</span>
+                            </div>
+                        </button>
+                        <button name="action_view_invoices" type="object"
+                                class="oe_stat_button" icon="attach_money"
+                                invisible="invoice_count == 0">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                    </div>
+
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger"
+                            invisible="state != 'cancelled'"/>
+                    <widget name="web_ribbon" title="No Show" bg_color="text-bg-warning"
+                            invisible="state != 'no_show'"/>
+
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <div class="alert alert-warning" role="alert"
+                         invisible="state != 'cancel_requested'">
+                        <strong>The guest has asked to cancel.</strong>
+                        <field name="cancel_reason" readonly="1" nolabel="1"/>
+                        Ring them back, agree a refund, then use
+                        <em>Cancel</em> to record it.
+                    </div>
+                    <div class="alert alert-info" role="alert"
+                         invisible="state != 'pending_payment'">
+                        The rooms are <strong>not held yet</strong>. They are
+                        reserved when the deposit is paid.
+                    </div>
+
+                    <group>
+                        <group string="Guest">
+                            <field name="guest_name"/>
+                            <field name="guest_mobile"/>
+                            <field name="guest_email"/>
+                            <field name="partner_id"/>
+                            <field name="booking_source"/>
+                            <field name="user_id"/>
+                        </group>
+                        <group string="Stay">
+                            <field name="property_id"/>
+                            <field name="arrival"/>
+                            <field name="departure"/>
+                            <field name="nights"/>
+                            <label for="adults" string="Guests"/>
+                            <div class="o_row">
+                                <field name="adults"/>
+                                <span class="mx-1">adults,</span>
+                                <field name="children"/>
+                                <span class="mx-1">children</span>
+                            </div>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="arrival_date" invisible="1"/>
+                            <field name="departure_date" invisible="1"/>
+                        </group>
+                    </group>
+
+                    <group invisible="not is_group_booking and not corporate_partner_id">
+                        <group string="Corporate / Group">
+                            <field name="is_group_booking"/>
+                            <field name="corporate_partner_id"/>
+                            <field name="group_size"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Rooms" name="rooms">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="room_type_id"/>
+                                    <field name="room_id"/>
+                                    <field name="date_from"/>
+                                    <field name="date_to"/>
+                                    <field name="nights"/>
+                                    <field name="adults"/>
+                                    <field name="children"/>
+                                    <field name="extra_adults" optional="show"/>
+                                    <field name="waive_extra_adult" optional="show"
+                                           widget="boolean_toggle"/>
+                                    <field name="extra_beds" optional="hide"/>
+                                    <field name="package_id" optional="show"/>
+                                    <field name="rate_plan_id" optional="hide"/>
+                                    <field name="rate_breakdown" string="Nightly"
+                                           optional="show" readonly="1"/>
+                                    <field name="discount" optional="hide"/>
+                                    <field name="amount_room" string="Room" readonly="1"/>
+                                    <field name="amount_extra" string="Extras" readonly="1"
+                                           optional="show"/>
+                                    <field name="price_total" string="Total" readonly="1"/>
+                                    <button name="action_split_for_room_change"
+                                            type="object" icon="sync_alt"
+                                            title="Move the guest to another room part-way through"
+                                            invisible="nights &lt; 2"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="property_id" column_invisible="1"/>
+                                </list>
+                                <form string="Room Line">
+                                    <group>
+                                        <group>
+                                            <field name="room_type_id"/>
+                                            <field name="room_id"/>
+                                            <field name="date_from"/>
+                                            <field name="date_to"/>
+                                            <field name="nights"/>
+                                            <field name="property_id" invisible="1"/>
+                                            <field name="currency_id" invisible="1"/>
+                                        </group>
+                                        <group>
+                                            <field name="adults"/>
+                                            <field name="children"/>
+                                            <field name="extra_adults"/>
+                                            <field name="waive_extra_adult"/>
+                                            <field name="extra_beds"/>
+                                            <field name="package_id"/>
+                                            <field name="rate_plan_id"/>
+                                            <field name="discount"/>
+                                        </group>
+                                    </group>
+                                    <separator string="Nightly Rates"/>
+                                    <p class="text-muted">
+                                        Each night is priced on its own plan, so
+                                        a stay crossing a season boundary shows
+                                        the arithmetic rather than an average.
+                                    </p>
+                                    <field name="night_ids">
+                                        <list editable="bottom">
+                                            <field name="date"/>
+                                            <field name="weekday"/>
+                                            <field name="season_id" readonly="1"/>
+                                            <field name="rate_plan_id" readonly="1"/>
+                                            <field name="price_unit"/>
+                                            <field name="discount"/>
+                                            <field name="price_after_discount" readonly="1"/>
+                                            <field name="currency_id" column_invisible="1"/>
+                                        </list>
+                                    </field>
+                                    <group class="oe_subtotal_footer">
+                                        <field name="amount_room"/>
+                                        <field name="amount_extra_adult"/>
+                                        <field name="amount_extra_bed"/>
+                                        <field name="amount_child"/>
+                                        <field name="amount_package"/>
+                                        <field name="price_subtotal"/>
+                                        <field name="price_tax"/>
+                                        <field name="price_total" class="oe_subtotal_footer_separator"/>
+                                    </group>
+                                    <footer>
+                                        <button name="action_rebuild_rates" type="object"
+                                                string="Re-price from Rate Plans"/>
+                                    </footer>
+                                </form>
+                            </field>
+
+                            <group class="oe_subtotal_footer" colspan="2">
+                                <field name="global_discount"/>
+                                <field name="amount_room"/>
+                                <field name="amount_extra"/>
+                                <field name="amount_untaxed"/>
+                                <field name="amount_tax"/>
+                                <field name="amount_total" class="oe_subtotal_footer_separator"/>
+                                <field name="deposit_percent"/>
+                                <field name="deposit_amount"/>
+                                <field name="amount_paid"/>
+                                <field name="balance_due"/>
+                            </group>
+                        </page>
+
+                        <page string="Guest List" name="guests">
+                            <p class="text-muted">
+                                Naming each guest is optional for a couple but
+                                essential for a group: entitlements attach to
+                                people, so a door list can only carry names if
+                                the names are here.
+                            </p>
+                            <field name="guest_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="mobile"/>
+                                    <field name="age"/>
+                                    <field name="is_child" readonly="1"/>
+                                    <field name="child_policy_id" readonly="1" optional="show"/>
+                                    <field name="room_id"/>
+                                    <field name="id_type" optional="hide"/>
+                                    <field name="id_number" optional="hide"/>
+                                    <field name="is_primary" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Children" name="children"
+                              invisible="children == 0">
+                            <p class="text-muted">
+                                Each child's age decides which policy band
+                                applies, so all of them are required.
+                            </p>
+                            <field name="child_age_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="age"/>
+                                    <field name="policy_id" readonly="1"/>
+                                    <field name="charge_note" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Entitlements" name="entitlements"
+                              invisible="not entitlement_ids">
+                            <field name="entitlement_ids" readonly="1">
+                                <list>
+                                    <field name="service_date"/>
+                                    <field name="name"/>
+                                    <field name="guest_name"/>
+                                    <field name="room_id"/>
+                                    <field name="qty_allowed"/>
+                                    <field name="qty_consumed"/>
+                                    <field name="qty_remaining"/>
+                                    <field name="discount_percent"/>
+                                    <field name="free_hours" optional="hide"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'available'"
+                                           decoration-muted="state in ('used', 'expired')"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Guest Details" name="details">
+                            <group>
+                                <group string="Contact">
+                                    <field name="guest_address"/>
+                                    <field name="guest_city"/>
+                                    <field name="guest_zip"/>
+                                    <field name="guest_country_id"/>
+                                </group>
+                                <group string="Identity &amp; Arrival">
+                                    <field name="guest_nid"/>
+                                    <field name="guest_dob"/>
+                                    <field name="arrival_flight"/>
+                                    <field name="expected_arrival_time" widget="float_time"/>
+                                    <field name="actual_checkin" readonly="1"/>
+                                    <field name="actual_checkout" readonly="1"/>
+                                    <field name="late_checkout_charged" readonly="1"/>
+                                </group>
+                            </group>
+                            <group>
+                                <field name="remarks" placeholder="What the guest asked for."/>
+                                <field name="internal_note" placeholder="Not shown to the guest."/>
+                            </group>
+                        </page>
+
+                        <page string="Cancellation" name="cancellation"
+                              invisible="state not in ('cancel_requested', 'cancelled')">
+                            <group>
+                                <group>
+                                    <field name="cancel_requested_on" readonly="1"/>
+                                    <field name="cancel_requested_by" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="refund_percent" readonly="1"/>
+                                    <field name="refund_amount" readonly="1"/>
+                                </group>
+                            </group>
+                            <field name="cancel_reason" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hotel_booking_search" model="ir.ui.view">
+        <field name="name">hotel.booking.search</field>
+        <field name="model">hotel.booking</field>
+        <field name="arch" type="xml">
+            <search string="Bookings">
+                <field name="name" string="Reference"/>
+                <field name="guest_name"/>
+                <field name="guest_mobile" string="Mobile"
+                       filter_domain="['|', ('guest_mobile', 'ilike', self),
+                                            ('guest_ids.mobile', 'ilike', self)]"/>
+                <field name="room_names" string="Room"
+                       filter_domain="[('line_ids.room_id.name', '=ilike', self)]"/>
+                <field name="corporate_partner_id"/>
+                <field name="property_id"/>
+                <separator/>
+                <filter name="in_house" string="In house"
+                        domain="[('state', '=', 'checked_in')]"/>
+                <filter name="upcoming" string="Confirmed"
+                        domain="[('state', '=', 'confirmed')]"/>
+                <filter name="awaiting_deposit" string="Awaiting deposit"
+                        domain="[('state', '=', 'pending_payment')]"/>
+                <filter name="cancel_pending" string="Cancellation requested"
+                        domain="[('state', '=', 'cancel_requested')]"/>
+                <separator/>
+                <filter name="arrivals_today" string="Arriving today"
+                        domain="[('arrival_date', '=', context_today().strftime('%Y-%m-%d')),
+                                 ('state', 'in', ('confirmed', 'checked_in'))]"/>
+                <filter name="departures_today" string="Departing today"
+                        domain="[('departure_date', '=', context_today().strftime('%Y-%m-%d')),
+                                 ('state', '=', 'checked_in')]"/>
+                <separator/>
+                <filter name="unpaid" string="Balance outstanding"
+                        domain="[('balance_due', '&gt;', 0)]"/>
+                <filter name="group_booking" string="Group bookings"
+                        domain="[('is_group_booking', '=', True)]"/>
+                <group>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_source" string="Source"
+                            context="{'group_by': 'booking_source'}"/>
+                    <filter name="group_property" string="Property"
+                            context="{'group_by': 'property_id'}"/>
+                    <filter name="group_arrival" string="Arrival"
+                            context="{'group_by': 'arrival_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_hotel_booking_calendar" model="ir.ui.view">
+        <field name="name">hotel.booking.calendar</field>
+        <field name="model">hotel.booking</field>
+        <field name="arch" type="xml">
+            <calendar string="Bookings" date_start="arrival" date_stop="departure"
+                      color="state" mode="month" quick_create="false">
+                <field name="guest_name"/>
+                <field name="room_names"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="action_hotel_booking" model="ir.actions.act_window">
+        <field name="name">Bookings</field>
+        <field name="res_model">hotel.booking</field>
+        <field name="view_mode">list,form,calendar</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Take your first booking</p>
+            <p>A booking holds one line per room per date range, so a guest who
+               changes room mid-stay and a company holding twenty rooms are the
+               same shape of record.</p>
+        </field>
+    </record>
+
+    <record id="action_hotel_booking_arrivals" model="ir.actions.act_window">
+        <field name="name">Arrivals Today</field>
+        <field name="res_model">hotel.booking</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_arrivals_today': 1}</field>
+    </record>
+
+    <record id="action_hotel_booking_departures" model="ir.actions.act_window">
+        <field name="name">Departures Today</field>
+        <field name="res_model">hotel.booking</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_departures_today': 1}</field>
+    </record>
+
+    <record id="action_hotel_booking_in_house" model="ir.actions.act_window">
+        <field name="name">In House</field>
+        <field name="res_model">hotel.booking</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_in_house': 1}</field>
+    </record>
+
+</odoo>

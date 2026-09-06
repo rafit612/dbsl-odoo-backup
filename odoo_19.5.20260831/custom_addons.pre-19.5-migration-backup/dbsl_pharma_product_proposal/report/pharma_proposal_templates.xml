@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_purchase_requisition">
+        <t t-call="web.external_layout">
+            <t t-call="web.html_container">
+                <div class="page"
+                     style="font-family: Arial, sans-serif; font-size: 8pt; color: #333;">
+                    <t t-foreach="docs" t-as="rec">
+
+                        <h3 style="color: #6366f1; text-align: center; margin-bottom: 2px; font-size: 12pt;">
+                            Pharmaceutical Product Proposal
+                        </h3>
+                        <h4 style="text-align: center; margin-top: 0; margin-bottom: 14px; color: #64748b; font-size: 10pt; font-weight: normal;">
+                            <t t-esc="rec.name"/>
+                        </h4>
+
+                        <!-- ── Proposal Header ── -->
+                        <table style="width: 100%; margin-bottom: 14px; border-collapse: collapse;">
+                            <tr>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; width: 20%; font-size: 7.5pt;">Proposer</th>
+                                <td style="padding: 5px 6px; width: 30%; font-size: 7.5pt;"><t t-esc="rec.employee_id.name"/></td>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; width: 20%; font-size: 7.5pt;">Department</th>
+                                <td style="padding: 5px 6px; width: 30%; font-size: 7.5pt;"><t t-esc="rec.dept_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">Responsible</th>
+                                <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="rec.user_id.name"/></td>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">Proposal Date</th>
+                                <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="rec.proposal_date"/></td>
+                            </tr>
+                            <tr>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">Workflow</th>
+                                <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="rec.workflow_id.name"/></td>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">Current Stage</th>
+                                <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="rec.stage_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">Priority</th>
+                                <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="dict(rec._fields['priority'].selection).get(rec.priority, rec.priority)"/></td>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">SLA Status</th>
+                                <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="dict(rec._fields['sla_status'].selection).get(rec.sla_status, '')"/></td>
+                            </tr>
+                            <tr>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">Submission Deadline</th>
+                                <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="rec.proposal_deadline"/></td>
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">Expected Approval</th>
+                                <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="rec.expected_approval_date"/></td>
+                            </tr>
+                            <tr t-if="rec.approver_id">
+                                <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; font-size: 7.5pt;">Stage Approver</th>
+                                <td colspan="3" style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="rec.approver_id.name"/></td>
+                            </tr>
+                        </table>
+
+                        <!-- ── Financial Details ── -->
+                        <t t-if="rec.regulatory_fee or rec.development_cost or rec.total_investment">
+                            <h4 style="color: #6366f1; margin-top: 14px; margin-bottom: 6px; font-size: 9pt;">
+                                Financial Overview
+                            </h4>
+                            <table style="width: 100%; margin-bottom: 14px; border-collapse: collapse;">
+                                <tr>
+                                    <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; width: 33%; font-size: 7.5pt;">Regulatory Fee</th>
+                                    <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; width: 33%; font-size: 7.5pt;">Development Cost</th>
+                                    <th style="font-weight: bold; background-color: #f1f5f9; padding: 5px 6px; text-align: left; width: 34%; font-size: 7.5pt;">Total Investment</th>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 5px 6px; font-size: 7.5pt;">
+                                        <t t-esc="rec.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(rec.regulatory_fee)"/>
+                                    </td>
+                                    <td style="padding: 5px 6px; font-size: 7.5pt;">
+                                        <t t-esc="rec.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(rec.development_cost)"/>
+                                    </td>
+                                    <td style="padding: 5px 6px; font-weight: bold; font-size: 7.5pt;">
+                                        <t t-esc="rec.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(rec.total_investment)"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </t>
+
+                        <!-- ── Product Lines ── -->
+                        <h4 style="color: #6366f1; margin-top: 14px; margin-bottom: 6px; font-size: 9pt;">
+                            Product Proposal Lines
+                        </h4>
+                        <table style="width: 100%; margin-bottom: 14px; border-collapse: collapse; border: 1px solid #e2e8f0;">
+                            <thead style="background-color: #6366f1; color: white;">
+                                <tr>
+                                    <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">Type</th>
+                                    <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">Description</th>
+                                    <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">Therapeutic Area</th>
+                                    <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">Dosage / Strength</th>
+                                    <th style="padding: 5px 6px; text-align: center; font-size: 7.5pt;">Qty</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="rec.proposal_order_ids" t-as="order">
+                                    <tr t-att-style="'background-color: #f8fafc;' if order_index % 2 == 0 else ''">
+                                        <td style="padding: 5px 6px; font-size: 7.5pt;">
+                                            <t t-esc="dict(order._fields['proposal_type'].selection).get(order.proposal_type, order.proposal_type)"/>
+                                        </td>
+                                        <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="order.description"/></td>
+                                        <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="order.therapeutic_area"/></td>
+                                        <td style="padding: 5px 6px; font-size: 7.5pt;">
+                                            <t t-esc="order.dosage_form"/>
+                                            <t t-if="order.strength"> — <t t-esc="order.strength"/></t>
+                                        </td>
+                                        <td style="padding: 5px 6px; text-align: center; font-size: 7.5pt;"><t t-esc="order.quantity"/></td>
+                                    </tr>
+                                </t>
+                                <tr t-if="not rec.proposal_order_ids">
+                                    <td colspan="5" style="padding: 10px; text-align: center; color: #94a3b8; font-size: 7.5pt;">No product lines added.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- ── Approval History ── -->
+                        <t t-if="rec.approval_history_ids">
+                            <h4 style="color: #6366f1; margin-top: 14px; margin-bottom: 6px; font-size: 9pt;">
+                                Approval History
+                            </h4>
+                            <table style="width: 100%; margin-bottom: 14px; border-collapse: collapse; border: 1px solid #e2e8f0;">
+                                <thead style="background-color: #6366f1; color: white;">
+                                    <tr>
+                                        <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">Date</th>
+                                        <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">User</th>
+                                        <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">Action</th>
+                                        <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">From Stage</th>
+                                        <th style="padding: 5px 6px; text-align: left; font-size: 7.5pt;">To Stage</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="rec.approval_history_ids" t-as="hist">
+                                        <tr t-att-style="'background-color: #f8fafc;' if hist_index % 2 == 0 else ''">
+                                            <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="hist.date"/></td>
+                                            <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="hist.user_id.name"/></td>
+                                            <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="dict(hist._fields['action_type'].selection).get(hist.action_type, hist.action_type)"/></td>
+                                            <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="hist.from_stage_id.name"/></td>
+                                            <td style="padding: 5px 6px; font-size: 7.5pt;"><t t-esc="hist.to_stage_id.name"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <!-- ── Executive Summary ── -->
+                        <t t-if="rec.executive_summary">
+                            <h4 style="color: #6366f1; margin-top: 14px; margin-bottom: 4px; font-size: 9pt;">Executive Summary</h4>
+                            <p style="white-space: pre-wrap; margin: 0 0 14px; font-size: 7.5pt; line-height: 1.4;"><t t-esc="rec.executive_summary"/></p>
+                        </t>
+
+                        <!-- ── Signatures ── -->
+                        <div style="margin-top: 30px; display: flex; gap: 30px;">
+                            <div style="flex: 1; border-top: 1px solid #333; padding-top: 4px; text-align: center; font-size: 7pt; color: #64748b;">
+                                Proposer Signature
+                            </div>
+                            <div style="flex: 1; border-top: 1px solid #333; padding-top: 4px; text-align: center; font-size: 7pt; color: #64748b;">
+                                Stage Approver Signature
+                            </div>
+                            <div style="flex: 1; border-top: 1px solid #333; padding-top: 4px; text-align: center; font-size: 7pt; color: #64748b;">
+                                Authorized Signatory
+                            </div>
+                        </div>
+
+                        <t t-if="not rec_last">
+                            <div style="page-break-after: always;"/>
+                        </t>
+
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- Email Template List View with Edit capability -->
+        <record id="view_mail_template_birthday_tree" model="ir.ui.view">
+            <field name="name">mail.template.birthday.tree</field>
+            <field name="model">mail.template</field>
+            <field name="arch" type="xml">
+                <list string="Email Templates" editable="bottom">
+                    <field name="name"/>
+                    <field name="subject"/>
+                    <field name="model_id" readonly="1"/>
+                    <field name="is_birthday_template" readonly="1"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- SMS Template List View with Edit capability -->
+        <record id="view_sms_template_birthday_tree" model="ir.ui.view">
+            <field name="name">sms.template.birthday.tree</field>
+            <field name="model">sms.template</field>
+            <field name="arch" type="xml">
+                <list string="SMS Templates" editable="bottom">
+                    <field name="name"/>
+                    <field name="body"/>
+                    <field name="model_id" readonly="1"/>
+                    <field name="is_birthday_template" readonly="1"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Email Template Action (Filtered) -->
+        <record id="action_birthday_email_templates" model="ir.actions.act_window">
+            <field name="name">Birthday Email Templates</field>
+            <field name="res_model">mail.template</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('is_birthday_template', '=', True)]</field>
+            <field name="context">{'default_is_birthday_template': True}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create a new birthday email template
+                </p>
+                <p>Email templates are used to send birthday wishes. You can edit the subject and body.</p>
+            </field>
+        </record>
+
+        <!-- SMS Template Action (Filtered) -->
+        <record id="action_birthday_sms_templates" model="ir.actions.act_window">
+            <field name="name">Birthday SMS Templates</field>
+            <field name="res_model">sms.template</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('is_birthday_template', '=', True)]</field>
+            <field name="context">{'default_is_birthday_template': True}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create a new birthday SMS template
+                </p>
+                <p>SMS templates are used to send birthday wishes via text message.</p>
+            </field>
+        </record>
+
+        <!-- Configuration Menu -->
+        <menuitem id="menu_birthday_configuration"
+            name="Configuration"
+            parent="menu_birthday_root"
+            sequence="100"
+            groups="dbsl_birthday.group_birthday_manager"/>
+
+        <menuitem id="menu_birthday_email_templates"
+            name="Email Templates"
+            parent="menu_birthday_configuration"
+            action="action_birthday_email_templates"
+            sequence="10"/>
+
+        <menuitem id="menu_birthday_sms_templates"
+            name="SMS Templates"
+            parent="menu_birthday_configuration"
+            action="action_birthday_sms_templates"
+            sequence="20"/>
+
+        <menuitem id="menu_birthday_settings"
+            name="Settings"
+            parent="menu_birthday_configuration"
+            action="hr.hr_config_settings_action"
+            sequence="0"/>
+    </data>
+</odoo>

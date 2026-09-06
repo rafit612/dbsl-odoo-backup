@@ -1,0 +1,17 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_qa_bug_report_user,qa.bug.report.user,model_qa_bug_report,base.group_user,1,1,1,0
+access_qa_bug_report_manager,qa.bug.report.manager,model_qa_bug_report,project.group_project_manager,1,1,1,1
+access_qa_bug_stage_user,qa.bug.stage.user,model_qa_bug_stage,base.group_user,1,0,0,0
+access_qa_bug_stage_manager,qa.bug.stage.manager,model_qa_bug_stage,project.group_project_manager,1,1,1,1
+access_qa_environment_user,qa.environment.user,model_qa_environment,base.group_user,1,1,1,0
+access_qa_environment_manager,qa.environment.manager,model_qa_environment,project.group_project_manager,1,1,1,1
+access_qa_test_run_user,qa.test.run.user,model_qa_test_run,base.group_user,1,1,1,0
+access_qa_test_run_manager,qa.test.run.manager,model_qa_test_run,project.group_project_manager,1,1,1,1
+access_qa_test_case_user,qa.test.case.user,model_qa_test_case,base.group_user,1,1,1,0
+access_qa_test_case_manager,qa.test.case.manager,model_qa_test_case,project.group_project_manager,1,1,1,1
+access_qa_test_execution_user,qa.test.execution.user,model_qa_test_execution,base.group_user,1,1,1,0
+access_qa_test_execution_manager,qa.test.execution.manager,model_qa_test_execution,project.group_project_manager,1,1,1,1
+access_qa_audit_user,qa.audit.user,model_qa_audit,base.group_user,1,1,1,0
+access_qa_audit_manager,qa.audit.manager,model_qa_audit,project.group_project_manager,1,1,1,1
+access_qa_audit_item_user,qa.audit.item.user,model_qa_audit_item,base.group_user,1,1,1,0
+access_qa_audit_item_manager,qa.audit.item.manager,model_qa_audit_item,project.group_project_manager,1,1,1,1

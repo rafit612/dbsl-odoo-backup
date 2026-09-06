@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST EXECUTION — FORM VIEW (Dialog for "Run Test")
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_execution_view_form" model="ir.ui.view">
+        <field name="name">qa.test.execution.form</field>
+        <field name="model">qa.test.execution</field>
+        <field name="arch" type="xml">
+            <form string="Test Execution">
+                <sheet>
+                    <group>
+                        <group string="Test Info">
+                            <field name="test_case_id"/>
+                            <field name="project_id"/>
+                            <field name="executor_id" widget="many2one_avatar_user"/>
+                            <field name="date_executed"/>
+                        </group>
+                        <group string="Result">
+                            <field name="result" widget="radio"/>
+                            <field name="duration" widget="float_time"/>
+                            <field name="environment_id"/>
+                            <field name="build_version" placeholder="e.g., 19.0.20260511"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Results" name="results_page">
+                            <group>
+                                <field name="actual_result"
+                                       placeholder="What actually happened..."/>
+                                <field name="defect_description"
+                                       placeholder="Describe the defect if test failed..."
+                                       invisible="result != 'fail'"/>
+                            </group>
+                            <separator string="Notes"/>
+                            <field name="notes" type="html"
+                                   placeholder="Additional observations..."/>
+                        </page>
+                        <page string="Evidence" name="evidence_page">
+                            <group>
+                                <field name="screenshot_ids" widget="many2many_binary"
+                                       string="Screenshots / Evidence"/>
+                            </group>
+                        </page>
+                    </notebook>
+                    <!-- Bug creation button for failures -->
+                    <footer invisible="result != 'fail'">
+                        <button name="action_create_bug" type="object"
+                                string="🐛 Create Bug Report" class="btn-warning"/>
+                    </footer>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST EXECUTION — LIST VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_execution_view_list" model="ir.ui.view">
+        <field name="name">qa.test.execution.list</field>
+        <field name="model">qa.test.execution</field>
+        <field name="arch" type="xml">
+            <list string="Test Executions" sample="1"
+                  decoration-success="result == 'pass'"
+                  decoration-danger="result == 'fail'"
+                  decoration-warning="result == 'blocked'"
+                  decoration-muted="result in ('skipped', 'not_run')"
+                  default_order="date_executed desc">
+                <field name="test_case_test_id" string="TC ID"/>
+                <field name="test_case_id" string="Test Case"/>
+                <field name="project_id" optional="show"/>
+                <field name="executor_id" widget="many2one_avatar_user"/>
+                <field name="date_executed"/>
+                <field name="result" widget="badge"
+                       decoration-success="result == 'pass'"
+                       decoration-danger="result == 'fail'"
+                       decoration-warning="result == 'blocked'"/>
+                <field name="duration" widget="float_time" optional="show"/>
+                <field name="environment_id" optional="show"/>
+                <field name="build_version" optional="hide"/>
+                <field name="actual_result" optional="hide"/>
+                <field name="bug_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST EXECUTION — SEARCH VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_execution_view_search" model="ir.ui.view">
+        <field name="name">qa.test.execution.search</field>
+        <field name="model">qa.test.execution</field>
+        <field name="arch" type="xml">
+            <search string="Test Executions">
+                <field name="test_case_id"/>
+                <field name="executor_id"/>
+                <field name="project_id"/>
+                <separator/>
+                <filter string="My Executions" name="my_executions"
+                        domain="[('executor_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Pass" name="passed" domain="[('result', '=', 'pass')]"/>
+                <filter string="Fail" name="failed" domain="[('result', '=', 'fail')]"/>
+                <filter string="Blocked" name="blocked" domain="[('result', '=', 'blocked')]"/>
+                <separator/>
+                <filter string="Today" name="today"
+                        domain="[('date_executed', '&gt;=', 'now')]"/>
+                <filter string="This Week" name="this_week"
+                        domain="[('date_executed', '&gt;=', '-1w')]"/>
+                <separator/>
+                <filter string="Has Bug" name="has_bug"
+                        domain="[('bug_id', '!=', False)]"/>
+                <separator/>
+                <group>
+                    <filter string="Test Case" name="group_test_case"
+                            context="{'group_by': 'test_case_id'}"/>
+                    <filter string="Result" name="group_result"
+                            context="{'group_by': 'result'}"/>
+                    <filter string="Executor" name="group_executor"
+                            context="{'group_by': 'executor_id'}"/>
+                    <filter string="Project" name="group_project"
+                            context="{'group_by': 'project_id'}"/>
+                    <filter string="Environment" name="group_env"
+                            context="{'group_by': 'environment_id'}"/>
+                    <filter string="Execution Date" name="group_date"
+                            context="{'group_by': 'date_executed:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST EXECUTION — PIVOT VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_execution_view_pivot" model="ir.ui.view">
+        <field name="name">qa.test.execution.pivot</field>
+        <field name="model">qa.test.execution</field>
+        <field name="arch" type="xml">
+            <pivot string="Test Execution Analysis" sample="1">
+                <field name="test_case_id" type="row"/>
+                <field name="result" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST EXECUTION — GRAPH VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_execution_view_graph" model="ir.ui.view">
+        <field name="name">qa.test.execution.graph</field>
+        <field name="model">qa.test.execution</field>
+        <field name="arch" type="xml">
+            <graph string="Test Executions" sample="1" type="bar">
+                <field name="result"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST EXECUTION — ACTION
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_execution_action" model="ir.actions.act_window">
+        <field name="name">Test Executions</field>
+        <field name="res_model">qa.test.execution</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="search_view_id" ref="qa_test_execution_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No test executions yet!
+            </p>
+            <p>Run a test case to record its execution results here.</p>
+        </field>
+    </record>
+
+</odoo>

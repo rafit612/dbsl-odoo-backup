@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Common Occupation/Patient Categories for Auto-complete -->
+        
+        <!-- Business & Professional -->
+        <record id="occupation_doctor" model="res.partner.category">
+            <field name="name">Doctor</field>
+            <field name="color">1</field>
+        </record>
+        
+        <record id="occupation_engineer" model="res.partner.category">
+            <field name="name">Engineer</field>
+            <field name="color">2</field>
+        </record>
+        
+        <record id="occupation_teacher" model="res.partner.category">
+            <field name="name">Teacher</field>
+            <field name="color">3</field>
+        </record>
+        
+        <record id="occupation_lawyer" model="res.partner.category">
+            <field name="name">Lawyer</field>
+            <field name="color">4</field>
+        </record>
+        
+        <record id="occupation_businessman" model="res.partner.category">
+            <field name="name">Businessman</field>
+            <field name="color">5</field>
+        </record>
+        
+        <record id="occupation_banker" model="res.partner.category">
+            <field name="name">Banker</field>
+            <field name="color">6</field>
+        </record>
+        
+        <!-- Government & Service -->
+        <record id="occupation_government_officer" model="res.partner.category">
+            <field name="name">Government Officer</field>
+            <field name="color">7</field>
+        </record>
+        
+        <record id="occupation_police" model="res.partner.category">
+            <field name="name">Police</field>
+            <field name="color">8</field>
+        </record>
+        
+        <record id="occupation_army" model="res.partner.category">
+            <field name="name">Military/Army</field>
+            <field name="color">9</field>
+        </record>
+        
+        <!-- Traditional & Labor -->
+        <record id="occupation_farmer" model="res.partner.category">
+            <field name="name">Farmer</field>
+            <field name="color">10</field>
+        </record>
+        
+        <record id="occupation_shopkeeper" model="res.partner.category">
+            <field name="name">Shopkeeper</field>
+            <field name="color">1</field>
+        </record>
+        
+        <record id="occupation_driver" model="res.partner.category">
+            <field name="name">Driver</field>
+            <field name="color">2</field>
+        </record>
+        
+        <record id="occupation_worker" model="res.partner.category">
+            <field name="name">Worker/Labor</field>
+            <field name="color">3</field>
+        </record>
+        
+        <!-- Student & Dependent -->
+        <record id="occupation_student" model="res.partner.category">
+            <field name="name">Student</field>
+            <field name="color">4</field>
+        </record>
+        
+        <record id="occupation_housewife" model="res.partner.category">
+            <field name="name">Housewife</field>
+            <field name="color">5</field>
+        </record>
+        
+        <record id="occupation_retired" model="res.partner.category">
+            <field name="name">Retired</field>
+            <field name="color">6</field>
+        </record>
+        
+        <record id="occupation_unemployed" model="res.partner.category">
+            <field name="name">Unemployed</field>
+            <field name="color">7</field>
+        </record>
+        
+        <!-- IT & Modern -->
+        <record id="occupation_software_developer" model="res.partner.category">
+            <field name="name">Software Developer</field>
+            <field name="color">8</field>
+        </record>
+        
+        <record id="occupation_accountant" model="res.partner.category">
+            <field name="name">Accountant</field>
+            <field name="color">9</field>
+        </record>
+        
+        <record id="occupation_nurse" model="res.partner.category">
+            <field name="name">Nurse</field>
+            <field name="color">10</field>
+        </record>
+        
+        <!-- Service Industry -->
+        <record id="occupation_chef" model="res.partner.category">
+            <field name="name">Chef/Cook</field>
+            <field name="color">1</field>
+        </record>
+        
+        <record id="occupation_sales" model="res.partner.category">
+            <field name="name">Sales Executive</field>
+            <field name="color">2</field>
+        </record>
+        
+        <record id="occupation_manager" model="res.partner.category">
+            <field name="name">Manager</field>
+            <field name="color">3</field>
+        </record>
+        
+        <record id="occupation_freelancer" model="res.partner.category">
+            <field name="name">Freelancer</field>
+            <field name="color">4</field>
+        </record>
+        
+    </data>
+</odoo>

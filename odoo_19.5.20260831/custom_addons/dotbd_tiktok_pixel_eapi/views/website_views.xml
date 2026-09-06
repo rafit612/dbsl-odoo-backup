@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Per-website TikTok Pixel configuration.
+
+        Fields added here override the global Settings values for this specific
+        website. Useful for multi-website Odoo setups with separate TikTok pixels.
+    -->
+
+    <record id="view_website_form_tiktok" model="ir.ui.view">
+        <field name="name">website.form.tiktok.pixel</field>
+        <field name="model">website</field>
+        <field name="inherit_id" ref="website.view_website_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//notebook" position="inside">
+                <page string="TikTok Pixel" name="tiktok_pixel">
+                    <group string="TikTok Pixel &amp; Events API">
+                        <div class="text-muted" colspan="2">
+                            Leave blank to use the global credentials from
+                            Website → Configuration → Settings → TikTok Pixel.
+                        </div>
+                        <field name="tiktok_pixel_id"
+                               placeholder="e.g. D8ATSE3C77U6KT5BQCSG"/>
+                        <field name="tiktok_access_token"
+                               password="True"/>
+                        <field name="tiktok_test_event_code"
+                               placeholder="e.g. TEST12345"/>
+                    </group>
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

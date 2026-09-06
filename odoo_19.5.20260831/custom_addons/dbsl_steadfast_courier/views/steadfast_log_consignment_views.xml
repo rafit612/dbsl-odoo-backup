@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Log Consignment List View -->
+        <record id="view_steadfast_log_consignment_tree" model="ir.ui.view">
+            <field name="name">steadfast.log.consignment.list</field>
+            <field name="model">steadfast.log.consignment</field>
+            <field name="arch" type="xml">
+                <list string="Steadfast Log Consignments" decoration-success="status=='delivered'"
+                      decoration-warning="status in ['hold', 'partial_delivered']"
+                      decoration-danger="status=='cancelled'"
+                      decoration-info="status in ['pending', 'in_review', 'approved']">
+                    <field name="display_name"/>
+                    <field name="consignment_id"/>
+                    <field name="invoice_id"/>
+                    <field name="tracking_code"/>
+                    <field name="status" widget="badge"
+                           decoration-success="status=='delivered'"
+                           decoration-warning="status in ['hold', 'partial_delivered']"
+                           decoration-danger="status=='cancelled'"
+                           decoration-info="status in ['pending', 'in_review', 'approved']"/>
+                    <field name="stage_id"/>
+                    <field name="delivery_charge" widget="monetary" options="{'currency_field': False}"/>
+                    <field name="cod_amount" widget="monetary" options="{'currency_field': False}"/>
+                    <field name="last_status_update"/>
+                    <field name="next_check_date"/>
+                    <field name="auto_check_enabled" widget="boolean_toggle"/>
+                    <field name="active" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Log Consignment Form View -->
+        <record id="view_steadfast_log_consignment_form" model="ir.ui.view">
+            <field name="name">steadfast.log.consignment.form</field>
+            <field name="model">steadfast.log.consignment</field>
+            <field name="arch" type="xml">
+                <form string="Steadfast Log Consignment">
+                    <header>
+                        <button name="action_check_status" string="🔄 Check Status" type="object"
+                                class="btn-primary"/>
+                        <button name="action_toggle_auto_check" string="⏰ Toggle Auto Check" type="object"
+                                class="btn-secondary"/>
+                        <button name="action_open_tracking_url" string="🌐 Open Tracking" type="object"
+                                class="btn-info" invisible="not tracking_code"/>
+                        <field name="status" widget="statusbar"
+                               statusbar_visible="pending,in_review,approved,delivered"/>
+                    </header>
+
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="display_name" readonly="1"/>
+                            </h1>
+                            <div class="o_row">
+                                <field name="active" widget="boolean_toggle"/>
+                                <label for="active" string="Active"/>
+                            </div>
+                        </div>
+
+                        <group>
+                            <group name="identification" string="Identification">
+                                <field name="consignment_id"/>
+                                <field name="invoice_id"/>
+                                <field name="tracking_code"/>
+                                <field name="source_type" readonly="1"/>
+                            </group>
+
+                            <group name="status_info" string="Status Information">
+                                <field name="stage_id" options="{'no_create': True}"/>
+                                <field name="delivery_charge"/>
+                                <field name="cod_amount"/>
+                                <field name="last_status_update" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group name="auto_check_settings" string="Automatic Check Settings">
+                            <group>
+                                <field name="auto_check_enabled" widget="boolean_toggle"/>
+                                <field name="check_interval_minutes" invisible="not auto_check_enabled"/>
+                                <field name="next_check_date" readonly="1" invisible="not auto_check_enabled"/>
+                            </group>
+                            <group>
+                                <field name="steadfast_config_id" options="{'no_create': True}"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                        </group>
+
+                        <group name="tracking_message_group" string="Latest Tracking Information">
+                            <field name="tracking_message" widget="text" nolabel="1"/>
+                        </group>
+
+                        <group name="notes_group" string="Notes">
+                            <field name="notes" widget="text" nolabel="1"/>
+                        </group>
+                    </sheet>
+
+                    <!-- Chatter -->
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Log Consignment Kanban View -->
+        <record id="view_steadfast_log_consignment_kanban" model="ir.ui.view">
+            <field name="name">steadfast.log.consignment.kanban</field>
+            <field name="model">steadfast.log.consignment</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="stage_id" class="o_kanban_small_column"
+                        quick_create="false" create="true">
+                    <field name="id"/>
+                    <field name="display_name"/>
+                    <field name="consignment_id"/>
+                    <field name="invoice_id"/>
+                    <field name="tracking_code"/>
+                    <field name="status"/>
+                    <field name="stage_id"/>
+                    <field name="delivery_charge"/>
+                    <field name="cod_amount"/>
+                    <field name="auto_check_enabled"/>
+                    <field name="last_status_update"/>
+                    <field name="tracking_message"/>
+
+                    <templates>
+                        <t t-name="card">
+                            <div t-attf-class="oe_kanban_card oe_kanban_global_click">
+                                <div class="oe_kanban_content">
+                                    <div class="o_kanban_record_top">
+                                        <div class="o_kanban_record_headings">
+                                            <strong class="o_kanban_record_title">
+                                                <field name="display_name"/>
+                                            </strong>
+                                        </div>
+                                        <div class="o_kanban_record_subtitle">
+                                            <t t-if="record.consignment_id.value">
+                                                CN: <field name="consignment_id"/>
+                                            </t>
+                                            <t t-if="record.invoice_id.value">
+                                                | INV: <field name="invoice_id"/>
+                                            </t>
+                                        </div>
+                                    </div>
+
+                                    <div class="o_kanban_record_body">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <span class="badge" t-attf-class="badge-#{record.status.value == 'delivered' and 'success' or record.status.value == 'cancelled' and 'danger' or 'info'}">
+                                                    <field name="status"/>
+                                                </span>
+                                            </div>
+                                            <div class="col-6 text-right">
+                                                <t t-if="record.auto_check_enabled.value">
+                                                    <i class="fa fa-clock-o text-info" title="Auto Check Enabled"/>
+                                                </t>
+                                            </div>
+                                        </div>
+
+                                        <t t-if="record.delivery_charge.value or record.cod_amount.value">
+                                            <div class="row mt-2">
+                                                <div class="col-12">
+                                                    <t t-if="record.delivery_charge.value">
+                                                        Delivery: <field name="delivery_charge"/> BDT<br/>
+                                                    </t>
+                                                    <t t-if="record.cod_amount.value">
+                                                        COD: <field name="cod_amount"/> BDT
+                                                    </t>
+                                                </div>
+                                            </div>
+                                        </t>
+
+                                        <t t-if="record.tracking_message.value">
+                                            <div class="row mt-2">
+                                                <div class="col-12">
+                                                    <small class="text-muted">
+                                                        <field name="tracking_message"/>
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+
+                                    <div class="o_kanban_record_bottom">
+                                        <div class="oe_kanban_bottom_left">
+                                            <t t-if="record.last_status_update.value">
+                                                <small class="text-muted">
+                                                    Updated: <field name="last_status_update"/>
+                                                </small>
+                                            </t>
+                                        </div>
+                                        <div class="oe_kanban_bottom_right">
+                                            <div class="o_kanban_record_bottom_right">
+                                                <div class="activity_ids" t-if="widget.editable">
+                                                    <field name="activity_ids" widget="kanban_activity"/>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Log Consignment Search View -->
+        <record id="view_steadfast_log_consignment_search" model="ir.ui.view">
+            <field name="name">steadfast.log.consignment.search</field>
+            <field name="model">steadfast.log.consignment</field>
+            <field name="arch" type="xml">
+                <search string="Search Log Consignments">
+                    <field name="display_name"/>
+                    <field name="consignment_id"/>
+                    <field name="invoice_id"/>
+                    <field name="tracking_code"/>
+                    <field name="status"/>
+                    <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                    <filter string="Delivered" name="delivered" domain="[('status', '=', 'delivered')]"/>
+                    <filter string="Pending" name="pending" domain="[('status', '=', 'pending')]"/>
+                </search>
+            </field>
+        </record>
+
+        <!-- Log Consignment Stage List View -->
+        <record id="view_steadfast_log_stage_tree" model="ir.ui.view">
+            <field name="name">steadfast.log.stage.list</field>
+            <field name="model">steadfast.log.stage</field>
+            <field name="arch" type="xml">
+                <list string="Log Consignment Stages" editable="bottom">
+                    <field name="sequence" widget="handle"/>
+                    <field name="name"/>
+                    <field name="status_mapping"/>
+                    <field name="description"/>
+                    <field name="fold"/>
+                    <field name="active"/>
+                    <field name="color" widget="color_picker"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Log Consignment Stage Form View -->
+        <record id="view_steadfast_log_stage_form" model="ir.ui.view">
+            <field name="name">steadfast.log.stage.form</field>
+            <field name="model">steadfast.log.stage</field>
+            <field name="arch" type="xml">
+                <form string="Log Consignment Stage">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="name"/>
+                                <field name="status_mapping"/>
+                                <field name="sequence"/>
+                                <field name="color" widget="color_picker"/>
+                            </group>
+                            <group>
+                                <field name="fold"/>
+                                <field name="active"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                        </group>
+                        <group string="Description">
+                            <field name="description" nolabel="1"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Actions -->
+        <record id="action_steadfast_log_consignment" model="ir.actions.act_window">
+            <field name="name">📦 Log Consignments</field>
+            <field name="res_model">steadfast.log.consignment</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="context">{'search_default_filter_active': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No log consignments found!
+                </p>
+                <p>
+                    Log consignments are external shipments that you track but aren't created from your sales orders.
+                    Use the "Check Delivery Status" feature to search and save external consignments for automatic tracking.
+                </p>
+            </field>
+        </record>
+
+        <record id="action_steadfast_log_stage" model="ir.actions.act_window">
+            <field name="name">📋 Log Consignment Stages</field>
+            <field name="res_model">steadfast.log.stage</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+    </data>
+</odoo>

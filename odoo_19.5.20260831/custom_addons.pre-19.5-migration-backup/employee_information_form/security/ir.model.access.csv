@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hr_employee_education_line_user,hr.employee.education.line.user,model_hr_employee_education_line,hr.group_hr_user,1,1,1,1
+access_hr_employee_previous_job_user,hr.employee.previous.job.user,model_hr_employee_previous_job,hr.group_hr_user,1,1,1,1
+access_hr_employee_nominee_user,hr.employee.nominee.user,model_hr_employee_nominee,hr.group_hr_user,1,1,1,1
+access_hr_employee_reference_user,hr.employee.reference.user,model_hr_employee_reference,hr.group_hr_user,1,1,1,1

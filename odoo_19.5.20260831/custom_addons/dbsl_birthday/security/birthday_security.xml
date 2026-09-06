@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <record model="ir.module.category" id="module_category_birthday">
+            <field name="name">Birthday Management</field>
+            <field name="description">Manage birthday notifications and settings.</field>
+            <field name="sequence">15</field>
+        </record>
+
+        <!-- Odoo 19.5: res.groups.category_id was replaced by privilege_id ->
+             res.groups.privilege, and that record now carries the category. -->
+        <record model="res.groups.privilege" id="privilege_birthday">
+            <field name="name">Birthday Management</field>
+            <field name="category_id" ref="module_category_birthday"/>
+            <field name="sequence">15</field>
+        </record>
+
+        <record id="group_birthday_user" model="res.groups">
+            <field name="name">User</field>
+            <field name="privilege_id" ref="privilege_birthday"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_birthday_manager" model="res.groups">
+            <field name="name">Manager</field>
+            <field name="privilege_id" ref="privilege_birthday"/>
+            <field name="implied_ids" eval="[(4, ref('group_birthday_user'))]"/>
+            <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        </record>
+    </data>
+</odoo>

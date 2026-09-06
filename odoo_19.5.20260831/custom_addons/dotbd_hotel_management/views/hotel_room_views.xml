@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_hotel_room_list" model="ir.ui.view">
+        <field name="name">hotel.room.list</field>
+        <field name="model">hotel.room</field>
+        <field name="arch" type="xml">
+            <list string="Rooms" multi_edit="1">
+                <field name="sequence" widget="handle"/>
+                <field name="property_id" optional="show"/>
+                <field name="floor_id"/>
+                <field name="name"/>
+                <field name="room_type_id"/>
+                <field name="status" widget="badge"
+                       decoration-success="status in ('available', 'ready')"
+                       decoration-warning="status in ('dirty', 'cleaning', 'reserved')"
+                       decoration-danger="status in ('blocked', 'out_of_order')"
+                       decoration-info="status == 'occupied'"/>
+                <field name="current_guest_name" optional="show"/>
+                <field name="expected_departure" optional="hide"/>
+                <field name="has_balcony" optional="show"/>
+                <field name="has_washroom" optional="hide"/>
+                <field name="view_type" optional="show"/>
+                <field name="rack_rate" optional="hide"/>
+                <field name="max_occupancy" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!--
+        The room board. This is the screen the front desk actually lives on:
+        rooms grouped by status, colour-coded, with the guest and the departure
+        time visible without opening anything.
+    -->
+    <record id="view_hotel_room_kanban" model="ir.ui.view">
+        <field name="name">hotel.room.kanban</field>
+        <field name="model">hotel.room</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="status" class="o_hotel_room_kanban"
+                    records_draggable="0" quick_create="false">
+                <field name="status"/>
+                <field name="current_booking_id"/>
+                <!-- Every field the card template reads via record.X.raw_value
+                     in a t-if must also be declared here, at the top level —
+                     using a field only inside a nested <field> render tag is
+                     not enough for it to reach the record's values in 19.5,
+                     which is a silent "Cannot read properties of undefined
+                     (reading 'raw_value')" crash rather than a load error. -->
+                <field name="floor_id"/>
+                <field name="current_guest_name"/>
+                <field name="expected_departure"/>
+                <field name="has_balcony"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <strong class="fs-5"><field name="name"/></strong>
+                            <field name="status" widget="badge"
+                                   decoration-success="status in ('available', 'ready')"
+                                   decoration-warning="status in ('dirty', 'cleaning', 'reserved')"
+                                   decoration-danger="status in ('blocked', 'out_of_order')"
+                                   decoration-info="status == 'occupied'"/>
+                        </div>
+                        <div class="text-muted"><field name="room_type_id"/></div>
+                        <div t-if="record.floor_id.raw_value" class="text-muted small">
+                            <i class="oi me-1" data-icon="apartment" title="Floor"></i><field name="floor_id"/>
+                        </div>
+                        <div t-if="record.current_guest_name.raw_value" class="mt-1">
+                            <i class="oi me-1" data-icon="person" title="Guest"></i><field name="current_guest_name"/>
+                        </div>
+                        <div t-if="record.expected_departure.raw_value" class="small text-muted">
+                            <i class="oi me-1" data-icon="logout"></i>Departs <field name="expected_departure"/>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            <span t-if="record.has_balcony.raw_value"><i class="oi me-1" data-icon="check"></i>Balcony </span>
+                            <field name="view_type"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_hotel_room_form" model="ir.ui.view">
+        <field name="name">hotel.room.form</field>
+        <field name="model">hotel.room</field>
+        <field name="arch" type="xml">
+            <form string="Room">
+                <header>
+                    <button name="action_set_ready" type="object" string="Mark Ready"
+                            class="btn-primary"
+                            invisible="status in ('ready', 'available', 'occupied')"
+                            help="Release the room without completing a full checklist. Recorded on the chatter under your name."/>
+                    <button name="action_open_housekeeping" type="object"
+                            string="Raise Housekeeping Task"
+                            invisible="status in ('occupied', 'out_of_order')"/>
+                    <button name="action_set_dirty" type="object" string="Mark Dirty"
+                            invisible="status in ('dirty', 'occupied', 'out_of_order', 'blocked')"/>
+                    <button name="action_set_out_of_order" type="object"
+                            string="Out of Order"
+                            invisible="status in ('occupied', 'out_of_order')"/>
+                    <button name="action_set_available" type="object"
+                            string="Return to Service"
+                            invisible="status != 'out_of_order'"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="available,reserved,occupied,dirty,ready"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Room Number"/>
+                        <h1><field name="name" placeholder="e.g. 301"/></h1>
+                    </div>
+                    <group>
+                        <group string="Location">
+                            <field name="property_id"/>
+                            <field name="floor_id"/>
+                            <field name="floor_number"/>
+                            <field name="room_type_id"/>
+                            <field name="sequence"/>
+                            <field name="active" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="The Room Itself">
+                            <field name="has_balcony"/>
+                            <field name="has_washroom"/>
+                            <field name="view_type"/>
+                            <field name="is_smoking"/>
+                            <field name="area_sqft"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Occupancy Now">
+                            <field name="current_booking_id" readonly="1"/>
+                            <field name="current_guest_name" readonly="1"/>
+                            <field name="expected_departure" readonly="1"/>
+                        </group>
+                        <group string="From the Room Type">
+                            <field name="rack_rate"/>
+                            <field name="max_occupancy"/>
+                            <field name="kit_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Amenities" name="amenities">
+                            <p class="text-muted">
+                                The room type's amenities always apply. Add here
+                                only what this particular room has on top.
+                            </p>
+                            <field name="amenity_ids" widget="many2many_tags"/>
+                            <separator string="Everything Guests See"/>
+                            <field name="all_amenity_ids" widget="many2many_tags" readonly="1"/>
+                        </page>
+                        <page string="Blocks" name="blocks">
+                            <p class="text-muted">
+                                Periods the room must not be sold. A standing
+                                hold for an owner or a VIP can carry release
+                                windows for the occasions it is opened up.
+                            </p>
+                            <field name="block_ids">
+                                <list>
+                                    <field name="date_from"/>
+                                    <field name="date_to"/>
+                                    <field name="reason"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="exception_count" string="Release windows"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Housekeeping" name="housekeeping">
+                            <field name="housekeeping_task_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="task_type"/>
+                                    <field name="assigned_to"/>
+                                    <field name="checklist_progress" widget="progressbar"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="done_at"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hotel_room_search" model="ir.ui.view">
+        <field name="name">hotel.room.search</field>
+        <field name="model">hotel.room</field>
+        <field name="arch" type="xml">
+            <search string="Rooms">
+                <field name="name" string="Room number"/>
+                <field name="room_type_id"/>
+                <field name="floor_id"/>
+                <field name="current_guest_name" string="Guest"/>
+                <separator/>
+                <filter name="sellable" string="Sellable now"
+                        domain="[('status', 'in', ('available', 'ready'))]"/>
+                <filter name="occupied" string="Occupied"
+                        domain="[('status', '=', 'occupied')]"/>
+                <filter name="needs_cleaning" string="Needs cleaning"
+                        domain="[('status', 'in', ('dirty', 'cleaning'))]"/>
+                <filter name="unavailable" string="Blocked or out of order"
+                        domain="[('status', 'in', ('blocked', 'out_of_order'))]"/>
+                <separator/>
+                <filter name="has_balcony" string="With balcony"
+                        domain="[('has_balcony', '=', True)]"/>
+                <group>
+                    <filter name="group_status" string="Status"
+                            context="{'group_by': 'status'}"/>
+                    <filter name="group_floor" string="Floor"
+                            context="{'group_by': 'floor_id'}"/>
+                    <filter name="group_type" string="Room type"
+                            context="{'group_by': 'room_type_id'}"/>
+                    <filter name="group_property" string="Property"
+                            context="{'group_by': 'property_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hotel_room" model="ir.actions.act_window">
+        <field name="name">Rooms</field>
+        <field name="res_model">hotel.room</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your rooms</p>
+            <p>A room carries its number, its floor and its live status. Price
+               and capacity come from the room type.</p>
+        </field>
+    </record>
+
+    <record id="action_hotel_room_board" model="ir.actions.act_window">
+        <field name="name">Room Board</field>
+        <field name="res_model">hotel.room</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_group_status': 1}</field>
+    </record>
+
+</odoo>

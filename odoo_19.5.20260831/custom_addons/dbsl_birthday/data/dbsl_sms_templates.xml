@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+        <!-- Employee Birthday SMS Templates (4 variations) -->
+        <record id="employee_birthday_sms_template_1" model="sms.template">
+            <field name="name">Employee Birthday SMS 1</field>
+            <field name="model_id" ref="hr.model_hr_employee"/>
+            <field name="body">Happy Birthday {{ object.name }}! 🎉 Wishing you a fantastic day and year ahead! - {{ object.company_id.name }}</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+
+        <record id="employee_birthday_sms_template_2" model="sms.template">
+            <field name="name">Employee Birthday SMS 2</field>
+            <field name="model_id" ref="hr.model_hr_employee"/>
+            <field name="body">🎂 Happy Birthday {{ object.name }}! May all your dreams come true! Best wishes from {{ object.company_id.name }}</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+
+        <record id="employee_birthday_sms_template_3" model="sms.template">
+            <field name="name">Employee Birthday SMS 3</field>
+            <field name="model_id" ref="hr.model_hr_employee"/>
+            <field name="body">Warmest birthday wishes to you {{ object.name }}! Have a wonderful day filled with joy! 🎈 - {{ object.company_id.name }}</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+
+        <record id="employee_birthday_sms_template_4" model="sms.template">
+            <field name="name">Employee Birthday SMS 4</field>
+            <field name="model_id" ref="hr.model_hr_employee"/>
+            <field name="body">Happy Birthday {{ object.name }}! Here's to another year of success and happiness! 🌟 - {{ object.company_id.name }}</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+
+        <!-- Contact/Partner Birthday SMS Templates (4 variations) -->
+        <record id="contact_birthday_sms_template_1" model="sms.template">
+            <field name="name">Contact Birthday SMS 1</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="body">Happy Birthday {{ object.name }}! 🎉 Wishing you a fantastic day and year ahead! - {{ object.company_id.name or user.company_id.name }}</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+
+        <record id="contact_birthday_sms_template_2" model="sms.template">
+            <field name="name">Contact Birthday SMS 2</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="body">🎂 Happy Birthday {{ object.name }}! May all your dreams come true! Best wishes from {{ object.company_id.name or user.company_id.name }}</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+
+        <record id="contact_birthday_sms_template_3" model="sms.template">
+            <field name="name">Contact Birthday SMS 3</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="body">Warmest birthday wishes to you {{ object.name }}! Have a wonderful day filled with joy! 🎈 - {{ object.company_id.name or user.company_id.name }}</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+
+        <record id="contact_birthday_sms_template_4" model="sms.template">
+            <field name="name">Contact Birthday SMS 4</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="body">Happy Birthday {{ object.name }}! Here's to another year of success and happiness! 🌟 - {{ object.company_id.name or user.company_id.name }}</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+
+        <!-- Admin Birthday Alert SMS Template -->
+        <record id="admin_birthday_alert_sms_template" model="sms.template">
+            <field name="name">Admin Birthday Alert SMS</field>
+            <field name="model_id" ref="hr.model_hr_employee"/>
+            <field name="body">🎂 Birthday Alert: Today is {{ object.name }}'s birthday! Don't forget to wish them. Have a great day!</field>
+            <field name="is_birthday_template" eval="True"/>
+        </record>
+</odoo>

@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- ================================================================
+         Workflow Form — Enhanced with Tier Banner + Expedited Pathway Tags
+         ================================================================ -->
+    <record id="pharma_workflow_view_form" model="ir.ui.view">
+        <field name="name">pharma.proposal.workflow.view.form</field>
+        <field name="model">pharma.proposal.workflow</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1>
+                            <field name="name" placeholder="e.g., US FDA Direct Route — NDA Pathway"/>
+                        </h1>
+                    </div>
+
+                    <!-- Tier + Timeline quick-glance bar -->
+                    <div class="d-flex gap-2 flex-wrap mb-3">
+                        <field name="standard_tier" widget="badge"
+                               decoration-info="standard_tier == 'tier1'"
+                               decoration-success="standard_tier == 'tier2'"
+                               decoration-warning="standard_tier == 'tier3'"
+                               decoration-muted="standard_tier == 'tier4'"/>
+                        <field name="pathway_type" widget="badge"/>
+                        <span class="badge text-bg-secondary" invisible="not ectd_mandatory">
+                            &#x1F4CB; eCTD Mandatory
+                        </span>
+                        <span class="badge text-bg-success" invisible="not active">
+                            &#x25CF; Active
+                        </span>
+                    </div>
+
+                    <group>
+                        <group string="Regulatory Details">
+                            <field name="code"/>
+                            <field name="country_code"/>
+                            <field name="regulatory_body"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Review Timelines">
+                            <field name="typical_timeline"
+                                   placeholder="e.g., 10 months, 210 days"/>
+                            <field name="priority_timeline"
+                                   placeholder="e.g., 6 months for Breakthrough"/>
+                            <field name="ectd_mandatory"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <!-- Expedited Pathways as visual tags -->
+                        <page string="&#x26A1; Expedited Pathways" name="pathways">
+                            <div class="ph-pathway-tags" style="padding: 16px 0 8px;">
+                                <span class="ph-pathway-tag"
+                                      invisible="not is_fast_track"
+                                      style="background:rgba(59,130,246,0.1);color:#60a5fa;border-color:rgba(59,130,246,0.25);">
+                                    &#x26A1; Fast Track (FDA)
+                                </span>
+                                <span class="ph-pathway-tag"
+                                      invisible="not is_breakthrough"
+                                      style="background:rgba(139,92,246,0.1);color:#a78bfa;border-color:rgba(139,92,246,0.25);">
+                                    &#x1F9EA; Breakthrough Therapy (FDA)
+                                </span>
+                                <span class="ph-pathway-tag"
+                                      invisible="not is_accelerated"
+                                      style="background:rgba(249,115,22,0.1);color:#fb923c;border-color:rgba(249,115,22,0.25);">
+                                    &#x1F680; Accelerated Approval (FDA)
+                                </span>
+                                <span class="ph-pathway-tag"
+                                      invisible="not is_prime"
+                                      style="background:rgba(16,185,129,0.1);color:#34d399;border-color:rgba(16,185,129,0.25);">
+                                    &#x2B50; PRIME (EMA)
+                                </span>
+                                <span class="ph-pathway-tag"
+                                      invisible="not is_sakigake"
+                                      style="background:rgba(239,68,68,0.1);color:#f87171;border-color:rgba(239,68,68,0.25);">
+                                    &#x1F338; Sakigake (PMDA)
+                                </span>
+                                <span class="ph-pathway-tag"
+                                      invisible="not is_project_orbis"
+                                      style="background:rgba(20,184,166,0.1);color:#2dd4bf;border-color:rgba(20,184,166,0.25);">
+                                    &#x1F310; Project Orbis
+                                </span>
+                                <span class="ph-pathway-tag"
+                                      invisible="not is_access_consortium"
+                                      style="background:rgba(234,179,8,0.1);color:#facc15;border-color:rgba(234,179,8,0.25);">
+                                    &#x1F91D; Access Consortium
+                                </span>
+                            </div>
+                            <group string="Enable Pathways">
+                                <group>
+                                    <field name="is_fast_track"/>
+                                    <field name="is_breakthrough"/>
+                                    <field name="is_accelerated"/>
+                                    <field name="is_sakigake"/>
+                                </group>
+                                <group>
+                                    <field name="is_prime"/>
+                                    <field name="is_project_orbis"/>
+                                    <field name="is_access_consortium"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="&#x1F4CB; Universal 5-Gate Stages" name="stages">
+                            <field name="stage_ids">
+                                <list editable="bottom"
+                                      decoration-success="is_approved == True"
+                                      decoration-danger="is_cancelled == True"
+                                      decoration-info="is_starting == True">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="ectd_module" widget="badge"/>
+                                    <field name="estimated_days"/>
+                                    <field name="approver_id"/>
+                                    <field name="is_starting" optional="hide"/>
+                                    <field name="is_approved" optional="hide"/>
+                                    <field name="is_cancelled" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="&#x1F512; Access Control"
+                              name="access"
+                              groups="dbsl_pharma_product_proposal.group_pharma_admin,dbsl_pharma_product_proposal.group_pharma_manager">
+                            <field name="user_access_ids">
+                                <list editable="bottom">
+                                    <field name="user_id"/>
+                                    <field name="access_level" widget="badge"
+                                           decoration-success="access_level == 'approver'"
+                                           decoration-warning="access_level == 'editor'"
+                                           decoration-muted="access_level == 'view_only'"/>
+                                    <field name="assigned_by" readonly="1"/>
+                                    <field name="assigned_date" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="&#x1F4C4; Description" name="desc">
+                            <field name="description"
+                                   placeholder="Describe this regulatory pathway — requirements, special conditions, typical review process..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ================================================================
+         Workflow List — Enhanced with tier badge decoration
+         ================================================================ -->
+    <record id="pharma_workflow_view_tree" model="ir.ui.view">
+        <field name="name">pharma.proposal.workflow.view.tree</field>
+        <field name="model">pharma.proposal.workflow</field>
+        <field name="arch" type="xml">
+            <list decoration-info="standard_tier == 'tier1'"
+                  decoration-success="standard_tier == 'tier2'"
+                  decoration-warning="standard_tier == 'tier3'"
+                  decoration-muted="standard_tier == 'tier4'">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="country_code"/>
+                <field name="regulatory_body"/>
+                <field name="standard_tier" widget="badge"
+                       decoration-info="standard_tier == 'tier1'"
+                       decoration-success="standard_tier == 'tier2'"
+                       decoration-warning="standard_tier == 'tier3'"
+                       decoration-muted="standard_tier == 'tier4'"/>
+                <field name="pathway_type" widget="badge"/>
+                <field name="typical_timeline"/>
+                <field name="ectd_mandatory" widget="boolean_toggle"/>
+                <field name="active" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="pharma_workflow_action" model="ir.actions.act_window">
+        <field name="name">Regulatory Workflows</field>
+        <field name="res_model">pharma.proposal.workflow</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Regulatory Workflow
+            </p>
+            <p>
+                Workflows define the regulatory pathway for a country or region.
+                Use <strong>Global Country Standards</strong> to auto-generate
+                workflows for any of the 60+ pre-loaded regulatory systems.
+            </p>
+        </field>
+    </record>
+
+</odoo>

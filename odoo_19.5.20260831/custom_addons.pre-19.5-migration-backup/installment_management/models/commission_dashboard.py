@@ -1,0 +1,1555 @@
+# -*- coding: utf-8 -*-
+
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError
+from datetime import datetime, timedelta
+from dateutil.relativedelta import relativedelta
+
+
+class CommissionDashboard(models.Model):
+    _name = 'commission.dashboard'
+    _description = 'Installment Management Dashboard'
+
+    name = fields.Char(string='Dashboard Name', default='Management Dashboard')
+
+    @api.model
+    def get_dashboard_statistics(self, date_from=None, date_to=None):
+        """
+        Get comprehensive dashboard statistics
+        Returns all KPIs for the dashboard
+        date_from: Filter from date (optional)
+        date_to: Filter to date (optional)
+        """
+        InstallmentPlan = self.env['installment.plan']
+        InstallmentSchedule = self.env['installment.schedule']
+        PaymentStructure = self.env['installment.payment.structure']
+        CommissionRecord = self.env['commission.record']
+        CommissionWithdrawal = self.env['commission.withdrawal']
+        PaymentReceipt = self.env['installment.payment.receipt']
+        PaymentRefund = self.env['installment.payment.refund']
+        SmsLog = self.env['installment.sms.log']
+
+        # Build date filter domain
+        date_domain = []
+        if date_from:
+            date_domain.append(('create_date', '>=', date_from))
+        if date_to:
+            date_domain.append(('create_date', '<=', date_to))
+
+        # Get current company
+        current_company = self.env.company
+
+        # Installment Plans Statistics
+        plan_domain = [
+            ('state', 'in', ['confirmed', 'in_progress', 'completed']),
+            ('company_id', '=', current_company.id)
+        ] + date_domain
+        confirmed_plans = InstallmentPlan.search(plan_domain)
+
+        total_sales = sum(confirmed_plans.mapped('total_amount'))
+        total_plans_count = len(confirmed_plans)
+
+        # Booking Records = Payment Structures (Booking Money, Down Payment, etc.)
+        structure_domain = [('company_id', '=', current_company.id)] + date_domain
+        all_structures = PaymentStructure.search(structure_domain)
+        booking_count = len(all_structures)
+        paid_structures = all_structures.filtered(lambda s: s.is_paid)
+        unpaid_structures = all_structures.filtered(lambda s: not s.is_paid)
+        structure_paid_amount = sum(paid_structures.mapped('amount'))
+        structure_unpaid_amount = sum(unpaid_structures.mapped('amount'))
+
+        # Total Commission (optimized with _read_group)
+        commission_groups = CommissionRecord._read_group(
+            [('company_id', '=', current_company.id), ('state', 'in', ['approved', 'paid', 'pending'])],
+            groupby=['state'],
+            aggregates=['commission_amount:sum'],
+        )
+        total_commission = 0.0
+        pending_commission = 0.0
+        for state, commission_amount in commission_groups:
+            if state in ('approved', 'paid'):
+                total_commission += commission_amount or 0.0
+            elif state == 'pending':
+                pending_commission += commission_amount or 0.0
+
+        # Commission Withdrawals (optimized with _read_group)
+        withdrawal_groups = CommissionWithdrawal._read_group(
+            [('company_id', '=', current_company.id), ('state', 'in', ['paid', 'submitted', 'approved'])],
+            groupby=['state'],
+            aggregates=['withdrawal_amount:sum'],
+        )
+        total_withdrawn = 0.0
+        pending_withdrawal = 0.0
+        for state, withdrawal_amount in withdrawal_groups:
+            if state == 'paid':
+                total_withdrawn += withdrawal_amount or 0.0
+            elif state in ('submitted', 'approved'):
+                pending_withdrawal += withdrawal_amount or 0.0
+
+        # Installment Schedule Statistics
+        schedule_domain = [('company_id', '=', current_company.id)] + date_domain
+        all_schedules = InstallmentSchedule.search(schedule_domain)
+        paid_schedules = all_schedules.filtered(lambda s: s.state == 'paid')
+        due_schedules = all_schedules.filtered(lambda s: s.state in ['pending'])
+        overdue_schedules = all_schedules.filtered(lambda s: s.state == 'overdue')
+
+        total_installment_paid = sum(paid_schedules.mapped('paid_amount'))
+        total_amount_due = sum(due_schedules.mapped('amount'))
+        total_overdue_amount = sum(overdue_schedules.mapped('amount'))
+
+        # Total Paid = Payment Structures Paid + Installment Schedules Paid
+        total_amount_paid = structure_paid_amount + total_installment_paid
+
+        # Total Payment Structures Amount
+        total_payment_structure = sum(all_structures.mapped('amount'))
+
+        # Payment Receipts
+        all_receipts = PaymentReceipt.search([('company_id', '=', current_company.id)])
+        total_receipts = len(all_receipts)
+        total_receipt_amount = sum(all_receipts.mapped('amount'))
+
+        # Payment Refunds
+        all_refunds = PaymentRefund.search([('company_id', '=', current_company.id)])
+        total_refunds = len(all_refunds)
+        total_refund_amount = sum(all_refunds.mapped('amount'))
+
+        # SMS Statistics
+        all_sms = SmsLog.search([('company_id', '=', current_company.id)])
+        sent_sms = all_sms.filtered(lambda s: s.state == 'sent')
+        failed_sms = all_sms.filtered(lambda s: s.state == 'failed')
+
+        # Invoices (from schedules AND plans)
+        # Count invoices from installment schedules (monthly payments)
+        invoiced_schedules = all_schedules.filtered(lambda s: s.invoice_id)
+        schedule_invoice_ids = set(invoiced_schedules.mapped('invoice_id').ids)
+
+        # Count invoices from installment plans (booking money, down payment, payment structure)
+        AccountMove = self.env['account.move']
+        plan_invoices = AccountMove.search([
+            ('installment_plan_id', 'in', confirmed_plans.ids),
+            ('company_id', '=', current_company.id),
+            ('state', '!=', 'cancel')
+        ])
+        plan_invoice_ids = set(plan_invoices.ids)
+
+        # Combine both sets to get unique total
+        all_invoice_ids = schedule_invoice_ids | plan_invoice_ids
+        total_invoices = len(all_invoice_ids)
+
+        # Successful plans
+        successful_plans = InstallmentPlan.search([
+            ('state', '=', 'completed'),
+            ('company_id', '=', current_company.id)
+        ])
+        # Filter to only those with all installments paid
+        fully_paid_plans = []
+        for plan in successful_plans:
+            all_paid = all(s.state == 'paid' for s in plan.installment_schedule_ids)
+            if all_paid and plan.installment_schedule_ids:
+                fully_paid_plans.append(plan)
+        successful_plans_count = len(fully_paid_plans)
+
+        # Sales Orders (linked to plans if exists)
+        sale_orders = set()
+        for plan in confirmed_plans:
+            if hasattr(plan, 'sale_order_id') and plan.sale_order_id:
+                sale_orders.add(plan.sale_order_id.id)
+
+        # Collection Rate: Payments made on time vs total due
+        # Total expected = payment structures + installment schedules
+        total_expected = total_payment_structure + sum(all_schedules.mapped('amount'))
+        # Total collected = structures paid + installments paid
+        total_collected = total_amount_paid
+        payment_collection_rate = (total_collected / total_expected * 100) if total_expected else 0
+
+        return {
+            # Plans
+            'total_sales': total_sales,
+            'total_plans': total_plans_count,
+            'booking_records': booking_count,
+            'confirmed_plans': total_plans_count,
+            'successful_plans': successful_plans_count,
+
+            # Commission
+            'total_commission': total_commission,
+            'pending_commission': pending_commission,
+            'total_withdrawn': total_withdrawn,
+            'pending_withdrawal': pending_withdrawal,
+            'commission_balance': total_commission - total_withdrawn,
+
+            # Installments/Schedules
+            'total_schedules': len(all_schedules),
+            'paid_schedules': len(paid_schedules),
+            'due_schedules': len(due_schedules),
+            'overdue_schedules': len(overdue_schedules),
+            'total_amount_paid': total_amount_paid,  # Structures + Installments
+            'total_amount_due': total_amount_due,
+            'total_overdue_amount': total_overdue_amount,
+
+            # Payment Structures (Upfront Payments)
+            'total_payment_structure': total_payment_structure,
+            'paid_payment_structure': structure_paid_amount,
+            'unpaid_payment_structure': structure_unpaid_amount,
+            'paid_upfront_count': len(paid_structures),
+            'unpaid_upfront_count': len(unpaid_structures),
+            'total_upfront_count': len(all_structures),
+
+            # Payments
+            'total_receipts': total_receipts,
+            'total_receipt_amount': total_receipt_amount,
+            'total_refunds': total_refunds,
+            'total_refund_amount': total_refund_amount,
+
+            # Others
+            'total_invoices': total_invoices,
+            'total_sms_sent': len(sent_sms),
+            'total_sms_failed': len(failed_sms),
+            'total_sale_orders': len(sale_orders),
+
+            # Rates
+            'payment_collection_rate': payment_collection_rate,
+
+            # Project + Investment KPIs (Phase A/D)
+            **self._compute_project_investment_kpis(current_company, date_domain),
+        }
+
+    def _compute_project_investment_kpis(self, company, date_domain):
+        """Aggregates project + investment metrics for the dashboard."""
+        Project = self.env['project.project']
+        Investment = self.env['investment.record']
+        RoyaltyLine = self.env['investment.royalty.line']
+        CommissionRecord = self.env['commission.record']
+
+        projects = Project.search([
+            ('is_real_estate', '=', True),
+            ('company_id', 'in', (False, company.id)),
+        ])
+
+        investments = Investment.search([
+            ('company_id', '=', company.id),
+        ] + date_domain)
+        active_states = ('confirmed', 'active', 'matured')
+        active_investments = investments.filtered(lambda i: i.state in active_states)
+
+        capital_raised = sum(active_investments.mapped('amount'))
+        capital_target = sum(projects.mapped('capital_target'))
+        units_total = sum(projects.mapped('total_units'))
+        units_sold = sum(projects.mapped('units_sold'))
+
+        # Royalty obligation: pending + due lines
+        pending_lines = RoyaltyLine.search([
+            ('record_id.company_id', '=', company.id),
+            ('state', 'in', ('pending', 'due')),
+        ])
+        royalty_obligation = sum(pending_lines.mapped('expected_amount'))
+
+        # Royalty already paid
+        paid_lines = RoyaltyLine.search([
+            ('record_id.company_id', '=', company.id),
+            ('state', '=', 'paid'),
+        ])
+        royalty_paid = sum(paid_lines.mapped('expected_amount'))
+
+        # Referral commission generated for investors
+        referral_amount = sum(CommissionRecord.search([
+            ('company_id', '=', company.id),
+            ('stream_type', '=', 'referral'),
+        ]).mapped('commission_amount'))
+
+        # Maturing in next 30 / 90 days
+        today = fields.Date.today()
+        in_30 = today + timedelta(days=30)
+        in_90 = today + timedelta(days=90)
+        maturing_30 = Investment.search_count([
+            ('company_id', '=', company.id),
+            ('state', 'in', active_states),
+            ('end_date', '>=', today), ('end_date', '<=', in_30),
+        ])
+        maturing_90 = Investment.search_count([
+            ('company_id', '=', company.id),
+            ('state', 'in', active_states),
+            ('end_date', '>=', today), ('end_date', '<=', in_90),
+        ])
+
+        return {
+            'total_projects': len(projects),
+            'capital_raised': capital_raised,
+            'capital_target': capital_target,
+            'capital_raise_rate': (capital_raised / capital_target * 100) if capital_target else 0,
+            'units_total': units_total,
+            'units_sold': units_sold,
+            'units_available': max(units_total - units_sold, 0),
+            'unit_sell_through_rate': (units_sold / units_total * 100) if units_total else 0,
+
+            'total_investments': len(investments),
+            'active_investments': len(active_investments),
+            'matured_investments': len(investments.filtered(lambda i: i.state == 'matured')),
+
+            'royalty_obligation': royalty_obligation,
+            'royalty_paid': royalty_paid,
+            'referral_commission': referral_amount,
+
+            'maturing_30_days': maturing_30,
+            'maturing_90_days': maturing_90,
+            **self._compute_advanced_kpis(company),
+        }
+
+    def _compute_advanced_kpis(self, company):
+        """Customer / Salesman / Project pinboard / Sparklines / Donut / Funnel."""
+        Plan = self.env['installment.plan']
+        Schedule = self.env['installment.schedule']
+        Commission = self.env['commission.record']
+        Partner = self.env['res.partner']
+        Project = self.env['project.project']
+        Investment = self.env['investment.record']
+        today = fields.Date.today()
+        month_start = today.replace(day=1)
+
+        # ─── Customer KPIs ──────────────────────────────────────
+        customers = Partner.search([
+            ('customer_rank', '>', 0),
+        ])
+        customers_with_plans = Partner.search([
+            ('customer_rank', '>', 0),
+            ('installment_plan_ids', '!=', False),
+        ])
+        new_customers_month = Partner.search_count([
+            ('customer_rank', '>', 0),
+            ('create_date', '>=', fields.Datetime.to_datetime(month_start)),
+        ])
+        active_customers = Partner.search_count([
+            ('customer_rank', '>', 0),
+            ('installment_plan_ids.state', 'in', ('confirmed', 'in_progress')),
+        ])
+        defaulter_count = Partner.search_count([
+            ('payment_classification', 'in', ('defaulter', 'partial_defaulter', 'non_payer')),
+        ]) if 'payment_classification' in Partner._fields else 0
+
+        avg_score = 0.0
+        if 'payment_score' in Partner._fields and customers_with_plans:
+            scores = customers_with_plans.mapped('payment_score')
+            avg_score = sum(scores) / len(scores) if scores else 0.0
+
+        classification_breakdown = {}
+        if 'payment_classification' in Partner._fields:
+            for cls in ('fully_paid_on_time', 'paying_on_time', 'late_payer',
+                        'chronic_late', 'defaulter', 'partial_defaulter', 'non_payer'):
+                classification_breakdown[cls] = Partner.search_count([
+                    ('payment_classification', '=', cls),
+                ])
+
+        # ─── Plan state funnel ──────────────────────────────────
+        plan_states = ('draft', 'confirmed', 'in_progress', 'completed', 'cancelled')
+        plan_funnel = []
+        for st in plan_states:
+            plan_funnel.append({
+                'state': st,
+                'label': st.replace('_', ' ').title(),
+                'count': Plan.search_count([('state', '=', st), ('company_id', '=', company.id)]),
+            })
+
+        # ─── 12-month sparkline series ──────────────────────────
+        def month_buckets():
+            buckets = []
+            for i in range(11, -1, -1):
+                start = (month_start - relativedelta(months=i))
+                end = (start + relativedelta(months=1, days=-1))
+                buckets.append((start, end))
+            return buckets
+
+        sales_series = []
+        commission_series = []
+        plans_series = []
+        new_customer_series = []
+        for start, end in month_buckets():
+            d_start = fields.Datetime.to_datetime(start)
+            d_end = fields.Datetime.to_datetime(end + relativedelta(days=1))
+            month_plans = Plan.search([
+                ('company_id', '=', company.id),
+                ('create_date', '>=', d_start),
+                ('create_date', '<', d_end),
+            ])
+            sales_series.append(sum(month_plans.mapped('total_amount')))
+            plans_series.append(len(month_plans))
+            comm = Commission.search([
+                ('company_id', '=', company.id),
+                ('create_date', '>=', d_start),
+                ('create_date', '<', d_end),
+            ])
+            commission_series.append(sum(comm.mapped('commission_amount')))
+            new_customer_series.append(Partner.search_count([
+                ('customer_rank', '>', 0),
+                ('create_date', '>=', d_start),
+                ('create_date', '<', d_end),
+            ]))
+
+        sparkline_labels = [b[0].strftime('%b %Y') for b in month_buckets()]
+
+        # ─── Project pinboard (top 5 by capital raised) ────────
+        # `capital_raised` is a non-stored computed field — sort in Python
+        all_projects = Project.search([
+            ('is_real_estate', '=', True),
+            ('company_id', 'in', (False, company.id)),
+        ])
+        projects = all_projects.sorted(lambda p: p.capital_raised, reverse=True)[:5]
+        pinboard = []
+        for p in projects:
+            pinboard.append({
+                'id': p.id,
+                'name': p.name,
+                'project_code': p.project_code or '',
+                'units_total': p.total_units,
+                'units_sold': p.units_sold,
+                'units_pct': (p.units_sold / p.total_units * 100) if p.total_units else 0,
+                'capital_raised': p.capital_raised,
+                'capital_target': p.capital_target,
+                'capital_pct': (p.capital_raised / p.capital_target * 100) if p.capital_target else 0,
+            })
+
+        # ─── Salesman KPIs (count of pending promotions, active sellers) ──
+        Promotion = self.env['promotion.log']
+        promotions_pending = Promotion.search_count([('state', '=', 'pending_approval')])
+        active_salesmen = self.env['hr.employee'].search_count([
+            ('active', '=', True),
+            ('id', 'in', Plan.search([
+                ('company_id', '=', company.id),
+                ('state', 'in', ('confirmed', 'in_progress', 'completed')),
+            ]).mapped('employee_id').ids or [-1]),
+        ])
+
+        return {
+            # Customer
+            'total_customers': len(customers),
+            'customers_with_plans': len(customers_with_plans),
+            'new_customers_month': new_customers_month,
+            'active_customers': active_customers,
+            'defaulter_count': defaulter_count,
+            'avg_customer_score': round(avg_score, 1),
+            'classification_breakdown': classification_breakdown,
+            # Salesman
+            'promotions_pending': promotions_pending,
+            'active_salesmen': active_salesmen,
+            # Funnel + sparklines
+            'plan_funnel': plan_funnel,
+            'sparkline_labels': sparkline_labels,
+            'sales_series': sales_series,
+            'commission_series': commission_series,
+            'plans_series': plans_series,
+            'new_customer_series': new_customer_series,
+            # Project pinboard
+            'project_pinboard': pinboard,
+        }
+
+    @api.model
+    def get_investment_analytics(self, date_from=None, date_to=None):
+        """Detailed investment analytics block: tier breakdown, top investors,
+        royalty forecast (next 12 months), state distribution.
+
+        Returned as a single dict for the dashboard's `state.investmentAnalytics`.
+        """
+        Investment = self.env['investment.record']
+        Tier = self.env['investment.tier']
+        Line = self.env['investment.royalty.line']
+        company = self.env.company
+
+        domain = [('company_id', '=', company.id)]
+        active_states = ('confirmed', 'active', 'matured')
+
+        records = Investment.search(domain)
+        active = records.filtered(lambda r: r.state in active_states)
+
+        # ─── Tier breakdown (count + amount per tier) ───────────
+        tier_breakdown = []
+        for tier in Tier.search([], order='sequence'):
+            tier_records = active.filtered(lambda r: r.tier_id.id == tier.id)
+            if not tier_records:
+                continue
+            tier_breakdown.append({
+                'tier_id': tier.id,
+                'name': tier.name,
+                'code': tier.code or '',
+                'count': len(tier_records),
+                'amount': sum(tier_records.mapped('amount')),
+                'royalty_paid': sum(tier_records.mapped('total_royalty_paid')),
+                'royalty_pending': sum(tier_records.mapped('total_royalty_pending')),
+            })
+
+        # ─── State distribution (for donut) ─────────────────────
+        state_palette = {
+            'draft':      ('Draft',      '#94a3b8'),
+            'confirmed':  ('Confirmed',  '#0ea5e9'),
+            'active':     ('Active',     '#16a34a'),
+            'matured':    ('Matured',    '#7c3aed'),
+            'terminated': ('Terminated', '#ef4444'),
+        }
+        state_breakdown = []
+        for st_key, (label, colour) in state_palette.items():
+            count = len(records.filtered(lambda r: r.state == st_key))
+            if count:
+                state_breakdown.append({'state': st_key, 'label': label, 'count': count, 'color': colour})
+
+        # ─── Top 5 investors ────────────────────────────────────
+        agg = {}
+        for inv in active:
+            partner = inv.partner_id
+            if not partner:
+                continue
+            entry = agg.setdefault(partner.id, {
+                'partner_id': partner.id,
+                'name': partner.name,
+                'amount': 0.0,
+                'count': 0,
+                'royalty_paid': 0.0,
+            })
+            entry['amount'] += inv.amount or 0.0
+            entry['count'] += 1
+            entry['royalty_paid'] += inv.total_royalty_paid or 0.0
+        top_investors = sorted(agg.values(), key=lambda r: -r['amount'])[:5]
+
+        # ─── 12-month royalty forecast (pending + due lines) ────
+        today = fields.Date.today()
+        month_start = today.replace(day=1)
+        forecast_labels = []
+        forecast_values = []
+        for i in range(0, 12):
+            start = month_start + relativedelta(months=i)
+            end = start + relativedelta(months=1, days=-1)
+            lines = Line.search([
+                ('record_id.company_id', '=', company.id),
+                ('state', 'in', ('pending', 'due')),
+                ('period_end', '>=', start),
+                ('period_end', '<=', end),
+            ])
+            forecast_labels.append(start.strftime('%b %Y'))
+            forecast_values.append(sum(lines.mapped('expected_amount')))
+
+        # ─── Headline aggregates ────────────────────────────────
+        total_capital = sum(active.mapped('amount'))
+        avg_ticket = (total_capital / len(active)) if active else 0
+        total_paid = sum(active.mapped('total_royalty_paid'))
+        total_pending = sum(active.mapped('total_royalty_pending'))
+
+        return {
+            'total_active': len(active),
+            'total_capital': total_capital,
+            'avg_ticket': avg_ticket,
+            'total_royalty_paid': total_paid,
+            'total_royalty_pending': total_pending,
+            'tier_breakdown': tier_breakdown,
+            'state_breakdown': state_breakdown,
+            'top_investors': top_investors,
+            'forecast_labels': forecast_labels,
+            'forecast_values': forecast_values,
+        }
+
+    @api.model
+    def get_top_products(self, limit=10):
+        """Get top products by quantity and revenue"""
+        InstallmentPlan = self.env['installment.plan']
+
+        # Get all confirmed plans
+        plans = InstallmentPlan.search([
+            ('state', 'in', ['confirmed', 'in_progress', 'completed'])
+        ])
+
+        product_data = {}
+        for plan in plans:
+            # Access product lines
+            product_lines = plan.product_line_ids
+
+            for line in product_lines:
+                product_id = line.product_id.id
+                if product_id not in product_data:
+                    product_data[product_id] = {
+                        'product_id': product_id,
+                        'product_name': line.product_id.name,
+                        'product_code': line.product_id.default_code or 'N/A',
+                        'quantity_sold': 0,
+                        'total_revenue': 0,
+                        'plans_count': 0,
+                    }
+
+                product_data[product_id]['quantity_sold'] += line.quantity
+                product_data[product_id]['total_revenue'] += line.price_subtotal
+                product_data[product_id]['plans_count'] += 1
+
+        # Sort by revenue
+        top_products = sorted(product_data.values(), key=lambda x: x['total_revenue'], reverse=True)
+
+        return top_products[:limit]
+
+    @api.model
+    def get_top_customers(self, limit=5):
+        """Get top customers by total purchase amount"""
+        InstallmentPlan = self.env['installment.plan']
+
+        # Get all confirmed plans grouped by customer
+        plans = InstallmentPlan.search([
+            ('state', 'in', ['confirmed', 'in_progress', 'completed'])
+        ])
+
+        customer_data = {}
+        for plan in plans:
+            customer_id = plan.partner_id.id
+            if customer_id not in customer_data:
+                customer_data[customer_id] = {
+                    'customer_id': customer_id,
+                    'customer_name': plan.partner_id.name,
+                    'customer_phone': plan.partner_id.phone or getattr(plan.partner_id, 'mobile', False) or 'N/A',
+                    'total_purchase': 0,
+                    'plans_count': 0,
+                    'total_paid': 0,
+                    'total_due': 0,
+                }
+
+            customer_data[customer_id]['total_purchase'] += plan.total_amount
+            customer_data[customer_id]['plans_count'] += 1
+
+            # Calculate paid and due from schedules
+            schedules = plan.installment_schedule_ids
+            paid = sum(schedules.filtered(lambda s: s.state == 'paid').mapped('paid_amount'))
+            due = sum(schedules.filtered(lambda s: s.state in ['pending', 'overdue']).mapped('amount'))
+
+            customer_data[customer_id]['total_paid'] += paid
+            customer_data[customer_id]['total_due'] += due
+
+        # Sort by total purchase
+        top_customers = sorted(customer_data.values(), key=lambda x: x['total_purchase'], reverse=True)
+
+        return top_customers[:limit]
+
+    @api.model
+    def get_employee_targets(self, limit=10):
+        """Get employee target fulfillment status"""
+        employees = self.env['hr.employee'].search([
+            ('job_id.enable_commission', '=', True)
+        ], limit=limit)
+
+        target_data = []
+
+        for employee in employees:
+            # Get employee's sales this month
+            today = fields.Date.today()
+            month_start = today.replace(day=1)
+
+            plans = self.env['installment.plan'].search([
+                ('employee_id', '=', employee.id),
+                ('state', 'in', ['confirmed', 'in_progress', 'completed']),
+                ('create_date', '>=', month_start.strftime('%Y-%m-%d'))
+            ])
+
+            total_sales = sum(plans.mapped('total_amount'))
+            commission_earned = sum(self.env['commission.record'].search([
+                ('employee_id', '=', employee.id),
+                ('state', 'in', ['approved', 'paid']),
+                ('create_date', '>=', month_start.strftime('%Y-%m-%d'))
+            ]).mapped('commission_amount'))
+
+            # Assume monthly target (you can add a field to hr.employee for this)
+            monthly_target = employee.job_id.monthly_target if hasattr(employee.job_id, 'monthly_target') else 1000000
+            target_percentage = (total_sales / monthly_target * 100) if monthly_target else 0
+
+            target_data.append({
+                'employee_id': employee.id,
+                'employee_name': employee.name,
+                'job_title': employee.job_id.name if employee.job_id else 'N/A',
+                'total_sales': total_sales,
+                'commission_earned': commission_earned,
+                'monthly_target': monthly_target,
+                'target_percentage': min(target_percentage, 100),  # Cap at 100%
+                'plans_count': len(plans),
+            })
+
+        # Sort by target percentage
+        target_data.sort(key=lambda x: x['target_percentage'], reverse=True)
+
+        return target_data
+
+    @api.model
+    def get_employee_hierarchy_data(self, department_id=None):
+        """
+        Get hierarchical employee data for organization chart.
+        Optionally filter by department_id.
+        """
+        domain = []
+        if department_id:
+            domain.append(('department_id', '=', department_id))
+
+        employees = self.env['hr.employee'].search(domain)
+
+        hierarchy_data = []
+        processed_ids = set()
+
+        # Find root employees (no manager, or manager outside the filtered set)
+        emp_ids = set(employees.ids)
+        root_employees = employees.filtered(
+            lambda e: not e.parent_id or e.parent_id.id not in emp_ids
+        )
+
+        for root in root_employees:
+            node = self._build_employee_node(root, processed_ids)
+            if node:
+                hierarchy_data.append(node)
+
+        return hierarchy_data
+
+    @api.model
+    def search_employees(self, query, limit=10):
+        """Autocomplete search for employees — returns id, name, job, designation, department."""
+        if not query or len(query) < 2:
+            return []
+
+        employees = self.env['hr.employee'].search([
+            '|', '|',
+            ('name', 'ilike', query),
+            ('job_id.name', 'ilike', query),
+            ('department_id.name', 'ilike', query),
+        ], limit=limit, order='name')
+
+        results = []
+        for emp in employees:
+            designation = emp.hierarchy_level_id
+            results.append({
+                'id': emp.id,
+                'name': emp.name,
+                'job_title': emp.job_id.name if emp.job_id else '',
+                'designation': designation.name if designation else '',
+                'department': emp.department_id.name if emp.department_id else '',
+            })
+        return results
+
+    @api.model
+    def get_focused_hierarchy(self, employee_id):
+        """
+        Get focused hierarchy for a specific employee:
+        - Upline chain (employee → manager → manager's manager → ... → root)
+        - Full subtree of subordinates below this employee
+
+        Returns: { upline: [...], node: {employee + children tree} }
+        """
+        Employee = self.env['hr.employee']
+        emp = Employee.browse(employee_id)
+        if not emp.exists():
+            return {'upline': [], 'node': None}
+
+        # Build upline chain (bottom-up)
+        upline = []
+        current = emp.parent_id
+        seen = {emp.id}
+        while current and current.id not in seen:
+            seen.add(current.id)
+            designation = current.hierarchy_level_id
+            upline.append({
+                'id': current.id,
+                'name': current.name,
+                'job_title': current.job_id.name if current.job_id else '',
+                'designation': designation.name if designation else '',
+                'department': current.department_id.name if current.department_id else '',
+            })
+            current = current.parent_id
+        upline.reverse()  # top-down: root first
+
+        # Build the full subtree for this employee
+        processed_ids = set()
+        node = self._build_employee_node(emp, processed_ids)
+
+        return {
+            'upline': upline,
+            'node': node,
+        }
+
+    @api.model
+    def get_departments(self):
+        """Return list of departments for the filter dropdown."""
+        departments = self.env['hr.department'].search([], order='name')
+        return [{'id': d.id, 'name': d.name} for d in departments]
+
+    def _build_employee_node(self, employee, processed_ids):
+        """Build a node for an employee with their data and children"""
+        if employee.id in processed_ids:
+            return None
+
+        processed_ids.add(employee.id)
+
+        # Get commission statistics
+        commission_data = self._get_employee_commission_stats(employee.id)
+        sales_data = self._get_employee_sales_stats(employee.id)
+
+        # Designation info (from hierarchy_level_id linked via job position)
+        designation = employee.hierarchy_level_id
+        designation_name = designation.name if designation else ''
+
+        # Commission rates from dynamic commission lines
+        commission_rates = []
+        if designation:
+            Rule = self.env['designation.commission.rule']
+            rule = Rule.find_rule(designation, False)  # Global rule
+            if rule and rule.commission_line_ids:
+                for line in rule.commission_line_ids.sorted('sequence'):
+                    commission_rates.append({
+                        'payment_type': line.payment_type_id.name or '',
+                        'payment_code': line.payment_type_id.code or '',
+                        'rate_type': line.rate_type,
+                        'rate': line.rate if line.rate_type == 'percent' else 0.0,
+                        'flat_amount': line.flat_amount if line.rate_type == 'flat' else 0.0,
+                    })
+
+        node = {
+            'id': employee.id,
+            'name': employee.name,
+            'job_title': employee.job_id.name if employee.job_id else 'No Position',
+            'department': employee.department_id.name if employee.department_id else '',
+            'designation': designation_name,
+            'hierarchy_level': employee.job_id.hierarchy_level if employee.job_id else 0,
+            'direct_rate': 0,
+            'hierarchy_rate': 0,
+            'commission_balance': commission_data['balance'],
+            'total_earned': commission_data['total_earned'],
+            'total_withdrawn': commission_data['total_withdrawn'],
+            'products_sold': sales_data['products_count'],
+            'sales_amount': sales_data['total_amount'],
+            'commission_rates': commission_rates,
+            'children': []
+        }
+
+        # Get subordinates
+        subordinates = self.env['hr.employee'].search([
+            ('parent_id', '=', employee.id),
+        ])
+
+        for sub in subordinates:
+            child_node = self._build_employee_node(sub, processed_ids)
+            if child_node:
+                node['children'].append(child_node)
+
+        return node
+
+    def _get_employee_commission_stats(self, employee_id):
+        """Get commission statistics for an employee"""
+        CommissionRecord = self.env['commission.record']
+        CommissionWithdrawal = self.env['commission.withdrawal']
+
+        # Total earned (approved + paid)
+        total_earned = sum(CommissionRecord.search([
+            ('employee_id', '=', employee_id),
+            ('state', 'in', ['approved', 'paid'])
+        ]).mapped('commission_amount'))
+
+        # Total withdrawn
+        total_withdrawn = sum(CommissionWithdrawal.search([
+            ('employee_id', '=', employee_id),
+            ('state', '=', 'paid')
+        ]).mapped('withdrawal_amount'))
+
+        # Balance
+        balance = total_earned - total_withdrawn
+
+        return {
+            'total_earned': total_earned,
+            'total_withdrawn': total_withdrawn,
+            'balance': balance
+        }
+
+    def _get_employee_sales_stats(self, employee_id):
+        """Get sales statistics for an employee"""
+        plans = self.env['installment.plan'].search([
+            ('employee_id', '=', employee_id),
+            ('state', 'in', ['confirmed', 'in_progress', 'completed'])
+        ])
+
+        products_count = sum(len(plan.product_line_ids) for plan in plans)
+        total_amount = sum(plans.mapped('total_amount'))
+
+        return {
+            'products_count': products_count,
+            'total_amount': total_amount
+        }
+
+    @api.model
+    def get_commission_analytics(self, period='month', employee_id=None):
+        """
+        Get commission analytics by period
+        period: 'month', 'quarter', 'year'
+        employee_id: filter by specific employee (None = all)
+        """
+        today = fields.Date.today()
+
+        if period == 'month':
+            periods = self._get_last_12_months()
+        elif period == 'quarter':
+            periods = self._get_last_4_quarters()
+        else:  # year
+            periods = self._get_last_5_years()
+
+        analytics = []
+
+        for period_data in periods:
+            domain = [
+                ('state', 'in', ['approved', 'paid']),
+                ('create_date', '>=', period_data['start']),
+                ('create_date', '<=', period_data['end'])
+            ]
+
+            if employee_id:
+                domain.append(('employee_id', '=', employee_id))
+
+            records = self.env['commission.record'].search(domain)
+
+            # Separate direct and hierarchy commissions
+            direct_records = records.filtered(lambda r: r.commission_type == 'direct')
+            hierarchy_records = records.filtered(lambda r: r.commission_type == 'hierarchy')
+
+            analytics.append({
+                'period': period_data['label'],
+                'start_date': period_data['start'],
+                'end_date': period_data['end'],
+                'total_commission': sum(records.mapped('commission_amount')),
+                'direct_commission': sum(direct_records.mapped('commission_amount')),
+                'hierarchy_commission': sum(hierarchy_records.mapped('commission_amount')),
+                'sales_count': len(set(records.mapped('installment_plan_id').ids)),
+                'employee_count': len(set(records.mapped('employee_id').ids))
+            })
+
+        return analytics
+
+    def _get_last_12_months(self):
+        """Get last 12 months date ranges"""
+        today = fields.Date.today()
+        periods = []
+
+        for i in range(11, -1, -1):
+            date = today - relativedelta(months=i)
+            start = date.replace(day=1)
+            end = (start + relativedelta(months=1)) - timedelta(days=1)
+
+            periods.append({
+                'label': date.strftime('%b %Y'),
+                'start': start.strftime('%Y-%m-%d'),
+                'end': end.strftime('%Y-%m-%d')
+            })
+
+        return periods
+
+    def _get_last_4_quarters(self):
+        """Get last 4 quarters date ranges"""
+        today = fields.Date.today()
+        periods = []
+
+        for i in range(3, -1, -1):
+            date = today - relativedelta(months=i*3)
+            # Get quarter start
+            quarter = (date.month - 1) // 3
+            start = date.replace(month=quarter*3+1, day=1)
+            end = (start + relativedelta(months=3)) - timedelta(days=1)
+
+            periods.append({
+                'label': f'Q{quarter+1} {start.year}',
+                'start': start.strftime('%Y-%m-%d'),
+                'end': end.strftime('%Y-%m-%d')
+            })
+
+        return periods
+
+    def _get_last_5_years(self):
+        """Get last 5 years date ranges"""
+        today = fields.Date.today()
+        periods = []
+
+        for i in range(4, -1, -1):
+            year = today.year - i
+            start = f'{year}-01-01'
+            end = f'{year}-12-31'
+
+            periods.append({
+                'label': str(year),
+                'start': start,
+                'end': end
+            })
+
+        return periods
+
+    @api.model
+    def get_top_performers(self, period='month', limit=10):
+        """Get top performing employees by sales (products sold, quantity, sales price)"""
+        today = fields.Date.today()
+
+        if period == 'month':
+            start_date = today.replace(day=1)
+        elif period == 'quarter':
+            quarter = (today.month - 1) // 3
+            start_date = today.replace(month=quarter*3+1, day=1)
+        else:  # year
+            start_date = today.replace(month=1, day=1)
+
+        # Get all employees with sales
+        plans = self.env['installment.plan'].search([
+            ('state', 'in', ['confirmed', 'in_progress', 'completed']),
+            ('create_date', '>=', start_date.strftime('%Y-%m-%d')),
+            ('employee_id', '!=', False)
+        ])
+
+        # Group by employee
+        employee_data = {}
+        for plan in plans:
+            emp_id = plan.employee_id.id
+            if emp_id not in employee_data:
+                employee_data[emp_id] = {
+                    'employee_id': emp_id,
+                    'employee_name': plan.employee_id.name,
+                    'job_title': plan.employee_id.job_id.name if plan.employee_id.job_id else 'N/A',
+                    'total_sales_amount': 0,
+                    'total_commission': 0,
+                    'products_qty': 0,
+                    'sales_count': 0,
+                }
+
+            # Sales amount
+            employee_data[emp_id]['total_sales_amount'] += plan.total_amount
+            employee_data[emp_id]['sales_count'] += 1
+
+            # Products quantity
+            for line in plan.product_line_ids:
+                employee_data[emp_id]['products_qty'] += line.quantity
+
+            # Commission
+            commissions = self.env['commission.record'].search([
+                ('employee_id', '=', emp_id),
+                ('installment_plan_id', '=', plan.id),
+                ('state', 'in', ['approved', 'paid'])
+            ])
+            employee_data[emp_id]['total_commission'] += sum(commissions.mapped('commission_amount'))
+
+        # Convert to list and sort by sales amount
+        top_performers = list(employee_data.values())
+        top_performers.sort(key=lambda x: x['total_sales_amount'], reverse=True)
+
+        return top_performers[:limit]
+
+    @api.model
+    def get_products_sold_by_employee(self, employee_id, period='month'):
+        """Get products sold by an employee in a period"""
+        today = fields.Date.today()
+
+        if period == 'month':
+            start_date = today.replace(day=1)
+        elif period == 'quarter':
+            quarter = (today.month - 1) // 3
+            start_date = today.replace(month=quarter*3+1, day=1)
+        else:  # year
+            start_date = today.replace(month=1, day=1)
+
+        plans = self.env['installment.plan'].search([
+            ('employee_id', '=', employee_id),
+            ('state', 'in', ['confirmed', 'in_progress', 'completed']),
+            ('create_date', '>=', start_date.strftime('%Y-%m-%d'))
+        ])
+
+        products_data = {}
+        for plan in plans:
+            for line in plan.product_line_ids:
+                product_id = line.product_id.id
+                if product_id not in products_data:
+                    products_data[product_id] = {
+                        'product_id': product_id,
+                        'product_name': line.product_id.name,
+                        'quantity': 0,
+                        'total_amount': 0,
+                        'plans_count': 0
+                    }
+
+                products_data[product_id]['quantity'] += line.quantity
+                products_data[product_id]['total_amount'] += line.price_subtotal
+                products_data[product_id]['plans_count'] += 1
+
+        return list(products_data.values())
+
+    @api.model
+    def get_commission_generation_stats(self):
+        """
+        Get commission generation statistics
+        Groups by invoice payment state
+        Returns count and amount by employee and sales team
+        """
+        CommissionRecord = self.env['commission.record']
+
+        # Get all commission records with invoices
+        all_commissions = CommissionRecord.search([
+            ('invoice_id', '!=', False)
+        ])
+
+        stats = {
+            'total_count': len(all_commissions),
+            'total_amount': sum(all_commissions.mapped('commission_amount')),
+            'by_payment_state': {},
+            'by_employee': [],
+            'by_sales_team': []
+        }
+
+        # Group by invoice payment state
+        payment_states = {
+            'not_paid': {'name': 'Not Paid', 'count': 0, 'amount': 0.0},
+            'in_payment': {'name': 'In Payment', 'count': 0, 'amount': 0.0},
+            'paid': {'name': 'Paid', 'count': 0, 'amount': 0.0},
+            'partial': {'name': 'Partially Paid', 'count': 0, 'amount': 0.0},
+            'reversed': {'name': 'Reversed', 'count': 0, 'amount': 0.0},
+        }
+
+        for comm in all_commissions:
+            state = comm.invoice_id.payment_state if comm.invoice_id else 'not_paid'
+            if state in payment_states:
+                payment_states[state]['count'] += 1
+                payment_states[state]['amount'] += comm.commission_amount
+
+        stats['by_payment_state'] = payment_states
+
+        # Group by employee
+        employee_data = {}
+        for comm in all_commissions:
+            emp_id = comm.employee_id.id if comm.employee_id else False
+            if emp_id:
+                if emp_id not in employee_data:
+                    employee_data[emp_id] = {
+                        'employee_id': emp_id,
+                        'employee_name': comm.employee_id.name,
+                        'count': 0,
+                        'amount': 0.0
+                    }
+                employee_data[emp_id]['count'] += 1
+                employee_data[emp_id]['amount'] += comm.commission_amount
+
+        stats['by_employee'] = sorted(employee_data.values(), key=lambda x: x['amount'], reverse=True)
+
+        # Group by sales team (parent_id as team lead)
+        team_data = {}
+        for comm in all_commissions:
+            if comm.employee_id and comm.employee_id.parent_id:
+                team_id = comm.employee_id.parent_id.id
+                if team_id not in team_data:
+                    team_data[team_id] = {
+                        'team_lead_id': team_id,
+                        'team_lead_name': comm.employee_id.parent_id.name,
+                        'count': 0,
+                        'amount': 0.0
+                    }
+                team_data[team_id]['count'] += 1
+                team_data[team_id]['amount'] += comm.commission_amount
+
+        stats['by_sales_team'] = sorted(team_data.values(), key=lambda x: x['amount'], reverse=True)
+
+        return stats
+
+    @api.model
+    def get_commission_records_stats(self):
+        """
+        Get commission records statistics
+        Groups by state: pending, approved, paid
+        Returns count and amount by employee and sales team
+        """
+        CommissionRecord = self.env['commission.record']
+
+        all_commissions = CommissionRecord.search([])
+
+        stats = {
+            'total_count': len(all_commissions),
+            'total_amount': sum(all_commissions.mapped('commission_amount')),
+            'by_state': {},
+            'by_employee': [],
+            'by_sales_team': []
+        }
+
+        # Group by state
+        states = {
+            'pending': {'name': 'Pending', 'count': 0, 'amount': 0.0},
+            'approved': {'name': 'Approved', 'count': 0, 'amount': 0.0},
+            'paid': {'name': 'Paid', 'count': 0, 'amount': 0.0},
+            'cancelled': {'name': 'Cancelled', 'count': 0, 'amount': 0.0}
+        }
+
+        for comm in all_commissions:
+            state = comm.state
+            if state in states:
+                states[state]['count'] += 1
+                states[state]['amount'] += comm.commission_amount
+
+        stats['by_state'] = states
+
+        # Group by employee
+        employee_data = {}
+        for comm in all_commissions:
+            emp_id = comm.employee_id.id if comm.employee_id else False
+            if emp_id:
+                if emp_id not in employee_data:
+                    employee_data[emp_id] = {
+                        'employee_id': emp_id,
+                        'employee_name': comm.employee_id.name,
+                        'pending_count': 0,
+                        'pending_amount': 0.0,
+                        'approved_count': 0,
+                        'approved_amount': 0.0,
+                        'paid_count': 0,
+                        'paid_amount': 0.0,
+                        'total_count': 0,
+                        'total_amount': 0.0
+                    }
+
+                employee_data[emp_id]['total_count'] += 1
+                employee_data[emp_id]['total_amount'] += comm.commission_amount
+
+                if comm.state == 'pending':
+                    employee_data[emp_id]['pending_count'] += 1
+                    employee_data[emp_id]['pending_amount'] += comm.commission_amount
+                elif comm.state == 'approved':
+                    employee_data[emp_id]['approved_count'] += 1
+                    employee_data[emp_id]['approved_amount'] += comm.commission_amount
+                elif comm.state == 'paid':
+                    employee_data[emp_id]['paid_count'] += 1
+                    employee_data[emp_id]['paid_amount'] += comm.commission_amount
+
+        stats['by_employee'] = sorted(employee_data.values(), key=lambda x: x['total_amount'], reverse=True)
+
+        # Group by sales team
+        team_data = {}
+        for comm in all_commissions:
+            if comm.employee_id and comm.employee_id.parent_id:
+                team_id = comm.employee_id.parent_id.id
+                if team_id not in team_data:
+                    team_data[team_id] = {
+                        'team_lead_id': team_id,
+                        'team_lead_name': comm.employee_id.parent_id.name,
+                        'count': 0,
+                        'amount': 0.0
+                    }
+                team_data[team_id]['count'] += 1
+                team_data[team_id]['amount'] += comm.commission_amount
+
+        stats['by_sales_team'] = sorted(team_data.values(), key=lambda x: x['amount'], reverse=True)
+
+        return stats
+
+    @api.model
+    def get_commission_withdrawal_stats(self):
+        """
+        Get commission withdrawal statistics
+        Groups by state: submitted, approved, paid, rejected
+        Returns count and amount by employee
+        """
+        CommissionWithdrawal = self.env['commission.withdrawal']
+
+        all_withdrawals = CommissionWithdrawal.search([])
+
+        stats = {
+            'total_count': len(all_withdrawals),
+            'total_amount': sum(all_withdrawals.mapped('withdrawal_amount')),
+            'by_state': {},
+            'by_employee': []
+        }
+
+        # Group by state
+        states = {
+            'submitted': {'name': 'Submitted', 'count': 0, 'amount': 0.0},
+            'approved': {'name': 'Approved', 'count': 0, 'amount': 0.0},
+            'in_payment': {'name': 'In Payment', 'count': 0, 'amount': 0.0},
+            'paid': {'name': 'Paid', 'count': 0, 'amount': 0.0},
+            'rejected': {'name': 'Rejected', 'count': 0, 'amount': 0.0}
+        }
+
+        for withdrawal in all_withdrawals:
+            state = withdrawal.state
+            if state in states:
+                states[state]['count'] += 1
+                states[state]['amount'] += withdrawal.withdrawal_amount
+
+        stats['by_state'] = states
+
+        # Group by employee
+        employee_data = {}
+        for withdrawal in all_withdrawals:
+            emp_id = withdrawal.employee_id.id if withdrawal.employee_id else False
+            if emp_id:
+                if emp_id not in employee_data:
+                    employee_data[emp_id] = {
+                        'employee_id': emp_id,
+                        'employee_name': withdrawal.employee_id.name,
+                        'submitted_count': 0,
+                        'submitted_amount': 0.0,
+                        'approved_count': 0,
+                        'approved_amount': 0.0,
+                        'paid_count': 0,
+                        'paid_amount': 0.0,
+                        'rejected_count': 0,
+                        'rejected_amount': 0.0,
+                        'total_count': 0,
+                        'total_amount': 0.0
+                    }
+
+                employee_data[emp_id]['total_count'] += 1
+                employee_data[emp_id]['total_amount'] += withdrawal.withdrawal_amount
+
+                if withdrawal.state == 'submitted':
+                    employee_data[emp_id]['submitted_count'] += 1
+                    employee_data[emp_id]['submitted_amount'] += withdrawal.withdrawal_amount
+                elif withdrawal.state == 'approved':
+                    employee_data[emp_id]['approved_count'] += 1
+                    employee_data[emp_id]['approved_amount'] += withdrawal.withdrawal_amount
+                elif withdrawal.state == 'paid':
+                    employee_data[emp_id]['paid_count'] += 1
+                    employee_data[emp_id]['paid_amount'] += withdrawal.withdrawal_amount
+                elif withdrawal.state == 'rejected':
+                    employee_data[emp_id]['rejected_count'] += 1
+                    employee_data[emp_id]['rejected_amount'] += withdrawal.withdrawal_amount
+
+        stats['by_employee'] = sorted(employee_data.values(), key=lambda x: x['total_amount'], reverse=True)
+
+        return stats
+
+    @api.model
+    def action_generate_commissions_bulk(self, force=False):
+        """
+        Generate commissions for all paid/in_payment invoices
+        Skips duplicates unless force=True
+        Returns statistics about generation
+        """
+        if not self.env.user.has_group('installment_management.group_installment_manager'):
+            raise UserError(_('Only installment managers can generate commissions in bulk.'))
+
+        AccountMove = self.env['account.move']
+
+        # Find all invoices that need commission generation
+        invoices = AccountMove.search([
+            ('move_type', '=', 'out_invoice'),
+            ('payment_state', 'in', ['in_payment', 'paid']),
+            ('installment_plan_id', '!=', False),
+            ('company_id', '=', self.env.company.id),
+        ])
+        invoices = invoices.filtered(lambda inv: inv._installment_is_operationally_paid())
+
+        stats = {
+            'total': len(invoices),
+            'generated': 0,
+            'skipped': 0,
+            'errors': 0,
+            'in_payment_count': 0,
+            'paid_count': 0,
+            'error_messages': []
+        }
+
+        for invoice in invoices:
+            # Check if commissions already exist
+            existing = self.env['commission.record'].search_count([
+                ('invoice_id', '=', invoice.id)
+            ])
+
+            if existing > 0 and not force:
+                stats['skipped'] += 1
+                continue
+
+            # Count by payment state
+            if invoice.payment_state == 'in_payment':
+                stats['in_payment_count'] += 1
+            elif invoice.payment_state == 'paid':
+                stats['paid_count'] += 1
+
+            # Generate commissions
+            try:
+                invoice._generate_commissions_for_invoice()
+                stats['generated'] += 1
+            except Exception as e:
+                stats['errors'] += 1
+                stats['error_messages'].append({
+                    'invoice': invoice.name,
+                    'error': str(e)
+                })
+
+        return stats
+
+    @api.model
+    def action_approve_pending_commissions_bulk(self):
+        """
+        Approve all pending commission records
+        Returns statistics about approvals
+        """
+        if not self.env.user.has_group('installment_management.group_installment_manager'):
+            raise UserError(_('Only installment managers can approve commissions in bulk.'))
+
+        CommissionRecord = self.env['commission.record']
+
+        # Find all pending commissions
+        pending_commissions = CommissionRecord.search([
+            ('state', '=', 'pending'),
+            ('company_id', '=', self.env.company.id),
+        ])
+
+        stats = {
+            'total': len(pending_commissions),
+            'approved': 0,
+            'errors': 0,
+            'error_messages': []
+        }
+
+        for commission in pending_commissions:
+            try:
+                commission.action_approve()
+                stats['approved'] += 1
+            except Exception as e:
+                stats['errors'] += 1
+                stats['error_messages'].append({
+                    'commission': commission.name,
+                    'employee': commission.employee_id.name if commission.employee_id else 'N/A',
+                    'error': str(e)
+                })
+
+        return stats
+
+    @api.model
+    def action_approve_submitted_withdrawals_bulk(self):
+        """
+        Approve all submitted commission withdrawal requests
+        Returns statistics about approvals
+        """
+        if not self.env.user.has_group('installment_management.group_installment_manager'):
+            raise UserError(_('Only installment managers can approve withdrawals in bulk.'))
+
+        CommissionWithdrawal = self.env['commission.withdrawal']
+
+        # Find all submitted withdrawals
+        submitted_withdrawals = CommissionWithdrawal.search([
+            ('state', '=', 'submitted'),
+            ('company_id', '=', self.env.company.id),
+        ])
+
+        stats = {
+            'total': len(submitted_withdrawals),
+            'approved': 0,
+            'errors': 0,
+            'error_messages': []
+        }
+
+        for withdrawal in submitted_withdrawals:
+            try:
+                withdrawal.action_approve()
+                stats['approved'] += 1
+            except Exception as e:
+                stats['errors'] += 1
+                stats['error_messages'].append({
+                    'withdrawal': withdrawal.name,
+                    'employee': withdrawal.employee_id.name if withdrawal.employee_id else 'N/A',
+                    'error': str(e)
+                })
+
+        return stats
+
+    @api.model
+    def get_customer_analytics_data(self):
+        """
+        Get customer analytics data for dashboard.
+        Returns classification distribution + top defaulters.
+        """
+        self.env.cr.execute("""
+            SELECT
+                rp.payment_classification,
+                COUNT(*) as count
+            FROM res_partner rp
+            WHERE rp.payment_classification IS NOT NULL
+              AND EXISTS (SELECT 1 FROM installment_plan ip WHERE ip.partner_id = rp.id)
+            GROUP BY rp.payment_classification
+            ORDER BY count DESC
+        """)
+        classification_data = {}
+        total_customers = 0
+        for row in self.env.cr.dictfetchall():
+            classification_data[row['payment_classification']] = row['count']
+            total_customers += row['count']
+
+        # Top 5 defaulters
+        defaulters = self.env['res.partner'].search([
+            ('payment_classification', 'in', ['defaulter', 'partial_defaulter', 'non_payer']),
+        ], order='total_overdue_count desc', limit=5)
+
+        top_defaulters = []
+        for d in defaulters:
+            top_defaulters.append({
+                'id': d.id,
+                'name': d.name,
+                'phone': d.phone or d.mobile or '-',
+                'classification': d.payment_classification,
+                'overdue_count': d.total_overdue_count,
+                'total_amount': d.total_installment_amount,
+                'paid_amount': d.total_paid_amount,
+            })
+
+        # Summary counts
+        good_standing = sum(
+            classification_data.get(k, 0)
+            for k in ('fully_paid_on_time', 'paying_on_time', 'repeat_customer'))
+        bad_standing = sum(
+            classification_data.get(k, 0)
+            for k in ('defaulter', 'partial_defaulter', 'non_payer'))
+
+        return {
+            'classification_data': classification_data,
+            'total_customers': total_customers,
+            'good_standing': good_standing,
+            'bad_standing': bad_standing,
+            'non_payers': classification_data.get('non_payer', 0),
+            'top_defaulters': top_defaulters,
+        }
+
+    @api.model
+    def action_sync_payment_status_bulk(self):
+        """
+        Sync payment status for:
+        1. Installment schedules with invoices
+        2. Payment structures (booking money, down payment) with invoices
+        Returns statistics about synchronization
+        """
+        InstallmentSchedule = self.env['installment.schedule']
+        PaymentStructure = self.env['installment.payment.structure']
+
+        # 1. Find all schedules with invoices that might need syncing
+        schedules_to_sync = InstallmentSchedule.search([
+            ('invoice_id', '!=', False),
+            ('state', 'in', ['pending', 'overdue', 'partial'])
+        ])
+
+        # 2. Find all payment structures with invoices that might need syncing
+        structures_to_sync = PaymentStructure.search([
+            ('invoice_id', '!=', False),
+            ('is_paid', '=', False)
+        ])
+
+        stats = {
+            'total_schedules': len(schedules_to_sync),
+            'total_structures': len(structures_to_sync),
+            'synced_schedules': 0,
+            'synced_structures': 0,
+            'errors': 0,
+            'error_messages': []
+        }
+
+        # Sync installment schedules
+        for schedule in schedules_to_sync:
+            try:
+                if schedule._sync_with_invoice_payment():
+                    stats['synced_schedules'] += 1
+            except Exception as e:
+                stats['errors'] += 1
+                stats['error_messages'].append({
+                    'type': 'Schedule',
+                    'record': f"{schedule.plan_id.name} - Installment #{schedule.installment_number}",
+                    'error': str(e)
+                })
+
+        # Sync payment structures
+        for structure in structures_to_sync:
+            try:
+                if structure._sync_with_invoice_payment():
+                    stats['synced_structures'] += 1
+            except Exception as e:
+                stats['errors'] += 1
+                stats['error_messages'].append({
+                    'type': 'Payment Structure',
+                    'record': f"{structure.plan_id.name} - {structure.payment_type_name}",
+                    'error': str(e)
+                })
+
+        return stats

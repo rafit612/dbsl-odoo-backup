@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetSales">
+        <t t-if="props.salesStats">
+            <div class="dbsl-stat-row">
+                <div class="dbsl-stat-item">
+                    <span class="dbsl-stat-value text-success" t-esc="stats.sale_count"/>
+                    <span class="dbsl-stat-label">Sales Orders</span>
+                </div>
+                <div class="dbsl-stat-item">
+                    <span class="dbsl-stat-value text-primary" t-esc="stats.lead_count"/>
+                    <span class="dbsl-stat-label">Leads</span>
+                </div>
+                <div class="dbsl-stat-item">
+                    <span class="dbsl-stat-value text-info" t-esc="stats.opportunity_count"/>
+                    <span class="dbsl-stat-label">Opportunities</span>
+                </div>
+            </div>
+            <div class="dbsl-sales-total mt-2 text-center">
+                Total: <strong t-esc="formattedTotal"/>
+            </div>
+        </t>
+        <div t-else="" class="dbsl-text-muted text-center">No sales data</div>
+    </t>
+</templates>

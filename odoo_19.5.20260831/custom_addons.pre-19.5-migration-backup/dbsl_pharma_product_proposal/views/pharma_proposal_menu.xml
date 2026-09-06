@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Root Menu -->
+    <menuitem id="pharma_product_proposal_menu_root"
+              name="Pharma Product Proposals"
+              web_icon="dbsl_pharma_product_proposal,static/description/icon.png"
+              sequence="10"/>
+
+    <!-- Dashboard -->
+    <menuitem id="pharma_dashboard_menu"
+              name="Dashboard"
+              parent="pharma_product_proposal_menu_root"
+              action="action_pharma_dashboard"
+              sequence="5"/>
+
+    <!-- Operational Menus -->
+    <menuitem id="pharma_product_proposal_menu_create_proposal"
+              name="Product Proposals"
+              parent="pharma_product_proposal_menu_root"
+              action="employee_purchase_requisition_action"
+              sequence="10"/>
+              
+    <!-- Configuration Menu (Admins & Managers) -->
+    <menuitem id="pharma_config_menu"
+              name="Configuration"
+              parent="pharma_product_proposal_menu_root"
+              sequence="100"
+              groups="dbsl_pharma_product_proposal.group_pharma_admin,dbsl_pharma_product_proposal.group_pharma_manager"/>
+
+    <menuitem id="pharma_country_standard_menu"
+              name="Global Country Standards"
+              parent="pharma_config_menu"
+              action="pharma_country_standard_action"
+              sequence="10"/>
+
+    <menuitem id="pharma_workflow_menu"
+              name="Workflows"
+              parent="pharma_config_menu"
+              action="pharma_workflow_action"
+              sequence="20"/>
+
+    <menuitem id="pharma_stage_menu"
+              name="Workflow Stages"
+              parent="pharma_config_menu"
+              action="pharma_stage_action"
+              sequence="30"/>
+
+    <!-- Demo Data Manager — Admin only -->
+    <menuitem id="pharma_demo_data_menu"
+              name="Demo Data Manager"
+              parent="pharma_config_menu"
+              action="action_pharma_demo_data_wizard"
+              sequence="90"
+              groups="dbsl_pharma_product_proposal.group_pharma_admin"/>
+</odoo>

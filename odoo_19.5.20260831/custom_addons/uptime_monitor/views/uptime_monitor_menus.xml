@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Actions First -->
+        <record id="action_uptime_monitor_import" model="ir.actions.server">
+            <field name="name">Import from UptimeRobot</field>
+            <field name="model_id" ref="model_uptime_monitor"/>
+            <field name="state">code</field>
+            <field name="code">action = model.action_import_all_monitors()</field>
+        </record>
+
+        <record id="action_uptime_monitor_tags" model="ir.actions.act_window">
+            <field name="name">Monitor Tags</field>
+            <field name="res_model">uptime.monitor.tag</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <!-- Root Menu -->
+        <menuitem id="menu_uptime_monitor_root"
+                  name="UptimeNinja"
+                  sequence="10"/>
+
+        <!-- Dashboard Menu Action -->
+        <record id="action_uptime_monitor_dashboard_client" model="ir.actions.client">
+            <field name="name">Dashboard</field>
+            <field name="tag">uptime_monitor.dashboard_action</field>
+        </record>
+
+        <!-- Dashboard Menu -->
+        <menuitem id="menu_uptime_monitor_dashboard"
+                  name="Dashboard"
+                  parent="menu_uptime_monitor_root"
+                  action="action_uptime_monitor_dashboard_client"
+                  sequence="1"/>
+
+        <!-- Monitors Menu -->
+        <menuitem id="menu_uptime_monitor_monitors"
+                  name="Monitors"
+                  parent="menu_uptime_monitor_root"
+                  sequence="10"/>
+
+        <menuitem id="menu_uptime_monitor_monitors_all"
+                  name="All Monitors"
+                  parent="menu_uptime_monitor_monitors"
+                  action="action_uptime_monitor"
+                  sequence="1"/>
+
+        <menuitem id="menu_uptime_monitor_import"
+                  name="Import from UptimeRobot"
+                  parent="menu_uptime_monitor_monitors"
+                  action="action_uptime_monitor_import"
+                  sequence="10"/>
+
+        <!-- Status Pages Menu -->
+        <menuitem id="menu_uptime_monitor_psp"
+                  name="Public Status Pages"
+                  parent="menu_uptime_monitor_root"
+                  action="action_uptime_monitor_psp"
+                  sequence="20"/>
+
+        <!-- Maintenance Menu -->
+        <menuitem id="menu_uptime_monitor_maintenance"
+                  name="Maintenance Windows"
+                  parent="menu_uptime_monitor_root"
+                  action="action_uptime_monitor_maintenance"
+                  sequence="30"/>
+
+        <!-- Analytics Menu -->
+        <menuitem id="menu_uptime_monitor_analytics"
+                  name="Analytics"
+                  parent="menu_uptime_monitor_root"
+                  action="action_uptime_monitor_analytics"
+                  sequence="40"/>
+
+        <!-- Configuration Menu -->
+        <menuitem id="menu_uptime_monitor_config"
+                  name="Configuration"
+                  parent="menu_uptime_monitor_root"
+                  sequence="100"
+                  groups="group_uptime_monitor_manager"/>
+
+        <menuitem id="menu_uptime_monitor_integrations"
+                  name="Integrations"
+                  parent="menu_uptime_monitor_config"
+                  action="action_uptime_monitor_integration"
+                  sequence="10"/>
+
+        <menuitem id="menu_uptime_monitor_tags"
+                  name="Tags"
+                  parent="menu_uptime_monitor_config"
+                  action="action_uptime_monitor_tags"
+                  sequence="20"/>
+
+        <menuitem id="menu_uptime_monitor_settings"
+                  name="Settings"
+                  parent="menu_uptime_monitor_config"
+                  action="action_uptime_monitor_config"
+                  sequence="100"/>
+
+    </data>
+</odoo>

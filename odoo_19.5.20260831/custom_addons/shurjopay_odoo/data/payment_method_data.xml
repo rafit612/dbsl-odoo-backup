@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="0">
+
+    <record id="payment_method_shurjopay" model="payment.method">
+        <field name="name">shurjoPay</field>
+        <field name="code">shurjopay</field>
+        <field name="sequence">10</field>
+        <field name="active">False</field>
+        <field name="image" type="bytes" file="shurjopay_odoo/static/description/icon.png"/>
+        <field name="image_payment_form" type="bytes" file="shurjopay_odoo/static/description/icon.png"/>
+        <field name="support_tokenization">False</field>
+        <field name="support_express_checkout">False</field>
+        <field name="support_refund">full_only</field>
+        <field name="supported_country_ids"
+               eval="[Command.set([
+                         ref('base.bd'),
+                     ])]"
+        />
+        <field name="supported_currency_ids"
+               eval="[Command.set([
+                         ref('base.BDT'),
+                     ])]"
+        />
+    </record>
+
+<!--    &lt;!&ndash; Link payment method to provider &ndash;&gt;-->
+<!--    <record id="payment_provider_shurjopay" model="payment.provider">-->
+<!--        <field name="payment_method_ids" eval="[(4, ref('payment_method_shurjopay'))]"/>-->
+<!--    </record>-->
+
+</odoo>

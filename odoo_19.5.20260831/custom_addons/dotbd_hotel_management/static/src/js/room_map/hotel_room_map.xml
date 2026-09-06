@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="dotbd_hotel_management.HotelRoomMap">
+        <div class="o_hotel_room_map o_action d-flex flex-column h-100">
+
+            <div t-if="this.state.loading" class="text-center p-5">
+                <span class="oi oi-spin oi-2x text-muted" data-icon="progress_activity"></span>
+            </div>
+
+            <t t-elif="!this.state.propertyId">
+                <div class="o_view_nocontent">
+                    <div class="o_nocontent_help">
+                        <p class="o_view_nocontent_smiling_face">Set up a property first</p>
+                        <p>The floor map lays out one property's rooms. Create a
+                           property and its floors under Configuration.</p>
+                    </div>
+                </div>
+            </t>
+
+            <t t-else="">
+                <!-- Toolbar -->
+                <div class="d-flex align-items-center gap-2 p-2 border-bottom flex-wrap">
+                    <select t-if="this.state.properties.length > 1"
+                            class="form-select form-select-sm" style="width:auto"
+                            t-on-change="this.onPropertyChange">
+                        <option t-foreach="this.state.properties" t-as="p" t-key="p.id"
+                                t-att-value="p.id"
+                                t-att-selected="p.id === this.state.propertyId ? 'selected' : undefined">
+                            <t t-out="p.name"/>
+                        </option>
+                    </select>
+
+                    <div class="btn-group btn-group-sm">
+                        <button t-foreach="this.state.floors" t-as="floor" t-key="floor.id"
+                                t-attf-class="btn #{this.state.floorId === floor.id ? 'btn-primary' : 'btn-secondary'}"
+                                t-on-click="() => this.selectFloor(floor.id)">
+                            <t t-out="floor.name"/>
+                        </button>
+                    </div>
+
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        <span class="text-muted small">
+                            <t t-out="this.occupancy.occupied"/> of
+                            <t t-out="this.occupancy.total"/> occupied
+                        </span>
+                        <button t-if="!this.state.editMode" class="btn btn-sm btn-secondary"
+                                t-on-click="this.toggleEdit">
+                            <i class="oi me-1" data-icon="open_with"></i>Arrange
+                        </button>
+                        <t t-else="">
+                            <button class="btn btn-sm btn-primary" t-on-click="this.save">
+                                <i class="oi me-1" data-icon="check"></i>Save layout
+                            </button>
+                            <button class="btn btn-sm btn-secondary" t-on-click="this.discard">
+                                Discard
+                            </button>
+                        </t>
+                        <button class="btn btn-sm btn-secondary"
+                                t-on-click="() => this.load()">
+                            <i class="oi" data-icon="refresh"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div t-if="this.state.editMode" class="alert alert-info m-2 mb-0 py-2 small">
+                    Drag the rooms into position. Coordinates are stored against
+                    the floor plan, not the screen, so the layout reads the same
+                    on a phone at the desk and on a wall display.
+                </div>
+
+                <!-- The plan -->
+                <div class="flex-grow-1 overflow-auto p-3">
+                    <t t-if="this.currentFloor">
+                        <div class="o_hotel_map_canvas position-relative mx-auto"
+                             t-ref="this.canvasRef"
+                             t-attf-style="aspect-ratio: #{this.currentFloor.plan_width} / #{this.currentFloor.plan_height}; max-width: #{this.currentFloor.plan_width}px;"
+                             t-att-class="this.state.editMode ? 'o_hotel_map_canvas--edit' : ''"
+                             t-on-pointermove="this.onCanvasPointerMove"
+                             t-on-pointerup="this.onCanvasPointerUp"
+                             t-on-pointerleave="this.onCanvasPointerUp">
+
+                            <img t-if="this.currentFloor.has_plan" class="o_hotel_map_bg"
+                                 t-attf-src="/web/image/hotel.floor/#{this.currentFloor.id}/plan_image"
+                                 alt="Floor plan"/>
+
+                            <div t-foreach="this.placedRooms" t-as="room" t-key="room.id"
+                                 t-attf-class="o_hotel_map_room #{this.statusClass(room)} #{this.state.editMode ? 'o_hotel_map_room--draggable' : ''}"
+                                 t-attf-style="left: #{100 * room.map_x / this.currentFloor.plan_width}%;
+                                               top: #{100 * room.map_y / this.currentFloor.plan_height}%;
+                                               width: #{100 * room.map_width / this.currentFloor.plan_width}%;
+                                               height: #{100 * room.map_height / this.currentFloor.plan_height}%;"
+                                 t-on-pointerdown="(ev) => this.onRoomPointerDown(room, ev)"
+                                 t-on-click="() => this.openRoom(room)"
+                                 t-att-title="this.statusLabel(room)">
+                                <div class="o_hotel_map_room_number"><t t-out="room.name"/></div>
+                                <div t-if="room.guest_name" class="o_hotel_map_room_guest text-truncate">
+                                    <t t-out="room.guest_name"/>
+                                </div>
+                                <div t-else="" class="o_hotel_map_room_guest text-truncate">
+                                    <t t-out="this.statusLabel(room)"/>
+                                </div>
+                            </div>
+
+                            <div t-if="!this.placedRooms.length" class="o_hotel_map_empty text-muted">
+                                No room has been placed on this floor yet.
+                                Use <strong>Arrange</strong> to lay it out.
+                            </div>
+                        </div>
+                    </t>
+                    <div t-else="" class="text-center text-muted p-5">
+                        This property has no floors yet.
+                    </div>
+                </div>
+
+                <!-- Rooms nobody has placed. Kept visible so they cannot be lost. -->
+                <div t-if="this.unplacedRooms.length" class="border-top p-2">
+                    <div class="small text-muted mb-1">
+                        Not on the plan (<t t-out="this.unplacedRooms.length"/>)
+                        <span t-if="!this.state.editMode"> — use Arrange to place them</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button t-foreach="this.unplacedRooms" t-as="room" t-key="room.id"
+                                t-attf-class="btn btn-sm #{this.statusClass(room)} o_hotel_map_tray_room"
+                                t-att-disabled="this.state.editMode ? undefined : 'disabled'"
+                                t-on-click="() => this.placeRoom(room)">
+                            <t t-out="room.name"/>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="p-2 border-top small text-muted d-flex gap-3 flex-wrap">
+                    <span><span class="o_hotel_map_swatch o_hotel_map_room--available"/> Available</span>
+                    <span><span class="o_hotel_map_swatch o_hotel_map_room--reserved"/> Reserved</span>
+                    <span><span class="o_hotel_map_swatch o_hotel_map_room--occupied"/> Occupied</span>
+                    <span><span class="o_hotel_map_swatch o_hotel_map_room--dirty"/> Awaiting cleaning</span>
+                    <span><span class="o_hotel_map_swatch o_hotel_map_room--out_of_order"/> Out of service</span>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

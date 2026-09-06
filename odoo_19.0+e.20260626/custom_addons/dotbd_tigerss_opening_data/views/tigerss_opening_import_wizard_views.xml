@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_tigerss_opening_import_wizard_form" model="ir.ui.view">
+        <field name="name">tigerss.opening.import.wizard.form</field>
+        <field name="model">tigerss.opening.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Tiger SS Customers, Vendors and Inventory">
+                <field name="state" invisible="1"/>
+                <div class="alert alert-info" role="status">
+                    Fetch reads the client workbooks into a preview. Import creates missing records;
+                    existing names, phone numbers, categories and stock stay unchanged.
+                    New contacts receive unique placeholder Bangladeshi numbers, editable in Contacts.
+                    Product categories follow Cat-01 through Cat-06 in New Version (2).
+                    Only customer receivables and vendor payables are posted; bank balances are excluded.
+                </div>
+                <group>
+                    <field name="company_id"/>
+                    <field name="warehouse_id" domain="[('company_id', '=', company_id)]"/>
+                    <field name="opening_date"/>
+                    <field name="do_customers"/><field name="do_vendors"/><field name="do_inventory"/>
+                    <field name="do_opening_balances"/><field name="do_banks"/>
+                </group>
+                <notebook>
+                    <page string="Preview">
+                        <field name="preview_line_ids" nolabel="1" readonly="1">
+                            <list create="false" delete="false" edit="false" decoration-success="operation == 'create'" decoration-muted="operation == 'skip'" decoration-warning="operation == 'warn'">
+                                <field name="stage"/><field name="model_label"/><field name="name"/>
+                                <field name="operation"/><field name="detail"/>
+                            </list>
+                        </field>
+                        <field name="accept_source_warnings" invisible="state != 'previewed'"/>
+                    </page>
+                    <page string="Log"><field name="log" nolabel="1" readonly="1"/></page>
+                    <page string="Undo Previous Import">
+                        <p>Undo is for imports tracked by this version. It reverses unreconciled opening entries,
+                            clears unused imported stock and archives newly created contacts/products.
+                            It stops if records were edited, used or referenced by a later import.
+                            Existing records and shared categories/configuration are retained.</p>
+                        <field name="undo_batch_id" options="{'no_create': True}"/>
+                        <button name="action_undo" type="object" string="Undo Selected Import" class="btn-danger"
+                            confirm="Reverse the selected import's opening balances, clear its unused stock, archive its new contacts/products and archive its unused bank accounts?"/>
+                    </page>
+                </notebook>
+                <footer>
+                    <button name="action_fetch" type="object" string="Fetch Data / Refresh Preview" class="btn-primary"/>
+                    <button name="action_reset" type="object" string="Reset Preview"/>
+                    <button name="action_import" type="object" string="Import Fetched Data" class="btn-primary" invisible="state != 'previewed'"
+                        confirm="Create the reviewed records and post the selected customer/vendor opening balances?"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_tigerss_opening_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Tiger SS Opening Data</field><field name="res_model">tigerss.opening.import.wizard</field>
+        <field name="view_mode">form</field><field name="target">new</field>
+    </record>
+    <menuitem id="menu_tigerss_opening_import" name="Import Tiger SS Opening Data" parent="account.menu_finance_configuration"
+        action="action_tigerss_opening_import_wizard" groups="account.group_account_manager" sequence="99"/>
+</odoo>

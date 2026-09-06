@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Steadfast Pricing Form View -->
+        <record id="view_steadfast_pricing_form" model="ir.ui.view">
+            <field name="name">steadfast.pricing.form</field>
+            <field name="model">steadfast.pricing</field>
+            <field name="arch" type="xml">
+                <form string="Steadfast Pricing Rule">
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" readonly="1"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group name="zones" string="Delivery Zones">
+                                <field name="zone_from"/>
+                                <field name="zone_to"/>
+                            </group>
+                            <group name="item_service" string="Item &amp; Service Type">
+                                <field name="category"/>
+                                <field name="service_type"/>
+                            </group>
+                        </group>
+
+                        <group>
+                            <group name="weight" string="Weight Range">
+                                <field name="weight_min"/>
+                                <field name="weight_max"/>
+                            </group>
+                            <group name="pricing" string="Pricing">
+                                <field name="base_price"/>
+                                <field name="cod_charge_percent"/>
+                                <field name="min_cod_charge"/>
+                                <field name="pickup_charge"/>
+                            </group>
+                        </group>
+
+                        <group>
+                            <group name="system" string="System Configuration">
+                                <field name="active"/>
+                                <field name="company_id" />
+                                <field name="config_id"/>
+                            </group>
+                        </group>
+
+                        <div class="alert alert-info" role="alert">
+                            <strong>Pricing Rule Information:</strong>
+                            <ul>
+                                <li><strong>Zone From/To:</strong> Defines delivery origin and destination zones</li>
+                                <li><strong>Category:</strong> Type of items (Regular/Document, Book, etc.)</li>
+                                <li><strong>Service Type:</strong> Delivery service (Regular, Same Day, Express, Pick &amp; Drop)</li>
+                                <li><strong>Weight Range:</strong> Weight range this rule applies to (in KG)</li>
+                                <li><strong>Base Price:</strong> Base delivery charge in BDT</li>
+                                <li><strong>COD Charge:</strong> Percentage charge for Cash on Delivery</li>
+                                <li><strong>Pickup Charge:</strong> Additional charge for Pick &amp; Drop service</li>
+                            </ul>
+                        </div>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Steadfast Pricing List View -->
+        <record id="view_steadfast_pricing_tree" model="ir.ui.view">
+            <field name="name">steadfast.pricing.tree</field>
+            <field name="model">steadfast.pricing</field>
+            <field name="arch" type="xml">
+                <list string="Steadfast Pricing Rules" create="true" edit="true" delete="true">
+                    <field name="zone_from"/>
+                    <field name="zone_to"/>
+                    <field name="category"/>
+                    <field name="service_type"/>
+                    <field name="weight_min"/>
+                    <field name="weight_max"/>
+                    <field name="base_price"/>
+                    <field name="cod_charge_percent"/>
+                    <field name="active"/>
+                    <field name="company_id" />
+                </list>
+            </field>
+        </record>
+
+        <!-- Steadfast Pricing Search View -->
+        <record id="view_steadfast_pricing_search" model="ir.ui.view">
+            <field name="name">steadfast.pricing.search</field>
+            <field name="model">steadfast.pricing</field>
+            <field name="arch" type="xml">
+                <search string="Search Pricing Rules">
+                    <field name="zone_from"/>
+                    <field name="zone_to"/>
+                    <field name="category"/>
+                    <field name="service_type"/>
+                    <field name="base_price"/>
+                    <separator/>
+                    <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                    <filter string="Inactive" name="inactive" domain="[('active', '=', False)]"/>
+                    <separator/>
+                    <group>
+                        <filter string="From Zone" name="group_zone_from" domain="[]" context="{'group_by': 'zone_from'}"/>
+                        <filter string="To Zone" name="group_zone_to" domain="[]" context="{'group_by': 'zone_to'}"/>
+                        <filter string="Category" name="group_category" domain="[]" context="{'group_by': 'category'}"/>
+                        <filter string="Service Type" name="group_service_type" domain="[]" context="{'group_by': 'service_type'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Steadfast Pricing Action -->
+        <record id="action_steadfast_pricing" model="ir.actions.act_window">
+            <field name="name">Steadfast Pricing Rules</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">steadfast.pricing</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_steadfast_pricing_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first Steadfast pricing rule
+                </p>
+                <p>
+                    Set up pricing rules for different zones, categories, and service types.
+                    Rules define delivery charges based on origin/destination zones, item categories,
+                    service types, and weight ranges.
+                </p>
+            </field>
+        </record>
+
+        <!-- Pricing Calculator Action -->
+        <record id="action_steadfast_pricing_calculator" model="ir.actions.act_window">
+            <field name="name">🧮 Pricing Calculator</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">steadfast.pricing</field>
+            <field name="view_mode">list</field>
+            <field name="domain">[]</field>
+            <field name="context">{'search_default_active': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Steadfast Pricing Calculator
+                </p>
+                <p>
+                    View all active pricing rules to understand delivery charges.
+                    Use this to calculate delivery costs for different zones and weights.
+                </p>
+            </field>
+        </record>
+
+        <!-- Load Default Data Action -->
+        <record id="action_load_default_pricing" model="ir.actions.server">
+            <field name="name">Load Default Pricing Data</field>
+            <field name="type">ir.actions.server</field>
+            <field name="model_id" ref="model_steadfast_pricing"/>
+            <field name="state">code</field>
+            <field name="code">
+model.load_default_pricing_data()
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'display_notification',
+    'params': {
+        'title': 'Success',
+        'message': 'Default Steadfast pricing data loaded successfully!',
+        'type': 'success'
+    }
+}
+            </field>
+        </record>
+
+    </data>
+</odoo>

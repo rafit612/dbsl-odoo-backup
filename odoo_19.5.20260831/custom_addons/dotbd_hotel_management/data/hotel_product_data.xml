@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!--
+            Product categories. Every chargeable thing in the hotel is a real
+            product so that costing, margins and the chart of accounts behave
+            exactly as they do for any other Odoo sale.
+        -->
+        <record id="product_category_hotel" model="product.category">
+            <field name="name">Hotel</field>
+        </record>
+        <record id="product_category_hotel_rooms" model="product.category">
+            <field name="name">Rooms</field>
+            <field name="parent_id" ref="product_category_hotel"/>
+        </record>
+        <record id="product_category_hotel_services" model="product.category">
+            <field name="name">Services</field>
+            <field name="parent_id" ref="product_category_hotel"/>
+        </record>
+        <record id="product_category_hotel_fnb" model="product.category">
+            <field name="name">Food &amp; Beverage</field>
+            <field name="parent_id" ref="product_category_hotel"/>
+        </record>
+        <record id="product_category_hotel_amenities" model="product.category">
+            <field name="name">Room Amenities</field>
+            <field name="parent_id" ref="product_category_hotel"/>
+        </record>
+
+        <!-- Generic service products the module needs out of the box. -->
+        <record id="product_hotel_deposit" model="product.product">
+            <field name="name">Booking Deposit</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+            <field name="description_sale">Advance paid to hold a reservation. Deducted from the final bill.</field>
+        </record>
+
+        <record id="product_hotel_late_checkout" model="product.product">
+            <field name="name">Late Checkout</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+            <field name="description_sale">Charge for occupying the room past the agreed checkout time.</field>
+        </record>
+
+        <record id="product_hotel_extra_adult" model="product.product">
+            <field name="name">Extra Adult</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_rooms"/>
+            <field name="list_price">0.0</field>
+            <field name="description_sale">Additional adult beyond the number included in the room rate. Includes an extra bed and breakfast.</field>
+        </record>
+
+        <record id="product_hotel_extra_bed" model="product.product">
+            <field name="name">Extra Bed</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_rooms"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <record id="product_hotel_child_charge" model="product.product">
+            <field name="name">Child Charge</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_rooms"/>
+            <field name="list_price">0.0</field>
+            <field name="description_sale">Charge for a child in an age band that is not complimentary.</field>
+        </record>
+
+        <record id="product_hotel_breakfast" model="product.product">
+            <field name="name">Buffet Breakfast</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_fnb"/>
+            <field name="list_price">0.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+
+        <record id="product_hotel_dinner" model="product.product">
+            <field name="name">Dinner</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_fnb"/>
+            <field name="list_price">0.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+
+        <record id="product_hotel_pool_access" model="product.product">
+            <field name="name">Swimming Pool Access</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <record id="product_hotel_gym_access" model="product.product">
+            <field name="name">Gym Access</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <record id="product_hotel_indoor_games" model="product.product">
+            <field name="name">Indoor Games</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <record id="product_hotel_parking" model="product.product">
+            <field name="name">Parking</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <record id="product_hotel_airport_transfer" model="product.product">
+            <field name="name">Airport Transfer</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+            <field name="description_sale">Private transfer between the airport and the property, priced per way.</field>
+        </record>
+
+        <record id="product_hotel_local_transport" model="product.product">
+            <field name="name">Local Transport</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <record id="product_hotel_laundry_generic" model="product.product">
+            <field name="name">Laundry Service</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <record id="product_hotel_venue_hire" model="product.product">
+            <field name="name">Venue Hire</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <record id="product_hotel_key_card" model="product.product">
+            <field name="name">Key Card Replacement</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+    </data>
+</odoo>

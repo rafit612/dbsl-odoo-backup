@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hotel_facility_usage_list" model="ir.ui.view">
+        <field name="name">hotel.facility.usage.list</field>
+        <field name="model">hotel.facility.usage</field>
+        <field name="arch" type="xml">
+            <list string="Facility Usage" decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="usage_date"/>
+                <field name="amenity_id"/>
+                <field name="room_id"/>
+                <field name="guest_name"/>
+                <field name="person_count" optional="hide"/>
+                <field name="hours_used" optional="show"/>
+                <field name="free_hours_applied" optional="show" string="Free hours"/>
+                <field name="billable_quantity" string="Billed qty"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="entitlement_id" optional="show" string="Covered by"/>
+                <field name="state" widget="badge"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_facility_usage_form" model="ir.ui.view">
+        <field name="name">hotel.facility.usage.form</field>
+        <field name="model">hotel.facility.usage</field>
+        <field name="arch" type="xml">
+            <form string="Facility Usage">
+                <header>
+                    <button name="action_confirm" type="object"
+                            string="Record &amp; Settle" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-success" role="alert"
+                         invisible="not entitlement_id">
+                        The guest's package covers part or all of this.
+                        Any free hours are used up first and only the excess is
+                        billed.
+                    </div>
+                    <group>
+                        <group string="Guest">
+                            <field name="room_id"/>
+                            <field name="booking_id"/>
+                            <field name="guest_id"/>
+                            <field name="guest_name" readonly="1"/>
+                            <field name="property_id"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Usage">
+                            <field name="amenity_id"/>
+                            <field name="charge_unit" readonly="1"/>
+                            <field name="usage_date"/>
+                            <field name="start_time"/>
+                            <field name="end_time"/>
+                            <field name="hours_used"/>
+                            <field name="person_count"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Package Cover">
+                            <field name="entitlement_id" readonly="1"/>
+                            <field name="free_hours_applied" readonly="1"/>
+                        </group>
+                        <group string="Charge">
+                            <field name="product_id"/>
+                            <field name="billable_quantity" readonly="1"/>
+                            <field name="price_unit"/>
+                            <field name="discount"/>
+                            <field name="tax_ids" widget="many2many_tags"/>
+                            <field name="settlement" widget="radio"/>
+                            <field name="amount_total" readonly="1"/>
+                            <field name="is_charged" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hotel_facility_usage" model="ir.actions.act_window">
+        <field name="name">Facility Usage</field>
+        <field name="res_model">hotel.facility.usage</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record pool, gym and games usage</p>
+            <p>A package granting an hour of pool cannot be honoured by a flat
+               discount: the first hour is free and the second is not. Recording
+               usage here gets that right.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,120 @@
+<section style="font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;color:#1f2937;max-width:1000px;margin:0 auto;">
+
+  <div style="background:linear-gradient(135deg,#0f2a43 0%,#16548a 100%);color:#fff;padding:56px 44px;border-radius:12px;">
+    <div style="font-size:13px;letter-spacing:.16em;text-transform:uppercase;opacity:.75;margin-bottom:14px;">Dot BD Solutions Limited</div>
+    <h1 style="font-size:40px;line-height:1.15;margin:0 0 18px;font-weight:700;">Tally Accounting to Odoo</h1>
+    <p style="font-size:19px;line-height:1.55;margin:0;opacity:.92;max-width:720px;">
+      Move a Tally ERP&nbsp;9 or TallyPrime company into Odoo — chart of accounts,
+      customers, vendors, bank journals, open bills and opening entries — and see
+      every record that will be touched <em>before</em> anything is written.
+    </p>
+  </div>
+
+  <div style="padding:44px 4px 8px;">
+    <h2 style="font-size:26px;margin:0 0 14px;color:#0f2a43;">The problem</h2>
+    <p style="font-size:16px;line-height:1.7;margin:0 0 16px;">
+      Migrating Tally by hand means feeding one model at a time through Odoo's CSV
+      import screen, resolving every foreign key yourself, and finding out what went
+      wrong only after the records exist. Undoing a half-finished accounting import
+      is far harder than getting it right the first time.
+    </p>
+    <p style="font-size:16px;line-height:1.7;margin:0;">
+      This module resolves the references for you and shows you the outcome first.
+    </p>
+  </div>
+
+  <div style="padding:32px 4px;">
+    <h2 style="font-size:26px;margin:0 0 20px;color:#0f2a43;">Four steps</h2>
+    <table style="width:100%;border-collapse:separate;border-spacing:0 10px;">
+      <tr>
+        <td style="width:44px;vertical-align:top;padding-top:14px;"><div style="width:32px;height:32px;border-radius:50%;background:#16548a;color:#fff;text-align:center;line-height:32px;font-weight:700;">1</div></td>
+        <td style="background:#f6f8fb;border-radius:8px;padding:14px 18px;">
+          <strong style="color:#0f2a43;">Upload</strong> — drop the CSV files in, or a single
+          <code>.zip</code> of the whole export. Files are matched on their leading
+          number, so renamed downloads still resolve.
+        </td>
+      </tr>
+      <tr>
+        <td style="vertical-align:top;padding-top:14px;"><div style="width:32px;height:32px;border-radius:50%;background:#16548a;color:#fff;text-align:center;line-height:32px;font-weight:700;">2</div></td>
+        <td style="background:#f6f8fb;border-radius:8px;padding:14px 18px;">
+          <strong style="color:#0f2a43;">Validate</strong> — a dry run over the files themselves.
+          Does this job's department exist? Is this SKU duplicated? Does the trial
+          balance actually balance? Every problem is reported at once.
+        </td>
+      </tr>
+      <tr>
+        <td style="vertical-align:top;padding-top:14px;"><div style="width:32px;height:32px;border-radius:50%;background:#16548a;color:#fff;text-align:center;line-height:32px;font-weight:700;">3</div></td>
+        <td style="background:#f6f8fb;border-radius:8px;padding:14px 18px;">
+          <strong style="color:#0f2a43;">Preview</strong> — every source row is resolved against
+          your database using the same matching rules the import uses, and listed as
+          Create, Update, Unchanged or Warning. Nothing is written.
+        </td>
+      </tr>
+      <tr>
+        <td style="vertical-align:top;padding-top:14px;"><div style="width:32px;height:32px;border-radius:50%;background:#16548a;color:#fff;text-align:center;line-height:32px;font-weight:700;">4</div></td>
+        <td style="background:#f6f8fb;border-radius:8px;padding:14px 18px;">
+          <strong style="color:#0f2a43;">Import</strong> — applies exactly what the preview showed.
+          Then <strong>Reconcile vs Source</strong> recomputes each figure from Odoo's own
+          records and compares it back, so you can prove what transferred.
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div style="padding:32px 4px;">
+    <h2 style="font-size:26px;margin:0 0 18px;color:#0f2a43;">What it imports</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:15px;line-height:1.6;">
+      <tr><td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;width:210px;font-weight:600;color:#0f2a43;">Chart of accounts</td>
+          <td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;">In code blocks that do not collide with your localisation chart, with matching account groups so the Balance Sheet rolls up properly.</td></tr>
+      <tr><td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;font-weight:600;color:#0f2a43;">Customers &amp; vendors</td>
+          <td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;">Names, country and Tally's own create/alter audit trail, kept in each partner's internal notes.</td></tr>
+      <tr><td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;font-weight:600;color:#0f2a43;">Bank &amp; cash journals</td>
+          <td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;">One Odoo journal per real bank ledger, linked to its GL account — so it appears on the dashboard and can be reconciled.</td></tr>
+      <tr><td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;font-weight:600;color:#0f2a43;">Opening entries</td>
+          <td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;">Trial Balance, Bank &amp; Cash detail, Profit &amp; Loss, and per-ledger opening balances.</td></tr>
+      <tr><td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;font-weight:600;color:#0f2a43;">Invoices &amp; bills</td>
+          <td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;">Open customer invoices and vendor bills, one document per bill, each balanced on its own.</td></tr>
+      <tr><td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;font-weight:600;color:#0f2a43;">Employees <span style="font-weight:400;color:#6b7280;">(optional)</span></td>
+          <td style="padding:11px 14px;border-bottom:1px solid #e5e9f0;">Departments, job positions, work schedules and employees.</td></tr>
+      <tr><td style="padding:11px 14px;font-weight:600;color:#0f2a43;">Stock <span style="font-weight:400;color:#6b7280;">(optional)</span></td>
+          <td style="padding:11px 14px;">Product categories, products, locations, lots and opening quantities.</td></tr>
+    </table>
+  </div>
+
+  <div style="margin:32px 0;padding:26px 28px;background:#fffaf0;border-left:4px solid #d97706;border-radius:6px;">
+    <h2 style="font-size:21px;margin:0 0 12px;color:#92400e;">Honest about bad data</h2>
+    <p style="font-size:15.5px;line-height:1.7;margin:0 0 12px;">
+      Tally exports are frequently unbalanced. Where the source trial balance does not
+      balance, the difference is imported as its own explicitly labelled line rather
+      than silently absorbed — so the gap is visible in Odoo and can be taken up with
+      whoever maintains the books.
+    </p>
+    <p style="font-size:15.5px;line-height:1.7;margin:0;">
+      Every stage is idempotent: re-running matches existing records and leaves them
+      alone. Each row is written in its own savepoint, so one bad row cannot abort
+      the batch.
+    </p>
+  </div>
+
+  <div style="padding:8px 4px 32px;">
+    <h2 style="font-size:26px;margin:0 0 14px;color:#0f2a43;">Requirements</h2>
+    <p style="font-size:15.5px;line-height:1.8;margin:0;">
+      Odoo 19.0 &nbsp;·&nbsp; depends on <code>account</code>, <code>hr</code> and <code>stock</code>
+      &nbsp;·&nbsp; the wizard lives under <strong>Accounting → Configuration → Import Tally Data</strong>
+      and is restricted to the Accounting Manager group.<br>
+      The accounting stages need a chart of accounts installed on the company, plus
+      sale and purchase journals. The wizard checks this before it writes anything and
+      names whatever is missing, rather than failing row by row half way through.<br>
+      This module ships no data of its own.
+    </p>
+  </div>
+
+  <div style="background:#0f2a43;color:#fff;padding:30px 34px;border-radius:12px;text-align:center;">
+    <div style="font-size:19px;font-weight:600;margin-bottom:8px;">Dot BD Solutions Limited</div>
+    <div style="font-size:15px;opacity:.85;line-height:1.7;">
+      <a href="https://dotbdsolutions.com" style="color:#8fc7f5;text-decoration:none;">dotbdsolutions.com</a>
+      &nbsp;·&nbsp; info@dotbdsolutions.com
+    </div>
+  </div>
+
+</section>

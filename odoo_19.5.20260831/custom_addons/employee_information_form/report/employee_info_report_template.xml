@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Shared Part I / II / III body — reused by the A2Z client edition -->
+    <template id="report_employee_info_body">
+<!-- PART I -->
+                        <div style="background-color: #808080; color: white; padding: 3px 8px; font-weight: bold;">
+                            PART I — GENERAL INFORMATION
+                        </div>
+                        <table class="table table-sm table-bordered mb-2" style="font-size: 12px;">
+                            <tr>
+                                <td style="width: 30%;"><strong>1. National ID No.</strong></td>
+                                <td colspan="3"><span t-field="o.identification_id"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>2. Name</strong></td>
+                                <td colspan="3"><span t-field="o.name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>3. Father's Name</strong></td>
+                                <td colspan="3"><span t-field="o.father_name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>4. Mother's Name</strong></td>
+                                <td colspan="3"><span t-field="o.mother_name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>5. Spouse Name</strong></td>
+                                <td colspan="3"><span t-field="o.spouse_complete_name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>6. Gender</strong></td>
+                                <td style="width: 20%;"><span t-field="o.sex"/></td>
+                                <td style="width: 25%;"><strong>7. Marital Status</strong></td>
+                                <td><span t-field="o.marital"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>8. Freedom Fighter</strong></td>
+                                <td>
+                                    <t t-if="o.freedom_fighter">Yes</t>
+                                    <t t-else="">No</t>
+                                </td>
+                                <td><strong>9. Religion</strong></td>
+                                <td><span t-field="o.religion"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>10. Date of Birth</strong></td>
+                                <td><span t-field="o.birthday"/></td>
+                                <td><strong>11. TIN</strong></td>
+                                <td><span t-field="o.tin_number"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>12. Present Address</strong></td>
+                                <td colspan="3">
+                                    <span t-field="o.private_street"/>
+                                    <t t-if="o.private_street2">, <span t-field="o.private_street2"/></t>
+                                    <t t-if="o.private_city">, <span t-field="o.private_city"/></t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding-left: 20px;">a) Upazilla/PS</td>
+                                <td><span t-field="o.present_upazilla"/></td>
+                                <td>b) Post Code</td>
+                                <td><span t-field="o.private_zip"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding-left: 20px;">c) District</td>
+                                <td colspan="3"><span t-field="o.present_district"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>13. Permanent Address</strong></td>
+                                <td colspan="3">
+                                    <t t-if="o.permanent_same_as_present">
+                                        <em>Same as present address</em>
+                                    </t>
+                                    <t t-else="">
+                                        <span t-field="o.permanent_street"/>
+                                    </t>
+                                </td>
+                            </tr>
+                            <tr t-if="not o.permanent_same_as_present">
+                                <td style="padding-left: 20px;">a) Upazilla/PS</td>
+                                <td><span t-field="o.permanent_upazilla"/></td>
+                                <td>b) Post Code</td>
+                                <td><span t-field="o.permanent_zip"/></td>
+                            </tr>
+                            <tr t-if="not o.permanent_same_as_present">
+                                <td style="padding-left: 20px;">c) District</td>
+                                <td colspan="3"><span t-field="o.permanent_district"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>14. Phone</strong></td>
+                                <td><span t-field="o.work_phone"/></td>
+                                <td><strong>15. Mobile</strong></td>
+                                <td><span t-field="o.mobile_phone"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>16. E-Mail</strong></td>
+                                <td><span t-field="o.work_email"/></td>
+                                <td><strong>Nationality</strong></td>
+                                <td><span t-field="o.country_id.name"/></td>
+                            </tr>
+                        </table>
+
+                        <!-- PART II -->
+                        <div style="background-color: #808080; color: white; padding: 3px 8px; font-weight: bold;">
+                            PART II — SERVICE INFORMATION
+                        </div>
+                        <table class="table table-sm table-bordered mb-2" style="font-size: 12px;">
+                            <tr>
+                                <td style="width: 30%;"><strong>17. First Joining Date</strong></td>
+                                <td style="width: 20%;"><span t-field="o.first_joining_date"/></td>
+                                <td style="width: 25%;"><strong>18. Designation at First Appointment</strong></td>
+                                <td><span t-field="o.first_designation"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>19. Name of Cadre</strong></td>
+                                <td><span t-field="o.cadre_name"/></td>
+                                <td><strong>20. Joining Date in Present Post</strong></td>
+                                <td><span t-field="o.present_post_joining_date"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>21. Present Designation</strong></td>
+                                <td><span t-field="o.job_id.name"/></td>
+                                <td><strong>22. Class</strong></td>
+                                <td><span t-field="o.employee_class"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>23. a) Name of the Office</strong></td>
+                                <td><span t-field="o.office_name"/></td>
+                                <td><strong>b) Present Place of Posting</strong></td>
+                                <td><span t-field="o.place_of_posting"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>24. Designation of DDO</strong></td>
+                                <td><span t-field="o.ddo_designation"/></td>
+                                <td><strong>25. Name of Accounts Office</strong></td>
+                                <td><span t-field="o.accounts_office"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>26. Ministry/Division</strong></td>
+                                <td><span t-field="o.ministry_division"/></td>
+                                <td><strong>27. Department</strong></td>
+                                <td><span t-field="o.department_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>28. Nature of Appointment</strong></td>
+                                <td><span t-field="o.appointment_nature"/></td>
+                                <td><strong>Badge ID</strong></td>
+                                <td><span t-field="o.barcode"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>29. Present Scale of Pay</strong></td>
+                                <td><span t-field="o.pay_scale"/></td>
+                                <td><strong>30. Basic Pay</strong></td>
+                                <td>
+                                    <span t-field="o.basic_pay"
+                                          t-options='{"widget": "monetary", "display_currency": o.info_form_currency_id}'/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>31. Date of Increment</strong></td>
+                                <td><span t-field="o.increment_date"/></td>
+                                <td><strong>32. GPF/PF Account Number</strong></td>
+                                <td><span t-field="o.gpf_account_number"/></td>
+                            </tr>
+                        </table>
+
+                        <!-- PART III -->
+                        <div style="background-color: #808080; color: white; padding: 3px 8px; font-weight: bold;">
+                            PART III — EMERGENCY CONTACT, NOMINEE &amp; BACKGROUND
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-2" style="font-size: 12px;">
+                            <tr>
+                                <td style="width: 30%;"><strong>Emergency Contact</strong></td>
+                                <td><span t-field="o.emergency_contact"/></td>
+                                <td style="width: 15%;"><strong>Phone</strong></td>
+                                <td><span t-field="o.emergency_phone"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Relation</strong></td>
+                                <td><span t-field="o.emergency_contact_relation"/></td>
+                                <td><strong>Address</strong></td>
+                                <td><span t-field="o.emergency_contact_address"/></td>
+                            </tr>
+                        </table>
+
+                        <t t-if="o.nominee_ids">
+                            <div class="fw-bold mb-1">Nominee(s)</div>
+                            <table class="table table-sm table-bordered mb-2" style="font-size: 12px;">
+                                <thead>
+                                    <tr style="background-color: #f0f0f0;">
+                                        <th>Name</th>
+                                        <th>Relation</th>
+                                        <th>NID No.</th>
+                                        <th>Phone</th>
+                                        <th>Address</th>
+                                        <th class="text-end">Share (%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.nominee_ids" t-as="nominee">
+                                        <td><span t-field="nominee.name"/></td>
+                                        <td><span t-field="nominee.relation"/></td>
+                                        <td><span t-field="nominee.nid_number"/></td>
+                                        <td><span t-field="nominee.phone"/></td>
+                                        <td><span t-field="nominee.address"/></td>
+                                        <td class="text-end">
+                                            <span t-field="nominee.share_percentage"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="o.education_line_ids">
+                            <div class="fw-bold mb-1">Educational Background</div>
+                            <table class="table table-sm table-bordered mb-2" style="font-size: 12px;">
+                                <thead>
+                                    <tr style="background-color: #f0f0f0;">
+                                        <th>Degree/Exam</th>
+                                        <th>Institute/Board</th>
+                                        <th>Major/Group</th>
+                                        <th>Passing Year</th>
+                                        <th>Result/GPA</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.education_line_ids" t-as="edu">
+                                        <td><span t-field="edu.degree"/></td>
+                                        <td><span t-field="edu.institute"/></td>
+                                        <td><span t-field="edu.major"/></td>
+                                        <td><span t-field="edu.passing_year"/></td>
+                                        <td><span t-field="edu.result"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="o.previous_job_ids">
+                            <div class="fw-bold mb-1">Previous Employment</div>
+                            <table class="table table-sm table-bordered mb-2" style="font-size: 12px;">
+                                <thead>
+                                    <tr style="background-color: #f0f0f0;">
+                                        <th>Organization</th>
+                                        <th>Designation</th>
+                                        <th>From</th>
+                                        <th>To</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.previous_job_ids" t-as="job">
+                                        <td><span t-field="job.organization"/></td>
+                                        <td><span t-field="job.designation"/></td>
+                                        <td><span t-field="job.date_from"/></td>
+                                        <td><span t-field="job.date_to"/></td>
+                                        <td><span t-field="job.remarks"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="o.reference_ids">
+                            <div class="fw-bold mb-1">References</div>
+                            <table class="table table-sm table-bordered mb-2" style="font-size: 12px;">
+                                <thead>
+                                    <tr style="background-color: #f0f0f0;">
+                                        <th>Name</th>
+                                        <th>Designation</th>
+                                        <th>Organization</th>
+                                        <th>Relation</th>
+                                        <th>Phone</th>
+                                        <th>Email</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.reference_ids" t-as="ref_line">
+                                        <td><span t-field="ref_line.name"/></td>
+                                        <td><span t-field="ref_line.designation"/></td>
+                                        <td><span t-field="ref_line.organization"/></td>
+                                        <td><span t-field="ref_line.relation"/></td>
+                                        <td><span t-field="ref_line.phone"/></td>
+                                        <td><span t-field="ref_line.email"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+    </template>
+
+    <template id="report_employee_info_form">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 12px;">
+
+                        <!-- Header: title + photo -->
+                        <div class="row mb-2">
+                            <div class="col-9">
+                                <h3 class="mb-0" style="letter-spacing: 1px;">
+                                    EMPLOYEE INFORMATION FORM
+                                </h3>
+                                <div class="text-muted">
+                                    <span t-field="o.company_id.name"/>
+                                    — Confidential HR Record
+                                </div>
+                            </div>
+                            <div class="col-3 text-end">
+                                <t t-if="o.image_1920">
+                                    <img t-att-src="image_data_uri(o.image_1920)"
+                                         style="max-height: 96px; max-width: 96px; border: 1px solid #999;"
+                                         alt="Photo"/>
+                                </t>
+                                <t t-else="">
+                                    <div style="height: 96px; width: 80px; border: 1px dashed #999; display: inline-block; text-align: center; padding-top: 32px; color: #999;">
+                                        Photo
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <t t-call="employee_information_form.report_employee_info_body"/>
+
+                        <!-- Signatures -->
+                        <div class="row" style="margin-top: 48px;">
+                            <div class="col-5">
+                                <div style="border-top: 1px solid #333; padding-top: 4px;">
+                                    <strong>Signature of Employee</strong><br/>
+                                    Date: ______________
+                                </div>
+                            </div>
+                            <div class="col-2"/>
+                            <div class="col-5 text-end">
+                                <div style="border-top: 1px solid #333; padding-top: 4px;">
+                                    <strong>Authorized Signature (HR)</strong><br/>
+                                    Date: ______________
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

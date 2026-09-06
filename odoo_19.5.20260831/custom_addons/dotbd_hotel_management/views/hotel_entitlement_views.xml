@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hotel_entitlement_list" model="ir.ui.view">
+        <field name="name">hotel.entitlement.list</field>
+        <field name="model">hotel.entitlement</field>
+        <field name="arch" type="xml">
+            <list string="Entitlements" create="false"
+                  decoration-muted="state in ('used', 'expired')">
+                <field name="service_date"/>
+                <field name="room_id"/>
+                <field name="guest_name"/>
+                <field name="name"/>
+                <field name="product_id" optional="hide"/>
+                <field name="qty_allowed"/>
+                <field name="qty_consumed"/>
+                <field name="qty_remaining"/>
+                <field name="discount_percent" string="Covered %"/>
+                <field name="free_hours" optional="hide"/>
+                <field name="package_id" optional="show"/>
+                <field name="booking_id"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'available'"
+                       decoration-warning="state == 'partially_used'"
+                       decoration-muted="state in ('used', 'expired')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_entitlement_form" model="ir.ui.view">
+        <field name="name">hotel.entitlement.form</field>
+        <field name="model">hotel.entitlement</field>
+        <field name="arch" type="xml">
+            <form string="Entitlement" create="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="booking_id"/>
+                            <field name="guest_id"/>
+                            <field name="room_id"/>
+                            <field name="product_id"/>
+                            <field name="service_date"/>
+                        </group>
+                        <group>
+                            <field name="qty_allowed"/>
+                            <field name="qty_consumed"/>
+                            <field name="qty_remaining"/>
+                            <field name="discount_percent"/>
+                            <field name="free_hours"/>
+                            <field name="hours_consumed"/>
+                            <field name="state"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="package_id" readonly="1"/>
+                        <field name="source_package_line_id" readonly="1"/>
+                        <field name="note"/>
+                    </group>
+                    <separator string="Consumption Log"/>
+                    <p class="text-muted">
+                        Who used this, when and where. The record exists so a
+                        disagreement at the buffet has an answer.
+                    </p>
+                    <field name="consumption_ids" readonly="1">
+                        <list>
+                            <field name="create_date" string="When"/>
+                            <field name="quantity"/>
+                            <field name="hours"/>
+                            <field name="user_id"/>
+                            <field name="source_model" optional="hide"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hotel_entitlement_search" model="ir.ui.view">
+        <field name="name">hotel.entitlement.search</field>
+        <field name="model">hotel.entitlement</field>
+        <field name="arch" type="xml">
+            <search string="Entitlements">
+                <field name="guest_name"/>
+                <field name="room_id"/>
+                <field name="product_id"/>
+                <field name="booking_id"/>
+                <filter name="today" string="Today"
+                        domain="[('service_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="available" string="Still available"
+                        domain="[('state', 'in', ('available', 'partially_used'))]"/>
+                <separator/>
+                <filter name="used" string="Used"
+                        domain="[('state', '=', 'used')]"/>
+                <group>
+                    <filter name="group_date" string="Service date"
+                            context="{'group_by': 'service_date'}"/>
+                    <filter name="group_product" string="Item"
+                            context="{'group_by': 'product_id'}"/>
+                    <filter name="group_room" string="Room"
+                            context="{'group_by': 'room_id'}"/>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hotel_entitlement" model="ir.actions.act_window">
+        <field name="name">Entitlements</field>
+        <field name="res_model">hotel.entitlement</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_today': 1, 'search_default_available': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing granted for today</p>
+            <p>Entitlements appear here when a booking with a package is
+               confirmed. This is the list a restaurant host checks at the
+               door, and the one the point of sale reads to apply a
+               complimentary discount.</p>
+        </field>
+    </record>
+</odoo>

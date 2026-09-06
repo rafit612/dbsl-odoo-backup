@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Inherit Sale Order Form View to add Installment Tab -->
+    <record id="view_order_form_inherit_installment" model="ir.ui.view">
+        <field name="name">sale.order.form.inherit.installment</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Add Installment Invoice Buttons in Header -->
+            <xpath expr="//header" position="inside">
+                <field name="has_installment_product" invisible="1"/>
+                
+                <button name="action_create_installment_plan"
+                        string="Create Installment Plan"
+                        type="object"
+                        class="btn-primary"
+                        invisible="not has_installment_product or state != 'sale' or installment_plan_id"
+                        help="Create an installment plan from this confirmed quotation"/>
+
+                <!-- "Create Payment Structure Invoices" button removed:
+                     it is redundant with the invoice wizard's
+                     "Payment Structure (Booking, Down Payment, etc.)" option. -->
+                <button name="action_create_down_payment_invoice"
+                        string="Create Down Payment Invoice"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="not installment_plan_id or state not in ['sale', 'done'] or use_payment_structure"
+                        help="Create down payment invoice only (Traditional method)"/>
+                <button name="action_create_installment_invoices"
+                        string="Create Monthly Installment Invoices"
+                        type="object"
+                        class="btn-primary"
+                        invisible="not installment_plan_id or state not in ['sale', 'done']"
+                        help="Create 12 separate invoices for monthly installments"/>
+            </xpath>
+
+            <!-- Add Smart Buttons -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <!-- Invisible fields for smart button conditions -->
+                <field name="down_payment_invoice_id" invisible="1"/>
+                <field name="installment_invoice_count" invisible="1"/>
+                <field name="all_invoice_count" invisible="1"/>
+                <field name="payment_structure_invoice_count" invisible="1"/>
+                <field name="use_payment_structure" invisible="1"/>
+                <field name="commission_count" invisible="1"/>
+
+                <button name="action_view_installment_plan" type="object"
+                        class="oe_stat_button" icon="fa-calendar-check-o"
+                        invisible="not installment_plan_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">Installment</span>
+                        <span class="o_stat_text">Plan</span>
+                    </div>
+                </button>
+                <button name="action_view_installment_schedule" type="object"
+                        class="oe_stat_button" icon="fa-money"
+                        invisible="not installment_plan_id">
+                    <field name="installment_count" widget="statinfo" string="Installments"/>
+                </button>
+
+                <!-- Payment Structure Invoices (shown when using payment structure) -->
+                <button name="action_view_payment_structure_invoices" type="object"
+                        class="oe_stat_button" icon="fa-list-alt"
+                        invisible="not use_payment_structure or payment_structure_invoice_count == 0">
+                    <field name="payment_structure_invoice_count" widget="statinfo" string="Payment Invoices"/>
+                </button>
+
+                <!-- Traditional Down Payment Invoice (shown when NOT using payment structure) -->
+                <button name="action_view_down_payment_invoice" type="object"
+                        class="oe_stat_button" icon="fa-credit-card"
+                        invisible="use_payment_structure or not down_payment_invoice_id">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">Down Payment</span>
+                        <span class="o_stat_text">Invoice</span>
+                    </div>
+                </button>
+
+                <!-- Installment Invoices (monthly payments) -->
+                <button name="action_view_installment_invoices" type="object"
+                        class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="installment_invoice_count == 0">
+                    <field name="installment_invoice_count" widget="statinfo" string="Installment Invoices"/>
+                </button>
+
+                <!-- All Invoices -->
+                <button name="action_view_all_invoices" type="object"
+                        class="oe_stat_button" icon="fa-files-o"
+                        invisible="all_invoice_count == 0">
+                    <field name="all_invoice_count" widget="statinfo" string="All Invoices"/>
+                </button>
+
+                <!-- Commissions -->
+                <button name="action_view_commissions" type="object"
+                        class="oe_stat_button" icon="fa-percent"
+                        invisible="commission_count == 0">
+                    <field name="commission_count" widget="statinfo" string="Commissions"/>
+                </button>
+            </xpath>
+
+            <!-- Add Installment Tab -->
+            <xpath expr="//page[@name='other_information']" position="after">
+                <page string="Installments" name="installments" invisible="not installment_plan_id">
+                    <field name="is_installment_sale" invisible="1"/>
+
+                    <div class="alert alert-info" role="alert">
+                        <strong>This sales order is linked to an installment plan.</strong>
+                        Click the "Installment Plan" button above to view full details.
+                    </div>
+
+                    <group>
+                        <field name="installment_plan_id" readonly="1"/>
+                    </group>
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

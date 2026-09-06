@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Hotel settings on the point of sale shop. A resort typically has
+        several outlets and rarely wants every one of them posting to the room
+        bill, so each is configured on its own.
+    -->
+    <record id="view_pos_config_form_hotel" model="ir.ui.view">
+        <field name="name">pos.config.form.hotel</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Hotel" name="hotel_settings">
+                    <group>
+                        <field name="hotel_property_id"/>
+                        <field name="hotel_show_room_screen"/>
+                        <field name="hotel_allow_room_charge"/>
+                        <field name="hotel_require_room_on_order"/>
+                    </group>
+                    <group>
+                        <field name="hotel_apply_entitlements"/>
+                        <field name="hotel_print_room_on_receipt"/>
+                    </group>
+                    <field name="hotel_features_active" invisible="1"/>
+                    <div class="text-muted" colspan="2"
+                         invisible="hotel_property_id">
+                        Set a hotel property to switch the features below on.
+                        Without one this shop behaves as an ordinary point of
+                        sale.
+                    </div>
+                    <div class="text-muted" colspan="2"
+                         invisible="not hotel_property_id or hotel_allow_room_charge">
+                        With room charging off, this shop must be settled on the
+                        spot. Use that for a bar or a souvenir counter.
+                    </div>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

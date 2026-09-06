@@ -1,0 +1,964 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         REPORT ACTIONS
+    ══════════════════════════════════════════════════════════════ -->
+
+    <record id="action_report_qa_bug" model="ir.actions.report">
+        <field name="name">Bug / Issue Report</field>
+        <field name="model">qa.bug.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">qa_bug_tracker_v18.report_qa_bug_template</field>
+        <field name="print_report_name">'Bug Report - %s' % (object.bug_id)</field>
+        <field name="binding_model_id" ref="model_qa_bug_report"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_qa_test_run" model="ir.actions.report">
+        <field name="name">Test Run Summary Report</field>
+        <field name="model">qa.test.run</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">qa_bug_tracker_v18.report_qa_test_run_template</field>
+        <field name="print_report_name">'Test Run Summary - %s' % (object.run_id)</field>
+        <field name="binding_model_id" ref="model_qa_test_run"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_qa_audit" model="ir.actions.report">
+        <field name="name">QA Audit Report</field>
+        <field name="model">qa.audit</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">qa_bug_tracker_v18.report_qa_audit_template</field>
+        <field name="print_report_name">'QA Audit - %s' % (object.audit_id)</field>
+        <field name="binding_model_id" ref="model_qa_audit"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — PDF TEMPLATE
+    ══════════════════════════════════════════════════════════════ -->
+    <template id="report_qa_bug_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Header -->
+                        <div class="row mb-4">
+                            <div class="col-8">
+                                <h2 class="mb-0">
+                                    <span class="text-muted me-2" t-out="doc.bug_id"/>
+                                    <span t-out="doc.name"/>
+                                </h2>
+                                <div t-if="doc.navigation_path" class="text-muted mt-1">
+                                    <i class="fa fa-map-marker me-1"/>
+                                    <span t-out="doc.navigation_path"/>
+                                </div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span class="badge fs-6"
+                                      t-attf-style="background-color: #{'#dc3545' if doc.severity in ('blocker','critical') else '#fd7e14' if doc.severity == 'major' else '#0dcaf0' if doc.severity == 'minor' else '#adb5bd'}; color:white">
+                                    <t t-out="doc.severity.upper()"/>
+                                </span>
+                                <br/>
+                                <small class="text-muted mt-1 d-block" t-out="doc.stage_id.name"/>
+                            </div>
+                        </div>
+
+                        <!-- Info Grid -->
+                        <table class="table table-sm table-bordered mb-4">
+                            <tr>
+                                <td class="fw-bold bg-light" style="width:20%">Project</td>
+                                <td t-out="doc.project_id.name"/>
+                                <td class="fw-bold bg-light" style="width:20%">Bug Type</td>
+                                <td t-out="dict(doc._fields['bug_type'].selection).get(doc.bug_type, '')"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Priority</td>
+                                <td t-out="dict(doc._fields['priority'].selection).get(doc.priority, '')"/>
+                                <td class="fw-bold bg-light">Classification</td>
+                                <td t-out="dict(doc._fields['classification'].selection).get(doc.classification, '')"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Reported By</td>
+                                <td t-out="doc.reporter_id.name"/>
+                                <td class="fw-bold bg-light">Responsible QA</td>
+                                <td t-out="doc.responsible_qa_id.name or '—'"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Assigned To</td>
+                                <td t-out="doc.assignee_id.name or '—'"/>
+                                <td class="fw-bold bg-light">Date Reported</td>
+                                <td t-out="doc.date_reported and doc.date_reported.strftime('%d/%m/%Y') or '—'"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Sprint / Release</td>
+                                <td t-out="doc.sprint_name or '—'"/>
+                                <td class="fw-bold bg-light">Detection Phase</td>
+                                <td t-out="dict(doc._fields['detection_phase'].selection).get(doc.detection_phase, '')"/>
+                            </tr>
+                            <tr t-if="doc.found_in_version or doc.fixed_in_version">
+                                <td class="fw-bold bg-light">Found in Version</td>
+                                <td t-out="doc.found_in_version or '—'"/>
+                                <td class="fw-bold bg-light">Fixed in Version</td>
+                                <td t-out="doc.fixed_in_version or '—'"/>
+                            </tr>
+                        </table>
+
+                        <!-- Environment -->
+                        <h5 class="mt-3">Environment</h5>
+                        <table class="table table-sm table-bordered mb-4">
+                            <tr>
+                                <td class="fw-bold bg-light" style="width:20%">OS</td>
+                                <td t-out="doc.os_info or '—'"/>
+                                <td class="fw-bold bg-light" style="width:20%">Browser / App</td>
+                                <td t-out="doc.browser_info or '—'"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Device</td>
+                                <td t-out="(dict(doc._fields['device_info'].selection).get(doc.device_info, '') + ' — ' + doc.device_model) if doc.device_model else dict(doc._fields['device_info'].selection).get(doc.device_info, '') or '—'"/>
+                                <td class="fw-bold bg-light">App Version</td>
+                                <td t-out="doc.app_version or '—'"/>
+                            </tr>
+                            <tr t-if="doc.navigation_path">
+                                <td class="fw-bold bg-light">Navigation Path</td>
+                                <td colspan="3" t-out="doc.navigation_path"/>
+                            </tr>
+                            <tr t-if="doc.url">
+                                <td class="fw-bold bg-light">URL / Screen</td>
+                                <td colspan="3" t-out="doc.url"/>
+                            </tr>
+                        </table>
+
+                        <!-- Reproduction -->
+                        <h5>Steps to Reproduce</h5>
+                        <div class="border p-2 mb-3 bg-light" t-if="doc.steps_to_reproduce">
+                            <t t-out="doc.steps_to_reproduce"/>
+                        </div>
+                        <p t-else="" class="text-muted fst-italic">No steps provided.</p>
+
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <h6>Expected Result</h6>
+                                <div class="border p-2 bg-light" style="min-height:60px">
+                                    <t t-out="doc.expected_result or '—'"/>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <h6>Actual Result</h6>
+                                <div class="border p-2 bg-light" style="min-height:60px">
+                                    <t t-out="doc.actual_result or '—'"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Re-Test -->
+                        <div t-if="doc.retest_required" class="border p-2 mb-3">
+                            <h5>Re-Test</h5>
+                            <table class="table table-sm table-bordered">
+                                <tr>
+                                    <td class="fw-bold bg-light" style="width:25%">Re-Test Result</td>
+                                    <td t-out="dict(doc._fields['retest_result'].selection).get(doc.retest_result, '—') if doc.retest_result else 'Pending'"/>
+                                    <td class="fw-bold bg-light" style="width:25%">Re-Test Date</td>
+                                    <td t-out="doc.date_retest and doc.date_retest.strftime('%d/%m/%Y') or '—'"/>
+                                </tr>
+                            </table>
+                            <div t-if="doc.retest_notes" class="mt-2">
+                                <strong>Re-Test Notes:</strong> <t t-out="doc.retest_notes"/>
+                            </div>
+                        </div>
+
+                        <!-- Resolution -->
+                        <div t-if="doc.resolution">
+                            <h5>Resolution</h5>
+                            <table class="table table-sm table-bordered mb-3">
+                                <tr>
+                                    <td class="fw-bold bg-light" style="width:25%">Resolution</td>
+                                    <td t-out="dict(doc._fields['resolution'].selection).get(doc.resolution, '')"/>
+                                    <td class="fw-bold bg-light" style="width:25%">Days Open</td>
+                                    <td t-out="doc.days_open"/>
+                                </tr>
+                            </table>
+                            <t t-if="doc.resolution_notes">
+                                <t t-out="doc.resolution_notes"/>
+                            </t>
+                        </div>
+
+                        <!-- Timeline -->
+                        <h5 class="mt-3">Timeline</h5>
+                        <table class="table table-sm table-bordered">
+                            <tr>
+                                <td class="fw-bold bg-light">Reported</td>
+                                <td t-out="doc.date_reported and doc.date_reported.strftime('%d/%m/%Y %H:%M') or '—'"/>
+                                <td class="fw-bold bg-light">Assigned</td>
+                                <td t-out="doc.date_assigned and doc.date_assigned.strftime('%d/%m/%Y') or '—'"/>
+                                <td class="fw-bold bg-light">Fixed</td>
+                                <td t-out="doc.date_fixed and doc.date_fixed.strftime('%d/%m/%Y') or '—'"/>
+                                <td class="fw-bold bg-light">Closed</td>
+                                <td t-out="doc.date_closed and doc.date_closed.strftime('%d/%m/%Y') or '—'"/>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST RUN SUMMARY — PDF TEMPLATE
+    ══════════════════════════════════════════════════════════════ -->
+    <template id="report_qa_test_run_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="mb-0">Test Run Summary Report</h2>
+                        <h4 class="text-muted mb-3">
+                            <span t-out="doc.run_id"/> — <span t-out="doc.name"/>
+                        </h4>
+
+                        <table class="table table-sm table-bordered mb-4">
+                            <tr>
+                                <td class="fw-bold bg-light" style="width:20%">Project</td>
+                                <td t-out="doc.project_id.name or '—'"/>
+                                <td class="fw-bold bg-light" style="width:20%">Sprint / Release</td>
+                                <td t-out="doc.sprint_name or '—'"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Version / Build</td>
+                                <td t-out="doc.version or '—'"/>
+                                <td class="fw-bold bg-light">Methodology</td>
+                                <td t-out="dict(doc._fields['methodology'].selection).get(doc.methodology, '') or '—'"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Test Lead</td>
+                                <td t-out="doc.test_lead_id.name"/>
+                                <td class="fw-bold bg-light">Environment</td>
+                                <td t-out="doc.environment_id.name or '—'"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Start Date</td>
+                                <td t-out="doc.date_start and doc.date_start.strftime('%d/%m/%Y') or '—'"/>
+                                <td class="fw-bold bg-light">End Date</td>
+                                <td t-out="doc.date_end and doc.date_end.strftime('%d/%m/%Y') or '—'"/>
+                            </tr>
+                            <tr t-if="doc.signed_off_by_id">
+                                <td class="fw-bold bg-light">Signed Off By</td>
+                                <td t-out="doc.signed_off_by_id.name"/>
+                                <td class="fw-bold bg-light">Sign-Off Date</td>
+                                <td t-out="doc.date_signed_off and doc.date_signed_off.strftime('%d/%m/%Y') or '—'"/>
+                            </tr>
+                        </table>
+
+                        <!-- KPI Summary -->
+                        <h5>Test Execution Summary</h5>
+                        <table class="table table-bordered text-center mb-4">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Total Tests</th>
+                                    <th class="text-success">Passed</th>
+                                    <th class="text-danger">Failed</th>
+                                    <th class="text-warning">Blocked</th>
+                                    <th>Skipped</th>
+                                    <th>Pass Rate</th>
+                                    <th>Bugs Found</th>
+                                    <th class="text-danger">Critical</th>
+                                    <th>Open Bugs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong t-out="doc.total_executions"/></td>
+                                    <td class="text-success"><strong t-out="doc.pass_count"/></td>
+                                    <td class="text-danger"><strong t-out="doc.fail_count"/></td>
+                                    <td class="text-warning"><strong t-out="doc.blocked_count"/></td>
+                                    <td t-out="doc.skipped_count"/>
+                                    <td><strong t-out="'%.1f%%' % doc.pass_rate"/></td>
+                                    <td t-out="doc.bug_count"/>
+                                    <td class="text-danger" t-out="doc.critical_bug_count"/>
+                                    <td t-out="doc.open_bug_count"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Bug Summary Table -->
+                        <div t-if="doc.bug_ids">
+                            <h5>Bugs Found in This Run</h5>
+                            <table class="table table-sm table-bordered mb-4">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Bug ID</th>
+                                        <th>Title</th>
+                                        <th>Navigation Path</th>
+                                        <th>Severity</th>
+                                        <th>Status</th>
+                                        <th>Responsible QA</th>
+                                        <th>Re-Test</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="doc.bug_ids" t-as="bug">
+                                        <td t-out="bug.bug_id"/>
+                                        <td t-out="bug.name"/>
+                                        <td t-out="bug.navigation_path or '—'"/>
+                                        <td t-out="bug.severity.upper()"/>
+                                        <td t-out="bug.stage_id.name"/>
+                                        <td t-out="bug.responsible_qa_id.name or '—'"/>
+                                        <td t-out="dict(bug._fields['retest_result'].selection).get(bug.retest_result, '—') if bug.retest_result else '—'"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Conclusion -->
+                        <div t-if="doc.conclusion">
+                            <h5>Conclusion &amp; Recommendation</h5>
+                            <div class="border p-2 mb-3">
+                                <t t-out="doc.conclusion"/>
+                            </div>
+                        </div>
+                        <div t-if="doc.risks">
+                            <h5>Known Risks / Concerns</h5>
+                            <div class="border p-2 mb-3">
+                                <t t-out="doc.risks"/>
+                            </div>
+                        </div>
+
+                        <!-- Signature -->
+                        <div class="row mt-5">
+                            <div class="col-4 text-center">
+                                <div style="border-top:1px solid #000; padding-top:5px; margin-top:40px">
+                                    <strong t-out="doc.test_lead_id.name"/>
+                                    <div class="small text-muted">Test Lead</div>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center" t-if="doc.signed_off_by_id">
+                                <div style="border-top:1px solid #000; padding-top:5px; margin-top:40px">
+                                    <strong t-out="doc.signed_off_by_id.name"/>
+                                    <div class="small text-muted">QA Sign-Off</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         QA AUDIT — PDF TEMPLATE
+    ══════════════════════════════════════════════════════════════ -->
+    <template id="report_qa_audit_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="text-center mb-4">
+                            <h2>QUALITY ASSURANCE AUDIT REPORT</h2>
+                            <h4 t-out="doc.name"/>
+                            <div class="text-muted">
+                                <span t-out="doc.audit_id"/> | Version <span t-out="doc.version"/>
+                                | <span t-out="doc.date_audit and doc.date_audit.strftime('%d/%m/%Y') or ''"/>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-4">
+                            <tr>
+                                <td class="fw-bold bg-light" style="width:20%">Prepared By</td>
+                                <td t-out="doc.auditor_id.name"/>
+                                <td class="fw-bold bg-light" style="width:20%">Project / Dept</td>
+                                <td t-out="doc.project_id.name or '—'"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Approved By</td>
+                                <td t-out="doc.approved_by_id.name or '(Pending)'"/>
+                                <td class="fw-bold bg-light">Approval Date</td>
+                                <td t-out="doc.date_approved and doc.date_approved.strftime('%d/%m/%Y') or '—'"/>
+                            </tr>
+                            <tr t-if="doc.audit_scope">
+                                <td class="fw-bold bg-light">Scope</td>
+                                <td colspan="3" t-out="doc.audit_scope"/>
+                            </tr>
+                            <tr t-if="doc.audit_purpose">
+                                <td class="fw-bold bg-light">Purpose</td>
+                                <td colspan="3" t-out="doc.audit_purpose"/>
+                            </tr>
+                        </table>
+
+                        <!-- Score Summary -->
+                        <h5>Audit Score Summary</h5>
+                        <table class="table table-bordered text-center mb-4">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Total Score</th>
+                                    <th>Max Score</th>
+                                    <th>Average (/ 5)</th>
+                                    <th>Score %</th>
+                                    <th class="text-success">Meets Standards</th>
+                                    <th class="text-warning">Minor Concerns</th>
+                                    <th class="text-danger">Major Concerns</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong t-out="doc.total_score"/></td>
+                                    <td t-out="doc.max_score"/>
+                                    <td><strong t-out="'%.2f' % doc.average_score"/></td>
+                                    <td><strong t-out="'%.1f%%' % doc.score_percentage"/></td>
+                                    <td class="text-success"><strong t-out="doc.meets_standards_count"/></td>
+                                    <td class="text-warning"><strong t-out="doc.minor_concerns_count"/></td>
+                                    <td class="text-danger"><strong t-out="doc.major_concerns_count"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Checklist -->
+                        <h5>Audit Checklist</h5>
+                        <table class="table table-sm table-bordered mb-4" style="font-size:0.85em">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th style="width:5%">Ref</th>
+                                    <th style="width:35%">Question / Criteria</th>
+                                    <th style="width:8%">Score</th>
+                                    <th style="width:12%">Meets Standard</th>
+                                    <th style="width:12%">Concern Level</th>
+                                    <th>Notes / Recommendation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.item_ids" t-as="item">
+                                    <td t-out="item.ref_no or str(item_index + 1)"/>
+                                    <td t-out="item.question"/>
+                                    <td class="text-center fw-bold" t-out="item.score"/>
+                                    <td class="text-center" t-out="dict(item._fields['meets_standard'].selection).get(item.meets_standard, '')"/>
+                                    <td class="text-center" t-attf-style="color: #{'#dc3545' if item.concern_level == 'major' else '#fd7e14' if item.concern_level == 'minor' else 'inherit'}" t-out="dict(item._fields['concern_level'].selection).get(item.concern_level, '')"/>
+                                    <td t-out="item.recommendation or item.notes or '—'"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Conclusions -->
+                        <div t-if="doc.conclusions">
+                            <h5>Conclusions</h5>
+                            <div class="border p-2 mb-3"><t t-out="doc.conclusions"/></div>
+                        </div>
+                        <div t-if="doc.concerns">
+                            <h5>Concerns</h5>
+                            <div class="border p-2 mb-3"><t t-out="doc.concerns"/></div>
+                        </div>
+                        <div t-if="doc.recommendations">
+                            <h5>Recommended Actions</h5>
+                            <div class="border p-2 mb-3"><t t-out="doc.recommendations"/></div>
+                        </div>
+
+                        <!-- Signatures -->
+                        <div class="row mt-5">
+                            <div class="col-4 text-center">
+                                <div style="border-top:1px solid #000; padding-top:5px; margin-top:40px">
+                                    <strong t-out="doc.auditor_id.name"/>
+                                    <div class="small text-muted">Prepared By (Auditor)</div>
+                                    <div class="small text-muted" t-out="doc.date_audit and doc.date_audit.strftime('%d/%m/%Y') or ''"/>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center" t-if="doc.approved_by_id">
+                                <div style="border-top:1px solid #000; padding-top:5px; margin-top:40px">
+                                    <strong t-out="doc.approved_by_id.name"/>
+                                    <div class="small text-muted">Approved By</div>
+                                    <div class="small text-muted" t-out="doc.date_approved and doc.date_approved.strftime('%d/%m/%Y') or ''"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         NEW REPORT 1: PROJECT QA HEALTH REPORT
+         Triggered from project.project — full quality snapshot
+    ══════════════════════════════════════════════════════════════ -->
+
+    <record id="action_report_qa_project_health" model="ir.actions.report">
+        <field name="name">Project QA Health Report</field>
+        <field name="model">project.project</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">qa_bug_tracker_v18.report_qa_project_health_template</field>
+        <field name="print_report_name">'QA Health Report - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="project.model_project_project"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_qa_project_health_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="project">
+                <t t-call="web.external_layout">
+                    <div class="page">
+
+                        <!-- Header -->
+                        <div class="row mb-4">
+                            <div class="col-8">
+                                <h2 style="color:#1c52aa; margin-bottom:4px">Project QA Health Report</h2>
+                                <h3 class="mb-0" t-out="project.name"/>
+                                <small class="text-muted">
+                                    Generated: <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/>
+                                </small>
+                            </div>
+                            <div class="col-4 text-end">
+                                <t t-set="all_bugs"    t-value="env['qa.bug.report'].search([('project_id','=',project.id)])"/>
+                                <t t-set="open_bugs"   t-value="all_bugs.filtered(lambda b: not b.is_closed)"/>
+                                <t t-set="closed_bugs" t-value="all_bugs.filtered(lambda b: b.is_closed)"/>
+                                <t t-set="critical"    t-value="open_bugs.filtered(lambda b: b.severity in ('blocker','critical'))"/>
+                                <t t-set="retest_pending" t-value="open_bugs.filtered(lambda b: b.retest_result == 'pending')"/>
+                            </div>
+                        </div>
+
+                        <!-- KPI Summary Row -->
+                        <table class="table table-bordered text-center mb-4">
+                            <thead class="bg-primary text-white">
+                                <tr>
+                                    <th>Total Bugs</th>
+                                    <th>Open</th>
+                                    <th>Closed</th>
+                                    <th class="text-danger">Critical / Blocker</th>
+                                    <th class="text-warning">Re-Test Pending</th>
+                                    <th>Closure Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong t-out="len(all_bugs)"/></td>
+                                    <td class="text-danger"><strong t-out="len(open_bugs)"/></td>
+                                    <td class="text-success"><strong t-out="len(closed_bugs)"/></td>
+                                    <td class="text-danger"><strong t-out="len(critical)"/></td>
+                                    <td class="text-warning"><strong t-out="len(retest_pending)"/></td>
+                                    <td><strong t-out="'%.1f%%' % (len(closed_bugs) / len(all_bugs) * 100 if all_bugs else 0)"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Severity Breakdown -->
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <h5>Bugs by Severity</h5>
+                                <table class="table table-sm table-bordered">
+                                    <thead class="bg-light">
+                                        <tr><th>Severity</th><th>Total</th><th>Open</th><th>Closed</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="[('blocker','Blocker'),('critical','Critical'),('major','Major'),('minor','Minor'),('trivial','Trivial')]" t-as="sev">
+                                            <t t-set="sev_bugs"   t-value="all_bugs.filtered(lambda b: b.severity == sev[0])"/>
+                                            <t t-set="sev_open"   t-value="sev_bugs.filtered(lambda b: not b.is_closed)"/>
+                                            <t t-set="sev_closed" t-value="sev_bugs.filtered(lambda b: b.is_closed)"/>
+                                            <tr t-if="len(sev_bugs) > 0">
+                                                <td t-out="sev[1]"/>
+                                                <td t-out="len(sev_bugs)"/>
+                                                <td t-out="len(sev_open)"/>
+                                                <td t-out="len(sev_closed)"/>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <h5>Bugs by Type</h5>
+                                <table class="table table-sm table-bordered">
+                                    <thead class="bg-light">
+                                        <tr><th>Type</th><th>Total</th><th>Open</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="[('functional','Functional'),('ui_ux','UI/UX'),('security','Security'),('performance','Performance'),('regression','Regression'),('data','Data'),('other','Other')]" t-as="bt">
+                                            <t t-set="bt_bugs" t-value="all_bugs.filtered(lambda b: b.bug_type == bt[0])"/>
+                                            <t t-set="bt_open" t-value="bt_bugs.filtered(lambda b: not b.is_closed)"/>
+                                            <tr t-if="len(bt_bugs) > 0">
+                                                <td t-out="bt[1]"/>
+                                                <td t-out="len(bt_bugs)"/>
+                                                <td t-out="len(bt_open)"/>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Defect Leakage -->
+                        <h5>Defect Leakage by Detection Phase</h5>
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="bg-light">
+                                <tr><th>Phase</th><th>Bugs Found</th><th>% of Total</th></tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="[('requirement','Requirement Review'),('design','Design'),('development','Development'),('testing','Testing / QA'),('uat','UAT'),('production','Production / Live')]" t-as="ph">
+                                    <t t-set="ph_bugs" t-value="all_bugs.filtered(lambda b: b.detection_phase == ph[0])"/>
+                                    <tr t-if="len(ph_bugs) > 0">
+                                        <td t-out="ph[1]"/>
+                                        <td t-out="len(ph_bugs)"/>
+                                        <td t-out="'%.1f%%' % (len(ph_bugs) / len(all_bugs) * 100 if all_bugs else 0)"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <!-- Open Critical Bugs Table -->
+                        <div t-if="critical">
+                            <h5 class="text-danger">Open Critical &amp; Blocker Bugs</h5>
+                            <table class="table table-sm table-bordered mb-4" style="font-size:0.85em">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Bug ID</th><th>Title</th><th>Severity</th>
+                                        <th>Navigation Path</th><th>Assigned To</th><th>Days Open</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="critical" t-as="bug">
+                                        <td t-out="bug.bug_id"/>
+                                        <td t-out="bug.name"/>
+                                        <td t-out="bug.severity.upper()"/>
+                                        <td t-out="bug.navigation_path or '—'"/>
+                                        <td t-out="bug.assignee_id.name or '—'"/>
+                                        <td t-out="bug.days_open"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Test Cases &amp; Pass Rate -->
+                        <t t-set="test_cases" t-value="env['qa.test.case'].search([('project_id','=',project.id)])"/>
+                        <div t-if="test_cases">
+                            <h5>Test Coverage</h5>
+                            <table class="table table-sm table-bordered mb-4">
+                                <thead class="bg-light">
+                                    <tr><th>Total Test Cases</th><th>Active</th><th>Avg Pass Rate</th><th>Never Run</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td t-out="len(test_cases)"/>
+                                        <td t-out="len(test_cases.filtered(lambda t: t.status == 'active'))"/>
+                                        <td t-out="'%.1f%%' % (sum(test_cases.mapped('pass_rate')) / len(test_cases) if test_cases else 0)"/>
+                                        <td t-out="len(test_cases.filtered(lambda t: t.last_result == 'not_run'))"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Footer signature -->
+                        <div class="row mt-5">
+                            <div class="col-4 text-center">
+                                <div style="border-top:1px solid #000; padding-top:5px; margin-top:50px">
+                                    <strong>QA Lead / Reviewer</strong>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <div style="border-top:1px solid #000; padding-top:5px; margin-top:50px">
+                                    <strong>Project Manager</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         NEW REPORT 2: BUG SUMMARY LIST REPORT
+         Triggered from qa.bug.report (multi-record) — like John's Excel
+    ══════════════════════════════════════════════════════════════ -->
+
+    <record id="action_report_qa_bug_list" model="ir.actions.report">
+        <field name="name">Bug Summary List</field>
+        <field name="model">qa.bug.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">qa_bug_tracker_v18.report_qa_bug_list_template</field>
+        <field name="print_report_name">'Bug Summary List'</field>
+        <field name="binding_model_id" ref="model_qa_bug_report"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+    </record>
+
+    <template id="report_qa_bug_list_template">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+
+                    <!-- Header -->
+                    <h2 style="color:#1c52aa; margin-bottom:4px">Bug Summary Report</h2>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">
+                                Total Records: <strong t-out="len(docs)"/> | Generated: <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/>
+                            </small>
+                        </div>
+                        <div class="col-6 text-end">
+                            <t t-set="open_count"   t-value="len(docs.filtered(lambda b: not b.is_closed))"/>
+                            <t t-set="closed_count" t-value="len(docs.filtered(lambda b: b.is_closed))"/>
+                            <small>
+                                <span class="text-danger">Open: <strong t-out="open_count"/></span>
+                                &#160;&#160;
+                                <span class="text-success">Closed: <strong t-out="closed_count"/></span>
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Main Table -->
+                    <table class="table table-sm table-bordered" style="font-size:0.78em">
+                        <thead style="background-color:#1c52aa; color:#fff">
+                            <tr>
+                                <th style="width:7%">Bug ID</th>
+                                <th style="width:22%">Title</th>
+                                <th style="width:12%">Navigation Path</th>
+                                <th style="width:7%">Severity</th>
+                                <th style="width:7%">Priority</th>
+                                <th style="width:9%">Bug Type</th>
+                                <th style="width:8%">Stage</th>
+                                <th style="width:9%">Assigned To</th>
+                                <th style="width:9%">Responsible QA</th>
+                                <th style="width:5%">Re-Test</th>
+                                <th style="width:5%">Days Open</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="docs" t-as="bug">
+                                <tr t-attf-style="background-color: #{'#fff5f5' if bug.severity in ('blocker','critical') and not bug.is_closed else '#f0fff4' if bug.is_closed else '#ffffff'}">
+                                    <td t-out="bug.bug_id"/>
+                                    <td t-out="bug.name"/>
+                                    <td t-out="bug.navigation_path or '—'"/>
+                                    <td t-out="bug.severity.upper() if bug.severity else '—'"/>
+                                    <td t-out="dict(bug._fields['priority'].selection).get(bug.priority,'—') if bug.priority else '—'"/>
+                                    <td t-out="dict(bug._fields['bug_type'].selection).get(bug.bug_type,'—') if bug.bug_type else '—'"/>
+                                    <td t-out="bug.stage_id.name or '—'"/>
+                                    <td t-out="bug.assignee_id.name or '—'"/>
+                                    <td t-out="bug.responsible_qa_id.name or '—'"/>
+                                    <td t-out="dict(bug._fields['retest_result'].selection).get(bug.retest_result,'—') if bug.retest_result else '—'"/>
+                                    <td t-out="bug.days_open"/>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <!-- Summary Footer -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <table class="table table-sm table-bordered text-center" style="font-size:0.85em; width:auto">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Blocker</th><th>Critical</th><th>Major</th><th>Minor</th><th>Trivial</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <t t-foreach="['blocker','critical','major','minor','trivial']" t-as="sev">
+                                            <td t-out="len(docs.filtered(lambda b: b.severity == sev))"/>
+                                        </t>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         NEW REPORT 3: SPRINT / RELEASE COMPREHENSIVE REPORT
+         Triggered from qa.test.run — full sprint retrospective PDF
+    ══════════════════════════════════════════════════════════════ -->
+
+    <record id="action_report_qa_sprint_release" model="ir.actions.report">
+        <field name="name">Sprint / Release Report</field>
+        <field name="model">qa.test.run</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">qa_bug_tracker_v18.report_qa_sprint_release_template</field>
+        <field name="print_report_name">'Sprint Report - %s' % (object.sprint_name or object.run_id)</field>
+        <field name="binding_model_id" ref="model_qa_test_run"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_qa_sprint_release_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="run">
+                <t t-call="web.external_layout">
+                    <div class="page">
+
+                        <!-- Header -->
+                        <div class="row mb-3">
+                            <div class="col-8">
+                                <h2 style="color:#1c52aa; margin-bottom:4px">Sprint / Release Report</h2>
+                                <h3 class="mb-1" t-out="run.name"/>
+                                <div t-if="run.sprint_name" class="text-muted">
+                                    Sprint: <strong t-out="run.sprint_name"/>
+                                    <t t-if="run.version"> &#160;|&#160; Version: <strong t-out="run.version"/></t>
+                                </div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <div><strong t-out="run.run_id"/></div>
+                                <div class="text-muted" style="font-size:0.85em">
+                                    <t t-if="run.date_start">Start: <t t-out="run.date_start.strftime('%d/%m/%Y')"/><br/></t>
+                                    <t t-if="run.date_end">End: <t t-out="run.date_end.strftime('%d/%m/%Y')"/><br/></t>
+                                    <t t-if="run.date_signed_off">Signed Off: <t t-out="run.date_signed_off.strftime('%d/%m/%Y')"/></t>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Run Info -->
+                        <table class="table table-sm table-bordered mb-3">
+                            <tr>
+                                <td class="fw-bold bg-light" style="width:18%">Project</td>
+                                <td t-out="run.project_id.name or '—'"/>
+                                <td class="fw-bold bg-light" style="width:18%">Test Lead</td>
+                                <td t-out="run.test_lead_id.name or '—'"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Methodology</td>
+                                <td t-out="dict(run._fields['methodology'].selection).get(run.methodology,'—') if run.methodology else '—'"/>
+                                <td class="fw-bold bg-light">Environment</td>
+                                <td t-out="run.environment_id.name or '—'"/>
+                            </tr>
+                            <tr t-if="run.signed_off_by_id">
+                                <td class="fw-bold bg-light">Signed Off By</td>
+                                <td t-out="run.signed_off_by_id.name"/>
+                                <td class="fw-bold bg-light">Status</td>
+                                <td t-out="dict(run._fields['state'].selection).get(run.state,'')"/>
+                            </tr>
+                        </table>
+
+                        <!-- Test Execution KPIs -->
+                        <h5>Test Execution Results</h5>
+                        <table class="table table-bordered text-center mb-4">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Total Tests</th>
+                                    <th class="text-success">Passed</th>
+                                    <th class="text-danger">Failed</th>
+                                    <th class="text-warning">Blocked</th>
+                                    <th>Skipped</th>
+                                    <th><strong>Pass Rate</strong></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong t-out="run.total_executions"/></td>
+                                    <td class="text-success"><strong t-out="run.pass_count"/></td>
+                                    <td class="text-danger"><strong t-out="run.fail_count"/></td>
+                                    <td class="text-warning"><strong t-out="run.blocked_count"/></td>
+                                    <td t-out="run.skipped_count"/>
+                                    <td><strong t-out="'%.1f%%' % run.pass_rate"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Individual Test Execution Log -->
+                        <div t-if="run.execution_ids">
+                            <h5>Test Execution Log</h5>
+                            <table class="table table-sm table-bordered mb-4" style="font-size:0.82em">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>TC ID</th><th>Test Case</th><th>Executed By</th>
+                                        <th>Date</th><th>Result</th><th>Duration (min)</th><th>Bug Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="run.execution_ids.sorted('date_executed')" t-as="exe">
+                                        <tr t-attf-style="background-color: #{'#fff5f5' if exe.result == 'fail' else '#f0fff4' if exe.result == 'pass' else '#fffef0' if exe.result == 'blocked' else '#fff'}">
+                                            <td t-out="exe.test_case_test_id or '—'"/>
+                                            <td t-out="exe.test_case_id.name"/>
+                                            <td t-out="exe.executor_id.name"/>
+                                            <td t-out="exe.date_executed.strftime('%d/%m %H:%M') if exe.date_executed else '—'"/>
+                                            <td><strong t-out="(exe.result or '').upper()"/></td>
+                                            <td t-out="'%.0f' % exe.duration if exe.duration else '—'"/>
+                                            <td t-out="exe.bug_id.bug_id if exe.bug_id else '—'"/>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bug Summary -->
+                        <h5>Bugs Found in This Sprint</h5>
+                        <table class="table table-sm table-bordered mb-3" style="font-size:0.85em">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Bug ID</th><th>Title</th><th>Navigation Path</th>
+                                    <th>Severity</th><th>Status</th><th>Responsible QA</th><th>Re-Test</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-if="run.bug_ids">
+                                    <t t-foreach="run.bug_ids" t-as="bug">
+                                        <tr>
+                                            <td t-out="bug.bug_id"/>
+                                            <td t-out="bug.name"/>
+                                            <td t-out="bug.navigation_path or '—'"/>
+                                            <td t-out="bug.severity.upper()"/>
+                                            <td t-out="bug.stage_id.name or '—'"/>
+                                            <td t-out="bug.responsible_qa_id.name or '—'"/>
+                                            <td t-out="dict(bug._fields['retest_result'].selection).get(bug.retest_result,'—') if bug.retest_result else '—'"/>
+                                        </tr>
+                                    </t>
+                                </t>
+                                <t t-else="">
+                                    <tr><td colspan="7" class="text-center text-muted">No bugs linked to this sprint</td></tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <!-- Bug KPI row -->
+                        <div class="row mb-4">
+                            <div class="col-3 text-center p-2 border rounded me-2">
+                                <div style="font-size:1.8em; font-weight:700; color:#1c52aa" t-out="run.bug_count"/>
+                                <div class="text-muted" style="font-size:0.85em">Total Bugs</div>
+                            </div>
+                            <div class="col-3 text-center p-2 border rounded me-2">
+                                <div style="font-size:1.8em; font-weight:700; color:#dc3545" t-out="run.critical_bug_count"/>
+                                <div class="text-muted" style="font-size:0.85em">Critical / Blocker</div>
+                            </div>
+                            <div class="col-3 text-center p-2 border rounded">
+                                <div style="font-size:1.8em; font-weight:700; color:#fd7e14" t-out="run.open_bug_count"/>
+                                <div class="text-muted" style="font-size:0.85em">Still Open</div>
+                            </div>
+                        </div>
+
+                        <!-- Summary Notes -->
+                        <div t-if="run.summary_notes or run.conclusion or run.risks">
+                            <h5>Sprint Summary</h5>
+                            <div t-if="run.summary_notes" class="mb-2">
+                                <strong>Observations:</strong><br/>
+                                <t t-out="run.summary_notes"/>
+                            </div>
+                            <div t-if="run.conclusion" class="mb-2">
+                                <strong>Conclusion &amp; Recommendation:</strong><br/>
+                                <t t-out="run.conclusion"/>
+                            </div>
+                            <div t-if="run.risks">
+                                <strong>Known Risks:</strong><br/>
+                                <t t-out="run.risks"/>
+                            </div>
+                        </div>
+
+                        <!-- Signatures -->
+                        <div class="row mt-5">
+                            <div class="col-4 text-center">
+                                <div style="border-top:1px solid #000; padding-top:5px; margin-top:40px">
+                                    <strong t-out="run.test_lead_id.name"/>
+                                    <div class="text-muted" style="font-size:0.85em">Test Lead</div>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center" t-if="run.signed_off_by_id">
+                                <div style="border-top:1px solid #000; padding-top:5px; margin-top:40px">
+                                    <strong t-out="run.signed_off_by_id.name"/>
+                                    <div class="text-muted" style="font-size:0.85em">QA Sign-Off</div>
+                                    <div class="text-muted" style="font-size:0.8em" t-out="run.date_signed_off.strftime('%d/%m/%Y') if run.date_signed_off else ''"/>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

@@ -1,0 +1,650 @@
+// =====================================================
+// Installment Management - Odoo Theme Enhancements
+// Advanced UI/UX based on Odoo 19 Best Practices
+// =====================================================
+
+// Note: primary_variables is loaded before this file in manifest
+// DO NOT use @import - Odoo loads all files through manifest
+
+// =====================================================
+// Odoo-Style Gradients (Following Odoo Documentation)
+// =====================================================
+
+// Gradient Definitions (Odoo Style)
+$o-gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+$o-gradient-success: linear-gradient(135deg, #06d6a0 0%, #118ab2 100%);
+$o-gradient-info: linear-gradient(135deg, #38b6ff 0%, #0055ff 100%);
+$o-gradient-warning: linear-gradient(135deg, #ffd93d 0%, #ff6f3c 100%);
+$o-gradient-danger: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+
+// Modern Gradient Overlays
+$o-gradient-overlay-light: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+$o-gradient-overlay-dark: linear-gradient(135deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.5) 100%);
+
+// Mesh Gradients (Trendy 2025)
+$o-gradient-mesh: radial-gradient(at 40% 20%, hsla(237, 91%, 70%, 1) 0px, transparent 50%),
+                  radial-gradient(at 80% 0%, hsla(189, 85%, 65%, 1) 0px, transparent 50%),
+                  radial-gradient(at 0% 50%, hsla(355, 91%, 65%, 1) 0px, transparent 50%),
+                  radial-gradient(at 80% 50%, hsla(340, 88%, 70%, 1) 0px, transparent 50%),
+                  radial-gradient(at 0% 100%, hsla(22, 91%, 65%, 1) 0px, transparent 50%),
+                  radial-gradient(at 80% 100%, hsla(242, 88%, 70%, 1) 0px, transparent 50%),
+                  radial-gradient(at 0% 0%, hsla(343, 91%, 65%, 1) 0px, transparent 50%);
+
+// =====================================================
+// Odoo-Style Shape Backgrounds
+// =====================================================
+
+// Wave Shape Mixin (Based on Odoo Documentation)
+@mixin wave-shape-top($color: white, $height: 100px) {
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: $height;
+        background: $color;
+        clip-path: polygon(0 0, 100% 0, 100% 50%, 0 100%);
+        z-index: -1;
+    }
+}
+
+@mixin wave-shape-bottom($color: white, $height: 100px) {
+    position: relative;
+    padding-bottom: $height;
+
+    &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: $height;
+        background: $color;
+        clip-path: polygon(0 50%, 100% 100%, 100% 100%, 0 100%);
+        z-index: 1;
+    }
+}
+
+// Diagonal Shape Mixin
+@mixin diagonal-shape($angle: 3deg, $bg-color: white) {
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: $bg-color;
+        transform: skewY($angle);
+        transform-origin: top left;
+        z-index: -1;
+    }
+}
+
+// =====================================================
+// Advanced Animations (Odoo Style)
+// =====================================================
+
+// On Scroll Animations
+@keyframes fadeInOnScroll {
+    from {
+        opacity: 0;
+        transform: translateY(50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-100px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(100px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-20px);
+    }
+}
+
+@keyframes glow {
+    0%, 100% {
+        box-shadow: 0 0 20px rgba($o-brand-primary, 0.3);
+    }
+    50% {
+        box-shadow: 0 0 40px rgba($o-brand-primary, 0.6);
+    }
+}
+
+// Scroll Reveal Classes (Odoo Style)
+.o_animate {
+    opacity: 0;
+
+    &.o_visible {
+        opacity: 1;
+    }
+}
+
+.o_animates_on_scroll {
+    animation-duration: 0.8s;
+    animation-fill-mode: both;
+
+    &.fadeIn { animation-name: fadeIn; }
+    &.fadeInUp { animation-name: fadeInUp; }
+    &.slideInLeft { animation-name: slideInLeft; }
+    &.slideInRight { animation-name: slideInRight; }
+    &.scaleIn { animation-name: scaleIn; }
+}
+
+// =====================================================
+// Enhanced Card Components
+// =====================================================
+
+.o-card-modern {
+    position: relative;
+    background: white;
+    border-radius: $o-border-radius-xl;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+    // Gradient Border Effect
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: $o-gradient-primary;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.4s ease;
+    }
+
+    &:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+
+        &::before {
+            transform: scaleX(1);
+        }
+    }
+}
+
+.o-card-glass {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    border-radius: $o-border-radius-xl;
+}
+
+.o-card-gradient {
+    background: $o-gradient-primary;
+    color: white;
+    border: none;
+
+    .card-title, .card-text {
+        color: white;
+    }
+}
+
+// =====================================================
+// Enhanced Stat Cards with Gradients
+// =====================================================
+
+.stat-card-enhanced {
+    position: relative;
+    background: white;
+    border-radius: $o-border-radius-lg;
+    padding: $o-spacer-xl;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+
+    // Icon Background Circle
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: $o-spacer-md;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+
+        &.icon-primary {
+            background: $o-gradient-primary;
+            color: white;
+        }
+
+        &.icon-success {
+            background: $o-gradient-success;
+            color: white;
+        }
+
+        &.icon-warning {
+            background: $o-gradient-warning;
+            color: white;
+        }
+
+        &.icon-danger {
+            background: $o-gradient-danger;
+            color: white;
+        }
+    }
+
+    // Decorative Background Pattern
+    &::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba($o-brand-primary, 0.05) 0%, transparent 70%);
+        transition: all 0.4s ease;
+    }
+
+    &:hover {
+        transform: translateY(-5px) scale(1.02);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+
+        &::after {
+            opacity: 0.8;
+        }
+
+        .stat-icon {
+            animation: float 2s ease-in-out infinite;
+        }
+    }
+
+    .stat-label {
+        font-size: $o-font-size-sm;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: $o-gray-600;
+        font-weight: $o-font-weight-semibold;
+        margin-bottom: $o-spacer-sm;
+    }
+
+    .stat-value {
+        font-size: 2.25rem;
+        font-weight: $o-font-weight-bold;
+        line-height: 1.2;
+        background: $o-gradient-primary;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+}
+
+// =====================================================
+// Enhanced Buttons with Gradients
+// =====================================================
+
+.btn-gradient {
+    position: relative;
+    border: none;
+    color: white;
+    font-weight: $o-font-weight-semibold;
+    padding: $o-btn-padding-y $o-btn-padding-x;
+    border-radius: $o-border-radius;
+    overflow: hidden;
+    z-index: 1;
+    transition: all 0.3s ease;
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        transition: opacity 0.3s ease;
+    }
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+
+        &::after {
+            opacity: 1;
+        }
+    }
+
+    &.btn-gradient-primary {
+        &::before {
+            background: $o-gradient-primary;
+        }
+        &::after {
+            background: linear-gradient(135deg, darken(#667eea, 10%) 0%, darken(#764ba2, 10%) 100%);
+        }
+    }
+
+    &.btn-gradient-success {
+        &::before {
+            background: $o-gradient-success;
+        }
+        &::after {
+            background: linear-gradient(135deg, darken(#06d6a0, 10%) 0%, darken(#118ab2, 10%) 100%);
+        }
+    }
+}
+
+// =====================================================
+// Enhanced Progress Bars with Gradients
+// =====================================================
+
+.progress-gradient {
+    height: 12px;
+    background: $o-gray-200;
+    border-radius: $o-border-radius-pill;
+    overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    position: relative;
+
+    .progress-bar {
+        background: $o-gradient-success;
+        position: relative;
+        overflow: hidden;
+
+        // Animated stripes
+        &::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(255, 255, 255, 0.2) 10px,
+                rgba(255, 255, 255, 0.2) 20px
+            );
+            animation: stripes 1s linear infinite;
+        }
+    }
+}
+
+@keyframes stripes {
+    0% {
+        background-position: 0 0;
+    }
+    100% {
+        background-position: 40px 0;
+    }
+}
+
+// =====================================================
+// Enhanced Tables
+// =====================================================
+
+.table-enhanced {
+    background: white;
+    border-radius: $o-border-radius-lg;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+
+    thead {
+        background: $o-gradient-primary;
+
+        th {
+            color: white;
+            font-weight: $o-font-weight-semibold;
+            text-transform: uppercase;
+            font-size: $o-font-size-sm;
+            letter-spacing: 0.05em;
+            padding: $o-spacer-md $o-spacer-lg;
+            border: none;
+        }
+    }
+
+    tbody {
+        tr {
+            transition: all 0.2s ease;
+            border-bottom: 1px solid $o-gray-200;
+
+            &:hover {
+                background: linear-gradient(90deg, rgba($o-brand-primary, 0.05) 0%, transparent 100%);
+                transform: translateX(5px);
+            }
+
+            &:last-child {
+                border-bottom: none;
+            }
+
+            td {
+                padding: $o-spacer-md $o-spacer-lg;
+                vertical-align: middle;
+            }
+        }
+    }
+}
+
+// =====================================================
+// Badge Enhancements
+// =====================================================
+
+.badge-enhanced {
+    padding: 0.5rem 1rem;
+    border-radius: $o-border-radius-pill;
+    font-weight: $o-font-weight-semibold;
+    font-size: $o-font-size-sm;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+    &.badge-gradient-primary {
+        background: $o-gradient-primary;
+        color: white;
+    }
+
+    &.badge-gradient-success {
+        background: $o-gradient-success;
+        color: white;
+    }
+
+    &.badge-gradient-warning {
+        background: $o-gradient-warning;
+        color: white;
+    }
+}
+
+// =====================================================
+// Portal Header with Background Shape
+// =====================================================
+
+.portal-header-enhanced {
+    position: relative;
+    background: $o-gradient-primary;
+    color: white;
+    padding: $o-spacer-xxl * 2 0 $o-spacer-xxl * 3;
+    overflow: hidden;
+
+    // Decorative shapes
+    &::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 500px;
+        height: 500px;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+
+    &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 100px;
+        background: white;
+        clip-path: polygon(0 50%, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .header-content {
+        position: relative;
+        z-index: 2;
+    }
+}
+
+// =====================================================
+// Micro-interactions
+// =====================================================
+
+.hover-lift {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+}
+
+.hover-glow {
+    transition: all 0.3s ease;
+
+    &:hover {
+        box-shadow: 0 0 20px rgba($o-brand-primary, 0.4);
+    }
+}
+
+.hover-scale {
+    transition: transform 0.3s ease;
+
+    &:hover {
+        transform: scale(1.05);
+    }
+}
+
+// =====================================================
+// Skeleton Loaders
+// =====================================================
+
+.skeleton {
+    background: linear-gradient(
+        90deg,
+        $o-gray-200 0%,
+        $o-gray-100 50%,
+        $o-gray-200 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: $o-border-radius;
+
+    &.skeleton-text {
+        height: 1rem;
+        margin-bottom: 0.5rem;
+        width: 100%;
+    }
+
+    &.skeleton-title {
+        height: 2rem;
+        width: 60%;
+        margin-bottom: 1rem;
+    }
+
+    &.skeleton-circle {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+    }
+}
+
+// =====================================================
+// Responsive Enhancements
+// =====================================================
+
+@media (max-width: $o-breakpoint-md) {
+    .stat-card-enhanced {
+        padding: $o-spacer-lg;
+
+        .stat-value {
+            font-size: 1.75rem;
+        }
+    }
+
+    .portal-header-enhanced {
+        padding: $o-spacer-xl 0 $o-spacer-xxl;
+
+        &::after {
+            height: 50px;
+        }
+    }
+}
+
+// =====================================================
+// Print Styles
+// =====================================================
+
+@media print {
+    .o-card-modern,
+    .o-card-glass,
+    .stat-card-enhanced {
+        box-shadow: none !important;
+        transform: none !important;
+
+        &::before,
+        &::after {
+            display: none !important;
+        }
+    }
+}

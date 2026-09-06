@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- bKash Refund List View -->
+    <record id="bkash_refund_view_list" model="ir.ui.view">
+        <field name="name">bkash.refund.list</field>
+        <field name="model">bkash.refund</field>
+        <field name="arch" type="xml">
+            <list string="bKash Refunds">
+                <field name="refund_trx_id"/>
+                <field name="transaction_id"/>
+                <field name="amount"/>
+                <field name="reason"/>
+                <field name="state"/>
+                <field name="completed_time"/>
+                <field name="provider_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- bKash Refund Form View -->
+    <record id="bkash_refund_view_form" model="ir.ui.view">
+        <field name="name">bkash.refund.form</field>
+        <field name="model">bkash.refund</field>
+        <field name="arch" type="xml">
+            <form string="bKash Refund">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                    <button name="action_retry_refund" string="Retry Refund"
+                            type="object" class="btn-primary"
+                            invisible="state != 'failed' or is_manual"/>
+                    <button name="action_process_manual_refund" string="Process Refund"
+                            type="object" class="btn-primary"
+                            invisible="state == 'completed' or not is_manual"
+                            confirm="This will process the refund via bKash API. Continue?"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="toggle_active" type="object" class="oe_stat_button" icon="fa-archive">
+                            <field name="active" widget="boolean_button" options="{&quot;terminology&quot;: &quot;archive&quot;}"/>
+                        </button>
+                    </div>
+                    <group>
+                        <group string="Refund Information">
+                            <field name="is_manual" widget="boolean_toggle"/>
+                            <field name="transaction_id" invisible="is_manual" required="not is_manual"/>
+                            <field name="original_trx_id"
+                                   readonly="not is_manual or state == 'completed'"
+                                   required="is_manual"
+                                   placeholder="Enter original bKash TrxID (e.g., CJ260NINP2)"/>
+                            <field name="refund_trx_id"
+                                   readonly="1"
+                                   string="Refund Trx ID (from bKash)"
+                                   placeholder="Will be filled after processing"/>
+                            <field name="amount"/>
+                        </group>
+                        <group string="Status">
+                            <field name="provider_id" readonly="1" invisible="is_manual"/>
+                            <field name="currency_id"/>
+                            <field name="completed_time" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="sku"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason" colspan="2"/>
+                    </group>
+                    <group string="Error Information" invisible="not error_message">
+                        <field name="error_code" readonly="1"/>
+                        <field name="error_message" colspan="2" readonly="1"/>
+                    </group>
+                    <group string="Technical Information" invisible="not internal_code and not external_code">
+                        <field name="internal_code" readonly="1"/>
+                        <field name="external_code" readonly="1"/>
+                        <field name="notes" colspan="2" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Refund Wizard -->
+    <record id="bkash_refund_wizard_view_form" model="ir.ui.view">
+        <field name="name">bkash.refund.wizard.form</field>
+        <field name="model">bkash.refund.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Process bKash Refund">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        <strong>Refund Process:</strong> Enter the refund details below. You can process multiple partial refunds (up to 10 times) until the full transaction amount is refunded.
+                    </div>
+                    <group>
+                        <group string="Transaction Information">
+                            <field name="transaction_id" readonly="1"/>
+                            <field name="max_amount" readonly="1" string="Maximum Refundable Amount"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Refund Details">
+                            <field name="amount" placeholder="Enter amount to refund..." widget="monetary"/>
+                            <field name="sku" placeholder="e.g., PROD-001, Order #12345 (optional)"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason" placeholder="Enter the reason for this refund..." colspan="2" required="1"/>
+                    </group>
+                    <div class="alert alert-warning" role="alert" style="margin-top: 10px;">
+                        <strong>Note:</strong> The refund will be processed immediately. Make sure all details are correct before proceeding.
+                    </div>
+                </sheet>
+                <footer>
+                    <button name="action_process_refund" string="Process Refund"
+                            type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="bkash_refund_action" model="ir.actions.act_window">
+        <field name="name">bKash Refunds</field>
+        <field name="res_model">bkash.refund</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No refunds found
+            </p>
+            <p>
+                Process refunds for bKash transactions. You can initiate refunds from the transaction form view.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item for bKash Refunds -->
+    <menuitem id="menu_bkash_refunds"
+              name="Refunds"
+              parent="dbsl_payment_bkash.menu_bkash_root"
+              action="bkash_refund_action"
+              sequence="15"/>
+
+    <!-- Refund Status Wizard -->
+    <record id="bkash_refund_status_wizard_view_form" model="ir.ui.view">
+        <field name="name">bkash.refund.status.wizard.form</field>
+        <field name="model">bkash.refund.status.wizard</field>
+        <field name="arch" type="xml">
+            <form string="bKash Refund Status">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <i class="fa fa-exchange" style="color: #875A7B;"/> bKash Refund Status
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Original Transaction">
+                            <field name="transaction_id" readonly="1"/>
+                            <field name="original_trx_id" readonly="1"/>
+                        </group>
+                        <group string="Transaction Details">
+                            <field name="original_amount" readonly="1" widget="monetary"/>
+                            <field name="original_completed_time" readonly="1"/>
+                        </group>
+                    </group>
+                    <separator string="Refund Transactions"/>
+                    <field name="refund_status_html" widget="html" nolabel="1"/>
+                </sheet>
+                <footer>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

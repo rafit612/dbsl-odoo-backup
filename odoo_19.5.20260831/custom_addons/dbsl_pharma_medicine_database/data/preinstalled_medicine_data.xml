@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+    ================================================================================
+    PRE-INSTALLED MEDICINE DATA
+    ================================================================================
+
+    This file demonstrates how to pre-install medicine data using XML format.
+    Data in this file will be automatically loaded when the module is installed.
+
+    USAGE:
+    1. Add medicine records in the format shown below
+    2. Include this file in __manifest__.py 'data' section
+    3. Install/upgrade the module
+
+    PROS of XML approach:
+    - Simple and straightforward
+    - Good for small datasets (< 5,000 records)
+    - Easy to version control
+    - Can use noupdate="1" to prevent updates
+
+    CONS:
+    - Not efficient for large datasets (44K+ records)
+    - Makes module loading slower
+    - Difficult to maintain large XML files
+
+    RECOMMENDATION:
+    - Use this approach for small, curated datasets (demo data, essential medicines)
+    - Use post_init_hook (hooks.py) for large datasets
+
+    ================================================================================
+    -->
+
+    <!-- Example: Essential Medicines Pack -->
+    <!-- Uncomment the section below to pre-install essential medicines -->
+
+    <!--
+    <record id="essential_medicine_paracetamol_500" model="pharma.medicine.database">
+        <field name="manufacturer_name">Square Pharmaceuticals</field>
+        <field name="brand_name">Napa</field>
+        <field name="generic_name">Paracetamol</field>
+        <field name="strength">500mg</field>
+        <field name="medicine_type">tablet</field>
+        <field name="database_type">allopathic</field>
+        <field name="category">analgesic</field>
+        <field name="dosage_description">1-2 tablets every 4-6 hours. Maximum 8 tablets in 24 hours.</field>
+        <field name="price">1.50</field>
+        <field name="use_for">Fever, headache, body aches, pain relief</field>
+        <field name="dar">Most commonly used analgesic in Bangladesh</field>
+        <field name="is_prescription_required" eval="False"/>
+        <field name="is_controlled_substance" eval="False"/>
+        <field name="side_effects">Rare: skin rash, nausea in overdose</field>
+        <field name="contraindications">Severe liver disease</field>
+        <field name="warnings">Do not exceed recommended dose</field>
+    </record>
+
+    <record id="essential_medicine_amoxicillin_500" model="pharma.medicine.database">
+        <field name="manufacturer_name">Beximco Pharmaceuticals</field>
+        <field name="brand_name">Moxacil</field>
+        <field name="generic_name">Amoxicillin</field>
+        <field name="strength">500mg</field>
+        <field name="medicine_type">capsule</field>
+        <field name="database_type">allopathic</field>
+        <field name="category">antibiotic</field>
+        <field name="dosage_description">500mg three times daily for 7-10 days</field>
+        <field name="price">5.00</field>
+        <field name="use_for">Bacterial infections, respiratory tract infections</field>
+        <field name="dar">Complete full course even if symptoms improve</field>
+        <field name="is_prescription_required" eval="True"/>
+        <field name="is_controlled_substance" eval="False"/>
+        <field name="side_effects">Nausea, diarrhea, allergic reactions</field>
+        <field name="contraindications">Penicillin allergy</field>
+        <field name="warnings">Stop if rash develops. Complete full course.</field>
+    </record>
+
+    <record id="essential_medicine_omeprazole_20" model="pharma.medicine.database">
+        <field name="manufacturer_name">Incepta Pharmaceuticals</field>
+        <field name="brand_name">Seclo</field>
+        <field name="generic_name">Omeprazole</field>
+        <field name="strength">20mg</field>
+        <field name="medicine_type">capsule</field>
+        <field name="database_type">allopathic</field>
+        <field name="category">gastrointestinal</field>
+        <field name="dosage_description">20mg once daily before breakfast</field>
+        <field name="price">8.00</field>
+        <field name="use_for">Gastric ulcer, acid reflux, GERD</field>
+        <field name="dar">Take 30 minutes before meal for best effect</field>
+        <field name="is_prescription_required" eval="True"/>
+        <field name="side_effects">Headache, nausea, abdominal pain</field>
+        <field name="contraindications">Hypersensitivity to PPIs</field>
+        <field name="warnings">Long-term use may affect calcium absorption</field>
+    </record>
+    -->
+
+    <!--
+    ================================================================================
+    HOW TO ADD MORE MEDICINES
+    ================================================================================
+
+    Copy this template and fill in your data:
+
+    <record id="unique_id_here" model="pharma.medicine.database">
+        <field name="manufacturer_name">Your Manufacturer</field>
+        <field name="brand_name">Brand Name (Optional)</field>
+        <field name="generic_name">Generic Name (Required)</field>
+        <field name="strength">500mg (Required)</field>
+        <field name="medicine_type">tablet</field>
+        <field name="database_type">allopathic</field>
+        <field name="category">analgesic</field>
+        <field name="dosage_description">Dosage instructions</field>
+        <field name="price">10.00</field>
+        <field name="use_for">Medical uses</field>
+        <field name="dar">Additional notes</field>
+        <field name="is_prescription_required" eval="True"/>
+        <field name="is_controlled_substance" eval="False"/>
+        <field name="side_effects">Side effects</field>
+        <field name="contraindications">Contraindications</field>
+        <field name="warnings">Warnings</field>
+    </record>
+
+    ================================================================================
+    MEDICINE TYPES: tablet, capsule, syrup, injection, ointment, drops, inhaler,
+                    suppository, patch, other
+
+    DATABASE TYPES: allopathic, ayurvedic, herbal, homeopathic
+
+    CATEGORIES: antibiotic, analgesic, antacid, vitamin, cardiac, diabetic,
+                respiratory, neurological, gastrointestinal, dermatological,
+                ophthalmological, gynecological, pediatric, other
+    ================================================================================
+    -->
+
+</odoo>

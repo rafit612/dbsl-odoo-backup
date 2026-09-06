@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Interest Rate List View -->
+    <record id="view_installment_interest_rate_tree" model="ir.ui.view">
+        <field name="name">installment.interest.rate.tree</field>
+        <field name="model">installment.interest.rate</field>
+        <field name="arch" type="xml">
+            <list string="Interest Rates" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="duration_months"/>
+                <field name="duration_months_to"/>
+                <field name="interest_rate"/>
+                <field name="interest_type"/>
+                <field name="active"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Interest Rate Form View -->
+    <record id="view_installment_interest_rate_form" model="ir.ui.view">
+        <field name="name">installment.interest.rate.form</field>
+        <field name="model">installment.interest.rate</field>
+        <field name="arch" type="xml">
+            <form string="Interest Rate Configuration">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="bg-danger" invisible="active == True"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="duration_months"/>
+                            <field name="duration_months_to"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="interest_rate"/>
+                            <field name="interest_type"/>
+                            <field name="active"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description" placeholder="Description of this interest rate plan..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Interest Rate Search View -->
+    <record id="view_installment_interest_rate_search" model="ir.ui.view">
+        <field name="name">installment.interest.rate.search</field>
+        <field name="model">installment.interest.rate</field>
+        <field name="arch" type="xml">
+            <search string="Search Interest Rates">
+                <field name="name"/>
+                <field name="duration_months"/>
+                <field name="duration_months_to"/>
+                <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter string="Flat Rate" name="flat" domain="[('interest_type', '=', 'flat')]"/>
+                <filter string="Reducing Balance" name="reducing" domain="[('interest_type', '=', 'reducing')]"/>
+                <group>
+                    <filter string="Duration" name="group_duration" context="{'group_by': 'duration_months'}"/>
+                    <filter string="Interest Type" name="group_type" context="{'group_by': 'interest_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_installment_interest_rate" model="ir.actions.act_window">
+        <field name="name">Interest Rates</field>
+        <field name="res_model">installment.interest.rate</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Configure Interest Rates
+            </p>
+            <p>
+                Define interest rates for different installment durations.
+            </p>
+        </field>
+    </record>
+
+</odoo>

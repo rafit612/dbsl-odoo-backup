@@ -1,0 +1,125 @@
+/* Installment Management Custom Styles */
+
+/* Installment Plan Form */
+.o_installment_plan_form .oe_title h1 {
+    color: #875a7b;
+    font-weight: bold;
+}
+
+/* Highlight monthly installment amount */
+.o_field_monetary.oe_inline {
+    font-size: 1.5em;
+    color: #875a7b;
+    font-weight: bold;
+}
+
+/* Schedule status badges */
+.badge-pending {
+    background-color: #17a2b8;
+    color: white;
+}
+
+.badge-overdue {
+    background-color: #dc3545;
+    color: white;
+}
+
+.badge-partial {
+    background-color: #ffc107;
+    color: #000;
+}
+
+.badge-paid {
+    background-color: #28a745;
+    color: white;
+}
+
+/* Installment Plan Cards */
+.o_kanban_record .o_kanban_record_title {
+    font-weight: bold;
+    color: #875a7b;
+}
+
+/* Payment wizard */
+.o_installment_payment_wizard .oe_highlight {
+    background-color: #28a745 !important;
+    font-weight: bold;
+}
+
+/* Schedule tree view decorations */
+.o_list_view .o_data_row.text-success {
+    background-color: #d4edda !important;
+}
+
+.o_list_view .o_data_row.text-danger {
+    background-color: #f8d7da !important;
+}
+
+.o_list_view .o_data_row.text-warning {
+    background-color: #fff3cd !important;
+}
+
+/* Interest rate configuration */
+.o_interest_rate_form .o_group {
+    margin-bottom: 15px;
+}
+
+/* Report styles */
+.installment_report_header {
+    border-bottom: 3px solid #875a7b;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+}
+
+.installment_report_table {
+    border: 1px solid #ddd;
+}
+
+.installment_report_table thead {
+    background-color: #875a7b;
+    color: white;
+}
+
+/* Button customization */
+.btn-installment-primary {
+    background-color: #875a7b;
+    color: white;
+    border: none;
+}
+
+.btn-installment-primary:hover {
+    background-color: #6d4661;
+    color: white;
+}
+
+/* Stat buttons */
+.o_stat_button .o_stat_text {
+    color: #875a7b;
+}
+
+/* Form headers */
+.o_form_sheet_bg .o_form_statusbar {
+    border-bottom: 2px solid #875a7b;
+}
+
+/* Chatter styles */
+.o_thread_message {
+    border-left: 3px solid #875a7b;
+}
+
+/* Calendar view */
+.o_calendar_view .fc-event {
+    border-color: #875a7b;
+}
+
+.o_calendar_view .fc-event.pending {
+    background-color: #17a2b8;
+}
+
+.o_calendar_view .fc-event.overdue {
+    background-color: #dc3545;
+}
+
+.o_calendar_view .fc-event.paid {
+    background-color: #28a745;
+}

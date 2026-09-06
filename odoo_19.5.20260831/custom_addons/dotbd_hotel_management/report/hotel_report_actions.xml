@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_reservation_form" model="ir.actions.report">
+        <field name="name">Reservation Form</field>
+        <field name="model">hotel.booking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hotel_management.report_reservation_form</field>
+        <field name="print_report_name">'Reservation %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_hotel_booking"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_folio" model="ir.actions.report">
+        <field name="name">Folio / Final Bill</field>
+        <field name="model">hotel.folio</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hotel_management.report_folio</field>
+        <field name="print_report_name">'Folio %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_hotel_folio"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_driver_slip" model="ir.actions.report">
+        <field name="name">Driver Slip</field>
+        <field name="model">hotel.transport.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hotel_management.report_driver_slip</field>
+        <field name="print_report_name">'Driver Slip %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_hotel_transport_request"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_housekeeping_sheet" model="ir.actions.report">
+        <field name="name">Housekeeping Sheet</field>
+        <field name="model">hotel.housekeeping.task</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hotel_management.report_housekeeping_sheet</field>
+        <field name="binding_model_id" ref="model_hotel_housekeeping_task"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_entitlement_list" model="ir.actions.report">
+        <field name="name">Entitlement List</field>
+        <field name="model">hotel.entitlement</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hotel_management.report_entitlement_list</field>
+        <field name="binding_model_id" ref="model_hotel_entitlement"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_arrival_departure" model="ir.actions.report">
+        <field name="name">Arrival / Departure List</field>
+        <field name="model">hotel.booking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hotel_management.report_arrival_departure</field>
+        <field name="binding_model_id" ref="model_hotel_booking"/>
+        <field name="binding_type">report</field>
+    </record>
+
+</odoo>

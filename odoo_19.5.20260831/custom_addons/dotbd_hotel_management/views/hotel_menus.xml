@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Menu groups follow the job, not the model. A laundry attendant sees
+        Laundry and nothing else; a duty manager sees everything. Loading this
+        file last means every action it points at already exists.
+    -->
+
+    <menuitem id="menu_hotel_root"
+              name="Hotel"
+              web_icon="dotbd_hotel_management,static/description/icon.png"
+              sequence="45"
+              groups="group_hotel_readonly,group_hotel_front_desk,group_hotel_housekeeping,group_hotel_laundry,group_hotel_restaurant,group_hotel_facility,group_hotel_transport,group_hotel_accountant,group_hotel_manager,group_hotel_admin"/>
+
+    <!-- ============================ Dashboard ============================ -->
+    <menuitem id="menu_hotel_dashboard"
+              name="Dashboard"
+              parent="menu_hotel_root"
+              action="action_hotel_dashboard"
+              sequence="5"
+              groups="group_hotel_front_desk,group_hotel_accountant,group_hotel_manager,group_hotel_admin"/>
+
+    <!-- ============================ Front Desk =========================== -->
+    <menuitem id="menu_hotel_front_desk"
+              name="Front Desk"
+              parent="menu_hotel_root"
+              sequence="10"
+              groups="group_hotel_readonly,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <!--
+        First entry on purpose. Taking a booking starts with "what is free",
+        not with a blank reservation form, so the board is what the desk opens.
+    -->
+    <menuitem id="menu_hotel_availability"
+              name="Availability"
+              parent="menu_hotel_front_desk"
+              action="action_hotel_availability"
+              sequence="5"/>
+
+    <menuitem id="menu_hotel_booking"
+              name="Bookings"
+              parent="menu_hotel_front_desk"
+              action="action_hotel_booking"
+              sequence="10"/>
+
+    <menuitem id="menu_hotel_arrivals"
+              name="Arrivals Today"
+              parent="menu_hotel_front_desk"
+              action="action_hotel_booking_arrivals"
+              sequence="20"/>
+
+    <menuitem id="menu_hotel_departures"
+              name="Departures Today"
+              parent="menu_hotel_front_desk"
+              action="action_hotel_booking_departures"
+              sequence="30"/>
+
+    <menuitem id="menu_hotel_in_house"
+              name="In House"
+              parent="menu_hotel_front_desk"
+              action="action_hotel_booking_in_house"
+              sequence="40"/>
+
+    <menuitem id="menu_hotel_room_board"
+              name="Room Board"
+              parent="menu_hotel_front_desk"
+              action="action_hotel_room_board"
+              sequence="50"/>
+
+    <menuitem id="menu_hotel_floor_map"
+              name="Floor Map"
+              parent="menu_hotel_front_desk"
+              action="action_hotel_room_map"
+              sequence="55"/>
+
+    <menuitem id="menu_hotel_room_block"
+              name="Room Blocks"
+              parent="menu_hotel_front_desk"
+              action="action_hotel_room_block"
+              sequence="60"
+              groups="group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <!-- ============================= Billing ============================= -->
+    <menuitem id="menu_hotel_billing"
+              name="Billing"
+              parent="menu_hotel_root"
+              sequence="20"
+              groups="group_hotel_front_desk,group_hotel_accountant,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_folio"
+              name="Folios"
+              parent="menu_hotel_billing"
+              action="action_hotel_folio"
+              sequence="10"/>
+
+    <menuitem id="menu_hotel_folio_line"
+              name="All Charges"
+              parent="menu_hotel_billing"
+              action="action_hotel_folio_line"
+              sequence="20"/>
+
+    <!-- ============================= Services ============================ -->
+    <menuitem id="menu_hotel_services"
+              name="Services"
+              parent="menu_hotel_root"
+              sequence="30"
+              groups="group_hotel_front_desk,group_hotel_laundry,group_hotel_transport,group_hotel_facility,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_laundry"
+              name="Laundry"
+              parent="menu_hotel_services"
+              action="action_hotel_laundry_order"
+              sequence="10"
+              groups="group_hotel_laundry,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_transport"
+              name="Transport"
+              parent="menu_hotel_services"
+              action="action_hotel_transport"
+              sequence="20"
+              groups="group_hotel_transport,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_facility_usage"
+              name="Facility Usage"
+              parent="menu_hotel_services"
+              action="action_hotel_facility_usage"
+              sequence="30"
+              groups="group_hotel_facility,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_venue_booking"
+              name="Venue Bookings"
+              parent="menu_hotel_services"
+              action="action_hotel_venue_booking"
+              sequence="40"
+              groups="group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_lost_item"
+              name="Lost &amp; Damaged"
+              parent="menu_hotel_services"
+              action="action_hotel_lost_item"
+              sequence="50"
+              groups="group_hotel_front_desk,group_hotel_housekeeping,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_key_card"
+              name="Key Cards"
+              parent="menu_hotel_services"
+              action="action_hotel_key_card"
+              sequence="60"
+              groups="group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <!-- =========================== Housekeeping ========================== -->
+    <menuitem id="menu_hotel_housekeeping_root"
+              name="Housekeeping"
+              parent="menu_hotel_root"
+              sequence="40"
+              groups="group_hotel_housekeeping,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_housekeeping_mine"
+              name="My Rooms"
+              parent="menu_hotel_housekeeping_root"
+              action="action_hotel_housekeeping_mine"
+              sequence="5"/>
+
+    <menuitem id="menu_hotel_housekeeping_task"
+              name="All Tasks"
+              parent="menu_hotel_housekeeping_root"
+              action="action_hotel_housekeeping"
+              sequence="10"/>
+
+    <menuitem id="menu_hotel_housekeeping_rooms"
+              name="Room Status"
+              parent="menu_hotel_housekeeping_root"
+              action="action_hotel_room_board"
+              sequence="20"/>
+
+    <menuitem id="menu_hotel_housekeeping_map"
+              name="Floor Map"
+              parent="menu_hotel_housekeeping_root"
+              action="action_hotel_room_map"
+              sequence="30"/>
+
+    <!-- =========================== Entitlements ========================== -->
+    <menuitem id="menu_hotel_guest_services"
+              name="Guest Entitlements"
+              parent="menu_hotel_root"
+              sequence="50"
+              groups="group_hotel_restaurant,group_hotel_facility,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_entitlement"
+              name="Today's List"
+              parent="menu_hotel_guest_services"
+              action="action_hotel_entitlement"
+              sequence="10"/>
+
+    <!-- ============================= Pricing ============================= -->
+    <menuitem id="menu_hotel_pricing"
+              name="Pricing"
+              parent="menu_hotel_root"
+              sequence="60"
+              groups="group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_rate_plan"
+              name="Rate Plans"
+              parent="menu_hotel_pricing"
+              action="action_hotel_rate_plan"
+              sequence="10"/>
+
+    <menuitem id="menu_hotel_season"
+              name="Seasons"
+              parent="menu_hotel_pricing"
+              action="action_hotel_season"
+              sequence="20"/>
+
+    <menuitem id="menu_hotel_public_holiday"
+              name="Public Holidays"
+              parent="menu_hotel_pricing"
+              action="action_hotel_public_holiday"
+              sequence="30"/>
+
+    <menuitem id="menu_hotel_package"
+              name="Packages"
+              parent="menu_hotel_pricing"
+              action="action_hotel_package"
+              sequence="40"/>
+
+    <menuitem id="menu_hotel_child_policy"
+              name="Child Policy"
+              parent="menu_hotel_pricing"
+              action="action_hotel_child_policy"
+              sequence="50"/>
+
+    <!-- ========================== Configuration ========================== -->
+    <menuitem id="menu_hotel_config"
+              name="Configuration"
+              parent="menu_hotel_root"
+              sequence="90"
+              groups="group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_config_property"
+              name="Properties"
+              parent="menu_hotel_config"
+              action="action_hotel_property"
+              sequence="10"/>
+
+    <menuitem id="menu_hotel_config_floor"
+              name="Floors"
+              parent="menu_hotel_config"
+              action="action_hotel_floor"
+              sequence="20"/>
+
+    <menuitem id="menu_hotel_config_room_type"
+              name="Room Types"
+              parent="menu_hotel_config"
+              action="action_hotel_room_type"
+              sequence="30"/>
+
+    <menuitem id="menu_hotel_config_room"
+              name="Rooms"
+              parent="menu_hotel_config"
+              action="action_hotel_room"
+              sequence="40"/>
+
+    <menuitem id="menu_hotel_config_bed_type"
+              name="Bed Types"
+              parent="menu_hotel_config"
+              action="action_hotel_bed_type"
+              sequence="50"/>
+
+    <menuitem id="menu_hotel_config_amenity"
+              name="Amenities"
+              parent="menu_hotel_config"
+              action="action_hotel_amenity"
+              sequence="60"/>
+
+    <menuitem id="menu_hotel_config_kit"
+              name="Room Kits"
+              parent="menu_hotel_config"
+              action="action_hotel_kit"
+              sequence="70"/>
+
+    <menuitem id="menu_hotel_config_venue"
+              name="Venues"
+              parent="menu_hotel_config"
+              action="action_hotel_venue"
+              sequence="80"/>
+
+    <menuitem id="menu_hotel_config_laundry_service"
+              name="Laundry Rates"
+              parent="menu_hotel_config"
+              action="action_hotel_laundry_service"
+              sequence="90"/>
+
+    <menuitem id="menu_hotel_config_ical"
+              name="Availability Calendars"
+              parent="menu_hotel_config"
+              action="action_hotel_ical_channel"
+              sequence="95"/>
+
+    <menuitem id="menu_hotel_config_website_field"
+              name="Booking Form Fields"
+              parent="menu_hotel_config"
+              action="action_hotel_website_field"
+              sequence="100"/>
+
+</odoo>

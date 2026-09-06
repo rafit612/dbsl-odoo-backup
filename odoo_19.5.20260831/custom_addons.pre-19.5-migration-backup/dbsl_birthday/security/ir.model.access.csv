@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_upcoming_birthday_user,upcoming.birthday.user,model_upcoming_birthday,dbsl_birthday.group_birthday_user,1,0,0,0
+access_upcoming_birthday_manager,upcoming.birthday.manager,model_upcoming_birthday,dbsl_birthday.group_birthday_manager,1,1,1,1
+access_birthday_notification_wizard,birthday.notification.wizard,model_birthday_notification_wizard,dbsl_birthday.group_birthday_manager,1,1,1,1
+access_birthday_notification_log_system,birthday.notification.log,model_birthday_notification_log,dbsl_birthday.group_birthday_manager,1,1,1,1
+access_birthday_notification_log_manager,birthday.notification.log,model_birthday_notification_log,dbsl_birthday.group_birthday_manager,1,0,0,0

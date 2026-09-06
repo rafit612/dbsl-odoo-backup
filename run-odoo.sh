@@ -42,7 +42,7 @@ WP_STARTED_BY_US=0
 usage() {
   cat <<USAGE
 Usage:
-  $0 [1-8|q] [--all-reqs] [--reqs-only] [--no-pip] [--no-wp]
+  $0 [1-10|q] [--all-reqs] [--reqs-only] [--no-pip] [--no-wp]
 
 Examples:
   $0 5
@@ -81,7 +81,7 @@ while [ $# -gt 0 ]; do
       usage
       exit 0
       ;;
-    q|[1-8])
+    q|[1-9]|10)
       choice="$1"
       ;;
     *)
@@ -213,6 +213,8 @@ INSTANCES=(
   "6|Odoo 19 Enterprise|odoo_19.0+e.20260626|odoo-19.0+e.20260626|odoo19ee|8069"
   "7|Odoo 15 Community |odoo_15.0|odoo-15.0|odoo15ce|8069"
   "8|Odoo 16 Community |odoo_16.0|odoo-16.0|odoo16ce|8069"
+  "9|Odoo 20 Preview CE|odoo_19.5.20260831|odoo-19.5.post20260831|odoo195ce|8069"
+  "10|Odoo 20 Preview EE|odoo_19.5+e.20260831|odoo-19.5+e.20260831|odoo195ee|8069"
 )
 
 # ---- custom addon requirements helpers ----
@@ -458,7 +460,7 @@ select_instance() {
     done
     echo "   q) quit"
     echo
-    read -rp "Enter choice [1-8]: " choice
+    read -rp "Enter choice [1-10]: " choice
   fi
 
   [ "$choice" = "q" ] && { echo "Bye."; exit 0; }
@@ -470,7 +472,7 @@ select_instance() {
     [ "$choice" = "$num" ] && { sel="$row"; break; }
   done
   if [ -z "${sel:-}" ]; then
-    echo "Invalid choice: '$choice'. Pick 1-8." >&2
+    echo "Invalid choice: '$choice'. Pick 1-10." >&2
     exit 1
   fi
 }

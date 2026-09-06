@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!--
+        The card on /my. Only shows for a partner who actually has a booking,
+        because the counter mechanism hides an entry whose count is zero.
+    -->
+    <record id="portal_hotel_bookings" model="portal.entry">
+        <field name="name">Your Bookings</field>
+        <field name="description">See your reservations, what is included, and your bill</field>
+        <field name="url">/my/bookings</field>
+        <field name="placeholder_count">booking_count</field>
+        <field name="category">client_category</field>
+        <field name="sequence" eval="45"/>
+    </record>
+</odoo>

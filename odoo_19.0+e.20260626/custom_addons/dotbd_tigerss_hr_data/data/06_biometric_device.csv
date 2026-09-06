@@ -1,0 +1,2 @@
+name,vendor,device_ip,port_number,device_username,device_password,use_https,device_serial,mac_address,attendance_mode,time_sync_method,custom_timezone,connection_mode,cron_download_mode
+Hikvision Factory,hikvision,103.107.240.76,443,admin,tiger2026,True,DS-K1T320EFWX20260130V030950ENFG1948136,04:03:12:2d:03:23,auto_per_day,custom,Asia/Dhaka,hybrid,weekly

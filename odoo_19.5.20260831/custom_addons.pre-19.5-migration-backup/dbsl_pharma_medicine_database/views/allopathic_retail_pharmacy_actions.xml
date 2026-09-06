@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Allopathic Retail Pharmacy Actions -->
+        <record id="action_allopathic_retail_pharmacy" model="ir.actions.act_window">
+            <field name="name">Allopathic Retail Pharmacies</field>
+            <field name="res_model">allopathic.retail.pharmacy</field>
+            <field name="view_mode">list,form,graph,pivot</field>
+            <field name="context">{'search_default_filter_valid': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    📋 Allopathic Retail Pharmacy Database
+                </p>
+                <p>
+                    Browse comprehensive information about allopathic retail pharmacies across Bangladesh.
+                    Find pharmacy details, license information, pharmacist data, and contact information.
+                </p>
+                <p>
+                    Use the Import/Export menu to install the complete pharmacy database.
+                </p>
+            </field>
+        </record>
+
+        <!-- Action for Valid Pharmacies -->
+        <record id="action_allopathic_pharmacy_valid" model="ir.actions.act_window">
+            <field name="name">Valid License Pharmacies</field>
+            <field name="res_model">allopathic.retail.pharmacy</field>
+            <field name="view_mode">list,form,graph,pivot</field>
+            <field name="domain">[('license_status', '=', 'valid')]</field>
+            <field name="context">{'search_default_group_by_district': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    ✅ Valid License Pharmacies
+                </p>
+                <p>
+                    View all pharmacies with valid licenses.
+                </p>
+            </field>
+        </record>
+
+        <!-- Action for Expiring Soon -->
+        <record id="action_allopathic_pharmacy_expiring" model="ir.actions.act_window">
+            <field name="name">License Expiring Soon</field>
+            <field name="res_model">allopathic.retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('license_status', '=', 'expiring_soon')]</field>
+            <field name="context">{'search_default_group_by_district': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    ⚠️ Licenses Expiring Soon
+                </p>
+                <p>
+                    View pharmacies whose licenses will expire within 90 days.
+                </p>
+            </field>
+        </record>
+
+        <!-- Action for Expired Licenses -->
+        <record id="action_allopathic_pharmacy_expired" model="ir.actions.act_window">
+            <field name="name">Expired License Pharmacies</field>
+            <field name="res_model">allopathic.retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('license_status', '=', 'expired')]</field>
+            <field name="context">{'search_default_group_by_district': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    ❌ Expired License Pharmacies
+                </p>
+                <p>
+                    View pharmacies with expired licenses that need renewal.
+                </p>
+            </field>
+        </record>
+
+        <!-- Action for Pharmacy Search -->
+        <record id="action_allopathic_pharmacy_search" model="ir.actions.act_window">
+            <field name="name">Search Pharmacies</field>
+            <field name="res_model">allopathic.retail.pharmacy</field>
+            <field name="view_mode">list,form</field>
+            <field name="context">{}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    🔍 Search Pharmacies
+                </p>
+                <p>
+                    Advanced search and filtering for pharmacy records.
+                    Search by name, location, pharmacist, license, or any other criteria.
+                </p>
+            </field>
+        </record>
+
+        <!-- Installer Action -->
+        <record id="action_allopathic_pharmacy_installer" model="ir.actions.act_window">
+            <field name="name">Install Allopathic Pharmacy Database</field>
+            <field name="res_model">allopathic.pharmacy.installer</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    📦 Install Complete Database
+                </p>
+                <p>
+                    Install the complete allopathic retail pharmacy database with 168K+ records.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

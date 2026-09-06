@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- HT Medical Prescription Form View - SAME FORMAT AS MEDICAL PRESCRIPTION -->
+    <record id="view_ht_medical_prescription_form" model="ir.ui.view">
+        <field name="name">hospital.ht.medical.prescription.form</field>
+        <field name="model">hospital.ht.medical.prescription</field>
+        <field name="arch" type="xml">
+            <form string="HT Medical Prescription">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="patient_name" readonly="1" placeholder="Patient Name"/>
+                        </h1>
+                        <h3>
+                            HT Medical Prescription &amp; Treatment Plan
+                        </h3>
+                    </div>
+
+                    <group>
+                        <group string="Patient Information">
+                            <field name="patient_id"/>
+                            <field name="patient_age" readonly="1"/>
+                            <field name="diagnosis_date"/>
+                        </group>
+
+                        <group string="Treatment Information">
+                            <field name="doctor_id" placeholder="Select treating doctor"
+                                   options="{'no_create': False, 'no_create_edit': True}"/>
+                            <field name="surgery_date" placeholder="Select surgery date (if applicable)"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Diagnosis Details">
+                            <field name="condition" placeholder="Enter medical condition/diagnosis"/>
+                            <field name="test_type_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+
+                    <!-- SAME NOTEBOOK STRUCTURE AS MEDICAL PRESCRIPTION -->
+                    <notebook>
+                        <!-- TAB 1: Treatment Plans - SAME AS MEDICAL PRESCRIPTION -->
+                        <page string="🔬 Treatment Plans">
+                            <field name="treatment_line_ids">
+                                <list editable="bottom">
+                                    <field name="indication"/>
+                                    <field name="treatment_name"/>
+                                    <field name="sessions"/>
+                                    <field name="time_intervals"/>
+                                    <field name="treatment_area"/>
+                                    <field name="intensity_level"/>
+                                    <field name="treatment_status"/>
+                                    <field name="start_date"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <group>
+                                            <field name="indication"/>
+                                            <field name="treatment_name"/>
+                                            <field name="treatment_area"/>
+                                            <field name="intensity_level"/>
+                                        </group>
+                                        <group>
+                                            <field name="sessions"/>
+                                            <field name="time_intervals"/>
+                                            <field name="start_date"/>
+                                            <field name="end_date"/>
+                                            <field name="treatment_status"/>
+                                        </group>
+                                    </group>
+                                    <group string="Treatment Details">
+                                        <field name="expected_results"/>
+                                        <field name="side_effects"/>
+                                        <field name="notes"/>
+                                    </group>
+                                </form>
+                            </field>
+
+                            <!-- Example Treatment Entry -->
+                            <group string="📝 Treatment Example">
+                                <div class="alert alert-success" role="alert">
+                                    <strong>Example Entry:</strong><br/>
+                                    <strong>Indication:</strong> Androgenic Alopecia<br/>
+                                    <strong>Treatment:</strong> FUE Hair Transplant<br/>
+                                    <strong>Sessions:</strong> Single session, 2500 grafts<br/>
+                                    <strong>Time Intervals:</strong> Follow-up after 30 days
+                                </div>
+                            </group>
+                        </page>
+
+                        <!-- TAB 2: Treatment Advice - SAME AS MEDICAL PRESCRIPTION -->
+                        <page string="📋 Treatment Advice">
+                            <group>
+                                <group string="Pre Treatment Advice">
+                                    <field name="pre_treatment_advice"
+                                           placeholder="Instructions to follow before treatment:&#10;• Stop blood thinning medications&#10;• Avoid alcohol 48 hours before surgery&#10;• Wash hair with prescribed shampoo&#10;• etc."
+                                           nolabel="1"/>
+                                </group>
+                                <group string="Post Treatment Advice">
+                                    <field name="post_treatment_advice"
+                                           placeholder="Care instructions after treatment:&#10;• Keep grafts dry for 48 hours&#10;• Sleep with head elevated&#10;• Avoid direct sunlight&#10;• Follow prescribed medication schedule&#10;• etc."
+                                           nolabel="1"/>
+                                </group>
+                            </group>
+
+                            <!-- Example for Hair Transplant Treatment -->
+                            <group string="📝 Example Treatment Advice">
+                                <div class="alert alert-info" role="alert">
+                                    <strong>Example for Hair Transplant:</strong><br/>
+                                    <strong>Pre-Treatment:</strong> Stop minoxidil 2 weeks before, avoid smoking, proper nutrition<br/>
+                                    <strong>Post-Treatment:</strong> Gentle hair wash after 3 days, avoid gym for 2 weeks, use prescribed medications
+                                </div>
+                            </group>
+                        </page>
+
+                        <!-- TAB 3: Prescribed Medicines - SAME AS MEDICAL PRESCRIPTION -->
+                        <page string="💊 Prescribed Medicines">
+                            <field name="medicine_line_ids">
+                                <list editable="bottom">
+                                    <field name="medicine_name"/>
+                                    <field name="dosage"/>
+                                    <field name="duration"/>
+                                    <field name="morning_before"/>
+                                    <field name="morning_after"/>
+                                    <field name="afternoon_before"/>
+                                    <field name="afternoon_after"/>
+                                    <field name="night_before"/>
+                                    <field name="night_after"/>
+                                    <field name="priority"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- TAB 4: General Notes - SAME AS MEDICAL PRESCRIPTION -->
+                        <page string="📝 General Notes">
+                            <group>
+                                <field name="notes" placeholder="Enter detailed medical notes and observations" nolabel="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+
+                    <!-- SAVE BUTTONS - SAME AS MEDICAL PRESCRIPTION -->
+                    <div class="oe_button_box" name="buttons" style="margin-top: 20px; text-align: center;">
+                        <button name="action_save_patient"
+                                type="object"
+                                string="💾 Save HT Prescription"
+                                class="btn-primary"
+                                style="margin-right: 10px; padding: 12px 24px; font-size: 16px; font-weight: bold;"/>
+
+                        <button name="action_print_prescription"
+                                type="object"
+                                string="🖨️ Print Prescription"
+                                class="btn-info"
+                                style="margin-right: 10px; padding: 12px 24px; font-size: 16px;"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- HT Medical Prescription List View - Enhanced -->
+    <record id="view_ht_medical_prescription_list" model="ir.ui.view">
+        <field name="name">hospital.ht.medical.prescription.list</field>
+        <field name="model">hospital.ht.medical.prescription</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="patient_name"/>
+                <field name="patient_mobile"/>
+                <field name="patient_age" optional="show"/>
+                <field name="doctor_id"/>
+                <field name="condition" optional="show"/>
+                <field name="test_type" optional="show"/>
+                <field name="diagnosis_date"/>
+                <field name="surgery_date" optional="show"/>
+                <field name="treatment_line_ids" widget="many2many_tags" optional="hide"/>
+                <field name="medicine_line_ids" widget="badge" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- HT Medical Prescription Search View - Temporarily Removed -->
+    <!-- Will be added back after fixing validation issues -->
+
+    <!-- HT Medical Prescription Graph View -->
+    <record id="view_ht_medical_prescription_graph" model="ir.ui.view">
+        <field name="name">hospital.ht.medical.prescription.graph</field>
+        <field name="model">hospital.ht.medical.prescription</field>
+        <field name="arch" type="xml">
+            <graph string="HT Prescription Analysis" type="bar">
+                <field name="diagnosis_date" interval="month"/>
+                <field name="doctor_id"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- HT Medical Prescription Pivot View -->
+    <record id="view_ht_medical_prescription_pivot" model="ir.ui.view">
+        <field name="name">hospital.ht.medical.prescription.pivot</field>
+        <field name="model">hospital.ht.medical.prescription</field>
+        <field name="arch" type="xml">
+            <pivot string="HT Prescription Analysis">
+                <field name="diagnosis_date" interval="month" type="row"/>
+                <field name="doctor_id" type="col"/>
+                <field name="patient_id" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Update the action to use enhanced views -->
+    <record id="action_ht_medical_prescription" model="ir.actions.act_window">
+        <field name="name">HT Medical Prescription</field>
+        <field name="res_model">hospital.ht.medical.prescription</field>
+        <field name="view_mode">list,form,graph,pivot</field>
+        <field name="view_id" ref="view_ht_medical_prescription_list"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create the first HT medical prescription record
+            </p>
+            <p>
+                Track patient HT medical prescriptions and treatment plans.
+            </p>
+        </field>
+    </record>
+
+    <!-- HT Consultant Menu Items - REMOVED -->
+
+</odoo>

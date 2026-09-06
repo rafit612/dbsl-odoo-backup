@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- ====================== MAIN MENU STRUCTURE ====================== -->
+
+        <menuitem id="reception"
+                  name="Avante Reception"
+                  sequence="0"
+                  web_icon="healthcare_system,static/description/avante.png"/>
+
+        <!-- FIXED: Doctor menu without action (action added to submenu) -->
+        <menuitem id="doctor"
+                  name="Doctors Points"
+                  sequence="1"
+                  web_icon="healthcare_system,static/description/avante.png"/>
+
+        <!-- Medical billing removed (not needed) -->
+
+        <!-- KIOSK MODE MENU (Login Required) -->
+        <menuitem id="kiosk_main_menu"
+                  name="🖥️ Kiosk Mode"
+                  sequence="99"
+                  web_icon="healthcare_system,static/description/kiosk_icon.png"/>
+
+        <!-- APPOINTMENT MONITOR MENU (Login Required) -->
+        <menuitem id="monitor_main_menu"
+                  name="📺 Appointment Monitor"
+                  sequence="98"
+                  web_icon="healthcare_system,static/description/monitor_icon.png"/>
+
+        <!-- SMS MANAGEMENT MENU -->
+        <menuitem id="sms_main_menu"
+                  name="MuthoSMS Management BD"
+                  sequence="97"
+                  web_icon="healthcare_system,static/description/MuthoSMSlogo.png"/>
+
+        <!-- ====================== RECEPTION SUB-MENUS ====================== -->
+        <!-- Submenus will be added by their respective view files after actions are loaded -->
+
+        <!-- ====================== DOCTOR SUB-MENUS ====================== -->
+        <!-- Submenus will be added by their respective view files after actions are loaded -->
+
+        <!-- ====================== KIOSK MODE SUB-MENUS (Login Required) ====================== -->
+        <!-- Submenus will be added by their respective view files after actions are loaded -->
+
+        <!-- ====================== MONITOR SUB-MENUS (Login Required) ====================== -->
+        <!-- Submenus will be added by their respective view files after actions are loaded -->
+
+    </data>
+</odoo>

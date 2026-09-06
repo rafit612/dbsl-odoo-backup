@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Steadfast Configuration Form View -->
+        <record id="view_steadfast_configuration_form" model="ir.ui.view">
+            <field name="name">steadfast.configuration.form</field>
+            <field name="model">steadfast.configuration</field>
+            <field name="arch" type="xml">
+                <form string="Steadfast Configuration">
+                    <header>
+                        <button name="test_connection" type="object" string="Test Connection"
+                                class="btn-primary" icon="fa-plug"/>
+                        <button name="update_balance" type="object" string="Update Balance"
+                                class="btn-secondary" icon="fa-refresh"/>
+                        <field name="connection_status" widget="badge"
+                               decoration-success="connection_status == 'connected'"
+                               decoration-danger="connection_status == 'failed'"
+                               decoration-muted="connection_status == 'not_tested'"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" placeholder="Configuration Name"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group name="basic_info">
+                                <field name="active"/>
+                                <field name="company_id" />
+                            </group>
+                            <group name="connection_info">
+                                <field name="last_connection_test" readonly="1"/>
+                                <field name="current_balance" widget="monetary" readonly="1"/>
+                                <field name="last_balance_update" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="API Configuration" name="api_config">
+                                <group>
+                                    <group name="api_credentials">
+                                        <field name="api_key" password="True" required="1"/>
+                                        <field name="secret_key" password="True" required="1"/>
+                                        <field name="base_url" required="1"/>
+                                    </group>
+                                    <group name="default_settings">
+                                        <field name="default_delivery_type"/>
+                                    </group>
+                                </group>
+                            </page>
+
+                            <page string="Sync Settings" name="sync_settings">
+                                <group>
+                                    <group name="auto_sync">
+                                        <field name="auto_sync_enabled"/>
+                                        <field name="sync_interval" invisible="auto_sync_enabled == False"/>
+                                    </group>
+                                    <group name="notifications">
+                                        <field name="notify_customers"/>
+                                    </group>
+                                </group>
+
+                                <div class="alert alert-info" role="alert">
+                                    <strong>Info:</strong> Auto sync will automatically update delivery statuses
+                                    for all active consignments at the specified interval.
+                                </div>
+                            </page>
+
+                            <page string="Webhook Configuration" name="webhook_config">
+                                <div class="alert alert-success" role="alert">
+                                    <strong>Webhook Setup Instructions:</strong>
+                                    <ul>
+                                        <li>Copy the webhook URLs below and configure them in your Steadfast merchant dashboard</li>
+                                        <li>Use the <strong>Enhanced Webhook URL (V2)</strong> for better compatibility with official Steadfast API format</li>
+                                        <li>Set up Bearer token authentication for secure webhook communication</li>
+                                    </ul>
+                                </div>
+
+                                <group>
+                                    <group name="webhook_urls" string="Webhook URLs">
+                                        <field name="webhook_url_v2" widget="url" readonly="1"
+                                               string="Enhanced Webhook URL (V2) - Recommended"/>
+                                        <field name="webhook_url" widget="url" readonly="1"
+                                               string="Legacy Webhook URL"/>
+                                    </group>
+                                    <group name="webhook_auth" string="Authentication">
+                                        <field name="webhook_auth_token" placeholder="Enter Bearer token for V2 webhooks"/>
+                                        <field name="webhook_secret" placeholder="Secret for legacy webhook HMAC verification"/>
+                                    </group>
+                                </group>
+
+                                <div class="mt16">
+                                    <h4>Supported Webhook Types (V2):</h4>
+                                    <ul>
+                                        <li><strong>delivery_status:</strong> Updates when consignment delivery status changes</li>
+                                        <li><strong>tracking_update:</strong> Updates with tracking information and messages</li>
+                                    </ul>
+                                </div>
+
+                                <div class="alert alert-warning" role="alert">
+                                    <strong>Security Note:</strong> Keep your Bearer token secure and don't share it publicly.
+                                    If you suspect it's compromised, generate a new token and update both here and in Steadfast dashboard.
+                                </div>
+                            </page>
+                        </notebook>
+                    </sheet>
+
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Steadfast Configuration Tree View -->
+        <record id="view_steadfast_configuration_tree" model="ir.ui.view">
+            <field name="name">steadfast.configuration.tree</field>
+            <field name="model">steadfast.configuration</field>
+            <field name="arch" type="xml">
+                <list string="Steadfast Configurations" create="true" edit="true" delete="true">
+                    <field name="name"/>
+                    <field name="connection_status" widget="badge"
+                           decoration-success="connection_status == 'connected'"
+                           decoration-danger="connection_status == 'failed'"
+                           decoration-muted="connection_status == 'not_tested'"/>
+                    <field name="current_balance" sum="Total Balance"/>
+                    <field name="last_connection_test"/>
+                    <field name="active"/>
+                    <field name="company_id" />
+                </list>
+            </field>
+        </record>
+
+        <!-- Steadfast Configuration Search View -->
+        <record id="view_steadfast_configuration_search" model="ir.ui.view">
+            <field name="name">steadfast.configuration.search</field>
+            <field name="model">steadfast.configuration</field>
+            <field name="arch" type="xml">
+                <search string="Search Configurations">
+                    <field name="name"/>
+                    <field name="company_id"/>
+                    <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                    <filter string="Connected" name="connected" domain="[('connection_status', '=', 'connected')]"/>
+                    <filter string="Failed Connection" name="failed" domain="[('connection_status', '=', 'failed')]"/>
+                </search>
+            </field>
+        </record>
+
+        <!-- Steadfast Configuration Action -->
+        <record id="action_steadfast_configuration" model="ir.actions.act_window">
+            <field name="name">Steadfast API Configuration</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">steadfast.configuration</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_steadfast_configuration_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first Steadfast API configuration
+                </p>
+                <p>
+                    Configure your Steadfast Courier API credentials to start managing deliveries.
+                    You'll need your API Key and Secret Key from Steadfast Courier Ltd.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

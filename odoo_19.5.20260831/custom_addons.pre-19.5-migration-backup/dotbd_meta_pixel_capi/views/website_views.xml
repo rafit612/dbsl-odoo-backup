@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Per-website Meta Pixel configuration.
+        Adds a "Meta Pixel" tab to the website form (Settings → Technical → Websites).
+
+        When filled, these fields override the global defaults from
+        Settings → Website → Meta Pixel + Conversions API.
+        Leave empty to use the global configuration for that website.
+    -->
+    <record id="view_website_form_meta_pixel" model="ir.ui.view">
+        <field name="name">website.form.meta.pixel</field>
+        <field name="model">website</field>
+        <field name="inherit_id" ref="website.view_website_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Meta Pixel + Conversions API"
+                       help="Override the global Meta Pixel settings for this website. Leave all fields empty to inherit the global configuration from Settings.">
+                    <group>
+                        <field name="meta_pixel_id"
+                               placeholder="e.g. 1234567890123456"/>
+                        <field name="meta_capi_access_token"
+                               password="True"
+                               placeholder="System User Access Token"/>
+                        <field name="meta_test_event_code"
+                               placeholder="e.g. TEST12345 (optional)"/>
+                    </group>
+                    <group>
+                        <div class="o_form_label"/>
+                        <div>
+                            <p class="text-muted mb-0">
+                                Set <strong>Pixel ID</strong> and <strong>Access Token</strong> together to enable
+                                website-specific tracking. If either is empty, the global configuration
+                                from <em>Settings → Website → Meta Pixel</em> is used for this website.
+                            </p>
+                        </div>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

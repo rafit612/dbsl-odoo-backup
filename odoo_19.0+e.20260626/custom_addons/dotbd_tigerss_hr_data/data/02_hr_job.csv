@@ -1,0 +1,13 @@
+name,department_name
+Factory Manager,Inventory
+Factory Worker,Operation
+Sales Manager,Sales
+Managing Director,Management
+Commercial Officer,Accounts
+Inventory Supervisor,Inventory
+Accounts Manager,Accounts
+General Manager,Accounts
+Machine Operator,Operation
+Inventory Staff,Inventory
+Commercial Manager,Accounts
+Scale Operator,Operation

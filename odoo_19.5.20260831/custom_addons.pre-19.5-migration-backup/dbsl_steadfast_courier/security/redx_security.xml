@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- All access rights are now defined in ir.model.access.csv -->
+        <!-- Multi-company record rules for universal access -->
+
+        <!-- RedX Configuration Access Rule -->
+        <record id="redx_configuration_multi_company_rule" model="ir.rule">
+            <field name="name">RedX Configuration: Multi-company Access</field>
+            <field name="model_id" ref="model_redx_configuration"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="global" eval="True"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- RedX Consignment Access Rule -->
+        <record id="redx_consignment_multi_company_rule" model="ir.rule">
+            <field name="name">RedX Consignment: Multi-company Access</field>
+            <field name="model_id" ref="model_redx_consignment"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="global" eval="True"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- RedX Area Access Rule -->
+        <record id="redx_area_multi_company_rule" model="ir.rule">
+            <field name="name">RedX Area: Multi-company Access</field>
+            <field name="model_id" ref="model_redx_area"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="global" eval="True"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+    </data>
+</odoo>

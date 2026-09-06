@@ -1,0 +1,760 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Comprehensive Thanas/Upazilas for Bangladesh with Postal Codes -->
+
+        <!-- DHAKA DIVISION -->
+
+        <!-- Dhaka District Thanas -->
+        <record id="thana_adabar" model="bangladesh.thana">
+            <field name="name">Adabar</field>
+            <field name="code">adabar</field>
+            <field name="postal_code">1207</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7710</field>
+            <field name="longitude">90.3651</field>
+        </record>
+
+        <record id="thana_badda" model="bangladesh.thana">
+            <field name="name">Badda</field>
+            <field name="code">badda</field>
+            <field name="postal_code">1212</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7815</field>
+            <field name="longitude">90.4262</field>
+        </record>
+
+        <record id="thana_banani" model="bangladesh.thana">
+            <field name="name">Banani</field>
+            <field name="code">banani</field>
+            <field name="postal_code">1213</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7939</field>
+            <field name="longitude">90.4066</field>
+        </record>
+
+        <record id="thana_baridhara" model="bangladesh.thana">
+            <field name="name">Baridhara</field>
+            <field name="code">baridhara</field>
+            <field name="postal_code">1212</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8103</field>
+            <field name="longitude">90.4125</field>
+        </record>
+
+        <record id="thana_cantonment" model="bangladesh.thana">
+            <field name="name">Cantonment</field>
+            <field name="code">cantonment</field>
+            <field name="postal_code">1206</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8103</field>
+            <field name="longitude">90.4125</field>
+        </record>
+
+        <record id="thana_darus_salam" model="bangladesh.thana">
+            <field name="name">Darus Salam</field>
+            <field name="code">darus_salam</field>
+            <field name="postal_code">1216</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8103</field>
+            <field name="longitude">90.3651</field>
+        </record>
+
+        <record id="thana_dhanmondi_enhanced" model="bangladesh.thana">
+            <field name="name">Dhanmondi</field>
+            <field name="code">dhanmondi_enhanced</field>
+            <field name="postal_code">1205</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7465</field>
+            <field name="longitude">90.3700</field>
+        </record>
+
+        <record id="thana_gulshan_enhanced" model="bangladesh.thana">
+            <field name="name">Gulshan</field>
+            <field name="code">gulshan_enhanced</field>
+            <field name="postal_code">1212</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7925</field>
+            <field name="longitude">90.4078</field>
+        </record>
+
+        <record id="thana_hazaribagh" model="bangladesh.thana">
+            <field name="name">Hazaribagh</field>
+            <field name="code">hazaribagh</field>
+            <field name="postal_code">1209</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7274</field>
+            <field name="longitude">90.3700</field>
+        </record>
+
+        <record id="thana_kafrul" model="bangladesh.thana">
+            <field name="name">Kafrul</field>
+            <field name="code">kafrul</field>
+            <field name="postal_code">1206</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7815</field>
+            <field name="longitude">90.3800</field>
+        </record>
+
+        <record id="thana_kalabagan" model="bangladesh.thana">
+            <field name="name">Kalabagan</field>
+            <field name="code">kalabagan</field>
+            <field name="postal_code">1205</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7387</field>
+            <field name="longitude">90.3756</field>
+        </record>
+
+        <record id="thana_khilgaon" model="bangladesh.thana">
+            <field name="name">Khilgaon</field>
+            <field name="code">khilgaon</field>
+            <field name="postal_code">1219</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7496</field>
+            <field name="longitude">90.4320</field>
+        </record>
+
+        <record id="thana_khilkhet" model="bangladesh.thana">
+            <field name="name">Khilkhet</field>
+            <field name="code">khilkhet</field>
+            <field name="postal_code">1229</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8275</field>
+            <field name="longitude">90.4203</field>
+        </record>
+
+        <record id="thana_lalbagh" model="bangladesh.thana">
+            <field name="name">Lalbagh</field>
+            <field name="code">lalbagh</field>
+            <field name="postal_code">1211</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7196</field>
+            <field name="longitude">90.3847</field>
+        </record>
+
+        <record id="thana_mirpur_enhanced" model="bangladesh.thana">
+            <field name="name">Mirpur</field>
+            <field name="code">mirpur_enhanced</field>
+            <field name="postal_code">1216</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8223</field>
+            <field name="longitude">90.3654</field>
+        </record>
+
+        <record id="thana_mohammadpur" model="bangladesh.thana">
+            <field name="name">Mohammadpur</field>
+            <field name="code">mohammadpur</field>
+            <field name="postal_code">1207</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7615</field>
+            <field name="longitude">90.3559</field>
+        </record>
+
+        <record id="thana_motijheel" model="bangladesh.thana">
+            <field name="name">Motijheel</field>
+            <field name="code">motijheel</field>
+            <field name="postal_code">1000</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7334</field>
+            <field name="longitude">90.4203</field>
+        </record>
+
+        <record id="thana_new_market" model="bangladesh.thana">
+            <field name="name">New Market</field>
+            <field name="code">new_market</field>
+            <field name="postal_code">1205</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7334</field>
+            <field name="longitude">90.3847</field>
+        </record>
+
+        <record id="thana_old_dhaka" model="bangladesh.thana">
+            <field name="name">Old Dhaka</field>
+            <field name="code">old_dhaka</field>
+            <field name="postal_code">1100</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7104</field>
+            <field name="longitude">90.4074</field>
+        </record>
+
+        <record id="thana_pallabi_enhanced" model="bangladesh.thana">
+            <field name="name">Pallabi</field>
+            <field name="code">pallabi_enhanced</field>
+            <field name="postal_code">1216</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8223</field>
+            <field name="longitude">90.3651</field>
+        </record>
+
+        <record id="thana_ramna_enhanced" model="bangladesh.thana">
+            <field name="name">Ramna</field>
+            <field name="code">ramna_enhanced</field>
+            <field name="postal_code">1000</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7387</field>
+            <field name="longitude">90.3944</field>
+        </record>
+
+        <record id="thana_rampura" model="bangladesh.thana">
+            <field name="name">Rampura</field>
+            <field name="code">rampura</field>
+            <field name="postal_code">1219</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7574</field>
+            <field name="longitude">90.4203</field>
+        </record>
+
+        <record id="thana_sabujbagh" model="bangladesh.thana">
+            <field name="name">Sabujbagh</field>
+            <field name="code">sabujbagh</field>
+            <field name="postal_code">1214</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7574</field>
+            <field name="longitude">90.4262</field>
+        </record>
+
+        <record id="thana_shah_ali" model="bangladesh.thana">
+            <field name="name">Shah Ali</field>
+            <field name="code">shah_ali</field>
+            <field name="postal_code">1216</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8275</field>
+            <field name="longitude">90.3651</field>
+        </record>
+
+        <record id="thana_shahbagh" model="bangladesh.thana">
+            <field name="name">Shahbagh</field>
+            <field name="code">shahbagh</field>
+            <field name="postal_code">1000</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7387</field>
+            <field name="longitude">90.3944</field>
+        </record>
+
+        <record id="thana_sher_e_bangla_nagar" model="bangladesh.thana">
+            <field name="name">Sher-e-Bangla Nagar</field>
+            <field name="code">sher_e_bangla_nagar</field>
+            <field name="postal_code">1207</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7710</field>
+            <field name="longitude">90.3700</field>
+        </record>
+
+        <record id="thana_tejgaon_enhanced" model="bangladesh.thana">
+            <field name="name">Tejgaon</field>
+            <field name="code">tejgaon_enhanced</field>
+            <field name="postal_code">1208</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7639</field>
+            <field name="longitude">90.3889</field>
+        </record>
+
+        <record id="thana_turag" model="bangladesh.thana">
+            <field name="name">Turag</field>
+            <field name="code">turag</field>
+            <field name="postal_code">1230</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8548</field>
+            <field name="longitude">90.3700</field>
+        </record>
+
+        <record id="thana_uttara_enhanced" model="bangladesh.thana">
+            <field name="name">Uttara</field>
+            <field name="code">uttara_enhanced</field>
+            <field name="postal_code">1230</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.8759</field>
+            <field name="longitude">90.3795</field>
+        </record>
+
+        <record id="thana_wari_enhanced" model="bangladesh.thana">
+            <field name="name">Wari</field>
+            <field name="code">wari_enhanced</field>
+            <field name="postal_code">1203</field>
+            <field name="district_id" ref="district_dhaka"/>
+            <field name="latitude">23.7196</field>
+            <field name="longitude">90.4203</field>
+        </record>
+
+        <!-- Gazipur District Thanas -->
+        <record id="thana_gazipur_sadar" model="bangladesh.thana">
+            <field name="name">Gazipur Sadar</field>
+            <field name="code">gazipur_sadar</field>
+            <field name="postal_code">1700</field>
+            <field name="district_id" ref="district_gazipur"/>
+            <field name="latitude">23.9999</field>
+            <field name="longitude">90.4203</field>
+        </record>
+
+        <record id="thana_kaliakair" model="bangladesh.thana">
+            <field name="name">Kaliakair</field>
+            <field name="code">kaliakair</field>
+            <field name="postal_code">1750</field>
+            <field name="district_id" ref="district_gazipur"/>
+            <field name="latitude">24.0548</field>
+            <field name="longitude">90.2203</field>
+        </record>
+
+        <record id="thana_kapasia" model="bangladesh.thana">
+            <field name="name">Kapasia</field>
+            <field name="code">kapasia</field>
+            <field name="postal_code">1730</field>
+            <field name="district_id" ref="district_gazipur"/>
+            <field name="latitude">24.0999</field>
+            <field name="longitude">90.6203</field>
+        </record>
+
+        <record id="thana_sreepur" model="bangladesh.thana">
+            <field name="name">Sreepur</field>
+            <field name="code">sreepur</field>
+            <field name="postal_code">1740</field>
+            <field name="district_id" ref="district_gazipur"/>
+            <field name="latitude">24.3000</field>
+            <field name="longitude">90.4500</field>
+        </record>
+
+        <record id="thana_tongi" model="bangladesh.thana">
+            <field name="name">Tongi</field>
+            <field name="code">tongi</field>
+            <field name="postal_code">1711</field>
+            <field name="district_id" ref="district_gazipur"/>
+            <field name="latitude">23.8978</field>
+            <field name="longitude">90.4026</field>
+        </record>
+
+        <!-- Narayanganj District Thanas -->
+        <record id="thana_narayanganj_sadar" model="bangladesh.thana">
+            <field name="name">Narayanganj Sadar</field>
+            <field name="code">narayanganj_sadar</field>
+            <field name="postal_code">1400</field>
+            <field name="district_id" ref="district_narayanganj"/>
+            <field name="latitude">23.6238</field>
+            <field name="longitude">90.4969</field>
+        </record>
+
+        <record id="thana_araihazar" model="bangladesh.thana">
+            <field name="name">Araihazar</field>
+            <field name="code">araihazar</field>
+            <field name="postal_code">1450</field>
+            <field name="district_id" ref="district_narayanganj"/>
+            <field name="latitude">23.7925</field>
+            <field name="longitude">90.6531</field>
+        </record>
+
+        <record id="thana_bandar" model="bangladesh.thana">
+            <field name="name">Bandar</field>
+            <field name="code">bandar</field>
+            <field name="postal_code">1410</field>
+            <field name="district_id" ref="district_narayanganj"/>
+            <field name="latitude">23.6238</field>
+            <field name="longitude">90.4969</field>
+        </record>
+
+        <record id="thana_rupganj" model="bangladesh.thana">
+            <field name="name">Rupganj</field>
+            <field name="code">rupganj</field>
+            <field name="postal_code">1460</field>
+            <field name="district_id" ref="district_narayanganj"/>
+            <field name="latitude">23.7627</field>
+            <field name="longitude">90.5297</field>
+        </record>
+
+        <record id="thana_sonargaon" model="bangladesh.thana">
+            <field name="name">Sonargaon</field>
+            <field name="code">sonargaon</field>
+            <field name="postal_code">1440</field>
+            <field name="district_id" ref="district_narayanganj"/>
+            <field name="latitude">23.6478</field>
+            <field name="longitude">90.6159</field>
+        </record>
+
+        <!-- CHITTAGONG DIVISION -->
+
+        <!-- Chattogram District Thanas -->
+        <record id="thana_chattogram_kotwali" model="bangladesh.thana">
+            <field name="name">Kotwali</field>
+            <field name="code">chattogram_kotwali</field>
+            <field name="postal_code">4000</field>
+            <field name="district_id" ref="district_chattogram"/>
+            <field name="latitude">22.3569</field>
+            <field name="longitude">91.7832</field>
+        </record>
+
+        <record id="thana_panchlaish" model="bangladesh.thana">
+            <field name="name">Panchlaish</field>
+            <field name="code">panchlaish</field>
+            <field name="postal_code">4203</field>
+            <field name="district_id" ref="district_chattogram"/>
+            <field name="latitude">22.3384</field>
+            <field name="longitude">91.7832</field>
+        </record>
+
+        <record id="thana_double_mooring" model="bangladesh.thana">
+            <field name="name">Double Mooring</field>
+            <field name="code">double_mooring</field>
+            <field name="postal_code">4100</field>
+            <field name="district_id" ref="district_chattogram"/>
+            <field name="latitude">22.3384</field>
+            <field name="longitude">91.8206</field>
+        </record>
+
+        <record id="thana_halishahar" model="bangladesh.thana">
+            <field name="name">Halishahar</field>
+            <field name="code">halishahar</field>
+            <field name="postal_code">4216</field>
+            <field name="district_id" ref="district_chattogram"/>
+            <field name="latitude">22.3384</field>
+            <field name="longitude">91.7458</field>
+        </record>
+
+        <record id="thana_khulshi" model="bangladesh.thana">
+            <field name="name">Khulshi</field>
+            <field name="code">khulshi</field>
+            <field name="postal_code">4225</field>
+            <field name="district_id" ref="district_chattogram"/>
+            <field name="latitude">22.3384</field>
+            <field name="longitude">91.8206</field>
+        </record>
+
+        <!-- SYLHET DIVISION -->
+
+        <!-- Sylhet District Thanas -->
+        <record id="thana_sylhet_sadar" model="bangladesh.thana">
+            <field name="name">Sylhet Sadar</field>
+            <field name="code">sylhet_sadar</field>
+            <field name="postal_code">3100</field>
+            <field name="district_id" ref="district_sylhet"/>
+            <field name="latitude">24.8949</field>
+            <field name="longitude">91.8687</field>
+        </record>
+
+        <record id="thana_balaganj" model="bangladesh.thana">
+            <field name="name">Balaganj</field>
+            <field name="code">balaganj</field>
+            <field name="postal_code">3113</field>
+            <field name="district_id" ref="district_sylhet"/>
+            <field name="latitude">24.7000</field>
+            <field name="longitude">91.6687</field>
+        </record>
+
+        <record id="thana_beanibazar" model="bangladesh.thana">
+            <field name="name">Beanibazar</field>
+            <field name="code">beanibazar</field>
+            <field name="postal_code">3170</field>
+            <field name="district_id" ref="district_sylhet"/>
+            <field name="latitude">24.6733</field>
+            <field name="longitude">91.9687</field>
+        </record>
+
+        <record id="thana_bishwanath" model="bangladesh.thana">
+            <field name="name">Bishwanath</field>
+            <field name="code">bishwanath</field>
+            <field name="postal_code">3130</field>
+            <field name="district_id" ref="district_sylhet"/>
+            <field name="latitude">24.8500</field>
+            <field name="longitude">91.4687</field>
+        </record>
+
+        <record id="thana_companiganj" model="bangladesh.thana">
+            <field name="name">Companiganj</field>
+            <field name="code">companiganj</field>
+            <field name="postal_code">3120</field>
+            <field name="district_id" ref="district_sylhet"/>
+            <field name="latitude">24.7500</field>
+            <field name="longitude">91.9000</field>
+        </record>
+
+        <!-- RAJSHAHI DIVISION -->
+
+        <!-- Rajshahi District Thanas -->
+        <record id="thana_rajshahi_sadar" model="bangladesh.thana">
+            <field name="name">Rajshahi Sadar</field>
+            <field name="code">rajshahi_sadar</field>
+            <field name="postal_code">6000</field>
+            <field name="district_id" ref="district_rajshahi"/>
+            <field name="latitude">24.3745</field>
+            <field name="longitude">88.6042</field>
+        </record>
+
+        <record id="thana_bagha" model="bangladesh.thana">
+            <field name="name">Bagha</field>
+            <field name="code">bagha</field>
+            <field name="postal_code">6030</field>
+            <field name="district_id" ref="district_rajshahi"/>
+            <field name="latitude">24.4800</field>
+            <field name="longitude">88.7000</field>
+        </record>
+
+        <record id="thana_charghat" model="bangladesh.thana">
+            <field name="name">Charghat</field>
+            <field name="code">charghat</field>
+            <field name="postal_code">6040</field>
+            <field name="district_id" ref="district_rajshahi"/>
+            <field name="latitude">24.4200</field>
+            <field name="longitude">88.9000</field>
+        </record>
+
+        <record id="thana_durgapur" model="bangladesh.thana">
+            <field name="name">Durgapur</field>
+            <field name="code">durgapur</field>
+            <field name="postal_code">6020</field>
+            <field name="district_id" ref="district_rajshahi"/>
+            <field name="latitude">24.3500</field>
+            <field name="longitude">88.8500</field>
+        </record>
+
+        <record id="thana_godagari" model="bangladesh.thana">
+            <field name="name">Godagari</field>
+            <field name="code">godagari</field>
+            <field name="postal_code">6010</field>
+            <field name="district_id" ref="district_rajshahi"/>
+            <field name="latitude">24.4500</field>
+            <field name="longitude">88.3300</field>
+        </record>
+
+        <!-- RANGPUR DIVISION -->
+
+        <!-- Rangpur District Thanas -->
+        <record id="thana_rangpur_sadar" model="bangladesh.thana">
+            <field name="name">Rangpur Sadar</field>
+            <field name="code">rangpur_sadar</field>
+            <field name="postal_code">5400</field>
+            <field name="district_id" ref="district_rangpur"/>
+            <field name="latitude">25.7439</field>
+            <field name="longitude">89.2752</field>
+        </record>
+
+        <record id="thana_badarganj" model="bangladesh.thana">
+            <field name="name">Badarganj</field>
+            <field name="code">badarganj</field>
+            <field name="postal_code">5450</field>
+            <field name="district_id" ref="district_rangpur"/>
+            <field name="latitude">25.6700</field>
+            <field name="longitude">89.0500</field>
+        </record>
+
+        <record id="thana_gangachara" model="bangladesh.thana">
+            <field name="name">Gangachara</field>
+            <field name="code">gangachara</field>
+            <field name="postal_code">5410</field>
+            <field name="district_id" ref="district_rangpur"/>
+            <field name="latitude">25.7900</field>
+            <field name="longitude">89.2200</field>
+        </record>
+
+        <record id="thana_kaunia" model="bangladesh.thana">
+            <field name="name">Kaunia</field>
+            <field name="code">kaunia</field>
+            <field name="postal_code">5420</field>
+            <field name="district_id" ref="district_rangpur"/>
+            <field name="latitude">25.9300</field>
+            <field name="longitude">89.4300</field>
+        </record>
+
+        <record id="thana_mithapukur" model="bangladesh.thana">
+            <field name="name">Mithapukur</field>
+            <field name="code">mithapukur</field>
+            <field name="postal_code">5460</field>
+            <field name="district_id" ref="district_rangpur"/>
+            <field name="latitude">25.5500</field>
+            <field name="longitude">89.2700</field>
+        </record>
+
+        <!-- KHULNA DIVISION -->
+
+        <!-- Khulna District Thanas -->
+        <record id="thana_khulna_sadar" model="bangladesh.thana">
+            <field name="name">Khulna Sadar</field>
+            <field name="code">khulna_sadar</field>
+            <field name="postal_code">9000</field>
+            <field name="district_id" ref="district_khulna"/>
+            <field name="latitude">22.8456</field>
+            <field name="longitude">89.5403</field>
+        </record>
+
+        <record id="thana_batiaghata" model="bangladesh.thana">
+            <field name="name">Batiaghata</field>
+            <field name="code">batiaghata</field>
+            <field name="postal_code">9260</field>
+            <field name="district_id" ref="district_khulna"/>
+            <field name="latitude">22.7000</field>
+            <field name="longitude">89.5200</field>
+        </record>
+
+        <record id="thana_dacope" model="bangladesh.thana">
+            <field name="name">Dacope</field>
+            <field name="code">dacope</field>
+            <field name="postal_code">9270</field>
+            <field name="district_id" ref="district_khulna"/>
+            <field name="latitude">22.6700</field>
+            <field name="longitude">89.4800</field>
+        </record>
+
+        <record id="thana_dumuria" model="bangladesh.thana">
+            <field name="name">Dumuria</field>
+            <field name="code">dumuria</field>
+            <field name="postal_code">9350</field>
+            <field name="district_id" ref="district_khulna"/>
+            <field name="latitude">22.8100</field>
+            <field name="longitude">89.4300</field>
+        </record>
+
+        <record id="thana_digholia" model="bangladesh.thana">
+            <field name="name">Digholia</field>
+            <field name="code">digholia</field>
+            <field name="postal_code">9210</field>
+            <field name="district_id" ref="district_khulna"/>
+            <field name="latitude">22.8800</field>
+            <field name="longitude">89.5800</field>
+        </record>
+
+        <!-- BARISAL DIVISION -->
+
+        <!-- Barisal District Thanas -->
+        <record id="thana_barisal_sadar" model="bangladesh.thana">
+            <field name="name">Barisal Sadar</field>
+            <field name="code">barisal_sadar</field>
+            <field name="postal_code">8200</field>
+            <field name="district_id" ref="district_barisal"/>
+            <field name="latitude">22.7010</field>
+            <field name="longitude">90.3535</field>
+        </record>
+
+        <record id="thana_agailjhara" model="bangladesh.thana">
+            <field name="name">Agailjhara</field>
+            <field name="code">agailjhara</field>
+            <field name="postal_code">8211</field>
+            <field name="district_id" ref="district_barisal"/>
+            <field name="latitude">22.8000</field>
+            <field name="longitude">90.2000</field>
+        </record>
+
+        <record id="thana_babuganj" model="bangladesh.thana">
+            <field name="name">Babuganj</field>
+            <field name="code">babuganj</field>
+            <field name="postal_code">8220</field>
+            <field name="district_id" ref="district_barisal"/>
+            <field name="latitude">22.8300</field>
+            <field name="longitude">90.4000</field>
+        </record>
+
+        <record id="thana_bakerganj" model="bangladesh.thana">
+            <field name="name">Bakerganj</field>
+            <field name="code">bakerganj</field>
+            <field name="postal_code">8230</field>
+            <field name="district_id" ref="district_barisal"/>
+            <field name="latitude">22.9000</field>
+            <field name="longitude">90.3800</field>
+        </record>
+
+        <record id="thana_banaripara" model="bangladesh.thana">
+            <field name="name">Banaripara</field>
+            <field name="code">banaripara</field>
+            <field name="postal_code">8250</field>
+            <field name="district_id" ref="district_barisal"/>
+            <field name="latitude">22.9500</field>
+            <field name="longitude">90.1800</field>
+        </record>
+
+        <!-- MYMENSINGH DIVISION -->
+
+        <!-- Mymensingh District Thanas -->
+        <record id="thana_mymensingh_sadar" model="bangladesh.thana">
+            <field name="name">Mymensingh Sadar</field>
+            <field name="code">mymensingh_sadar</field>
+            <field name="postal_code">2200</field>
+            <field name="district_id" ref="district_mymensingh"/>
+            <field name="latitude">24.7471</field>
+            <field name="longitude">90.4203</field>
+        </record>
+
+        <record id="thana_bhaluka" model="bangladesh.thana">
+            <field name="name">Bhaluka</field>
+            <field name="code">bhaluka</field>
+            <field name="postal_code">2240</field>
+            <field name="district_id" ref="district_mymensingh"/>
+            <field name="latitude">24.6000</field>
+            <field name="longitude">90.3500</field>
+        </record>
+
+        <record id="thana_dhobaura" model="bangladesh.thana">
+            <field name="name">Dhobaura</field>
+            <field name="code">dhobaura</field>
+            <field name="postal_code">2330</field>
+            <field name="district_id" ref="district_mymensingh"/>
+            <field name="latitude">24.8500</field>
+            <field name="longitude">90.1000</field>
+        </record>
+
+        <record id="thana_fulbaria" model="bangladesh.thana">
+            <field name="name">Fulbaria</field>
+            <field name="code">fulbaria</field>
+            <field name="postal_code">2216</field>
+            <field name="district_id" ref="district_mymensingh"/>
+            <field name="latitude">24.6800</field>
+            <field name="longitude">90.6500</field>
+        </record>
+
+        <record id="thana_gaffargaon" model="bangladesh.thana">
+            <field name="name">Gaffargaon</field>
+            <field name="code">gaffargaon</field>
+            <field name="postal_code">2230</field>
+            <field name="district_id" ref="district_mymensingh"/>
+            <field name="latitude">24.4300</field>
+            <field name="longitude">90.5700</field>
+        </record>
+
+        <!-- ADDITIONAL POPULAR THANAS FOR BETTER COVERAGE -->
+
+        <!-- Cox's Bazar District -->
+        <record id="thana_coxs_bazar_sadar" model="bangladesh.thana">
+            <field name="name">Cox's Bazar Sadar</field>
+            <field name="code">coxs_bazar_sadar</field>
+            <field name="postal_code">4700</field>
+            <field name="district_id" ref="district_coxs_bazar"/>
+            <field name="latitude">21.4272</field>
+            <field name="longitude">91.9776</field>
+        </record>
+
+        <!-- Cumilla District -->
+        <record id="thana_cumilla_sadar" model="bangladesh.thana">
+            <field name="name">Cumilla Sadar</field>
+            <field name="code">cumilla_sadar</field>
+            <field name="postal_code">3500</field>
+            <field name="district_id" ref="district_cumilla"/>
+            <field name="latitude">23.4607</field>
+            <field name="longitude">91.1809</field>
+        </record>
+
+        <!-- Bogura District -->
+        <record id="thana_bogura_sadar" model="bangladesh.thana">
+            <field name="name">Bogura Sadar</field>
+            <field name="code">bogura_sadar</field>
+            <field name="postal_code">5800</field>
+            <field name="district_id" ref="district_bogura"/>
+            <field name="latitude">24.8465</field>
+            <field name="longitude">89.3776</field>
+        </record>
+
+        <!-- Jessore District -->
+        <record id="thana_jessore_sadar" model="bangladesh.thana">
+            <field name="name">Jessore Sadar</field>
+            <field name="code">jessore_sadar</field>
+            <field name="postal_code">7400</field>
+            <field name="district_id" ref="district_jessore"/>
+            <field name="latitude">23.1685</field>
+            <field name="longitude">89.2128</field>
+        </record>
+
+        <!-- Pabna District -->
+        <record id="thana_pabna_sadar" model="bangladesh.thana">
+            <field name="name">Pabna Sadar</field>
+            <field name="code">pabna_sadar</field>
+            <field name="postal_code">6600</field>
+            <field name="district_id" ref="district_pabna"/>
+            <field name="latitude">24.0064</field>
+            <field name="longitude">89.2372</field>
+        </record>
+
+    </data>
+</odoo>

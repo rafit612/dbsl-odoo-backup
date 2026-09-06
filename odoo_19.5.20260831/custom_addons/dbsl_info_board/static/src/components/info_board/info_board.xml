@@ -1,0 +1,144 @@
+<templates>
+    <t t-name="dbsl_info_board.InfoBoard">
+        <div class="dbsl-background"/>
+        <div class="dbsl-info-board">
+            
+            <t t-if="!this.state.loading">
+                <!-- 1. Header Section (Greeting, Clock, Check-in) -->
+                <div class="dbsl-header-widget dbsl-card span-full">
+                    <div class="header-left">
+                        <t t-if="this.state.data.employee">
+                            <h1>Good Morning, <t t-out="this.state.data.employee.name"/></h1>
+                        </t>
+                        <t t-else="">
+                            <h1>Welcome to Dashboard</h1>
+                        </t>
+                    </div>
+                    
+                    <div class="header-right">
+                        <t t-if="this.settings.show_check_in_time">
+                            <div class="dbsl-checkin-badge" t-if="this.state.data.check_in and this.state.data.check_in.checked_in">
+                                <i class="fa fa-check-circle me-2"/>
+                                <span>Checked In: <t t-out="this.state.data.check_in.time"/></span>
+                            </div>
+                            <div class="dbsl-checkin-badge not-checked-in" t-if="!this.state.data.check_in or !this.state.data.check_in.checked_in">
+                                <i class="fa fa-clock-o me-2"/>
+                                <span>Not Checked In</span>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- Birthday Banner -->
+                <WidgetBirthday
+                    t-if="this.settings.show_birthday_wishes"
+                    birthdays="this.state.data.birthdays || []"
+                    specialDays="this.state.data.special_days || []"
+                    class="'span-full mb-3'"/>
+
+                <!-- 2. Main Grid -->
+                <div class="dbsl-dashboard-grid">
+
+                    <!-- Clock & Calendar Widget (New - Restored) -->
+                    <div class="dbsl-card span-2 dbsl-clock-card dbsl-clickable"
+                         t-on-click="() => this.openAction('calendar.action_calendar_event')">
+                         <WidgetClock calendars="this.state.data.calendars || {}" settings="this.settings"/>
+                    </div>
+                    
+                    <!-- Ramadan Widget (New - Restored) -->
+                    <t t-set="is_ramadan_active" t-value="this.settings.show_ramadan_info and this.state.data.ramadan and this.state.data.ramadan.is_ramadan"/>
+                    
+                    <div class="dbsl-card span-2 dbsl-ramadan-wrapper" t-if="is_ramadan_active">
+                         <WidgetRamadan ramadan="this.state.data.ramadan"/>
+                    </div>
+                    
+                    <!-- Salat Times (Conditional Span) -->
+                    <!-- If Ramadan is active: span-full (New row). If not: span-2 (Next to clock) -->
+                    <div t-attf-class="dbsl-card dbsl-salat-wrapper #{is_ramadan_active ? 'span-full' : 'span-2'}" 
+                         t-if="this.settings.show_salat_times">
+                         <WidgetSalat salatTimes="this.state.data.salat_times"/>
+                    </div>
+
+                    <!-- Stats Row 1 -->
+                    <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_project_stats"
+                         t-on-click="() => this.openAction('project.open_view_project_all')">
+                        <div class="dbsl-card-header">
+                            <div class="dbsl-card-icon"><i class="fa fa-tasks"/></div>
+                            <h3>Projects</h3>
+                        </div>
+                        <WidgetProjects projectStats="this.state.data.project_stats"/>
+                    </div>
+
+                    <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_check_in_time"
+                         t-on-click="() => this.openAction('hr_attendance.hr_attendance_action_my_attendances')">
+                        <div class="dbsl-card-header">
+                            <div class="dbsl-card-icon"><i class="fa fa-clock-o"/></div>
+                            <h3>Attendance</h3>
+                        </div>
+                        <WidgetCheckin checkIn="this.state.data.check_in"/>
+                        <!-- Remove older header widget if using this card -->
+                    </div>
+
+                    <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_sales_stats"
+                         t-on-click="() => this.openAction('sale.action_quotations_with_onboarding')">
+                        <div class="dbsl-card-header">
+                            <div class="dbsl-card-icon"><i class="fa fa-line-chart"/></div>
+                            <h3>Sales</h3>
+                        </div>
+                        <WidgetSales salesStats="this.state.data.sales_stats"/>
+                    </div>
+
+                    <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_holidays"
+                         t-on-click="() => this.openAction('hr_holidays.action_hr_holidays_dashboard')">
+                        <div class="dbsl-card-header">
+                            <div class="dbsl-card-icon"><i class="fa fa-calendar-check-o"/></div>
+                            <h3>Holidays</h3>
+                        </div>
+                        <WidgetHolidays 
+                            holidays="this.state.data.holidays || []"
+                            mandatoryDays="this.state.data.mandatory_days || []"/>
+                    </div>
+
+                    <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_time_off_summary"
+                         t-on-click="() => this.openAction('hr_holidays.action_hr_holidays_dashboard')">
+                        <div class="dbsl-card-header">
+                            <div class="dbsl-card-icon"><i class="fa fa-plane"/></div>
+                            <h3>Time Off</h3>
+                        </div>
+                        <WidgetTimeoff timeOff="this.state.data.time_off"/>
+                    </div>
+
+                    <!-- Notices (Span 2 to maximize readability) -->
+                    <div class="dbsl-card span-2 dbsl-clickable" t-if="this.settings.show_notices"
+                         t-on-click="() => this.openAction('dbsl_info_board.dbsl_notice_action')">
+                        <div class="dbsl-card-header">
+                            <div class="dbsl-card-icon"><i class="fa fa-bell"/></div>
+                            <h3>Notices</h3>
+                        </div>
+                         <WidgetNotice notices="this.state.data.notices || []"/>
+                    </div>
+
+                </div>
+
+                <!-- 3. Apps Grid Footer -->
+                <div class="dbsl-apps-container">
+                    <t t-foreach="this.apps" t-as="app" t-key="app.id">
+                        <a class="dbsl-app-item" t-on-click="() => this.onClickModule(app)">
+                            <img t-if="app.webIcon" class="dbsl-app-icon" t-attf-src="{{app.webIconData}}"/>
+                            <img t-if="!app.webIcon" class="dbsl-app-icon" src="/dbsl_info_board/static/src/img/default_icon.png"/>
+                            <p t-out="app.name"/>
+                        </a>
+                    </t>
+                </div>
+
+            </t>
+            
+            <t t-else="">
+                 <div class="dbsl-loading">
+                    <i class="fa fa-circle-o-notch fa-spin fa-3x"/>
+                </div>
+            </t>
+
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_project_project_form_inherit_re" model="ir.ui.view">
+        <field name="name">project.project.form.inherit.real_estate</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+
+            <!-- Smart-button row above the title -->
+            <xpath expr="//sheet" position="inside">
+                <div class="oe_button_box" name="re_button_box">
+                    <button name="action_view_installment_plans" type="object" class="oe_stat_button" icon="fa-list">
+                        <field name="plan_count" widget="statinfo" string="Plans"/>
+                    </button>
+                    <button name="action_view_investments" type="object" class="oe_stat_button" icon="fa-money">
+                        <field name="investment_count" widget="statinfo" string="Investments"/>
+                    </button>
+                    <button name="action_view_investors" type="object" class="oe_stat_button" icon="fa-id-card-o">
+                        <field name="investor_count" widget="statinfo" string="Investors"/>
+                    </button>
+                    <button name="action_view_customers" type="object" class="oe_stat_button" icon="fa-users">
+                        <field name="customer_count" widget="statinfo" string="Customers"/>
+                    </button>
+                    <button name="action_view_salesmen" type="object" class="oe_stat_button" icon="fa-user-circle-o">
+                        <field name="salesman_count" widget="statinfo" string="Salesmen"/>
+                    </button>
+                    <button name="action_view_commissions" type="object" class="oe_stat_button" icon="fa-percent">
+                        <field name="commission_count" widget="statinfo" string="Commissions"/>
+                    </button>
+                    <button name="action_view_sale_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="sale_order_count == 0" groups="sales_team.group_sale_salesman">
+                        <field name="sale_order_count" widget="statinfo" string="Sale Orders"/>
+                    </button>
+                    <button name="action_view_amount_splits" type="object" class="oe_stat_button" icon="fa-pie-chart" invisible="amount_split_count == 0">
+                        <field name="amount_split_count" widget="statinfo" string="Amount Splits"/>
+                    </button>
+                </div>
+
+                <notebook>
+                    <page string="Real Estate / Investment" name="real_estate">
+                        <group>
+                            <group>
+                                <field name="is_real_estate"/>
+                                <field name="project_type_id" options="{'no_quick_create': True}"/>
+                                <field name="project_code"/>
+                                <field name="total_units"/>
+                                <field name="units_sold"/>
+                                <field name="units_available"/>
+                            </group>
+                            <group>
+                                <field name="capital_target"/>
+                                <field name="capital_raised"/>
+                                <field name="total_sales_amount"/>
+                                <field name="total_commission_paid"/>
+                                <field name="total_royalty_paid"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                        </group>
+                        <field name="royalty_config_id">
+                            <list>
+                                <field name="frequency"/>
+                                <field name="investor_share_percent"/>
+                                <field name="staff_share_percent"/>
+                                <field name="total_payout_percent"/>
+                            </list>
+                        </field>
+
+                        <separator string="Investment Royalty Defaults" invisible="not is_real_estate"/>
+                        <group invisible="not is_real_estate">
+                            <group string="Investment Limits">
+                                <field name="investment_min_amount"/>
+                                <field name="investment_max_amount"/>
+                                <field name="allow_investor_transfer"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                            <group string="Implementation">
+                                <field name="implementation_duration"/>
+                                <field name="implementation_duration_unit"/>
+                            </group>
+                        </group>
+                        <group invisible="not is_real_estate">
+                            <group string="Royalty Schedule">
+                                <field name="royalty_interval_value"/>
+                                <field name="royalty_interval_unit"/>
+                                <field name="royalty_tenure_value"/>
+                                <field name="royalty_tenure_unit"/>
+                            </group>
+                            <group string="Royalty Amount">
+                                <field name="royalty_type"/>
+                                <field name="royalty_percent" invisible="royalty_type != 'percent'"/>
+                                <field name="fixed_royalty_amount" invisible="royalty_type != 'fixed'"/>
+                            </group>
+                        </group>
+                        <group invisible="not is_real_estate">
+                            <group string="Amount Split (overrides product; must total 100%)">
+                                <field name="split_company_percent"/>
+                                <field name="split_agency_percent"/>
+                                <field name="split_commission_percent"/>
+                                <label for="renewal_start_value"/>
+                                <div class="o_row">
+                                    <field name="renewal_start_value"/>
+                                    <field name="renewal_start_unit"/>
+                                </div>
+                                <field name="commission_deduction_percent"/>
+                                <field name="split_special_bonus_percent" readonly="1" help="Reserved bucket; distribution not active yet."/>
+                            </group>
+                            <group>
+                                <div class="text-muted" colspan="2">
+                                    When an investment under this project is funded, the amount is
+                                    recorded in parts: Company / Agency / Commission (designation) /
+                                    In-charge / Special Bonus — they must total 100%.
+                                    Leave empty to use the product's percentages.
+                                </div>
+                            </group>
+                        </group>
+                        <group invisible="not is_real_estate">
+                            <group string="In-charge Commission (overrides product)">
+                                <field name="incharge_type"/>
+                                <field name="incharge_percent"/>
+                                <field name="incharge_base_price" invisible="incharge_type != 'above_base'"/>
+                                <field name="incharge_declining"/>
+                            </group>
+                            <group string="In-charge Renewal Year Rates" invisible="not incharge_declining">
+                                <field name="incharge_year_rate_ids" nolabel="1" colspan="2">
+                                    <list editable="bottom">
+                                        <field name="year_number"/>
+                                        <field name="rate"/>
+                                    </list>
+                                </field>
+                            </group>
+                        </group>
+
+                        <!-- Payment Min/Max Defaults -->
+                        <separator string="Payment Min/Max Defaults" invisible="not is_real_estate"/>
+                        <div class="text-muted" style="margin-bottom:8px;" invisible="not is_real_estate">
+                            <i class="fa fa-info-circle me-1"/>
+                            Set default payment type limits for all products in this project.
+                            Individual products can override these in their own RE Specs tab.
+                        </div>
+                        <field name="payment_min_max_ids" nolabel="1"
+                               invisible="not is_real_estate">
+                            <list editable="bottom">
+                                <field name="payment_type_id"/>
+                                <field name="amount_basis"/>
+                                <field name="min_percent"
+                                       invisible="amount_basis not in ['percent_of_total','percent_of_selling_price']"/>
+                                <field name="max_percent"
+                                       invisible="amount_basis not in ['percent_of_total','percent_of_selling_price']"/>
+                                <field name="min_amount" widget="monetary"
+                                       invisible="amount_basis != 'fixed'"/>
+                                <field name="max_amount" widget="monetary"
+                                       invisible="amount_basis != 'fixed'"/>
+                                <field name="per_unit_amount" widget="monetary"
+                                       invisible="amount_basis != 'per_unit_area'"/>
+                                <field name="per_unit_uom_id"
+                                       invisible="amount_basis != 'per_unit_area'"/>
+                                <field name="notes" optional="hide"/>
+                                <field name="currency_id" column_invisible="1"/>
+                            </list>
+                        </field>
+                    </page>
+
+                    <page string="KPIs" name="re_kpis" invisible="not is_real_estate">
+                        <group>
+                            <group string="Capital">
+                                <field name="capital_raised" readonly="1"/>
+                                <field name="capital_target" readonly="1"/>
+                            </group>
+                            <group string="Inventory">
+                                <field name="total_units" readonly="1"/>
+                                <field name="units_sold" readonly="1"/>
+                                <field name="units_available" readonly="1"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Payouts">
+                                <field name="total_commission_paid" readonly="1"/>
+                                <field name="total_royalty_paid" readonly="1"/>
+                            </group>
+                            <group string="Sales">
+                                <field name="total_sales_amount" readonly="1"/>
+                            </group>
+                        </group>
+                        <separator string="Top 5 Customers (by sales amount)"/>
+                        <field name="installment_plan_ids" readonly="1" nolabel="1">
+                            <list limit="5" decoration-success="state in ['confirmed','in_progress','completed']">
+                                <field name="name"/>
+                                <field name="partner_id"/>
+                                <field name="employee_id"/>
+                                <field name="total_amount" widget="monetary" sum="Sales"/>
+                                <field name="state" widget="badge"/>
+                                <field name="currency_id" invisible="1"/>
+                            </list>
+                        </field>
+                        <separator string="Investors"/>
+                        <field name="investment_record_ids" readonly="1" nolabel="1">
+                            <list limit="5" decoration-success="state in ['confirmed','active','matured']">
+                                <field name="partner_id"/>
+                                <field name="tier_id"/>
+                                <field name="amount" widget="monetary" sum="Capital"/>
+                                <field name="start_date"/>
+                                <field name="end_date"/>
+                                <field name="state" widget="badge"/>
+                                <field name="currency_id" invisible="1"/>
+                            </list>
+                        </field>
+                    </page>
+                </notebook>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Project type list + form -->
+    <record id="view_installment_project_type_list" model="ir.ui.view">
+        <field name="name">installment.project.type.list</field>
+        <field name="model">installment.project.type</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="icon"/>
+                <field name="color" widget="color_picker"/>
+                <field name="project_count"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_installment_project_type_form" model="ir.ui.view">
+        <field name="name">installment.project.type.form</field>
+        <field name="model">installment.project.type</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_projects" type="object" class="oe_stat_button" icon="fa-cubes" invisible="project_count == 0">
+                            <field name="project_count" widget="statinfo" string="Projects"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Real Estate"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="icon" placeholder="fa-building"/>
+                            <field name="color" widget="color_picker"/>
+                        </group>
+                        <group>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="Description (optional)"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_installment_project_type" model="ir.actions.act_window">
+        <field name="name">Project Types</field>
+        <field name="res_model">installment.project.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_real_estate_projects" model="ir.actions.act_window">
+        <field name="name">Real Estate Projects</field>
+        <field name="res_model">project.project</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_real_estate', '=', True)]</field>
+        <field name="context">{'default_is_real_estate': True, 'kanban_view_ref': 'installment_management.view_project_real_estate_kanban'}</field>
+    </record>
+
+</odoo>

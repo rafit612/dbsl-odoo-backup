@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Session Notification Cron Jobs
+LOCATION: healthcare_system/data/session_notification_cron.xml
+-->
+<odoo>
+    <data noupdate="1">
+
+        <!-- Cron Job: Check for Missed Sessions -->
+        <record id="cron_check_missed_sessions" model="ir.cron">
+            <field name="name">Hospital: Check for Missed Sessions</field>
+            <field name="model_id" ref="model_hospital_service_session_payment"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_check_missed_sessions()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Cron Job: Check for Overdue Payments -->
+        <record id="cron_check_overdue_payments" model="ir.cron">
+            <field name="name">Hospital: Check for Overdue Payments</field>
+            <field name="model_id" ref="model_hospital_service_session_payment"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_check_overdue_payments()</field>
+            <field name="interval_number">2</field>
+            <field name="interval_type">hours</field>
+            <field name="active">True</field>
+        </record>
+
+        <!-- Cron Job: Daily Session Reminders -->
+        <record id="cron_daily_session_reminders" model="ir.cron">
+            <field name="name">Hospital: Daily Session Reminders</field>
+            <field name="model_id" ref="model_hospital_service_session_payment"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_send_daily_reminders()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active">True</field>
+        </record>
+
+    </data>
+</odoo>

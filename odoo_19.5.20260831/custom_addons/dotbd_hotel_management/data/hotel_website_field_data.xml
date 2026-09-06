@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!--
+            Default booking-form configuration, shared by every property that
+            has none of its own. Deliberately short: the fields a resort really
+            cannot do without are a name, a way to reach the guest, and how
+            many people are coming. Anything more is opt-in per property,
+            because asking for a postcode and a flight number up front loses
+            bookings that a phone call would have won.
+        -->
+
+        <record id="website_field_guest_name" model="hotel.website.field">
+            <field name="field_key">guest_name</field>
+            <field name="sequence">10</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="True"/>
+            <field name="placeholder">Full name as on your ID</field>
+        </record>
+
+        <record id="website_field_guest_mobile" model="hotel.website.field">
+            <field name="field_key">guest_mobile</field>
+            <field name="sequence">20</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="True"/>
+            <field name="placeholder">01XXXXXXXXX</field>
+            <field name="help_text">We will send your confirmation to this number.</field>
+        </record>
+
+        <record id="website_field_guest_email" model="hotel.website.field">
+            <field name="field_key">guest_email</field>
+            <field name="sequence">30</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="True"/>
+            <field name="placeholder">you@example.com</field>
+        </record>
+
+        <record id="website_field_adults" model="hotel.website.field">
+            <field name="field_key">adults</field>
+            <field name="sequence">40</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="True"/>
+        </record>
+
+        <record id="website_field_children" model="hotel.website.field">
+            <field name="field_key">children</field>
+            <field name="sequence">50</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="False"/>
+            <field name="help_text">We will ask each child's age so we can apply the right child policy.</field>
+        </record>
+
+        <record id="website_field_guest_address" model="hotel.website.field">
+            <field name="field_key">guest_address</field>
+            <field name="sequence">60</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="website_field_guest_city" model="hotel.website.field">
+            <field name="field_key">guest_city</field>
+            <field name="sequence">70</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="website_field_guest_country" model="hotel.website.field">
+            <field name="field_key">guest_country_id</field>
+            <field name="sequence">80</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="website_field_guest_nid" model="hotel.website.field">
+            <field name="field_key">guest_nid</field>
+            <field name="sequence">90</field>
+            <field name="visible" eval="False"/>
+            <field name="required" eval="False"/>
+            <field name="help_text">Some properties are required to record an ID number at check-in.</field>
+        </record>
+
+        <record id="website_field_guest_zip" model="hotel.website.field">
+            <field name="field_key">guest_zip</field>
+            <field name="sequence">100</field>
+            <field name="visible" eval="False"/>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="website_field_guest_dob" model="hotel.website.field">
+            <field name="field_key">guest_dob</field>
+            <field name="sequence">110</field>
+            <field name="visible" eval="False"/>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="website_field_arrival_flight" model="hotel.website.field">
+            <field name="field_key">arrival_flight</field>
+            <field name="sequence">120</field>
+            <field name="visible" eval="False"/>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="website_field_arrival_time" model="hotel.website.field">
+            <field name="field_key">expected_arrival_time</field>
+            <field name="sequence">130</field>
+            <field name="visible" eval="False"/>
+            <field name="required" eval="False"/>
+        </record>
+
+        <record id="website_field_remarks" model="hotel.website.field">
+            <field name="field_key">remarks</field>
+            <field name="sequence">140</field>
+            <field name="visible" eval="True"/>
+            <field name="required" eval="False"/>
+            <field name="placeholder">Anything we should know? Late arrival, honeymoon, dietary needs.</field>
+        </record>
+
+    </data>
+</odoo>

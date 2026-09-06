@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Create the default singleton config record on install -->
+    <record id="default_cors_config" model="cors.config">
+        <field name="name">CORS Settings</field>
+        <field name="allow_all" eval="True" />
+    </record>
+</odoo>

@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBSL Birthday - Employee & Contact Birthday Notifications</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="container-fluid p-0">
+        <!-- Header Section -->
+        <div class="bg-primary text-white text-center py-5"
+            style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;">
+            <div class="container">
+                <div class="mb-4">
+                    <div class="d-inline-block bg-white rounded p-3 shadow">
+                        <img src="icon.png" alt="Module Icon" style="width: 80px; height: 80px;">
+                    </div>
+                </div>
+                <img src="dotbd_solutions_logo.png" alt="Dot BD Solutions Logo" class="img-fluid mb-3"
+                    style="max-width: 200px;">
+                <h1 class="display-4 fw-bold mb-3">DBSL Birthday Notification Suite</h1>
+                <p class="lead mb-3">Complete Birthday Management for Employees & Contacts</p>
+                <div class="mb-3">
+                    <span class="badge bg-dark px-4 py-2 fs-5">v18.0.2.0.0</span>
+                </div>
+                <div class="mt-3">
+                    <span class="bg-white text-dark px-4 py-2 rounded fw-bold">
+                        Email | SMS | OdooBot Chat | Dashboard | Admin Alerts | Notification Logs
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Bar -->
+        <div class="bg-light py-3 border-bottom border-primary" style="border-width: 3px !important;">
+            <div class="container">
+                <div class="row text-center">
+                    <div class="col-md">
+                        <small class="text-primary fw-bold d-block">ODOO VERSION</small>
+                        <strong>18.0</strong>
+                    </div>
+                    <div class="col-md">
+                        <small class="text-primary fw-bold d-block">LICENSE</small>
+                        <strong>AGPL-3</strong>
+                    </div>
+                    <div class="col-md">
+                        <small class="text-primary fw-bold d-block">CHANNELS</small>
+                        <strong>Email, SMS, OdooBot Chat</strong>
+                    </div>
+                    <div class="col-md">
+                        <small class="text-primary fw-bold d-block">SUPPORT</small>
+                        <strong>24-48 Hours</strong>
+                    </div>
+                    <div class="col-md">
+                        <small class="text-primary fw-bold d-block">AUTHOR</small>
+                        <strong>Rafiur Rahman Rafit</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="container py-5">
+            <!-- Introduction -->
+            <div class="mb-5">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-4">
+                    <span class="me-2" style="border-left: 5px solid #667eea; padding-left: 15px;">Never Miss a
+                        Birthday Again</span>
+                </h2>
+                <p class="lead text-muted">
+                    A comprehensive birthday management solution featuring automated notifications via multiple channels
+                    (Email, SMS, OdooBot Chat), smart admin alerts, yearly birthday dashboard with color-coded status,
+                    notification logs, manual message controls, and customizable templates for both employee and
+                    contact birthdays. Perfect for HR departments and businesses focused on employee engagement.
+                </p>
+            </div>
+
+            <!-- Key Highlights -->
+            <div class="card bg-primary text-white mb-5"
+                style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;">
+                <div class="card-body p-4">
+                    <h3 class="card-title mb-4">Why Choose This Module?</h3>
+                    <div class="row g-3">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="bg-white bg-opacity-25 p-3 rounded text-center h-100"
+                                style="background: rgba(255,255,255,0.15) !important;">
+                                <div style="font-size: 2.5em;">📧</div>
+                                <h5 class="mt-2">9 Email Templates</h5>
+                                <small>4 Employee + 4 Contact + 1 Admin Alert</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="bg-white bg-opacity-25 p-3 rounded text-center h-100"
+                                style="background: rgba(255,255,255,0.15) !important;">
+                                <div style="font-size: 2.5em;">💬</div>
+                                <h5 class="mt-2">9 SMS Templates</h5>
+                                <small>4 Employee + 4 Contact + 1 Admin Alert</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="bg-white bg-opacity-25 p-3 rounded text-center h-100"
+                                style="background: rgba(255,255,255,0.15) !important;">
+                                <div style="font-size: 2.5em;">🤖</div>
+                                <h5 class="mt-2">OdooBot DM Chat</h5>
+                                <small>Birthday wishes & admin alerts via Discuss</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="bg-white bg-opacity-25 p-3 rounded text-center h-100"
+                                style="background: rgba(255,255,255,0.15) !important;">
+                                <div style="font-size: 2.5em;">📊</div>
+                                <h5 class="mt-2">Yearly Dashboard</h5>
+                                <small>Color-coded Past, Today & Upcoming status</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="bg-white bg-opacity-25 p-3 rounded text-center h-100"
+                                style="background: rgba(255,255,255,0.15) !important;">
+                                <div style="font-size: 2.5em;">⏰</div>
+                                <h5 class="mt-2">Smart Scheduling</h5>
+                                <small>Midnight wishes, 10 AM admin alerts</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="bg-white bg-opacity-25 p-3 rounded text-center h-100"
+                                style="background: rgba(255,255,255,0.15) !important;">
+                                <div style="font-size: 2.5em;">🎯</div>
+                                <h5 class="mt-2">Manual Controls</h5>
+                                <small>Send custom wishes anytime via wizard</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="bg-white bg-opacity-25 p-3 rounded text-center h-100"
+                                style="background: rgba(255,255,255,0.15) !important;">
+                                <div style="font-size: 2.5em;">📋</div>
+                                <h5 class="mt-2">Notification Logs</h5>
+                                <small>Track sent/failed email & SMS status</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="bg-white bg-opacity-25 p-3 rounded text-center h-100"
+                                style="background: rgba(255,255,255,0.15) !important;">
+                                <div style="font-size: 2.5em;">👥</div>
+                                <h5 class="mt-2">Birthday Admins</h5>
+                                <small>Dedicated admin list with multi-channel alerts</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Core Features -->
+            <div class="mb-5">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-4">
+                    <span class="me-2" style="border-left: 5px solid #667eea; padding-left: 15px;">Core Features</span>
+                </h2>
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        <div class="card h-100 shadow-sm border-0">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary"><i class="fas fa-birthday-cake me-2"></i>Multi-Channel Birthday Notifications</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 4
+                                        randomized email templates per recipient type</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 4
+                                        randomized SMS templates with emojis</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> OdooBot
+                                        sends happy birthday DM via Discuss</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Random or specific template selection policy</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Supports
+                                        both employees and contacts</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Auto-configured outgoing mail server from Odoo settings</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100 shadow-sm border-0">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary"><i class="fas fa-user-shield me-2"></i>Birthday Admin Management</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Designate
+                                        employees as birthday admins</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Dedicated
+                                        Birthday Admins submenu with list & kanban views</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Email +
+                                        SMS + OdooBot alerts to admins at 10 AM</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Smart self-exclusion (admin won't get alert for own birthday)</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Admin alerts include employee name, department & email</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Configurable via company settings</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100 shadow-sm border-0">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary"><i class="fas fa-chart-line me-2"></i>Birthday Dashboard & Calendar</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Full
+                                        year birthday view (all employees & contacts)</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Color-coded status: Red (Past), Green (Today), Blue (Upcoming)</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> List,
+                                        Kanban & Calendar views</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Search filters: Today, Upcoming, Past, This Week, This Month</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Group by Status, Department or Month</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Shows
+                                        email, mobile, department & job info</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100 shadow-sm border-0">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary"><i class="fas fa-robot me-2"></i>OdooBot Chat Integration</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> OdooBot
+                                        sends happy birthday wish to birthday person</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> OdooBot
+                                        sends birthday alerts to admin employees</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Messages
+                                        appear as DM in Discuss inbox</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Alert includes birthday person's name, dept & email</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Uses native Odoo Discuss channels</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        No external integration required</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100 shadow-sm border-0">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary"><i class="fas fa-paper-plane me-2"></i>Manual Controls & Wizard</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Send notifications wizard (auto or manual mode)</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Choose employees or contacts as recipients</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Send via Email, SMS, or both channels</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Custom message support with custom subject & body</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Select specific email or SMS template</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Automatic cron jobs for daily scheduling</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100 shadow-sm border-0">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary"><i class="fas fa-list-alt me-2"></i>Notification Logs & Configuration</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Complete notification log with sent/failed status</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Color-coded log entries (green=sent, red=failed)</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Error message tracking for failed notifications</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Auto sequence numbering (BN/YYYY/00001)</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Editable email & SMS templates from menu</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Multi-company support with per-company settings</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- What's Included -->
+            <div class="mb-5">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-4">
+                    <span class="me-2" style="border-left: 5px solid #667eea; padding-left: 15px;">What's
+                        Included</span>
+                </h2>
+                <div class="row g-4">
+                    <div class="col-lg-4">
+                        <div class="card h-100 shadow-sm border-start border-success border-5">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary">📧 9 Email Templates</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 4
+                                        employee birthday email templates</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 4
+                                        contact birthday email templates</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 1 admin
+                                        birthday alert email template</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Professional HTML designs</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Random or specific selection policy</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Fully editable from Settings menu</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card h-100 shadow-sm border-start border-info border-5">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary">💬 9 SMS Templates</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 4
+                                        employee birthday SMS templates</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 4
+                                        contact birthday SMS templates</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> 1 admin
+                                        birthday alert SMS template</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Works with any SMS provider configured in Odoo</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Personalized with names & emojis</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Fully editable from Settings menu</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card h-100 shadow-sm border-start border-warning border-5">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary">🤖 OdooBot Chat Messages</h5>
+                                <ul class="list-unstyled mt-3">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Birthday wish DM to birthday person</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Birthday alert DM to each admin</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Sent
+                                        via native Odoo Discuss channels</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Appears
+                                        in user's inbox instantly</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        No external API or configuration needed</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>
+                                        Includes department & contact info</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cron Jobs / Automation -->
+            <div class="mb-5">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-4">
+                    <span class="me-2" style="border-left: 5px solid #667eea; padding-left: 15px;">Automated Scheduling</span>
+                </h2>
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="card shadow-sm h-100 border-0">
+                            <div class="card-body text-center">
+                                <div style="font-size: 2em;">🌙</div>
+                                <h5 class="text-primary mt-2">Employee Wishes</h5>
+                                <p class="mb-0">Automated at <strong>12:00 AM (Midnight)</strong> daily. Sends Email + SMS + OdooBot DM to birthday employees.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card shadow-sm h-100 border-0">
+                            <div class="card-body text-center">
+                                <div style="font-size: 2em;">🌙</div>
+                                <h5 class="text-primary mt-2">Contact Wishes</h5>
+                                <p class="mb-0">Automated at <strong>12:00 AM (Midnight)</strong> daily. Sends Email + SMS to birthday contacts.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card shadow-sm h-100 border-0">
+                            <div class="card-body text-center">
+                                <div style="font-size: 2em;">☀️</div>
+                                <h5 class="text-primary mt-2">Admin Alerts</h5>
+                                <p class="mb-0">Automated at <strong>10:00 AM</strong> daily. Sends Email + SMS + OdooBot DM alerts to birthday admins.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu Structure -->
+            <div class="mb-5">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-4">
+                    <span class="me-2" style="border-left: 5px solid #667eea; padding-left: 15px;">Menu Structure</span>
+                </h2>
+                <div class="card shadow-sm">
+                    <div class="card-body p-0">
+                        <pre class="bg-light p-4 rounded m-0" style="font-size: 14px;">
+Employees
+  └── Birthdays
+        ├── Upcoming Birthdays (Dashboard - List/Kanban/Calendar)
+        ├── Birthday Admins (List/Kanban)
+        ├── Send Notifications (Wizard)
+        ├── Notification Logs (Sent/Failed tracking)
+        └── Templates
+              ├── Email Templates (Editable)
+              └── SMS Templates (Editable)
+
+Settings → General Settings → Birthday Notifications
+  ├── Employee Email Notifications (On/Off + Template Policy)
+  ├── Employee SMS Notifications (On/Off + Template Policy)
+  ├── Contact Email Notifications (On/Off + Template Policy)
+  ├── Contact SMS Notifications (On/Off + Template Policy)
+  └── Admin Birthday Alerts (On/Off)
+                        </pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Perfect For -->
+            <div class="mb-5">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-4">
+                    <span class="me-2" style="border-left: 5px solid #667eea; padding-left: 15px;">Perfect For</span>
+                </h2>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-body">
+                                <h5 class="text-primary">✔ HR Departments</h5>
+                                <p class="mb-0">Automate employee birthday recognition and boost team morale with multi-channel notifications</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-body">
+                                <h5 class="text-primary">✔ Sales & CRM Teams</h5>
+                                <p class="mb-0">Send birthday wishes to contacts and strengthen client relationships</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-body">
+                                <h5 class="text-primary">✔ Employee Engagement</h5>
+                                <p class="mb-0">Celebrate birthdays company-wide with OdooBot DM wishes and build a positive culture</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 h-100">
+                            <div class="card-body">
+                                <h5 class="text-primary">✔ Multi-Channel Organizations</h5>
+                                <p class="mb-0">Companies using Email, SMS, and Odoo Discuss for internal communication</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technical Requirements -->
+            <div class="mb-5">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-4">
+                    <span class="me-2" style="border-left: 5px solid #667eea; padding-left: 15px;">Requirements</span>
+                </h2>
+                <div class="alert alert-info border-0 shadow-sm">
+                    <strong class="d-block mb-2"><i class="fas fa-clipboard-list me-2"></i>Technical Requirements:</strong>
+                    <ul class="mb-0">
+                        <li>Odoo 18.0 (Community or Enterprise Edition)</li>
+                        <li>Outgoing email server configured in Odoo (for email notifications)</li>
+                        <li>SMS provider configured in Odoo (for SMS notifications)</li>
+                        <li>Standard Odoo dependencies: base, hr, contacts, sms, mail</li>
+                        <li>No additional Python packages required</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Quick Setup Guide -->
+            <div class="mb-5">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-4">
+                    <span class="me-2" style="border-left: 5px solid #667eea; padding-left: 15px;">Quick Setup
+                        Guide</span>
+                </h2>
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <ol class="mb-0">
+                            <li class="mb-3"><strong>Install the Module</strong>
+                                <p class="text-muted mb-0">Go to Apps → Search "DBSL Birthday" → Install</p>
+                            </li>
+                            <li class="mb-3"><strong>Configure Settings</strong>
+                                <p class="text-muted mb-0">Settings → General Settings → Enable birthday email/SMS for
+                                    employees and contacts. Choose random or specific template policy.</p>
+                            </li>
+                            <li class="mb-3"><strong>Designate Birthday Admins</strong>
+                                <p class="text-muted mb-0">Employees → Birthdays → Birthday Admins → Toggle "Birthday Admin" for managers who should receive alerts</p>
+                            </li>
+                            <li class="mb-3"><strong>Add Birthday Dates</strong>
+                                <p class="text-muted mb-0">Ensure birthday dates are filled in employee and contact records</p>
+                            </li>
+                            <li class="mb-3"><strong>Test Notifications</strong>
+                                <p class="text-muted mb-0">Employees → Birthdays → Send Notifications → Choose auto or manual mode and test</p>
+                            </li>
+                            <li class="mb-0"><strong>Enjoy Automated Birthday Management!</strong>
+                                <p class="text-muted mb-0">Employee wishes sent at 12 AM, contact wishes at 12 AM, admin alerts at 10 AM daily. Check Notification Logs for tracking.</p>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Support & Resources Section -->
+        <div class="text-dark mb-0 py-5"
+            style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;">
+            <div class="container text-center">
+                <h3 class="mb-3 fw-bold text-white text-shadow">🌐 Professional Support</h3>
+                <p class="mb-4 text-white text-shadow">Get expert assistance from the Dot BD Solutions Limited team</p>
+                <div class="row justify-content-center mt-4 g-3">
+                    <div class="col-md-3">
+                        <div class="p-4 rounded shadow-sm h-100 bg-white">
+                            <i class="fas fa-envelope fa-2x mb-3 text-success"></i>
+                            <strong class="d-block mb-2 text-dark">Email</strong>
+                            <a href="mailto:info@dotbdsolutions.com" class="text-decoration-none text-muted">info@dotbdsolutions.com</a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-4 rounded shadow-sm h-100 bg-white">
+                            <i class="fas fa-globe fa-2x mb-3 text-success"></i>
+                            <strong class="d-block mb-2 text-dark">Web Resources</strong>
+                            <a href="https://www.dotbdsolutions.com" target="_blank"
+                                class="text-decoration-none d-block text-muted">www.dotbdsolutions.com</a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-4 rounded shadow-sm h-100 bg-white">
+                            <i class="fab fa-whatsapp fa-2x mb-3 text-success"></i>
+                            <strong class="d-block mb-2 text-dark">WhatsApp</strong>
+                            <a href="https://wa.me/8801810025181" target="_blank" class="text-decoration-none text-muted">+880 1810 025 181</a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-4 rounded shadow-sm h-100 bg-white">
+                            <i class="fab fa-linkedin fa-2x mb-3 text-success"></i>
+                            <strong class="d-block mb-2 text-dark">Social Media</strong>
+                            <a href="https://www.linkedin.com/company/dot-bd-solutions/" target="_blank"
+                                class="text-decoration-none text-muted">LinkedIn Profile</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="bg-dark text-white py-5">
+            <div class="container text-center">
+                <img src="dotbd_solutions_logo.png" alt="Dot BD Solutions Logo" class="img-fluid mb-4"
+                    style="max-width: 150px; filter: brightness(0) invert(1);">
+                <h2 class="mb-3 fw-light">Dot BD Solutions Limited</h2>
+                <p class="mb-2 text-white-50">Professional Odoo Development & Consultation</p>
+                <p class="mb-4 text-white-50">Author: Rafiur Rahman Rafit</p>
+                <div class="mb-4">
+                    <a href="mailto:info@dotbdsolutions.com" class="text-white mx-3 fs-4 text-decoration-none">
+                        <i class="fas fa-envelope"></i>
+                    </a>
+                    <a href="https://www.dotbdsolutions.com" target="_blank" class="text-white mx-3 fs-4 text-decoration-none">
+                        <i class="fas fa-globe"></i>
+                    </a>
+                    <a href="https://www.facebook.com/dotbdsolutions" target="_blank" class="text-white mx-3 fs-4 text-decoration-none">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="https://www.linkedin.com/company/dot-bd-solutions/" target="_blank" class="text-white mx-3 fs-4 text-decoration-none">
+                        <i class="fab fa-linkedin-in"></i>
+                    </a>
+                    <a href="https://www.youtube.com/@DotBdSolutionsLimited" target="_blank" class="text-white mx-3 fs-4 text-decoration-none">
+                        <i class="fab fa-youtube"></i>
+                    </a>
+                    <a href="https://wa.me/8801810025181" target="_blank" class="text-white mx-3 fs-4 text-decoration-none">
+                        <i class="fab fa-whatsapp"></i>
+                    </a>
+                </div>
+                <div class="border-top border-secondary pt-4 mt-4">
+                    <p class="mb-1 text-muted">© 2024-2026 Dot BD Solutions Limited. All Rights Reserved.</p>
+                    <p class="mb-0 text-muted small">Licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank"
+                        class="text-decoration-none text-info">AGPL-3</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

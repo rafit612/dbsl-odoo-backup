@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Comprehensive Medicine Installer Form View -->
+        <record id="view_pharma_medicine_comprehensive_installer_form" model="ir.ui.view">
+            <field name="name">pharma.medicine.comprehensive.installer.form</field>
+            <field name="model">pharma.medicine.comprehensive.installer</field>
+            <field name="arch" type="xml">
+                <form string="Complete Medicine Database Installation (All Types)">
+                    <header>
+                        <field name="state" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <i class="fa fa-database"/> 🌟 Install Complete Medicine Database
+                            </h1>
+                        </div>
+
+                        <div class="alert alert-info" role="alert" invisible="state != 'draft'">
+                            <strong>🌟 Comprehensive Medicine Database Installation</strong>
+                            <p>
+                                This will install the complete medicine database from a single optimized CSV file
+                                containing all four medicine types: 💊 Allopathic, 🌿 Ayurvedic, 🌱 Herbal, and ⚗️ Homeopathic.
+                            </p>
+                            <ul>
+                                <li>💊 <strong>Allopathic:</strong> 35,511+ modern pharmaceutical medicines</li>
+                                <li>🌿 <strong>Ayurvedic:</strong> 5,188+ traditional ayurvedic medicines</li>
+                                <li>🌱 <strong>Herbal:</strong> 926+ herbal and natural medicines</li>
+                                <li>⚗️ <strong>Homeopathic:</strong> 2,536+ homeopathic remedies</li>
+                            </ul>
+                            <p><strong>Total:</strong> 44,161+ medicine records from single combined database file</p>
+                            <p><strong>Benefits:</strong> Faster installation (10-15 minutes), sequential SL numbering, optimized memory usage</p>
+                        </div>
+
+                        <div class="alert alert-warning" role="alert" invisible="state != 'installing'">
+                            <strong>⏳ Installation in Progress...</strong>
+                            <p>Please wait while all medicine databases are being installed. Do not close this window.</p>
+                        </div>
+
+                        <div class="alert alert-success" role="alert" invisible="state != 'completed'">
+                            <strong>✅ Installation Completed Successfully!</strong>
+                            <p>All medicine databases have been installed successfully. You can now access medicines by type.</p>
+                        </div>
+
+                        <div class="alert alert-danger" role="alert" invisible="state != 'error'">
+                            <strong>❌ Installation Failed</strong>
+                            <p>There was an error during installation. Please check the logs below.</p>
+                        </div>
+
+                        <group>
+                            <group>
+                                <field name="total_records" invisible="total_records == 0"/>
+                                <field name="installed_records" invisible="installed_records == 0"/>
+                                <field name="progress_percentage" widget="progressbar"
+                                       invisible="progress_percentage == 0"/>
+                            </group>
+                        </group>
+
+                        <group string="Installation Statistics" invisible="state == 'draft'">
+                            <group>
+                                <field name="allopathic_count" invisible="allopathic_count == 0"/>
+                                <field name="ayurvedic_count" invisible="ayurvedic_count == 0"/>
+                            </group>
+                            <group>
+                                <field name="herbal_count" invisible="herbal_count == 0"/>
+                                <field name="homeopathic_count" invisible="homeopathic_count == 0"/>
+                            </group>
+                        </group>
+
+                        <group string="Installation Options" invisible="state != 'draft'">
+                            <group>
+                                <field name="skip_duplicates"/>
+                                <field name="batch_size"/>
+                            </group>
+                        </group>
+
+                        <group string="Installation Log" invisible="not installation_log">
+                            <field name="installation_log" nolabel="1" readonly="1"/>
+                        </group>
+
+                        <footer>
+                            <button name="action_install_comprehensive_database"
+                                    string="🚀 Start Complete Installation"
+                                    type="object"
+                                    class="btn-primary"
+                                    invisible="state != 'draft'"/>
+                            <button string="Close" class="btn-secondary" special="cancel"/>
+                        </footer>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+    </data>
+</odoo>

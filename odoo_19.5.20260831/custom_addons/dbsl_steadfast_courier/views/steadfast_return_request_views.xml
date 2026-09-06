@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Steadfast Return Request Form View -->
+        <record id="view_steadfast_return_request_form" model="ir.ui.view">
+            <field name="name">steadfast.return.request.form</field>
+            <field name="model">steadfast.return.request</field>
+            <field name="arch" type="xml">
+                <form string="Steadfast Return Request">
+                    <header>
+                        <button name="send_to_steadfast" type="object" string="Send to Steadfast"
+                                class="btn-primary" icon="fa-paper-plane"/>
+                        <button name="sync_status" type="object" string="Sync Status"
+                                class="btn-secondary" icon="fa-refresh"/>
+                        <field name="status" widget="statusbar" statusbar_visible="draft,pending,approved,processing,completed"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group name="request_info">
+                                <field name="steadfast_request_id" readonly="1"/>
+                                <field name="type"/>
+                                <field name="request_date"/>
+                                <field name="config_id"/>
+                            </group>
+                            <group name="consignment_info">
+                                <field name="consignment_id" domain="[('company_id', '=', company_id)]"/>
+                                <field name="steadfast_consignment_id"/>
+                                <field name="tracking_code"/>
+                                <field name="invoice_reference"/>
+                            </group>
+                        </group>
+
+                        <group name="reason_group" string="Request Details">
+                            <field name="reason" placeholder="Provide a reason for this return/cancellation request"/>
+                        </group>
+
+                        <notebook>
+                            <page string="Status History" name="status_history">
+                                <group>
+                                    <group name="steadfast_timestamps">
+                                        <field name="steadfast_created_at" readonly="1"/>
+                                        <field name="steadfast_updated_at" readonly="1"/>
+                                    </group>
+                                    <group name="company_info">
+                                        <field name="company_id" />
+                                    </group>
+                                </group>
+
+                                <div class="alert alert-info" role="alert">
+                                    <strong>Return Request Information:</strong><br/>
+                                    Request ID: <strong><field name="steadfast_request_id" readonly="1"/></strong><br/>
+                                    Current Status: <strong><field name="status" readonly="1"/></strong>
+                                </div>
+                            </page>
+                        </notebook>
+                    </sheet>
+
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Steadfast Return Request List View -->
+        <record id="view_steadfast_return_request_tree" model="ir.ui.view">
+            <field name="name">steadfast.return.request.tree</field>
+            <field name="model">steadfast.return.request</field>
+            <field name="arch" type="xml">
+                <list string="Steadfast Return Requests" create="true" edit="true" delete="true"
+                      decoration-success="status == 'completed'"
+                      decoration-info="status in ['pending', 'approved']" decoration-warning="status == 'processing'"
+                      decoration-danger="status == 'cancelled'">
+                    <field name="name"/>
+                    <field name="type"/>
+                    <field name="steadfast_request_id"/>
+                    <field name="consignment_id"/>
+                    <field name="tracking_code"/>
+                    <field name="status" widget="badge"/>
+                    <field name="request_date"/>
+                    <field name="steadfast_updated_at"/>
+                    <field name="company_id" />
+                </list>
+            </field>
+        </record>
+
+        <!-- Steadfast Return Request Search View -->
+        <record id="view_steadfast_return_request_search" model="ir.ui.view">
+            <field name="name">steadfast.return.request.search</field>
+            <field name="model">steadfast.return.request</field>
+            <field name="arch" type="xml">
+                <search string="Search Return Requests">
+                    <field name="name"/>
+                    <field name="steadfast_request_id"/>
+                    <field name="consignment_id"/>
+                    <field name="tracking_code"/>
+                    <field name="invoice_reference"/>
+
+                    <filter string="Draft" name="draft" domain="[('status', '=', 'draft')]"/>
+                    <filter string="Pending" name="pending" domain="[('status', '=', 'pending')]"/>
+                    <filter string="Completed" name="completed" domain="[('status', '=', 'completed')]"/>
+                    <filter string="Return Requests" name="returns" domain="[('type', '=', 'return')]"/>
+                </search>
+            </field>
+        </record>
+
+        <!-- Steadfast Return Request Action -->
+        <record id="action_steadfast_return_request" model="ir.actions.act_window">
+            <field name="name">Steadfast Return Requests</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">steadfast.return.request</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_steadfast_return_request_search"/>
+            <field name="context">{'search_default_this_month': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first return request
+                </p>
+                <p>
+                    Manage return requests for Steadfast consignments. Create return, cancellation,
+                    or exchange requests and track their status.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

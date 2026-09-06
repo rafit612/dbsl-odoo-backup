@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_commission_withdrawal">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="oe_structure"/>
+
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12">
+                                <h2 class="text-center">
+                                    <span>Commission Withdrawal Slip</span>
+                                </h2>
+                            </div>
+                        </div>
+
+                        <!-- Withdrawal Information -->
+                        <div class="row mt-4 mb-4">
+                            <div class="col-6">
+                                <strong>Reference:</strong> <span t-field="o.name"/><br/>
+                                <strong>Request Date:</strong> <span t-field="o.date"/><br/>
+                                <strong>Status:</strong>
+                                <span class="badge" t-att-class="{'badge-info': o.state in ('draft', 'submitted'), 'badge-success': o.state in ('approved', 'in_payment', 'paid'), 'badge-danger': o.state in ('rejected', 'cancelled')}">
+                                    <t t-out="dict(o._fields['state'].selection).get(o.state)"/>
+                                </span><br/>
+                                <t t-if="o.payment_date">
+                                    <strong>Payment Date:</strong> <span t-field="o.payment_date"/><br/>
+                                </t>
+                            </div>
+                            <div class="col-6">
+                                <t t-if="o.payee_type == 'employee'">
+                                    <strong>Employee:</strong> <span t-field="o.employee_id"/><br/>
+                                    <strong>Department:</strong> <span t-field="o.department_id"/><br/>
+                                    <strong>Designation:</strong> <span t-field="o.job_id"/><br/>
+                                </t>
+                                <t t-else="">
+                                    <strong>Payee:</strong> <span t-field="o.payee_partner_id"/><br/>
+                                </t>
+                                <t t-if="o.invoice_id">
+                                    <strong>Invoice:</strong> <span t-field="o.invoice_id.name"/><br/>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Commission Lines -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h4 class="mb-2">Commission Records</h4>
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Reference</th>
+                                            <th>Stream</th>
+                                            <th class="text-right">Base Amount</th>
+                                            <th class="text-right">Rate</th>
+                                            <th class="text-right">Gross Commission</th>
+                                            <th class="text-right">Deduction</th>
+                                            <th class="text-right">Net Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="o.commission_record_ids" t-as="line">
+                                            <td><span t-field="line.date"/></td>
+                                            <td><span t-field="line.name"/></td>
+                                            <td><t t-out="dict(line._fields['stream_type'].selection).get(line.stream_type)"/></td>
+                                            <td class="text-right"><span t-field="line.base_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                            <td class="text-right"><span t-field="line.commission_rate"/></td>
+                                            <td class="text-right"><span t-field="line.commission_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                            <td class="text-right">
+                                                <span t-field="line.deduction_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                                <t t-if="line.deduction_percent">
+                                                    <small class="text-muted"> (<span t-field="line.deduction_percent" t-options="{'precision': 2}"/>%)</small>
+                                                </t>
+                                            </td>
+                                            <td class="text-right"><strong><span t-field="line.net_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></strong></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Summary -->
+                        <div class="row mt-4">
+                            <div class="col-7">
+                            </div>
+                            <div class="col-5">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td><strong>Total Commission Earned (Gross):</strong></td>
+                                        <td class="text-right">
+                                            <span t-field="o.total_commission_earned" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="o.total_commission_deducted">
+                                        <td><strong>Company Retention (Deduction):</strong></td>
+                                        <td class="text-right">
+                                            (<span t-field="o.total_commission_deducted" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>)
+                                        </td>
+                                    </tr>
+                                    <tr class="table-primary border-top">
+                                        <td><strong>Net Withdrawal Amount:</strong></td>
+                                        <td class="text-right">
+                                            <h5 class="mb-0"><span t-field="o.withdrawal_amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></h5>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Payment Details -->
+                        <div class="row mt-4" t-if="o.payment_method or o.bank_account_id or o.payment_reference">
+                            <div class="col-12">
+                                <h4 class="mb-2">Payment Details</h4>
+                                <table class="table table-sm">
+                                    <tr t-if="o.payment_method">
+                                        <td width="30%"><strong>Payment Method:</strong></td>
+                                        <td><t t-out="dict(o._fields['payment_method'].selection).get(o.payment_method)"/></td>
+                                    </tr>
+                                    <tr t-if="o.bank_account_id">
+                                        <td><strong>Bank:</strong></td>
+                                        <td><span t-field="o.bank_name"/> - <span t-field="o.account_number"/></td>
+                                    </tr>
+                                    <tr t-if="o.payment_reference">
+                                        <td><strong>Payment Reference:</strong></td>
+                                        <td><span t-field="o.payment_reference"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Signatures -->
+                        <div class="row mt-5 pt-4">
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <div style="border: 2px solid #000; height: 100px; margin-bottom: 15px; background-color: #f9f9f9; position: relative;">
+                                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ccc; font-size: 14px;">
+                                            [Recipient Signature]
+                                        </div>
+                                    </div>
+                                    <div class="border-top pt-2" style="border-top: 2px solid #000 !important; width: 80%; margin: 0 auto;">
+                                        <span style="font-size: 10px;">Recipient Signature</span><br/>
+                                        <span style="font-size: 10px;">Date: _________________</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <div style="border: 2px solid #000; height: 100px; margin-bottom: 15px; background-color: #f9f9f9; position: relative;">
+                                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ccc; font-size: 14px;">
+                                            [Authorized Signature]
+                                        </div>
+                                    </div>
+                                    <div class="border-top pt-2" style="border-top: 2px solid #000 !important; width: 80%; margin: 0 auto;">
+                                        <strong><span t-field="o.company_id.name"/></strong><br/>
+                                        <span style="font-size: 10px;">Authorized Representative</span><br/>
+                                        <span style="font-size: 10px;">Date: _________________</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="oe_structure"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!--
+        Odoo 19 UoM structure: no uom.category — UoMs are hierarchical.
+        relative_factor = how many of the parent unit are in 1 of this unit.
+        factor (absolute) is computed: relative_factor * parent.factor.
+        Conversion between any two UoMs sharing a common ancestor works natively.
+    -->
+
+    <!-- ══ REAL ESTATE AREA (root: Sq Ft) ══════════════════════ -->
+    <record id="uom_land_sqft" model="uom.uom">
+        <field name="name">Sq Ft</field>
+        <field name="relative_factor" eval="1.0"/>
+    </record>
+
+    <!-- 1 Sq Inch = 1/144 Sq Ft -->
+    <record id="uom_land_sqinch" model="uom.uom">
+        <field name="name">Sq Inch</field>
+        <field name="relative_uom_id" ref="uom_land_sqft"/>
+        <field name="relative_factor" eval="1 / 144"/>
+    </record>
+
+    <!-- 1 Sq Meter = 10.7639 Sq Ft -->
+    <record id="uom_land_sqmeter" model="uom.uom">
+        <field name="name">Sq Meter</field>
+        <field name="relative_uom_id" ref="uom_land_sqft"/>
+        <field name="relative_factor" eval="10.7639"/>
+    </record>
+
+    <!-- 1 Katha = 720 Sq Ft (Bangladesh standard) -->
+    <record id="uom_land_katha" model="uom.uom">
+        <field name="name">Katha</field>
+        <field name="relative_uom_id" ref="uom_land_sqft"/>
+        <field name="relative_factor" eval="720.0"/>
+    </record>
+
+    <!-- 1 Decimal = 435.6 Sq Ft (1/100 acre) -->
+    <record id="uom_land_decimal" model="uom.uom">
+        <field name="name">Decimal</field>
+        <field name="relative_uom_id" ref="uom_land_sqft"/>
+        <field name="relative_factor" eval="435.6"/>
+    </record>
+
+    <!-- 1 Bigha = 14400 Sq Ft (20 Katha, Bangladesh/Dhaka) -->
+    <record id="uom_land_bigha" model="uom.uom">
+        <field name="name">Bigha</field>
+        <field name="relative_uom_id" ref="uom_land_sqft"/>
+        <field name="relative_factor" eval="14400.0"/>
+    </record>
+
+    <!-- 1 Acre = 43560 Sq Ft -->
+    <record id="uom_land_acre" model="uom.uom">
+        <field name="name">Acre</field>
+        <field name="relative_uom_id" ref="uom_land_sqft"/>
+        <field name="relative_factor" eval="43560.0"/>
+    </record>
+
+    <!-- ══ REAL ESTATE LENGTH (root: Feet) ══════════════════════ -->
+    <record id="uom_land_feet" model="uom.uom">
+        <field name="name">Feet</field>
+        <field name="relative_factor" eval="1.0"/>
+    </record>
+
+    <!-- 1 Inch = 1/12 Feet -->
+    <record id="uom_land_inch" model="uom.uom">
+        <field name="name">Inch</field>
+        <field name="relative_uom_id" ref="uom_land_feet"/>
+        <field name="relative_factor" eval="1 / 12"/>
+    </record>
+
+    <!-- 1 Cm = 1/30.48 Feet -->
+    <record id="uom_land_cm" model="uom.uom">
+        <field name="name">Cm</field>
+        <field name="relative_uom_id" ref="uom_land_feet"/>
+        <field name="relative_factor" eval="1 / 30.48"/>
+    </record>
+
+    <!-- 1 Meter = 3.28084 Feet -->
+    <record id="uom_land_meter" model="uom.uom">
+        <field name="name">Meter</field>
+        <field name="relative_uom_id" ref="uom_land_feet"/>
+        <field name="relative_factor" eval="3.28084"/>
+    </record>
+
+    <!-- 1 Km = 3280.84 Feet -->
+    <record id="uom_land_km" model="uom.uom">
+        <field name="name">Km</field>
+        <field name="relative_uom_id" ref="uom_land_feet"/>
+        <field name="relative_factor" eval="3280.84"/>
+    </record>
+
+</odoo>

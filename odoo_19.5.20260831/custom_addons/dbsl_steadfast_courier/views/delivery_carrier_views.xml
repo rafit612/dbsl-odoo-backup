@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Universal Delivery Carrier Configuration View -->
+        <record id="view_delivery_carrier_form_bangladesh_couriers" model="ir.ui.view">
+            <field name="name">delivery.carrier.form.bangladesh.couriers</field>
+            <field name="model">delivery.carrier</field>
+            <field name="inherit_id" ref="delivery.view_delivery_carrier_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//page[@name='destination']" position='before'>
+                    <!-- Universal Bangladesh Delivery Configuration -->
+                    <page string="🇧🇩 Universal BD Delivery" name="universal_bd_configuration"
+                         invisible="delivery_type != 'universal_bd'">
+                        <div class="alert alert-info" role="alert">
+                            <strong>🇧🇩 Universal Bangladesh Delivery</strong><br/>
+                            Simple delivery method that uses store-based pricing but doesn't automatically create consignments.
+                            You can manually create consignments with any courier later.
+                        </div>
+
+                        <group>
+                            <group name="universal_bd_info" string="📋 Information">
+                                <div class="alert alert-success" role="alert">
+                                    <strong>✅ How it works:</strong><br/>
+                                    • Uses same store-based pricing as other couriers<br/>
+                                    • No automatic consignment creation<br/>
+                                    • You manually create consignment with preferred courier<br/>
+                                    • Simple and flexible approach
+                                </div>
+                            </group>
+                            <group name="universal_active_store_info" string="🏪 Active Store Information">
+                                <field name="company_id" readonly="1"/>
+                                <button name="action_open_store_info" type="object" string="📝 Manage Store Information"
+                                        class="btn-info" colspan="2"/>
+                                <div class="alert alert-warning" role="alert" invisible="0">
+                                    <strong>📍 Store Setup Required:</strong><br/>
+                                    Configure your store information for accurate location-based pricing.
+                                    Go to <strong>🏪 Store Information</strong> to add your store details.
+                                </div>
+                            </group>
+                        </group>
+
+                        <group invisible="not use_store_based_pricing">
+                            <group name="universal_pricing_rates" string="💰 Base Delivery Rates (Manual Configuration)">
+                                <div class="alert alert-info" role="alert">
+                                    <strong>💰 Manual Pricing Configuration:</strong><br/>
+                                    Set your delivery rates manually for Universal BD delivery method.
+                                </div>
+                                <field name="store_based_inside_city_price" string="🏙️ Inside City Price (BDT)"
+                                       required="use_store_based_pricing"/>
+                                <field name="store_based_suburban_price" string="🏘️ Suburban Price (BDT)"
+                                       required="use_store_based_pricing"/>
+                                <field name="store_based_outside_city_price" string="🌆 Outside City Price (BDT)"
+                                       required="use_store_based_pricing"/>
+                            </group>
+                            <group name="universal_weight_pricing" string="⚖️ Weight-Based Pricing">
+                                <field name="store_based_per_kg_price" string="Per KG Price (After 1st KG)"
+                                       required="use_store_based_pricing"/>
+                                <div class="alert alert-info" role="alert">
+                                    <strong>⚖️ Weight Calculation:</strong><br/>
+                                    • First 1 KG: Included in base price<br/>
+                                    • Additional weight: Base price + (Extra KG × Per KG Price)
+                                </div>
+                            </group>
+                        </group>
+
+                        <group invisible="use_store_based_pricing">
+                            <div class="alert alert-warning" role="alert">
+                                <strong>⚠️ Enable Store-Based Pricing</strong><br/>
+                                For Universal BD delivery to work properly, please enable "Store-Based Pricing" above.
+                                This will give you the same accurate pricing as Steadfast/Pathao/RedX.
+                            </div>
+                        </group>
+                    </page>
+
+                    <!-- Store-Based Universal Pricing System -->
+                    <page string="🏪 Store-Based Pricing" name="store_based_pricing"
+                         invisible="delivery_type != 'universal_bd'">
+                        <div class="alert alert-info" role="alert">
+                            <strong>🌟 Store-Based Pricing System</strong><br/>
+                            This system automatically calculates delivery prices based on your store location compared to customer location.
+                            Set different rates for inside city, suburban areas, and outside city deliveries.
+                        </div>
+
+                        <group>
+                            <group name="store_pricing_config" string="📍 Store-Based Configuration">
+                                <field name="use_store_based_pricing" string="🎯 Enable Store-Based Pricing"/>
+                                <div class="alert alert-success" role="alert" invisible="not use_store_based_pricing">
+                                    <strong>✅ Store-Based Pricing Active</strong><br/>
+                                    • Inside City: Same city as your store<br/>
+                                    • Suburban: Gazipur, Savar, Narayanganj, etc.<br/>
+                                    • Outside City: Different cities from store
+                                </div>
+                            </group>
+                            <group name="active_store_info" string="🏪 Active Store Information">
+                                <field name="company_id" readonly="1"/>
+                                <button name="action_open_store_info" type="object" string="📝 Manage Store Information"
+                                        class="btn-info" colspan="2"/>
+                                <div class="alert alert-warning" role="alert" invisible="0">
+                                    <strong>📍 Store Setup Required:</strong><br/>
+                                    Configure your store information for accurate location-based pricing.
+                                    Go to <strong>🏪 Store Information</strong> to add your store details.
+                                </div>
+                            </group>
+                        </group>
+
+                        <group invisible="not use_store_based_pricing">
+                            <group name="pricing_rates" string="💰 Base Delivery Rates (From Courier Pricing Rules)">
+<!--                                <div class="alert alert-success" role="alert">-->
+<!--                                    <strong>📋 Pricing Source:</strong><br/>-->
+<!--                                    Base delivery rates automatically come from <strong>Courier Pricing Rules</strong>.<br/>-->
+<!--                                    If no rules found, fallback to manual pricing below.-->
+<!--                                </div>-->
+                                <field name="store_based_inside_city_price" string="🏙️ Inside City Price (Fallback - BDT)"
+                                       required="use_store_based_pricing"/>
+                                <field name="store_based_suburban_price" string="🏘️ Suburban Price (Fallback - BDT)"
+                                       required="use_store_based_pricing"/>
+                                <field name="store_based_outside_city_price" string="🌆 Outside City Price (Fallback - BDT)"
+                                       required="use_store_based_pricing"/>
+                            </group>
+                            <group name="weight_pricing" string="⚖️ Weight-Based Pricing">
+                                <field name="store_based_per_kg_price" string="Per KG Price (After 1st KG)"
+                                       required="use_store_based_pricing"/>
+                                <div class="alert alert-info" role="alert">
+                                    <strong>⚖️ Weight Calculation:</strong><br/>
+                                    • First 1 KG: Included in base price<br/>
+                                    • Additional weight: Base price + (Extra KG × Per KG Price)
+                                </div>
+                            </group>
+                        </group>
+
+                        <div class="alert alert-warning" role="alert" invisible="use_store_based_pricing">
+                            <strong>⚠️ Store-Based Pricing Disabled</strong><br/>
+                            When disabled, the system will use simple fallback pricing.
+                            Enable store-based pricing for location-aware pricing (inside city, suburban, outside city).
+                        </div>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- Enhanced Delivery Methods Action with Steadfast Filter -->
+        <record id="action_steadfast_delivery_methods" model="ir.actions.act_window">
+            <field name="name">🚚 Steadfast Delivery Methods</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('delivery_type', '=', 'steadfast')]</field>
+            <field name="context">{'default_delivery_type': 'steadfast'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first Steadfast delivery method
+                </p>
+                <p>
+                    Set up Steadfast Courier as a delivery provider for your store.
+                    Configure pricing, service areas, and delivery options.
+                </p>
+            </field>
+        </record>
+
+        <!-- Universal Bangladesh Delivery Methods Action -->
+        <record id="action_universal_bd_delivery_methods" model="ir.actions.act_window">
+            <field name="name">🇧🇩 Universal Bangladesh Delivery</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('delivery_type', '=', 'universal_bd')]</field>
+            <field name="context">{'default_delivery_type': 'universal_bd', 'default_use_store_based_pricing': True}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your Universal Bangladesh delivery method
+                </p>
+                <p>
+                    Simple delivery method that uses store-based pricing without automatic consignment creation.
+                    You can manually create consignments with any preferred courier later.
+                </p>
+            </field>
+        </record>
+
+        <!-- Delivery Methods Dashboard -->
+        <record id="action_delivery_methods_dashboard" model="ir.actions.act_window">
+            <field name="name">🚛 Delivery Methods Dashboard</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Configure your delivery methods
+                </p>
+                <p>
+                    Set up delivery providers including Standard delivery and new providers like Steadfast.
+                </p>
+            </field>
+        </record>
+
+        <!-- Kanban view for delivery methods - Disabled (kanban view not available in this Odoo installation) -->
+        <!--
+        <record id="view_delivery_carrier_kanban_steadfast" model="ir.ui.view">
+            <field name="name">delivery.carrier.kanban.steadfast</field>
+            <field name="model">delivery.carrier</field>
+            <field name="inherit_id" ref="delivery.view_delivery_carrier_kanban"/>
+            <field name="arch" type="xml">
+                <xpath expr="//kanban" position="attributes">
+                    <attribute name="create">true</attribute>
+                    <attribute name="quick_create">false</attribute>
+                </xpath>
+                <xpath expr="//field[@name='delivery_type']" position="after">
+                    <field name="steadfast_config_id"/>
+                    <field name="steadfast_delivery_type"/>
+                </xpath>
+                <xpath expr="//div[hasclass('oe_kanban_details')]//ul" position="inside">
+                    <li t-if="record.delivery_type.raw_value == 'steadfast'">
+                        <span class="fa fa-truck text-success"/> Steadfast Courier
+                    </li>
+                    <li t-if="record.delivery_type.raw_value == 'steadfast' and record.steadfast_config_id.value">
+                        <span class="fa fa-cog"/> <field name="steadfast_config_id"/>
+                    </li>
+                </xpath>
+            </field>
+        </record>
+        -->
+
+    </data>
+</odoo>
