@@ -271,6 +271,63 @@
                             </table>
                         </div>
                     </div>
+
+                    <div t-if="spa_services or activity_types" class="card mb-3">
+                        <div class="card-header">Add to Your Stay</div>
+                        <div class="card-body">
+                            <p class="text-muted small">
+                                Charged straight to your room bill, settled
+                                at checkout like everything else.
+                            </p>
+                            <div t-if="spa_services" class="mb-3">
+                                <h6>Spa</h6>
+                                <div t-foreach="spa_services" t-as="svc"
+                                     class="d-flex align-items-center justify-content-between border-bottom py-2">
+                                    <div>
+                                        <strong t-out="svc.name"/>
+                                        <span class="text-muted small">
+                                            &#8212; <span t-field="svc.price"
+                                                  t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                        </span>
+                                    </div>
+                                    <form t-attf-action="/my/bookings/#{booking.id}/spa/#{svc.id}"
+                                          method="post" class="d-flex gap-1">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <input type="hidden" name="access_token" t-att-value="token"/>
+                                        <input type="date" name="appointment_date" class="form-control form-control-sm"
+                                               t-att-min="today.strftime('%Y-%m-%d')" required="required" style="width:9.5rem"/>
+                                        <input type="time" name="appointment_time" class="form-control form-control-sm"
+                                               value="10:00" required="required" style="width:6.5rem"/>
+                                        <button type="submit" class="btn btn-sm btn-primary">Add</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <div t-if="activity_types">
+                                <h6>Activities &amp; Rides</h6>
+                                <div t-foreach="activity_types" t-as="tt"
+                                     class="d-flex align-items-center justify-content-between border-bottom py-2">
+                                    <div>
+                                        <strong t-out="tt.name"/>
+                                        <span class="text-muted small">
+                                            &#8212; <span t-field="tt.price"
+                                                  t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                            /ticket
+                                        </span>
+                                    </div>
+                                    <form t-attf-action="/my/bookings/#{booking.id}/activities/#{tt.id}"
+                                          method="post" class="d-flex gap-1">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <input type="hidden" name="access_token" t-att-value="token"/>
+                                        <input type="date" name="activity_date" class="form-control form-control-sm"
+                                               t-att-min="today.strftime('%Y-%m-%d')" required="required" style="width:9.5rem"/>
+                                        <input type="number" name="quantity" class="form-control form-control-sm"
+                                               value="1" min="1" max="20" required="required" style="width:4.5rem"/>
+                                        <button type="submit" class="btn btn-sm btn-primary">Add</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="col-lg-4">

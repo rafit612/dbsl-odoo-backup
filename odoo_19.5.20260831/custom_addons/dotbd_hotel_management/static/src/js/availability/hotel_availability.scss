@@ -25,13 +25,21 @@ $o-hotel-av-cell-h: 30px;
         vertical-align: middle;
     }
 
-    // Horizontal scroll lives on the grid, never on the page.
+    // Horizontal scroll lives on the grid, never on the page. Every
+    // structural border and zebra tint below is a Bootstrap custom
+    // property, not a literal rgba(0,0,0,...): a black-tinted hairline or
+    // shading reads fine on white but disappears once the surface itself
+    // goes dark, so the grid needs the same theme-aware tokens the rest of
+    // the module's dark-mode fix already relies on (see hotel_dashboard.scss).
+    // --bs-emphasis-color-rgb flips from near-black to near-white with the
+    // theme, so a low-alpha tint of it reads as "a bit off the base
+    // surface" in either direction instead of only in light mode.
     .o_hotel_av_scroll {
         overflow-x: auto;
         overflow-y: visible;
-        border: 1px solid rgba(0, 0, 0, .1);
+        border: 1px solid var(--bs-border-color-translucent);
         border-radius: .4rem;
-        background-color: var(--o-white, #fff);
+        background-color: $o-white;
     }
 
     .o_hotel_av_grid {
@@ -40,8 +48,8 @@ $o-hotel-av-cell-h: 30px;
         table-layout: fixed;
 
         th, td {
-            border-right: 1px solid rgba(0, 0, 0, .06);
-            border-bottom: 1px solid rgba(0, 0, 0, .06);
+            border-right: 1px solid var(--bs-border-color-translucent);
+            border-bottom: 1px solid var(--bs-border-color-translucent);
         }
 
         // The room column has to stay readable while the nights scroll past it.
@@ -53,8 +61,8 @@ $o-hotel-av-cell-h: 30px;
             max-width: 8.5rem;
             padding: .25rem .5rem;
             text-align: left;
-            background-color: var(--o-white, #fff);
-            box-shadow: 1px 0 0 rgba(0, 0, 0, .08);
+            background-color: $o-white;
+            box-shadow: 1px 0 0 var(--bs-border-color-translucent);
             font-weight: normal;
         }
 
@@ -68,8 +76,8 @@ $o-hotel-av-cell-h: 30px;
             font-size: .75rem;
             text-transform: uppercase;
             letter-spacing: .02em;
-            color: var(--bs-secondary, #6c757d);
-            background-color: rgba(0, 0, 0, .02);
+            color: var(--bs-secondary-color);
+            background-color: rgba(var(--bs-emphasis-color-rgb), .04);
             white-space: nowrap;
         }
 
@@ -80,8 +88,8 @@ $o-hotel-av-cell-h: 30px;
             text-align: center;
             font-size: .65rem;
             font-weight: 600;
-            color: var(--bs-secondary, #6c757d);
-            background-color: rgba(0, 0, 0, .02);
+            color: var(--bs-secondary-color);
+            background-color: rgba(var(--bs-emphasis-color-rgb), .04);
 
             .o_hotel_av_dow {
                 font-weight: normal;
@@ -89,7 +97,7 @@ $o-hotel-av-cell-h: 30px;
             }
 
             &--weekend {
-                background-color: rgba(0, 0, 0, .05);
+                background-color: rgba(var(--bs-emphasis-color-rgb), .08);
             }
 
             &--today {
@@ -107,7 +115,7 @@ $o-hotel-av-cell-h: 30px;
         cursor: default;
 
         &--weekend {
-            box-shadow: inset 0 0 0 100px rgba(0, 0, 0, .02);
+            box-shadow: inset 0 0 0 100px rgba(var(--bs-emphasis-color-rgb), .04);
         }
 
         &--today {
@@ -164,7 +172,7 @@ $o-hotel-av-cell-h: 30px;
         }
 
         &--taken {
-            border-left: 3px solid rgba(0, 0, 0, .15);
+            border-left: 3px solid var(--bs-border-color);
             opacity: .85;
         }
     }

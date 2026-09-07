@@ -9,5 +9,6 @@ if "$PGBIN/pg_ctl" -D "$PGDATA" status >/dev/null 2>&1; then
     exit 0
 fi
 
-"$PGBIN/pg_ctl" -D "$PGDATA" -l "$PGDATA/server.log" -o "-p 5432" start
-echo "PostgreSQL started on 127.0.0.1:5432  (log: $PGDATA/server.log)"
+"$PGBIN/pg_ctl" -D "$PGDATA" -l "$PGDATA/server.log" -o "-p 5433" start
+echo "PostgreSQL started on 127.0.0.1:5433  (log: $PGDATA/server.log)"
+echo "(port 5433, not 5432 -- the system's own postgresql@18 service now squats on 5432)"

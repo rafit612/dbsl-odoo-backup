@@ -116,11 +116,35 @@ class HotelHousekeepingTask(models.Model):
                     'kit_item_id': item.id,
                     'name': item.name,
                     'product_id': item.product_id.id,
+                    'item_type': item.item_type,
                     'quantity_required': item.quantity,
                     'is_mandatory': item.is_mandatory,
                     'sequence': item.sequence,
                 })
         return Checklist.create(vals_list) if vals_list else Checklist
+
+    def _target_guest_count(self):
+        """Who the room is actually being stocked for.
+
+        The guest currently in the room if there is one (daily service),
+        otherwise whoever the room's nearest confirmed upcoming stay is for
+        (prepping ahead of arrival) — that is the only guest count this task
+        can know without a formal "prep for booking X" link, which the
+        checkout-clean flow that creates these tasks does not carry.
+        """
+        self.ensure_one()
+        room = self.room_id
+        booking = room.current_booking_id
+        if not booking:
+            line = self.env['hotel.booking.line'].search([
+                ('room_id', '=', room.id),
+                ('booking_state', 'in', ('confirmed', 'pending_payment')),
+                ('date_to', '>=', fields.Date.context_today(self)),
+            ], order='date_from', limit=1)
+            booking = line.booking_id
+        if booking:
+            return (booking.adults or 0) + (booking.children or 0)
+        return room.room_type_id.base_adults or 1
 
     @api.depends('checklist_ids.is_done', 'checklist_ids.is_mandatory')
     def _compute_progress(self):
@@ -273,6 +297,12 @@ class HotelHousekeepingChecklist(models.Model):
     kit_item_id = fields.Many2one('hotel.kit.item', readonly=True)
     name = fields.Char(required=True)
     product_id = fields.Many2one('product.product')
+    item_type = fields.Selection(
+        [('consumable', 'Consumable'), ('reusable', 'Reusable / Durable')],
+        default='consumable',
+        help="Consumable: restock and count what was used. Reusable: check "
+             "it is present and in order — nothing to restock or bill.",
+    )
     quantity_required = fields.Float(default=1.0)
     quantity_placed = fields.Float(
         help="What the attendant actually put in the room.",
@@ -287,7 +317,21 @@ class HotelHousekeepingChecklist(models.Model):
 
     @api.onchange('is_done')
     def _onchange_is_done(self):
-        """Ticking an item implies the required quantity was placed."""
+        """Ticking an item implies the required quantity was placed.
+
+        Scaled up for a full room when the property opts in: a kit written
+        for two guests should not quietly hand a party of four the same two
+        water bottles. Reusable items (towels, kettle) are never scaled —
+        one kettle is one kettle regardless of headcount.
+        """
         for item in self:
-            if item.is_done and not item.quantity_placed:
-                item.quantity_placed = item.quantity_required
+            if not (item.is_done and not item.quantity_placed):
+                continue
+            qty = item.quantity_required
+            task = item.task_id
+            if item.item_type == 'consumable' and task.property_id.kit_scale_with_guests:
+                base = task.room_id.room_type_id.base_adults or 1
+                guests = task._target_guest_count()
+                if guests > base:
+                    qty = item.quantity_required * guests / base
+            item.quantity_placed = qty

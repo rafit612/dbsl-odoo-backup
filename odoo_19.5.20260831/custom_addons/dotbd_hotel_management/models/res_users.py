@@ -13,7 +13,7 @@ class ResUsers(models.Model):
     )
     hotel_max_discount_percent = fields.Float(
         string='Maximum Discount %', default=0.0,
-        help="The largest discount this user may give on a room, a folio "
+        help="The largest discount this user may give on a room, a bill "
              "charge or a service. Zero means they cannot discount at all. "
              "Managers and administrators are not limited.",
     )

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hotel_public_holiday_list" model="ir.ui.view">
+        <field name="name">hotel.public.holiday.list</field>
+        <field name="model">hotel.public.holiday</field>
+        <field name="arch" type="xml">
+            <list string="Public Holidays" class="o_hotel_view" editable="bottom">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="property_id"
+                       placeholder="All properties"/>
+                <field name="is_weekly_off" widget="boolean_toggle"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_public_holiday_search" model="ir.ui.view">
+        <field name="name">hotel.public.holiday.search</field>
+        <field name="model">hotel.public.holiday</field>
+        <field name="arch" type="xml">
+            <search string="Public Holidays">
+                <field name="name"/>
+                <field name="date"/>
+                <filter name="upcoming" string="Upcoming"
+                        domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_property" string="Property"
+                            context="{'group_by': 'property_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hotel_public_holiday" model="ir.actions.act_window">
+        <field name="name">Public Holidays</field>
+        <field name="res_model">hotel.public.holiday</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record the holidays that price differently</p>
+            <p>A national holiday falling on a Tuesday should usually be priced
+               like a weekend. Recording it here lets the season resolver do
+               that without anyone hand-editing date ranges every year.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,6 +1,13 @@
 # -*- coding: utf-8 -*-
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+
+# Active claims on a vehicle's time — everything except what has already been
+# let go of. Mirrors LIVE_STATES on hotel.booking: a cancelled or completed
+# request no longer holds the vehicle, so it never blocks anything.
+LIVE_VEHICLE_STATES = ('draft', 'confirmed', 'dispatched')
 
 
 class HotelTransportRequest(models.Model):
@@ -49,7 +56,16 @@ class HotelTransportRequest(models.Model):
         ],
         default='pickup', required=True, tracking=True,
     )
-    scheduled_at = fields.Datetime(required=True, tracking=True)
+    scheduled_at = fields.Datetime(
+        string='Departs At', required=True, tracking=True,
+    )
+    scheduled_to = fields.Datetime(
+        string='Vehicle Free From', required=True, tracking=True,
+        default=lambda self: fields.Datetime.now() + timedelta(hours=1),
+        help="When the vehicle is free again. A pick-up ties it up for the "
+             "drive there and back, not just the moment of collection, so "
+             "this is what the availability board actually blocks.",
+    )
     origin = fields.Char(string='From', required=True)
     destination = fields.Char(string='To', required=True)
     passenger_count = fields.Integer(default=2, required=True)
@@ -146,6 +162,21 @@ class HotelTransportRequest(models.Model):
             elif req.direction == 'dropoff' and booking.departure:
                 req.scheduled_at = booking.departure
             req.passenger_count = (booking.adults or 0) + (booking.children or 0)
+            if req.scheduled_at:
+                req.scheduled_to = req.scheduled_at + timedelta(hours=1)
+
+    @api.onchange('scheduled_at')
+    def _onchange_scheduled_at(self):
+        """Keep the vehicle tied up for at least an hour by default.
+
+        Staff adjust it for a longer run; this just stops "To" silently
+        sitting before "From" when only the start time was touched.
+        """
+        for req in self:
+            if req.scheduled_at and (
+                not req.scheduled_to or req.scheduled_to <= req.scheduled_at
+            ):
+                req.scheduled_to = req.scheduled_at + timedelta(hours=1)
 
     @api.onchange('vehicle_id')
     def _onchange_vehicle_id(self):
@@ -183,6 +214,59 @@ class HotelTransportRequest(models.Model):
             if not 0.0 <= req.discount <= 100.0:
                 raise ValidationError(self.env._(
                     "A discount must be between 0 and 100 percent."
+                ))
+
+    @api.constrains('scheduled_at', 'scheduled_to')
+    def _check_time_window(self):
+        for req in self:
+            if req.scheduled_to <= req.scheduled_at:
+                raise ValidationError(self.env._(
+                    "%(name)s must free the vehicle after it departs, not "
+                    "before or at the same moment.", name=req.name,
+                ))
+
+    @api.constrains('vehicle_id', 'scheduled_at', 'scheduled_to', 'state')
+    def _check_vehicle_not_double_booked(self):
+        """One vehicle cannot be in two places overlapping in time.
+
+        Mirrors the same check on ``hotel.room.block`` for a room: the two
+        resources this module schedules both get one hard rule, checked the
+        same way — overlap on a half-open window, live states only.
+        """
+        for req in self:
+            if not req.vehicle_id or req.state not in LIVE_VEHICLE_STATES:
+                continue
+            clashing = self.search([
+                ('id', '!=', req.id),
+                ('vehicle_id', '=', req.vehicle_id.id),
+                ('state', 'in', LIVE_VEHICLE_STATES),
+                ('scheduled_at', '<', req.scheduled_to),
+                ('scheduled_to', '>', req.scheduled_at),
+            ], limit=1)
+            if clashing:
+                raise ValidationError(self.env._(
+                    "%(vehicle)s is already committed to %(other)s from "
+                    "%(start)s to %(end)s. Pick another vehicle or another "
+                    "time.",
+                    vehicle=req.vehicle_id.display_name, other=clashing.name,
+                    start=clashing.scheduled_at, end=clashing.scheduled_to,
+                ))
+            block = self.env['hotel.vehicle.block'].search([
+                ('vehicle_id', '=', req.vehicle_id.id),
+                ('state', '=', 'active'),
+                ('date_from', '<', req.scheduled_to),
+                ('date_to', '>', req.scheduled_at),
+            ], limit=1)
+            if block:
+                reason_labels = dict(
+                    block._fields['reason'].selection
+                )
+                raise ValidationError(self.env._(
+                    "%(vehicle)s is blocked for %(reason)s from %(start)s "
+                    "to %(end)s.",
+                    vehicle=req.vehicle_id.display_name,
+                    reason=reason_labels.get(block.reason, block.reason),
+                    start=block.date_from, end=block.date_to,
                 ))
 
     # --- workflow ---------------------------------------------------------

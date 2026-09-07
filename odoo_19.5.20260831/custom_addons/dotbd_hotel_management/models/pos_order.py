@@ -13,10 +13,10 @@ class PosOrder(models.Model):
     hotel_guest_id = fields.Many2one(
         'hotel.booking.guest', string='Guest',
         help="Set when one member of the party is picking up the bill, which "
-             "matters for a split folio.",
+             "matters for a split bill.",
     )
     hotel_folio_id = fields.Many2one(
-        'hotel.folio', string='Folio', readonly=True,
+        'hotel.folio', string='Guest Bill', readonly=True,
     )
     hotel_charge_to_room = fields.Boolean(
         string='Charged to Room',
@@ -28,7 +28,7 @@ class PosOrder(models.Model):
              "join, and searched in the back office.",
     )
     hotel_folio_line_ids = fields.One2many(
-        'hotel.folio.line', 'source_id', string='Folio Charges',
+        'hotel.folio.line', 'source_id', string='Bill Charges',
         domain=[('source_model', '=', 'pos.order')], readonly=True,
     )
 
@@ -74,6 +74,27 @@ class PosOrder(models.Model):
                     "%(shop)s is not allowed to charge orders to a room.",
                     shop=order.config_id.name,
                 ))
+            # A room charge must not also collect real money: charging the
+            # guest's room AND ringing up cash or a card for the same order
+            # would bill it twice — once now at the till, once again on the
+            # folio at checkout. The "Charge to Room" payment method is a
+            # Customer Account (pay_later) method precisely so the till's own
+            # paid-in-full check is satisfied without any money changing
+            # hands; any other method on this order means someone actually
+            # paid, so this must not also post to the folio.
+            real_payment = order.payment_ids.filtered(
+                lambda p: p.payment_method_id.type != 'pay_later'
+                and p.amount
+            )
+            if real_payment:
+                raise UserError(self.env._(
+                    "Order %(name)s took a real payment (%(method)s) and is "
+                    "also marked as charged to the room — that would bill "
+                    "the guest twice. Remove that payment and use the "
+                    "Charge to Room payment method instead.",
+                    name=order.name,
+                    method=', '.join(real_payment.mapped('payment_method_id.name')),
+                ))
 
             folio = booking.sudo()._ensure_folio()
             order.hotel_folio_id = folio
@@ -95,7 +116,7 @@ class PosOrder(models.Model):
                     'price_unit': line.price_unit,
                     'discount': line.discount,
                     'tax_ids': [(6, 0, line.tax_ids.ids)],
-                    'charge_type': 'restaurant',
+                    'charge_type': order.config_id.hotel_charge_department,
                     'charge_date': (
                         order.date_order.date() if order.date_order
                         else fields.Date.context_today(order)
@@ -109,6 +130,24 @@ class PosOrder(models.Model):
                 FolioLine.create(vals_list)
             order.lines.sudo()._consume_hotel_entitlements()
         return True
+
+    def _generate_order_invoice(self):
+        """A room-charge order gets its invoice from the folio, not from here.
+
+        Core raises an invoice on its own for any order paid with a
+        Customer Account (pay_later) method — correct for an ordinary tab,
+        but this order's charge is already destined for the guest's folio
+        and its one real invoice at checkout. Letting both happen would
+        invoice the same charge twice, under two different documents.
+        Always called on a single order (``_process_saved_order`` itself
+        starts with ``self.ensure_one()``), so a plain guard is enough —
+        no need to juggle a subset before handing off to super, which would
+        break super's own ``ensure_one()`` on an empty recordset.
+        """
+        self.ensure_one()
+        if self.hotel_charge_to_room:
+            return
+        return super()._generate_order_invoice()
 
     @api.model
     def sync_from_ui(self, orders):

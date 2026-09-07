@@ -1,0 +1,2050 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--
+            One hundred guests spread across a real range of dates and states,
+            not identical rows with different names. Generated once from a
+            script rather than hand-typed: the per-room date bookkeeping (no
+            two stays on the same room ever overlap, and a chosen handful of
+            rooms deliberately have a stay spanning today) only has to be
+            gotten right in one place. See tools/generate_demo_guests.py to
+            regenerate with a different guest count or date spread.
+        -->
+        <record id="demo_guest_booking_01" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Nasrin Bhuiyan</field>
+            <field name="guest_mobile">01888146486</field>
+            <field name="guest_email">nasrin.bhuiyan126@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-20 14:00:00</field>
+            <field name="departure">2026-09-22 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_106'),
+                'date_from': '2026-09-20',
+                'date_to': '2026-09-22',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_01')]]"/>
+        <record id="demo_cancel_wiz_01" model="hotel.booking.cancel">
+            <field name="booking_id" ref="demo_guest_booking_01"/>
+            <field name="reason">guest_request</field>
+            <field name="note">Plans changed.</field>
+            <field name="refund_percent">50.0</field>
+        </record>
+        <function model="hotel.booking.cancel" name="action_cancel_booking" eval="[[ref('demo_cancel_wiz_01')]]"/>
+        <record id="demo_guest_booking_02" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Arif Haque</field>
+            <field name="guest_mobile">01760430458</field>
+            <field name="guest_email">arif.haque649@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-07-14 14:00:00</field>
+            <field name="departure">2026-07-16 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_204'),
+                'date_from': '2026-07-14',
+                'date_to': '2026-07-16',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_02')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_204')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_02')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_02')]]"/>
+        <record id="demo_guest_booking_03" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Priya Akter</field>
+            <field name="guest_mobile">01981672905</field>
+            <field name="guest_email">priya.akter654@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-16 14:00:00</field>
+            <field name="departure">2026-09-19 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_206'),
+                'date_from': '2026-09-16',
+                'date_to': '2026-09-19',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_03')]]"/>
+        <record id="demo_cancel_wiz_03" model="hotel.booking.cancel">
+            <field name="booking_id" ref="demo_guest_booking_03"/>
+            <field name="reason">guest_request</field>
+            <field name="note">Plans changed.</field>
+            <field name="refund_percent">50.0</field>
+        </record>
+        <function model="hotel.booking.cancel" name="action_cancel_booking" eval="[[ref('demo_cancel_wiz_03')]]"/>
+        <record id="demo_guest_booking_04" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Chen Bhuiyan</field>
+            <field name="guest_mobile">01741226880</field>
+            <field name="guest_email">chen.bhuiyan937@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-30 14:00:00</field>
+            <field name="departure">2026-08-03 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_205'),
+                'date_from': '2026-07-30',
+                'date_to': '2026-08-03',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_04')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_205')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_04')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_04')]]"/>
+        <record id="demo_guest_booking_05" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Kamrul Akter</field>
+            <field name="guest_mobile">01836130202</field>
+            <field name="guest_email">kamrul.akter224@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-07-23 14:00:00</field>
+            <field name="departure">2026-07-27 12:00:00</field>
+            <field name="adults">3</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_206'),
+                'date_from': '2026-07-23',
+                'date_to': '2026-07-27',
+                'adults': 3,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_05')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_206')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_05')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_05')]]"/>
+        <record id="demo_guest_booking_06" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Kamal Karim</field>
+            <field name="guest_mobile">01744829166</field>
+            <field name="guest_email">kamal.karim398@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-28 14:00:00</field>
+            <field name="departure">2026-07-30 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_203'),
+                'date_from': '2026-07-28',
+                'date_to': '2026-07-30',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_06')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_203')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_06')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_06')]]"/>
+        <record id="demo_guest_booking_07" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sohel Reza</field>
+            <field name="guest_mobile">01736930227</field>
+            <field name="guest_email">sohel.reza413@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-13 14:00:00</field>
+            <field name="departure">2026-07-15 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_202'),
+                'date_from': '2026-07-13',
+                'date_to': '2026-07-15',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_07')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_202')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_07')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_07')]]"/>
+        <record id="demo_guest_booking_08" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Tania Miah</field>
+            <field name="guest_mobile">01995182835</field>
+            <field name="guest_email">tania.miah777@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-09 14:00:00</field>
+            <field name="departure">2026-09-10 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 7})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_205'),
+                'date_from': '2026-09-09',
+                'date_to': '2026-09-10',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_08')]]"/>
+        <record id="demo_cancel_wiz_08" model="hotel.booking.cancel">
+            <field name="booking_id" ref="demo_guest_booking_08"/>
+            <field name="reason">guest_request</field>
+            <field name="note">Plans changed.</field>
+            <field name="refund_percent">50.0</field>
+        </record>
+        <function model="hotel.booking.cancel" name="action_cancel_booking" eval="[[ref('demo_cancel_wiz_08')]]"/>
+        <record id="demo_guest_booking_09" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">James Chowdhury</field>
+            <field name="guest_mobile">01992324249</field>
+            <field name="guest_email">james.chowdhury528@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-16 14:00:00</field>
+            <field name="departure">2026-09-18 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_104'),
+                'date_from': '2026-09-16',
+                'date_to': '2026-09-18',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_09')]]"/>
+        <record id="demo_cancel_wiz_09" model="hotel.booking.cancel">
+            <field name="booking_id" ref="demo_guest_booking_09"/>
+            <field name="reason">guest_request</field>
+            <field name="note">Plans changed.</field>
+            <field name="refund_percent">50.0</field>
+        </record>
+        <function model="hotel.booking.cancel" name="action_cancel_booking" eval="[[ref('demo_cancel_wiz_09')]]"/>
+        <record id="demo_guest_booking_10" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rowshan Hossain</field>
+            <field name="guest_mobile">01747996293</field>
+            <field name="guest_email">rowshan.hossain950@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-18 14:00:00</field>
+            <field name="departure">2026-07-22 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_201'),
+                'date_from': '2026-07-18',
+                'date_to': '2026-07-22',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_10')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_201')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_10')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_10')]]"/>
+        <record id="demo_guest_booking_11" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Kamal Johnson</field>
+            <field name="guest_mobile">01753866013</field>
+            <field name="guest_email">kamal.johnson401@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-07-17 14:00:00</field>
+            <field name="departure">2026-07-20 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_105'),
+                'date_from': '2026-07-17',
+                'date_to': '2026-07-20',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_11')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_105')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_11')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_11')]]"/>
+        <record id="demo_guest_booking_12" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Kamrul Begum</field>
+            <field name="guest_mobile">01811777848</field>
+            <field name="guest_email">kamrul.begum650@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-21 14:00:00</field>
+            <field name="departure">2026-07-23 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_107'),
+                'date_from': '2026-07-21',
+                'date_to': '2026-07-23',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_12')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_107')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_12')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_12')]]"/>
+        <record id="demo_guest_booking_13" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Jannatul Begum</field>
+            <field name="guest_mobile">01959686577</field>
+            <field name="guest_email">jannatul.begum416@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-05 14:00:00</field>
+            <field name="departure">2026-09-08 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_205'),
+                'date_from': '2026-09-05',
+                'date_to': '2026-09-08',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_13')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_205')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_13')]]"/>
+        <record id="demo_guest_booking_14" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Mahmud Haque</field>
+            <field name="guest_mobile">01821385033</field>
+            <field name="guest_email">mahmud.haque821@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-13 14:00:00</field>
+            <field name="departure">2026-07-17 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_206'),
+                'date_from': '2026-07-13',
+                'date_to': '2026-07-17',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_14')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_206')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_14')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_14')]]"/>
+        <record id="demo_guest_booking_15" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Habibur Haque</field>
+            <field name="guest_mobile">01844663640</field>
+            <field name="guest_email">habibur.haque287@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-23 14:00:00</field>
+            <field name="departure">2026-09-25 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_201'),
+                'date_from': '2026-09-23',
+                'date_to': '2026-09-25',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_15')]]"/>
+        <record id="demo_cancel_wiz_15" model="hotel.booking.cancel">
+            <field name="booking_id" ref="demo_guest_booking_15"/>
+            <field name="reason">guest_request</field>
+            <field name="note">Plans changed.</field>
+            <field name="refund_percent">50.0</field>
+        </record>
+        <function model="hotel.booking.cancel" name="action_cancel_booking" eval="[[ref('demo_cancel_wiz_15')]]"/>
+        <record id="demo_guest_booking_16" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Popy Akter</field>
+            <field name="guest_mobile">01827879821</field>
+            <field name="guest_email">popy.akter919@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-09-28 14:00:00</field>
+            <field name="departure">2026-10-01 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_101'),
+                'date_from': '2026-09-28',
+                'date_to': '2026-10-01',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_16')]]"/>
+        <record id="demo_cancel_wiz_16" model="hotel.booking.cancel">
+            <field name="booking_id" ref="demo_guest_booking_16"/>
+            <field name="reason">guest_request</field>
+            <field name="note">Plans changed.</field>
+            <field name="refund_percent">50.0</field>
+        </record>
+        <function model="hotel.booking.cancel" name="action_cancel_booking" eval="[[ref('demo_cancel_wiz_16')]]"/>
+        <record id="demo_guest_booking_17" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Arif Miah</field>
+            <field name="guest_mobile">01764458240</field>
+            <field name="guest_email">arif.miah212@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-12 14:00:00</field>
+            <field name="departure">2026-07-14 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_107'),
+                'date_from': '2026-07-12',
+                'date_to': '2026-07-14',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_17')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_107')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_17')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_17')]]"/>
+        <record id="demo_guest_booking_18" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Taslima Kabir</field>
+            <field name="guest_mobile">01895726483</field>
+            <field name="guest_email">taslima.kabir925@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-16 14:00:00</field>
+            <field name="departure">2026-07-19 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 11})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_104'),
+                'date_from': '2026-07-16',
+                'date_to': '2026-07-19',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_18')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_104')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_18')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_18')]]"/>
+        <record id="demo_guest_booking_19" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sabrina Hossain</field>
+            <field name="guest_mobile">01934422440</field>
+            <field name="guest_email">sabrina.hossain546@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-13 14:00:00</field>
+            <field name="departure">2026-09-15 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 3})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_201'),
+                'date_from': '2026-09-13',
+                'date_to': '2026-09-15',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_19')]]"/>
+        <record id="demo_cancel_wiz_19" model="hotel.booking.cancel">
+            <field name="booking_id" ref="demo_guest_booking_19"/>
+            <field name="reason">guest_request</field>
+            <field name="note">Plans changed.</field>
+            <field name="refund_percent">50.0</field>
+        </record>
+        <function model="hotel.booking.cancel" name="action_cancel_booking" eval="[[ref('demo_cancel_wiz_19')]]"/>
+        <record id="demo_guest_booking_20" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Olivia Smith</field>
+            <field name="guest_mobile">01763066267</field>
+            <field name="guest_email">olivia.smith589@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-25 14:00:00</field>
+            <field name="departure">2026-09-30 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_104'),
+                'date_from': '2026-09-25',
+                'date_to': '2026-09-30',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_20')]]"/>
+        <record id="demo_cancel_wiz_20" model="hotel.booking.cancel">
+            <field name="booking_id" ref="demo_guest_booking_20"/>
+            <field name="reason">guest_request</field>
+            <field name="note">Plans changed.</field>
+            <field name="refund_percent">50.0</field>
+        </record>
+        <function model="hotel.booking.cancel" name="action_cancel_booking" eval="[[ref('demo_cancel_wiz_20')]]"/>
+        <record id="demo_guest_booking_21" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Ishrat Karim</field>
+            <field name="guest_mobile">01877747913</field>
+            <field name="guest_email">ishrat.karim52@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-23 14:00:00</field>
+            <field name="departure">2026-07-24 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_villa'),
+                'room_id': ref('demo_room_001'),
+                'date_from': '2026-07-23',
+                'date_to': '2026-07-24',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_21')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_001')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_21')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_21')]]"/>
+        <record id="demo_guest_booking_22" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rafiul Chowdhury</field>
+            <field name="guest_mobile">01855747813</field>
+            <field name="guest_email">rafiul.chowdhury564@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-21 14:00:00</field>
+            <field name="departure">2026-09-24 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_203'),
+                'date_from': '2026-09-21',
+                'date_to': '2026-09-24',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_22')]]"/>
+        <record id="demo_guest_booking_23" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Emma Talukder</field>
+            <field name="guest_mobile">01795632601</field>
+            <field name="guest_email">emma.talukder456@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-09-20 14:00:00</field>
+            <field name="departure">2026-09-22 12:00:00</field>
+            <field name="adults">3</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_207'),
+                'date_from': '2026-09-20',
+                'date_to': '2026-09-22',
+                'adults': 3,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_23')]]"/>
+        <record id="demo_guest_booking_24" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Faisal Patel</field>
+            <field name="guest_mobile">01831465652</field>
+            <field name="guest_email">faisal.patel396@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-07-16 14:00:00</field>
+            <field name="departure">2026-07-17 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_202'),
+                'date_from': '2026-07-16',
+                'date_to': '2026-07-17',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_24')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_202')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_24')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_24')]]"/>
+        <record id="demo_guest_booking_25" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Olivia Reza</field>
+            <field name="guest_mobile">01767657024</field>
+            <field name="guest_email">olivia.reza968@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-17 14:00:00</field>
+            <field name="departure">2026-07-21 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_102'),
+                'date_from': '2026-07-17',
+                'date_to': '2026-07-21',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_25')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_102')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_25')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_25')]]"/>
+        <record id="demo_guest_booking_26" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Emma Khan</field>
+            <field name="guest_mobile">01881190156</field>
+            <field name="guest_email">emma.khan293@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-17 14:00:00</field>
+            <field name="departure">2026-09-21 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_202'),
+                'date_from': '2026-09-17',
+                'date_to': '2026-09-21',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_26')]]"/>
+        <record id="demo_guest_booking_27" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Aisha Sultana</field>
+            <field name="guest_mobile">01949733883</field>
+            <field name="guest_email">aisha.sultana28@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-11 14:00:00</field>
+            <field name="departure">2026-07-12 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_102'),
+                'date_from': '2026-07-11',
+                'date_to': '2026-07-12',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_27')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_102')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_27')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_27')]]"/>
+        <record id="demo_guest_booking_28" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sophia Islam</field>
+            <field name="guest_mobile">01862338949</field>
+            <field name="guest_email">sophia.islam55@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-19 14:00:00</field>
+            <field name="departure">2026-07-22 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_206'),
+                'date_from': '2026-07-19',
+                'date_to': '2026-07-22',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_28')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_206')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_28')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_28')]]"/>
+        <record id="demo_guest_booking_29" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Farzana Talukder</field>
+            <field name="guest_mobile">01819865577</field>
+            <field name="guest_email">farzana.talukder817@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-07-15 14:00:00</field>
+            <field name="departure">2026-07-16 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_201'),
+                'date_from': '2026-07-15',
+                'date_to': '2026-07-16',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_29')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_201')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_29')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_29')]]"/>
+        <record id="demo_guest_booking_30" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">James Uddin</field>
+            <field name="guest_mobile">01716098041</field>
+            <field name="guest_email">james.uddin536@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-07-24 14:00:00</field>
+            <field name="departure">2026-07-26 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_106'),
+                'date_from': '2026-07-24',
+                'date_to': '2026-07-26',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_30')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_106')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_30')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_30')]]"/>
+        <record id="demo_guest_booking_31" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Jubayer Siddique</field>
+            <field name="guest_mobile">01791016946</field>
+            <field name="guest_email">jubayer.siddique724@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-30 14:00:00</field>
+            <field name="departure">2026-08-03 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_206'),
+                'date_from': '2026-07-30',
+                'date_to': '2026-08-03',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_31')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_206')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_31')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_31')]]"/>
+        <record id="demo_guest_booking_32" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Shathi Chowdhury</field>
+            <field name="guest_mobile">01757875070</field>
+            <field name="guest_email">shathi.chowdhury541@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-20 14:00:00</field>
+            <field name="departure">2026-09-22 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 4})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_206'),
+                'date_from': '2026-09-20',
+                'date_to': '2026-09-22',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_32')]]"/>
+        <record id="demo_guest_booking_33" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sohel Siddique</field>
+            <field name="guest_mobile">01988146480</field>
+            <field name="guest_email">sohel.siddique699@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-05 14:00:00</field>
+            <field name="departure">2026-09-08 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_204'),
+                'date_from': '2026-09-05',
+                'date_to': '2026-09-08',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_33')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_204')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_33')]]"/>
+        <record id="demo_guest_booking_34" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Ishrat Haque</field>
+            <field name="guest_mobile">01748940465</field>
+            <field name="guest_email">ishrat.haque752@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-09-18 14:00:00</field>
+            <field name="departure">2026-09-21 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_102'),
+                'date_from': '2026-09-18',
+                'date_to': '2026-09-21',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_34')]]"/>
+        <record id="demo_guest_booking_35" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">David Sultana</field>
+            <field name="guest_mobile">01958208846</field>
+            <field name="guest_email">david.sultana282@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-17 14:00:00</field>
+            <field name="departure">2026-07-19 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_101'),
+                'date_from': '2026-07-17',
+                'date_to': '2026-07-19',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_35')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_101')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_35')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_35')]]"/>
+        <record id="demo_guest_booking_36" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Jubayer Talukder</field>
+            <field name="guest_mobile">01794973328</field>
+            <field name="guest_email">jubayer.talukder286@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-21 14:00:00</field>
+            <field name="departure">2026-07-22 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_101'),
+                'date_from': '2026-07-21',
+                'date_to': '2026-07-22',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_36')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_101')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_36')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_36')]]"/>
+        <record id="demo_guest_booking_37" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">David Smith</field>
+            <field name="guest_mobile">01915302658</field>
+            <field name="guest_email">david.smith644@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-09-29 14:00:00</field>
+            <field name="departure">2026-09-30 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_204'),
+                'date_from': '2026-09-29',
+                'date_to': '2026-09-30',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_37')]]"/>
+        <record id="demo_guest_booking_38" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Parvin Rahman</field>
+            <field name="guest_mobile">01739871665</field>
+            <field name="guest_email">parvin.rahman555@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-16 14:00:00</field>
+            <field name="departure">2026-07-18 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 6})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_207'),
+                'date_from': '2026-07-16',
+                'date_to': '2026-07-18',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_38')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_207')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_38')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_38')]]"/>
+        <record id="demo_guest_booking_39" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Nadia Akter</field>
+            <field name="guest_mobile">01960087854</field>
+            <field name="guest_email">nadia.akter496@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-07 14:00:00</field>
+            <field name="departure">2026-09-08 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_106'),
+                'date_from': '2026-09-07',
+                'date_to': '2026-09-08',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_39')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_106')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_39')]]"/>
+        <record id="demo_guest_booking_40" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sabrina Alam</field>
+            <field name="guest_mobile">01719978638</field>
+            <field name="guest_email">sabrina.alam822@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-07-13 14:00:00</field>
+            <field name="departure">2026-07-15 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_104'),
+                'date_from': '2026-07-13',
+                'date_to': '2026-07-15',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_40')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_104')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_40')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_40')]]"/>
+        <record id="demo_guest_booking_41" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Tania Bhuiyan</field>
+            <field name="guest_mobile">01769638121</field>
+            <field name="guest_email">tania.bhuiyan435@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-09-05 14:00:00</field>
+            <field name="departure">2026-09-11 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_103'),
+                'date_from': '2026-09-05',
+                'date_to': '2026-09-11',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_41')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_103')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_41')]]"/>
+        <record id="demo_guest_booking_42" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Salma Miah</field>
+            <field name="guest_mobile">01953673188</field>
+            <field name="guest_email">salma.miah298@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-16 14:00:00</field>
+            <field name="departure">2026-09-21 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_201'),
+                'date_from': '2026-09-16',
+                'date_to': '2026-09-21',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_42')]]"/>
+        <record id="demo_guest_booking_43" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Afsana Talukder</field>
+            <field name="guest_mobile">01820537114</field>
+            <field name="guest_email">afsana.talukder557@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-09 14:00:00</field>
+            <field name="departure">2026-09-10 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_202'),
+                'date_from': '2026-09-09',
+                'date_to': '2026-09-10',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_43')]]"/>
+        <record id="demo_guest_booking_44" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Mohammed Kabir</field>
+            <field name="guest_mobile">01850113742</field>
+            <field name="guest_email">mohammed.kabir844@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-09-07 14:00:00</field>
+            <field name="departure">2026-09-10 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_102'),
+                'date_from': '2026-09-07',
+                'date_to': '2026-09-10',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_44')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_102')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_44')]]"/>
+        <record id="demo_guest_booking_45" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Faisal Bhuiyan</field>
+            <field name="guest_mobile">01876405731</field>
+            <field name="guest_email">faisal.bhuiyan743@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-13 14:00:00</field>
+            <field name="departure">2026-07-14 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_101'),
+                'date_from': '2026-07-13',
+                'date_to': '2026-07-14',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_45')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_101')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_45')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_45')]]"/>
+        <record id="demo_guest_booking_46" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Salma Karim</field>
+            <field name="guest_mobile">01953898043</field>
+            <field name="guest_email">salma.karim376@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-07 14:00:00</field>
+            <field name="departure">2026-09-10 12:00:00</field>
+            <field name="adults">3</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_206'),
+                'date_from': '2026-09-07',
+                'date_to': '2026-09-10',
+                'adults': 3,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_46')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_206')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_46')]]"/>
+        <record id="demo_guest_booking_47" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rashed Talukder</field>
+            <field name="guest_mobile">01947473861</field>
+            <field name="guest_email">rashed.talukder449@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-08 14:00:00</field>
+            <field name="departure">2026-09-12 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_villa'),
+                'room_id': ref('demo_room_001'),
+                'date_from': '2026-09-08',
+                'date_to': '2026-09-12',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_47')]]"/>
+        <record id="demo_guest_booking_48" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Shakil Khan</field>
+            <field name="guest_mobile">01979278631</field>
+            <field name="guest_email">shakil.khan255@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-07-23 14:00:00</field>
+            <field name="departure">2026-07-25 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_102'),
+                'date_from': '2026-07-23',
+                'date_to': '2026-07-25',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_48')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_102')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_48')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_48')]]"/>
+        <record id="demo_guest_booking_49" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Afsana Rahman</field>
+            <field name="guest_mobile">01888491691</field>
+            <field name="guest_email">afsana.rahman397@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-20 14:00:00</field>
+            <field name="departure">2026-09-23 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_104'),
+                'date_from': '2026-09-20',
+                'date_to': '2026-09-23',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_49')]]"/>
+        <record id="demo_guest_booking_50" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Afsana Khan</field>
+            <field name="guest_mobile">01985534946</field>
+            <field name="guest_email">afsana.khan182@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-25 14:00:00</field>
+            <field name="departure">2026-09-30 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_207'),
+                'date_from': '2026-09-25',
+                'date_to': '2026-09-30',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_50')]]"/>
+        <record id="demo_guest_booking_51" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Zahid Rahman</field>
+            <field name="guest_mobile">01783034800</field>
+            <field name="guest_email">zahid.rahman163@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-23 14:00:00</field>
+            <field name="departure">2026-09-26 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 11})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_107'),
+                'date_from': '2026-09-23',
+                'date_to': '2026-09-26',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit" eval="[[ref('demo_guest_booking_51')]]"/>
+        <record id="demo_guest_booking_52" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sumaiya Begum</field>
+            <field name="guest_mobile">01951000115</field>
+            <field name="guest_email">sumaiya.begum807@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-27 14:00:00</field>
+            <field name="departure">2026-07-30 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_106'),
+                'date_from': '2026-07-27',
+                'date_to': '2026-07-30',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_52')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_106')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_52')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_52')]]"/>
+        <record id="demo_guest_booking_53" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rukhsana Ali</field>
+            <field name="guest_mobile">01821368229</field>
+            <field name="guest_email">rukhsana.ali27@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-24 14:00:00</field>
+            <field name="departure">2026-09-25 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_204'),
+                'date_from': '2026-09-24',
+                'date_to': '2026-09-25',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_53')]]"/>
+        <record id="demo_guest_booking_54" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Nasrin Wong</field>
+            <field name="guest_mobile">01955388172</field>
+            <field name="guest_email">nasrin.wong784@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-24 14:00:00</field>
+            <field name="departure">2026-09-25 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 9})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_105'),
+                'date_from': '2026-09-24',
+                'date_to': '2026-09-25',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_54')]]"/>
+        <record id="demo_guest_booking_55" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Shafiq Alam</field>
+            <field name="guest_mobile">01875503774</field>
+            <field name="guest_email">shafiq.alam551@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-10-04 14:00:00</field>
+            <field name="departure">2026-10-06 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_207'),
+                'date_from': '2026-10-04',
+                'date_to': '2026-10-06',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_55')]]"/>
+        <record id="demo_guest_booking_56" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Imran Begum</field>
+            <field name="guest_mobile">01956864179</field>
+            <field name="guest_email">imran.begum874@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-13 14:00:00</field>
+            <field name="departure">2026-09-15 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_202'),
+                'date_from': '2026-09-13',
+                'date_to': '2026-09-15',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_56')]]"/>
+        <record id="demo_guest_booking_57" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Bashir Ahmed</field>
+            <field name="guest_mobile">01995936035</field>
+            <field name="guest_email">bashir.ahmed25@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-07-17 14:00:00</field>
+            <field name="departure">2026-07-18 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_103'),
+                'date_from': '2026-07-17',
+                'date_to': '2026-07-18',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_57')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_103')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_57')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_57')]]"/>
+        <record id="demo_guest_booking_58" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Shafiq Chowdhury</field>
+            <field name="guest_mobile">01829621214</field>
+            <field name="guest_email">shafiq.chowdhury252@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-18 14:00:00</field>
+            <field name="departure">2026-09-22 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_105'),
+                'date_from': '2026-09-18',
+                'date_to': '2026-09-22',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_58')]]"/>
+        <record id="demo_guest_booking_59" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rezaul Johnson</field>
+            <field name="guest_mobile">01762254588</field>
+            <field name="guest_email">rezaul.johnson436@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-16 14:00:00</field>
+            <field name="departure">2026-09-20 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_203'),
+                'date_from': '2026-09-16',
+                'date_to': '2026-09-20',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_59')]]"/>
+        <record id="demo_guest_booking_60" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">James Sultana</field>
+            <field name="guest_mobile">01896970446</field>
+            <field name="guest_email">james.sultana160@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-21 14:00:00</field>
+            <field name="departure">2026-07-25 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_203'),
+                'date_from': '2026-07-21',
+                'date_to': '2026-07-25',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_60')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_203')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_60')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_60')]]"/>
+        <record id="demo_guest_booking_61" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Nayeem Siddique</field>
+            <field name="guest_mobile">01814882122</field>
+            <field name="guest_email">nayeem.siddique321@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-18 14:00:00</field>
+            <field name="departure">2026-07-19 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_204'),
+                'date_from': '2026-07-18',
+                'date_to': '2026-07-19',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_61')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_204')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_61')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_61')]]"/>
+        <record id="demo_guest_booking_62" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Marzia Talukder</field>
+            <field name="guest_mobile">01973339019</field>
+            <field name="guest_email">marzia.talukder610@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-15 14:00:00</field>
+            <field name="departure">2026-09-17 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 10})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_105'),
+                'date_from': '2026-09-15',
+                'date_to': '2026-09-17',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_62')]]"/>
+        <record id="demo_guest_booking_63" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rukhsana Khan</field>
+            <field name="guest_mobile">01894121757</field>
+            <field name="guest_email">rukhsana.khan562@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-15 14:00:00</field>
+            <field name="departure">2026-09-16 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_106'),
+                'date_from': '2026-09-15',
+                'date_to': '2026-09-16',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_63')]]"/>
+        <record id="demo_guest_booking_64" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Olivia Khan</field>
+            <field name="guest_mobile">01898617281</field>
+            <field name="guest_email">olivia.khan561@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-09-18 14:00:00</field>
+            <field name="departure">2026-09-20 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_204'),
+                'date_from': '2026-09-18',
+                'date_to': '2026-09-20',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_64')]]"/>
+        <record id="demo_guest_booking_65" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Farzana Hossain</field>
+            <field name="guest_mobile">01880811421</field>
+            <field name="guest_email">farzana.hossain814@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-09-26 14:00:00</field>
+            <field name="departure">2026-09-28 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_106'),
+                'date_from': '2026-09-26',
+                'date_to': '2026-09-28',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_65')]]"/>
+        <record id="demo_guest_booking_66" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Farzana Johnson</field>
+            <field name="guest_mobile">01773437472</field>
+            <field name="guest_email">farzana.johnson927@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-07-26 14:00:00</field>
+            <field name="departure">2026-07-28 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_107'),
+                'date_from': '2026-07-26',
+                'date_to': '2026-07-28',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_66')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_107')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_66')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_66')]]"/>
+        <record id="demo_guest_booking_67" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sohel Bhuiyan</field>
+            <field name="guest_mobile">01831060123</field>
+            <field name="guest_email">sohel.bhuiyan791@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-09-25 14:00:00</field>
+            <field name="departure">2026-09-27 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_102'),
+                'date_from': '2026-09-25',
+                'date_to': '2026-09-27',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_67')]]"/>
+        <record id="demo_guest_booking_68" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Robiul Ali</field>
+            <field name="guest_mobile">01879247826</field>
+            <field name="guest_email">robiul.ali548@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-07-20 14:00:00</field>
+            <field name="departure">2026-07-22 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_104'),
+                'date_from': '2026-07-20',
+                'date_to': '2026-07-22',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_68')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_104')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_68')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_68')]]"/>
+        <record id="demo_guest_booking_69" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rafiul Hossain</field>
+            <field name="guest_mobile">01727235577</field>
+            <field name="guest_email">rafiul.hossain85@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-09-30 14:00:00</field>
+            <field name="departure">2026-10-02 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_103'),
+                'date_from': '2026-09-30',
+                'date_to': '2026-10-02',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_69')]]"/>
+        <record id="demo_guest_booking_70" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">James Wong</field>
+            <field name="guest_mobile">01988736610</field>
+            <field name="guest_email">james.wong557@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-17 14:00:00</field>
+            <field name="departure">2026-09-21 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_103'),
+                'date_from': '2026-09-17',
+                'date_to': '2026-09-21',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_70')]]"/>
+        <record id="demo_guest_booking_71" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sohel Hossain</field>
+            <field name="guest_mobile">01769081392</field>
+            <field name="guest_email">sohel.hossain214@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-09-17 14:00:00</field>
+            <field name="departure">2026-09-22 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_107'),
+                'date_from': '2026-09-17',
+                'date_to': '2026-09-22',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_71')]]"/>
+        <record id="demo_guest_booking_72" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Emma Kabir</field>
+            <field name="guest_mobile">01852425997</field>
+            <field name="guest_email">emma.kabir319@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-24 14:00:00</field>
+            <field name="departure">2026-09-29 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_103'),
+                'date_from': '2026-09-24',
+                'date_to': '2026-09-29',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_72')]]"/>
+        <record id="demo_guest_booking_73" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Shathi Johnson</field>
+            <field name="guest_mobile">01819978379</field>
+            <field name="guest_email">shathi.johnson704@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-11 14:00:00</field>
+            <field name="departure">2026-09-14 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 4})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_104'),
+                'date_from': '2026-09-11',
+                'date_to': '2026-09-14',
+                'adults': 2,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_73')]]"/>
+        <record id="demo_guest_booking_74" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Nadia Siddique</field>
+            <field name="guest_mobile">01797769866</field>
+            <field name="guest_email">nadia.siddique456@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-26 14:00:00</field>
+            <field name="departure">2026-09-29 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_201'),
+                'date_from': '2026-09-26',
+                'date_to': '2026-09-29',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_74')]]"/>
+        <record id="demo_guest_booking_75" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Tahmina Wong</field>
+            <field name="guest_mobile">01885714355</field>
+            <field name="guest_email">tahmina.wong117@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-22 14:00:00</field>
+            <field name="departure">2026-09-25 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_villa'),
+                'room_id': ref('demo_room_001'),
+                'date_from': '2026-09-22',
+                'date_to': '2026-09-25',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_75')]]"/>
+        <record id="demo_guest_booking_76" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Shafiq Ali</field>
+            <field name="guest_mobile">01930418814</field>
+            <field name="guest_email">shafiq.ali298@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-26 14:00:00</field>
+            <field name="departure">2026-07-28 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_105'),
+                'date_from': '2026-07-26',
+                'date_to': '2026-07-28',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_76')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_105')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_76')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_76')]]"/>
+        <record id="demo_guest_booking_77" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Ishrat Sultana</field>
+            <field name="guest_mobile">01884569145</field>
+            <field name="guest_email">ishrat.sultana683@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-07-26 14:00:00</field>
+            <field name="departure">2026-07-29 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_205'),
+                'date_from': '2026-07-26',
+                'date_to': '2026-07-29',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_77')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_205')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_77')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_77')]]"/>
+        <record id="demo_guest_booking_78" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rezaul Ali</field>
+            <field name="guest_mobile">01846749768</field>
+            <field name="guest_email">rezaul.ali577@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-25 14:00:00</field>
+            <field name="departure">2026-07-27 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_villa'),
+                'room_id': ref('demo_room_001'),
+                'date_from': '2026-07-25',
+                'date_to': '2026-07-27',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_78')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_001')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_78')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_78')]]"/>
+        <record id="demo_guest_booking_79" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Sabrina Siddique</field>
+            <field name="guest_mobile">01723672042</field>
+            <field name="guest_email">sabrina.siddique145@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-07-22 14:00:00</field>
+            <field name="departure">2026-07-25 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_202'),
+                'date_from': '2026-07-22',
+                'date_to': '2026-07-25',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_79')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_202')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_79')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_79')]]"/>
+        <record id="demo_guest_booking_80" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Robiul Wong</field>
+            <field name="guest_mobile">01763992976</field>
+            <field name="guest_email">robiul.wong38@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-17 14:00:00</field>
+            <field name="departure">2026-07-21 12:00:00</field>
+            <field name="adults">5</field>
+            <field name="children">2</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 9}), (0, 0, {'age': 11})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_villa'),
+                'room_id': ref('demo_room_001'),
+                'date_from': '2026-07-17',
+                'date_to': '2026-07-21',
+                'adults': 5,
+                'children': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_80')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_001')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_80')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_80')]]"/>
+        <record id="demo_guest_booking_81" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Anisur Chowdhury</field>
+            <field name="guest_mobile">01755856172</field>
+            <field name="guest_email">anisur.chowdhury943@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-07-29 14:00:00</field>
+            <field name="departure">2026-08-01 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_201'),
+                'date_from': '2026-07-29',
+                'date_to': '2026-08-01',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_81')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_201')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_81')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_81')]]"/>
+        <record id="demo_guest_booking_82" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Kamal Smith</field>
+            <field name="guest_mobile">01761800726</field>
+            <field name="guest_email">kamal.smith495@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-11 14:00:00</field>
+            <field name="departure">2026-09-13 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_203'),
+                'date_from': '2026-09-11',
+                'date_to': '2026-09-13',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_82')]]"/>
+        <record id="demo_guest_booking_83" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Priya Rahman</field>
+            <field name="guest_mobile">01952641342</field>
+            <field name="guest_email">priya.rahman808@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-10 14:00:00</field>
+            <field name="departure">2026-09-15 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_204'),
+                'date_from': '2026-09-10',
+                'date_to': '2026-09-15',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_83')]]"/>
+        <record id="demo_guest_booking_84" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Liam Haque</field>
+            <field name="guest_mobile">01835334930</field>
+            <field name="guest_email">liam.haque351@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-14 14:00:00</field>
+            <field name="departure">2026-09-15 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_203'),
+                'date_from': '2026-09-14',
+                'date_to': '2026-09-15',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_84')]]"/>
+        <record id="demo_guest_booking_85" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Mahmud Reza</field>
+            <field name="guest_mobile">01954661637</field>
+            <field name="guest_email">mahmud.reza808@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-15 14:00:00</field>
+            <field name="departure">2026-09-19 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_101'),
+                'date_from': '2026-09-15',
+                'date_to': '2026-09-19',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_85')]]"/>
+        <record id="demo_guest_booking_86" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Priya Wong</field>
+            <field name="guest_mobile">01950062022</field>
+            <field name="guest_email">priya.wong562@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-24 14:00:00</field>
+            <field name="departure">2026-09-25 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_202'),
+                'date_from': '2026-09-24',
+                'date_to': '2026-09-25',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_86')]]"/>
+        <record id="demo_guest_booking_87" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">David Haque</field>
+            <field name="guest_mobile">01936597838</field>
+            <field name="guest_email">david.haque956@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-23 14:00:00</field>
+            <field name="departure">2026-07-24 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_205'),
+                'date_from': '2026-07-23',
+                'date_to': '2026-07-24',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_87')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_205')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_87')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_87')]]"/>
+        <record id="demo_guest_booking_88" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Tahmina Hossain</field>
+            <field name="guest_mobile">01794169995</field>
+            <field name="guest_email">tahmina.hossain676@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-06 14:00:00</field>
+            <field name="departure">2026-09-11 12:00:00</field>
+            <field name="adults">3</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_207'),
+                'date_from': '2026-09-06',
+                'date_to': '2026-09-11',
+                'adults': 3,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_88')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_207')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_88')]]"/>
+        <record id="demo_guest_booking_89" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">James Talukder</field>
+            <field name="guest_mobile">01854182411</field>
+            <field name="guest_email">james.talukder94@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-07-24 14:00:00</field>
+            <field name="departure">2026-07-28 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_207'),
+                'date_from': '2026-07-24',
+                'date_to': '2026-07-28',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_89')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_207')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_89')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_89')]]"/>
+        <record id="demo_guest_booking_90" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rashed Ali</field>
+            <field name="guest_mobile">01982937349</field>
+            <field name="guest_email">rashed.ali560@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-09-07 14:00:00</field>
+            <field name="departure">2026-09-09 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_107'),
+                'date_from': '2026-09-07',
+                'date_to': '2026-09-09',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_90')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_107')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_90')]]"/>
+        <record id="demo_guest_booking_91" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Faruk Akter</field>
+            <field name="guest_mobile">01890732770</field>
+            <field name="guest_email">faruk.akter150@example.com</field>
+            <field name="booking_source">corporate</field>
+            <field name="arrival">2026-09-10 14:00:00</field>
+            <field name="departure">2026-09-13 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_101'),
+                'date_from': '2026-09-10',
+                'date_to': '2026-09-13',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_91')]]"/>
+        <record id="demo_guest_booking_92" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rafiul Sultana</field>
+            <field name="guest_mobile">01842327883</field>
+            <field name="guest_email">rafiul.sultana777@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-11 14:00:00</field>
+            <field name="departure">2026-09-12 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_102'),
+                'date_from': '2026-09-11',
+                'date_to': '2026-09-12',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_92')]]"/>
+        <record id="demo_guest_booking_93" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Anisur Akter</field>
+            <field name="guest_mobile">01770981994</field>
+            <field name="guest_email">anisur.akter33@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-09-26 14:00:00</field>
+            <field name="departure">2026-09-29 12:00:00</field>
+            <field name="adults">3</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_206'),
+                'date_from': '2026-09-26',
+                'date_to': '2026-09-29',
+                'adults': 3,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_93')]]"/>
+        <record id="demo_guest_booking_94" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Taslima Patel</field>
+            <field name="guest_mobile">01961223062</field>
+            <field name="guest_email">taslima.patel630@example.com</field>
+            <field name="booking_source">website</field>
+            <field name="arrival">2026-07-11 14:00:00</field>
+            <field name="departure">2026-07-13 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_204'),
+                'date_from': '2026-07-11',
+                'date_to': '2026-07-13',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_94')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_204')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_94')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_94')]]"/>
+        <record id="demo_guest_booking_95" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Shathi Islam</field>
+            <field name="guest_mobile">01825874774</field>
+            <field name="guest_email">shathi.islam584@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-21 14:00:00</field>
+            <field name="departure">2026-07-23 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="children">1</field>
+            <field name="child_age_ids" eval="[(0, 0, {'age': 8})]"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_105'),
+                'date_from': '2026-07-21',
+                'date_to': '2026-07-23',
+                'adults': 1,
+                'children': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_95')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_105')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_95')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_95')]]"/>
+        <record id="demo_guest_booking_96" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Kamal Uddin</field>
+            <field name="guest_mobile">01817177030</field>
+            <field name="guest_email">kamal.uddin658@example.com</field>
+            <field name="booking_source">phone</field>
+            <field name="arrival">2026-07-13 14:00:00</field>
+            <field name="departure">2026-07-16 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_villa'),
+                'room_id': ref('demo_room_001'),
+                'date_from': '2026-07-13',
+                'date_to': '2026-07-16',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_96')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_001')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_96')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_96')]]"/>
+        <record id="demo_guest_booking_97" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Rumana Hasan</field>
+            <field name="guest_mobile">01890543160</field>
+            <field name="guest_email">rumana.hasan105@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-06 14:00:00</field>
+            <field name="departure">2026-09-11 12:00:00</field>
+            <field name="adults">1</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_201'),
+                'date_from': '2026-09-06',
+                'date_to': '2026-09-11',
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_97')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_201')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_97')]]"/>
+        <record id="demo_guest_booking_98" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Mohammed Patel</field>
+            <field name="guest_mobile">01875201531</field>
+            <field name="guest_email">mohammed.patel911@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-26 14:00:00</field>
+            <field name="departure">2026-09-30 12:00:00</field>
+            <field name="adults">4</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_villa'),
+                'room_id': ref('demo_room_001'),
+                'date_from': '2026-09-26',
+                'date_to': '2026-09-30',
+                'adults': 4,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_98')]]"/>
+        <record id="demo_guest_booking_99" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Arif Begum</field>
+            <field name="guest_mobile">01785962761</field>
+            <field name="guest_email">arif.begum118@example.com</field>
+            <field name="booking_source">agent</field>
+            <field name="arrival">2026-07-31 14:00:00</field>
+            <field name="departure">2026-08-01 12:00:00</field>
+            <field name="adults">2</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_203'),
+                'date_from': '2026-07-31',
+                'date_to': '2026-08-01',
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_99')]]"/>
+        <function model="hotel.room" name="write" eval="[[ref('demo_room_203')], {'status': 'ready'}]"/>
+        <function model="hotel.booking" name="action_check_in" eval="[[ref('demo_guest_booking_99')]]"/>
+        <function model="hotel.booking" name="_do_check_out" eval="[[ref('demo_guest_booking_99')]]"/>
+        <record id="demo_guest_booking_100" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="guest_name">Emma Begum</field>
+            <field name="guest_mobile">01753042334</field>
+            <field name="guest_email">emma.begum930@example.com</field>
+            <field name="booking_source">walk_in</field>
+            <field name="arrival">2026-09-13 14:00:00</field>
+            <field name="departure">2026-09-16 12:00:00</field>
+            <field name="adults">3</field>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_suite'),
+                'room_id': ref('demo_room_207'),
+                'date_from': '2026-09-13',
+                'date_to': '2026-09-16',
+                'adults': 3,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm" eval="[[ref('demo_guest_booking_100')]]"/>
+    </data>
+</odoo>

@@ -1,32 +1,131 @@
+// Modern SaaS card language: soft shadow instead of a hard border, a
+// colour-coded rounded icon badge per card so a duty manager scanning the
+// screen reads colour and shape before they read the number, and enough
+// radius/padding that this reads as a 2020s product rather than a classic
+// Odoo backend screen. Colour variants map 1:1 onto the text-* classes the
+// template already used (text-primary/success/danger/warning/info), so nothing
+// about which number is which changes — only how it looks.
+
+$o-hotel-variants: (
+    "default": (#eef0f4, #495057),
+    "primary": (#e8e6fb, #6f5ce6),
+    "success": (#dcf5e7, #1aa260),
+    "danger":  (#fde8ea, #e2445c),
+    "warning": (#fff2dc, #d98a11),
+    "info":    (#e1f3fb, #1a9bd7),
+);
+
 .o_hotel_dashboard {
-    background-color: var(--o-view-background-color, #f9f9f9);
+    // $o-view-background-color is the real Odoo theming hook -- it compiles
+    // to white in the light bundle and to a dark grey in web.assets_web_dark
+    // (see web_enterprise/primary_variables.dark.scss). "--o-view-background-
+    // -color" looks like the same thing but isn't: no Odoo stylesheet ever
+    // sets that custom property, so a var() fallback here would silently
+    // stay on its light-mode default under dark mode -- which is exactly
+    // what left this dashboard's own background stuck light while the core
+    // "Set up a property first" empty-state text switched to its dark-theme
+    // (light-on-dark) colour, reading as washed out.
+    background-color: $o-view-background-color;
+    font-variant-numeric: tabular-nums;
+
+    h5.text-uppercase {
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .06em;
+        color: var(--bs-secondary-color);
+    }
+
+    .o_hotel_quick_actions .btn {
+        border-radius: 10px;
+        font-weight: 500;
+    }
 
     .o_hotel_tile {
-        border: 1px solid rgba(0, 0, 0, .08);
+        // A shadow alone drew the edge in light mode -- rgba(16, 24, 40, ...)
+        // is a near-black tint, invisible once the card and the page behind
+        // it are both already dark. --bs-border-color-translucent is a real
+        // Bootstrap custom property, redefined for dark mode along with
+        // every other --bs-* token used on this page, so the hairline it
+        // draws is exactly as faint as intended in either theme instead of
+        // vanishing in one of them. The shadow stays, now as reinforcement
+        // rather than the card's only edge.
+        border: 1px solid var(--bs-border-color-translucent);
+        border-radius: 16px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .04);
         cursor: pointer;
-        transition: box-shadow .15s ease;
+        transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+
+        .card-body {
+            padding: 1.1rem 1.15rem;
+        }
 
         &:hover {
-            box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .08);
+            transform: translateY(-2px);
+            border-color: var(--bs-border-color);
+            box-shadow: 0 4px 14px rgba(16, 24, 40, .1), 0 2px 6px rgba(16, 24, 40, .06);
+        }
+    }
+
+    .o_hotel_icon_badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.35rem;
+        height: 2.35rem;
+        border-radius: 11px;
+        margin-bottom: .55rem;
+        font-size: 1.15rem;
+
+        @each $variant, $colors in $o-hotel-variants {
+            &--#{$variant} {
+                background: nth($colors, 1);
+                color: nth($colors, 2);
+            }
         }
     }
 
     .o_hotel_tile_value {
-        font-size: 1.9rem;
-        font-weight: 600;
+        font-size: 1.85rem;
+        font-weight: 700;
         line-height: 1.1;
+        color: var(--bs-emphasis-color);
+
+        @each $variant, $colors in $o-hotel-variants {
+            &.text-#{$variant} { color: nth($colors, 2) !important; }
+        }
     }
 
     .o_hotel_tile_value_sm {
-        font-size: 1.35rem;
-        font-weight: 600;
+        font-size: 1.3rem;
+        font-weight: 700;
         line-height: 1.2;
+        color: var(--bs-emphasis-color);
+
+        @each $variant, $colors in $o-hotel-variants {
+            &.text-#{$variant} { color: nth($colors, 2) !important; }
+        }
     }
 
     .o_hotel_tile_label {
         font-size: .8rem;
-        text-transform: uppercase;
-        letter-spacing: .02em;
-        color: var(--o-gray-600, #6c757d);
+        font-weight: 500;
+        color: var(--bs-secondary-color);
+        margin-top: .1rem;
+    }
+
+    // The two quick check-in/out panels and the vehicle/money cards use plain
+    // bootstrap .card elsewhere in the template — bring those into the same
+    // language without touching their markup.
+    .card:not(.o_hotel_tile) {
+        border: 1px solid var(--bs-border-color-translucent);
+        border-radius: 16px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .04);
+
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--bs-border-color-translucent);
+            font-weight: 600;
+            letter-spacing: .04em;
+        }
     }
 }

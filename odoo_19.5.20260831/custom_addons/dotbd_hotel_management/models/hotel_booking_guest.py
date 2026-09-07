@@ -106,6 +106,37 @@ class HotelBookingGuest(models.Model):
             else:
                 guest.child_policy_id = False
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        guests = super().create(vals_list)
+        guests.filtered('is_primary')._sync_primary_to_booking()
+        return guests
+
+    def write(self, vals):
+        result = super().write(vals)
+        if {'is_primary', 'name', 'mobile', 'email', 'partner_id'} & vals.keys():
+            self.filtered('is_primary')._sync_primary_to_booking()
+        return result
+
+    def _sync_primary_to_booking(self):
+        """Who gets billed follows who is marked primary, not the other way round.
+
+        The booking's own guest_name/guest_mobile/guest_email/partner_id are
+        what ``_get_invoice_partner`` actually reads — the roster and its
+        ``is_primary`` flag are otherwise cosmetic. Without this, checking
+        "Primary Guest" on someone in a group's roster would look like it
+        changed who the room, the car and the bill belong to, and would
+        silently change nothing.
+        """
+        for guest in self:
+            booking = guest.booking_id
+            booking.write({
+                'guest_name': guest.name,
+                'guest_mobile': guest.mobile or booking.guest_mobile,
+                'guest_email': guest.email or booking.guest_email,
+                'partner_id': (guest.partner_id or booking.partner_id).id,
+            })
+
     @api.constrains('room_id', 'booking_id')
     def _check_room_on_booking(self):
         for guest in self:

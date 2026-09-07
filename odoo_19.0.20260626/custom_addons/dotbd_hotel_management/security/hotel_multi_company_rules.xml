@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Multi-company row-level rules. Stable Odoo 19.0 keeps ir.rule
+        as its own model (the ir.rule/ir.model.access merge into
+        ir.access is a 19.5 pre-release change this build does not
+        have), so these live here instead of alongside the ACL rows
+        in ir.model.access.csv.
+    -->
+    <record id="restrict_hotel_property_company" model="ir.rule">
+        <field name="name">hotel.property multi-company</field>
+        <field name="model_id" ref="model_hotel_property"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_floor_company" model="ir.rule">
+        <field name="name">hotel.floor multi-company</field>
+        <field name="model_id" ref="model_hotel_floor"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_room_type_company" model="ir.rule">
+        <field name="name">hotel.room.type multi-company</field>
+        <field name="model_id" ref="model_hotel_room_type"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_room_company" model="ir.rule">
+        <field name="name">hotel.room multi-company</field>
+        <field name="model_id" ref="model_hotel_room"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_venue_company" model="ir.rule">
+        <field name="name">hotel.venue multi-company</field>
+        <field name="model_id" ref="model_hotel_venue"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_kit_company" model="ir.rule">
+        <field name="name">hotel.kit multi-company</field>
+        <field name="model_id" ref="model_hotel_kit"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_season_company" model="ir.rule">
+        <field name="name">hotel.season multi-company</field>
+        <field name="model_id" ref="model_hotel_season"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_public_holiday_company" model="ir.rule">
+        <field name="name">hotel.public.holiday multi-company</field>
+        <field name="model_id" ref="model_hotel_public_holiday"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_rate_plan_company" model="ir.rule">
+        <field name="name">hotel.rate.plan multi-company</field>
+        <field name="model_id" ref="model_hotel_rate_plan"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_child_policy_company" model="ir.rule">
+        <field name="name">hotel.child.policy multi-company</field>
+        <field name="model_id" ref="model_hotel_child_policy"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_package_company" model="ir.rule">
+        <field name="name">hotel.package multi-company</field>
+        <field name="model_id" ref="model_hotel_package"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_booking_company" model="ir.rule">
+        <field name="name">hotel.booking multi-company</field>
+        <field name="model_id" ref="model_hotel_booking"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_booking_line_company" model="ir.rule">
+        <field name="name">hotel.booking.line multi-company</field>
+        <field name="model_id" ref="model_hotel_booking_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_booking_guest_company" model="ir.rule">
+        <field name="name">hotel.booking.guest multi-company</field>
+        <field name="model_id" ref="model_hotel_booking_guest"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_folio_company" model="ir.rule">
+        <field name="name">hotel.folio multi-company</field>
+        <field name="model_id" ref="model_hotel_folio"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_folio_line_company" model="ir.rule">
+        <field name="name">hotel.folio.line multi-company</field>
+        <field name="model_id" ref="model_hotel_folio_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_laundry_order_company" model="ir.rule">
+        <field name="name">hotel.laundry.order multi-company</field>
+        <field name="model_id" ref="model_hotel_laundry_order"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_transport_request_company" model="ir.rule">
+        <field name="name">hotel.transport.request multi-company</field>
+        <field name="model_id" ref="model_hotel_transport_request"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_facility_usage_company" model="ir.rule">
+        <field name="name">hotel.facility.usage multi-company</field>
+        <field name="model_id" ref="model_hotel_facility_usage"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_venue_booking_company" model="ir.rule">
+        <field name="name">hotel.venue.booking multi-company</field>
+        <field name="model_id" ref="model_hotel_venue_booking"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_spa_booking_company" model="ir.rule">
+        <field name="name">hotel.spa.booking multi-company</field>
+        <field name="model_id" ref="model_hotel_spa_booking"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_activity_ticket_company" model="ir.rule">
+        <field name="name">hotel.activity.ticket multi-company</field>
+        <field name="model_id" ref="model_hotel_activity_ticket"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_lost_item_charge_company" model="ir.rule">
+        <field name="name">hotel.lost.item.charge multi-company</field>
+        <field name="model_id" ref="model_hotel_lost_item_charge"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_housekeeping_task_company" model="ir.rule">
+        <field name="name">hotel.housekeeping.task multi-company</field>
+        <field name="model_id" ref="model_hotel_housekeeping_task"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_entitlement_company" model="ir.rule">
+        <field name="name">hotel.entitlement multi-company</field>
+        <field name="model_id" ref="model_hotel_entitlement"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_room_block_company" model="ir.rule">
+        <field name="name">hotel.room.block multi-company</field>
+        <field name="model_id" ref="model_hotel_room_block"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_ical_channel_company" model="ir.rule">
+        <field name="name">hotel.ical.channel multi-company</field>
+        <field name="model_id" ref="model_hotel_ical_channel"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_key_card_company" model="ir.rule">
+        <field name="name">hotel.key.card multi-company</field>
+        <field name="model_id" ref="model_hotel_key_card"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_vehicle_block_company" model="ir.rule">
+        <field name="name">hotel.vehicle.block multi-company</field>
+        <field name="model_id" ref="model_hotel_vehicle_block"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_activity_ticket_type_company" model="ir.rule">
+        <field name="name">hotel.activity.ticket.type multi-company</field>
+        <field name="model_id" ref="model_hotel_activity_ticket_type"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_entitlement_consumption_company" model="ir.rule">
+        <field name="name">hotel.entitlement.consumption multi-company</field>
+        <field name="model_id" ref="model_hotel_entitlement_consumption"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_housekeeping_checklist_company" model="ir.rule">
+        <field name="name">hotel.housekeeping.checklist multi-company</field>
+        <field name="model_id" ref="model_hotel_housekeeping_checklist"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_laundry_line_company" model="ir.rule">
+        <field name="name">hotel.laundry.line multi-company</field>
+        <field name="model_id" ref="model_hotel_laundry_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_laundry_service_company" model="ir.rule">
+        <field name="name">hotel.laundry.service multi-company</field>
+        <field name="model_id" ref="model_hotel_laundry_service"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_spa_service_company" model="ir.rule">
+        <field name="name">hotel.spa.service multi-company</field>
+        <field name="model_id" ref="model_hotel_spa_service"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+    <record id="restrict_hotel_website_field_company" model="ir.rule">
+        <field name="name">hotel.website.field multi-company</field>
+        <field name="model_id" ref="model_hotel_website_field"/>
+        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
+
+</odoo>

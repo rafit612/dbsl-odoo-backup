@@ -12,9 +12,12 @@ PRODUCT_FILE = '3. Tiger SS_Product list & Stock_31th July 26.xlsx'
 PARTNER_FILE = '3. Tiger_SS_Customer List.xlsx'
 PRODUCT_SHEET = 'New Version (2)'
 BANKS = [
-    {'name': 'National Bank PLC', 'branch': 'Bangshal Road', 'number': '1012006620658', 'holder': 'TIGER STAINLESS STEEL LIMITED'},
-    {'name': 'Shahjalal Islami Bank PLC', 'branch': 'Bangshal', 'number': '4009 11100012256', 'holder': 'TIGER STAINLESS STEEL LIMITED'},
-    {'name': 'United Commercial Bank PLC', 'branch': 'Bangshal', 'number': '0252112000000816', 'holder': 'TIGER CORPORATION'},
+    # Balances are the closing figures transcribed from the DOCX statement photos and
+    # confirmed by the client (National/Shahjalal as of 2026-09-01, UCB as of 2026-08-31).
+    # If the DOCX changes, re-inspect its images and update these three numbers by hand.
+    {'name': 'National Bank PLC', 'branch': 'Bangshal Road', 'number': '1012006620658', 'holder': 'TIGER STAINLESS STEEL LIMITED', 'balance': 296134.01},
+    {'name': 'Shahjalal Islami Bank PLC', 'branch': 'Bangshal', 'number': '4009 11100012256', 'holder': 'TIGER STAINLESS STEEL LIMITED', 'balance': 40957777.63},
+    {'name': 'United Commercial Bank PLC', 'branch': 'Bangshal', 'number': '0252112000000816', 'holder': 'TIGER CORPORATION', 'balance': 2785066.53},
 ]
 
 
@@ -118,7 +121,8 @@ def read_sources(directory):
             'quantity': round(sum(p['quantity'] for p in data['products']), 4),
             'value': round(sum(p['value'] for p in data['products']), 2),
             'receivable': round(sum(p['balance'] for p in data['customers']), 2),
-            'payable': round(sum(p['balance'] for p in data['vendors']), 2)}
+            'payable': round(sum(p['balance'] for p in data['vendors']), 2),
+            'bank_balance': round(sum(b['balance'] for b in data['banks']), 2)}
     finally:
         wb.close()
     return data

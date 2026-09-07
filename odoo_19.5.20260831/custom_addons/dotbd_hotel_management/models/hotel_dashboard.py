@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from odoo import api, fields, models
 from odoo.tools import SQL
+
+from .hotel_transport import LIVE_VEHICLE_STATES
 
 
 class HotelDashboard(models.AbstractModel):
@@ -78,6 +80,53 @@ class HotelDashboard(models.AbstractModel):
             (b.adults or 0) + (b.children or 0) for b in in_house_bookings
         )
 
+        # --- actually done today, not just expected ----------------------
+        # "Arriving today" / "Departing today" above are the day's plan; these
+        # are what the desk actually did, which is a different question once
+        # the day is half over — a no-show still counts as "arriving today".
+        day_start = datetime.combine(today, time.min)
+        day_end = datetime.combine(today, time.max)
+        checked_in_today_guests = sum(
+            (b.adults or 0) + (b.children or 0)
+            for b in Booking.search_fetch(
+                base + [('actual_checkin', '>=', day_start),
+                        ('actual_checkin', '<=', day_end)],
+                ['adults', 'children'],
+            )
+        )
+        checked_out_today_guests = sum(
+            (b.adults or 0) + (b.children or 0)
+            for b in Booking.search_fetch(
+                base + [('actual_checkout', '>=', day_start),
+                        ('actual_checkout', '<=', day_end)],
+                ['adults', 'children'],
+            )
+        )
+
+        # --- cancellations & refunds --------------------------------------
+        cancelled_today = Booking.search_count(base + [
+            ('cancelled_on', '>=', day_start), ('cancelled_on', '<=', day_end),
+        ])
+        cancelled_total = state_counts.get('cancelled', 0)
+        refund_moves = self.env['account.move'].search_fetch(
+            [
+                ('move_type', '=', 'out_refund'),
+                ('state', '=', 'posted'),
+                ('invoice_date', '=', today),
+                ('hotel_booking_ids.property_id', '=', current.id),
+            ],
+            ['amount_total'],
+        )
+        refunds_today_count = len(refund_moves)
+        refunds_today_amount = sum(refund_moves.mapped('amount_total'))
+
+        # --- tomorrow -------------------------------------------------------
+        tomorrow = today + timedelta(days=1)
+        arrivals_tomorrow = Booking.search_count(base + [
+            ('arrival_date', '=', tomorrow),
+            ('state', '=', 'confirmed'),
+        ])
+
         # --- rooms ------------------------------------------------------
         room_counts = dict(self.env['hotel.room']._read_group(
             [('property_id', '=', current.id)],
@@ -124,6 +173,13 @@ class HotelDashboard(models.AbstractModel):
             ('state', 'in', ('available', 'partially_used')),
         ])
 
+        # --- vehicles -----------------------------------------------------
+        # Company-wide, not filtered by property: a car is not tied to one
+        # property (hotel.vehicle.block.property_id is informational only),
+        # so "how many cars do we have" means the whole fleet, not this
+        # property's slice of it.
+        vehicles = self._vehicle_stats(today)
+
         return {
             'has_property': True,
             'properties': [
@@ -134,6 +190,7 @@ class HotelDashboard(models.AbstractModel):
             'currency': current.currency_id.symbol or '',
             'currency_position': current.currency_id.position,
             'today': today.isoformat(),
+            'tomorrow': tomorrow.isoformat(),
             'guests': {
                 'in_house': in_house,
                 'guests_in_house': guests_in_house,
@@ -149,6 +206,11 @@ class HotelDashboard(models.AbstractModel):
                     {'id': b.id, 'guest_name': b.guest_name, 'rooms': b.room_names}
                     for b in departures_today
                 ],
+                'checked_in_today_guests': checked_in_today_guests,
+                'checked_out_today_guests': checked_out_today_guests,
+                'cancelled_today': cancelled_today,
+                'cancelled_total': cancelled_total,
+                'arrivals_tomorrow': arrivals_tomorrow,
             },
             'rooms': {
                 'total': total_rooms,
@@ -166,6 +228,8 @@ class HotelDashboard(models.AbstractModel):
                 'deposits_held': round(deposits_held, 2),
                 'adr': round(adr, 2),
                 'revpar': round(revpar, 2),
+                'refunds_today_amount': round(refunds_today_amount, 2),
+                'refunds_today_count': refunds_today_count,
             },
             'queues': {
                 'housekeeping': housekeeping_open,
@@ -173,6 +237,7 @@ class HotelDashboard(models.AbstractModel):
                 'transport': transport_open,
                 'entitlements_today': entitlements_today,
             },
+            'vehicles': vehicles,
         }
 
     # ------------------------------------------------------------------
@@ -229,6 +294,50 @@ class HotelDashboard(models.AbstractModel):
             property_id, date_from, date_to,
         ))
         return rows[0][0] if rows else 0
+
+    @api.model
+    def _vehicle_stats(self, today):
+        """Fleet headcount for the dashboard's Vehicles tile row.
+
+        "Booked today" and "out of service" are both read as *distinct
+        vehicles*, not request counts — three separate transfers on the same
+        car today still show that car as one busy vehicle, not three. A
+        vehicle blocked (repair/reserved/etc.) is reported as out of service
+        even if it also happens to have a stray non-cancelled request
+        overlapping the block window, since the block is what a front-desk
+        reader actually needs to know before offering that car to a guest.
+        """
+        today_start = datetime.combine(today, time.min)
+        today_end = datetime.combine(today, time.max)
+
+        vehicles = self.env['fleet.vehicle'].search_fetch([], ['seats'])
+        total = len(vehicles)
+        total_seats = sum(v.seats or 0 for v in vehicles)
+
+        blocked_ids = set(self.env['hotel.vehicle.block'].search([
+            ('state', '=', 'active'),
+            ('date_from', '<=', today_end),
+            ('date_to', '>=', today_start),
+        ]).vehicle_id.ids)
+
+        booked_ids = set(self.env['hotel.transport.request'].search([
+            ('state', 'in', list(LIVE_VEHICLE_STATES)),
+            ('scheduled_at', '<=', today_end),
+            ('scheduled_to', '>=', today_start),
+            ('vehicle_id', '!=', False),
+        ]).vehicle_id.ids) - blocked_ids
+
+        out_of_service = len(blocked_ids)
+        booked_today = len(booked_ids)
+        free = max(total - out_of_service - booked_today, 0)
+
+        return {
+            'total': total,
+            'total_seats': total_seats,
+            'booked_today': booked_today,
+            'free': free,
+            'out_of_service': out_of_service,
+        }
 
     @api.model
     def action_open_list(self, model, domain=None, name=None):

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hotel_kit_list" model="ir.ui.view">
+        <field name="name">hotel.kit.list</field>
+        <field name="model">hotel.kit</field>
+        <field name="arch" type="xml">
+            <list string="Room Kits" class="o_hotel_view">
+                <field name="name"/>
+                <field name="property_id"/>
+                <field name="item_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_kit_form" model="ir.ui.view">
+        <field name="name">hotel.kit.form</field>
+        <field name="model">hotel.kit</field>
+        <field name="arch" type="xml">
+            <form string="Room Kit" class="o_hotel_view">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Standard Room Kit"/></h1>
+                    </div>
+                    <group>
+                        <field name="property_id"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                    <p class="text-muted">
+                        This list does double duty: it is what the room is
+                        stocked with, and it is the checklist an attendant works
+                        through after a checkout. A room cannot be marked ready
+                        until every mandatory item is ticked.
+                    </p>
+                    <field name="item_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="product_id"/>
+                            <field name="name"/>
+                            <field name="item_type" widget="badge"
+                                   decoration-info="item_type == 'reusable'"/>
+                            <field name="quantity"/>
+                            <field name="uom_id"/>
+                            <field name="is_mandatory" widget="boolean_toggle"/>
+                            <field name="charge_if_extra" widget="boolean_toggle"
+                                   readonly="item_type == 'reusable'"
+                                   invisible="item_type == 'reusable'"/>
+                        </list>
+                    </field>
+                    <group>
+                        <field name="note" placeholder="Extra instructions printed on the housekeeping sheet."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hotel_kit" model="ir.actions.act_window">
+        <field name="name">Room Kits</field>
+        <field name="res_model">hotel.kit</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

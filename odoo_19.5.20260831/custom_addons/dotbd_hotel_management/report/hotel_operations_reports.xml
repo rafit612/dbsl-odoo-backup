@@ -46,7 +46,7 @@
                                         <span t-else="" style="display:inline-block;width:14px;height:14px;border:1px solid #666;"/>
                                     </td>
                                     <td><strong t-field="ent.room_id.name"/></td>
-                                    <td t-field="ent.guest_name"/>
+                                    <td><span t-field="ent.guest_name"/></td>
                                     <td>
                                         <span t-field="ent.name"/>
                                         <span t-if="ent.discount_percent &lt; 100" class="text-muted small">
@@ -56,9 +56,9 @@
                                             (<span t-out="ent.free_hours"/> h free)
                                         </span>
                                     </td>
-                                    <td class="text-end" t-field="ent.qty_allowed"/>
-                                    <td class="text-end" t-field="ent.qty_consumed"/>
-                                    <td t-field="ent.booking_id.name"/>
+                                    <td class="text-end"><span t-field="ent.qty_allowed"/></td>
+                                    <td class="text-end"><span t-field="ent.qty_consumed"/></td>
+                                    <td><span t-field="ent.booking_id.name"/></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -103,21 +103,19 @@
                         </thead>
                         <tbody>
                             <tr t-foreach="docs" t-as="booking">
-                                <td t-field="booking.name"/>
-                                <td t-field="booking.guest_name"/>
-                                <td t-field="booking.guest_mobile"/>
-                                <td t-field="booking.room_names"/>
-                                <td t-field="booking.arrival"
-                                    t-options='{"widget": "datetime", "format": "d MMM, h:mm a"}'/>
-                                <td t-field="booking.departure"
-                                    t-options='{"widget": "datetime", "format": "d MMM, h:mm a"}'/>
+                                <td><span t-field="booking.name"/></td>
+                                <td><span t-field="booking.guest_name"/></td>
+                                <td><span t-field="booking.guest_mobile"/></td>
+                                <td><span t-field="booking.room_names"/></td>
+                                <td><span t-field="booking.arrival" t-options='{"widget": "datetime", "format": "d MMM, h:mm a"}'/></td>
+                                <td><span t-field="booking.departure" t-options='{"widget": "datetime", "format": "d MMM, h:mm a"}'/></td>
                                 <td class="text-center">
                                     <span t-field="booking.adults"/>
                                     <span t-if="booking.children">
                                         +<span t-field="booking.children"/>c
                                     </span>
                                 </td>
-                                <td t-field="booking.state"/>
+                                <td><span t-field="booking.state"/></td>
                                 <td class="text-end">
                                     <span t-field="booking.balance_due"
                                           t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>

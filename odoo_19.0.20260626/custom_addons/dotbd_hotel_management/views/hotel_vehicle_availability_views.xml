@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_hotel_vehicle_availability" model="ir.actions.client">
+        <field name="name">Vehicle Availability</field>
+        <field name="tag">hotel_vehicle_availability</field>
+        <field name="help" type="html">
+            <p>30 days across, one row per vehicle — click a day to see its
+               hours and book straight from an open slot.</p>
+        </field>
+    </record>
+</odoo>

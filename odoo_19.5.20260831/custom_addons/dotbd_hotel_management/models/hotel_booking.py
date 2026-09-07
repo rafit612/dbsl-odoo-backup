@@ -71,11 +71,18 @@ class HotelBooking(models.Model):
         ],
         default='phone', required=True, tracking=True,
     )
+    channel_partner_id = fields.Many2one(
+        'hotel.channel.partner', string='Booked Via', readonly=True,
+        copy=False, index=True,
+        help="Set when this booking was created through the booking API by "
+             "a third-party site or channel, rather than the property's own "
+             "website or front desk.",
+    )
     corporate_partner_id = fields.Many2one(
         'res.partner', string='Corporate Account',
         domain="[('is_company', '=', True)]",
-        help="Set for a corporate account. The folio can then be settled "
-             "against the company rather than the individual guest.",
+        help="Set for a corporate account. The guest's bill can then be "
+             "settled against the company rather than the individual guest.",
     )
     is_group_booking = fields.Boolean(
         tracking=True,
@@ -126,7 +133,7 @@ class HotelBooking(models.Model):
         'hotel.entitlement', 'booking_id', string='Entitlements',
     )
     folio_id = fields.Many2one(
-        'hotel.folio', string='Folio', readonly=True, copy=False,
+        'hotel.folio', string='Guest Bill', readonly=True, copy=False,
     )
     room_ids = fields.Many2many(
         'hotel.room', string='Assigned Rooms',
@@ -199,6 +206,12 @@ class HotelBooking(models.Model):
              "waits for a human.",
     )
     refund_amount = fields.Monetary(readonly=True, copy=False)
+    cancelled_on = fields.Datetime(
+        readonly=True, copy=False,
+        help="When the cancellation was actually confirmed, as opposed to "
+             "cancel_requested_on which only marks when a request came in "
+             "and may never be followed through.",
+    )
 
     # --- misc --------------------------------------------------------------
     # Provided by portal.mixin; redeclared only to keep it off the eyes of
@@ -563,6 +576,16 @@ class HotelBooking(models.Model):
             booking._generate_entitlements()
             booking._post_room_charges()
             booking._sync_room_status()
+            # A guest walking around the property with a room key needs a
+            # real contact to exist before they ever reach a till: charging
+            # anything to their room (restaurant, laundry) uses a pay-later
+            # payment method, and Odoo's POS refuses to validate one of
+            # those without a customer on the order. Without this, a guest
+            # who never triggered a deposit invoice (paid cash, corporate
+            # booking skipped) would leave the front desk with no partner
+            # record at all, and the first till to try charging their room
+            # would be stuck.
+            booking._get_invoice_partner()
         return True
 
     def action_check_out(self):
@@ -989,12 +1012,68 @@ class HotelBooking(models.Model):
             'domain': [('id', 'in', self.invoice_ids.ids)],
         }
 
+    def _kit_item_display_qty(self, item, line):
+        """The room amenities slip's own printed quantity for one kit item.
+
+        Kept as a Python method rather than arithmetic inline in the QWeb
+        template: report expressions run through a restricted evaluator, and
+        the scaling decision (whether, and by how much) is exactly the kind
+        of thing worth a docstring and a unit test rather than a one-liner
+        nobody can safely change.
+        """
+        self.ensure_one()
+        if item.item_type != 'consumable' or not self.property_id.kit_scale_with_guests:
+            return item.quantity
+        base = line.room_type_id.base_adults or 1
+        guests = (line.adults or 0) + (line.children or 0)
+        if guests <= base:
+            return item.quantity
+        return item.quantity * guests / base
+
+    def _charge_type_groups(self):
+        """Folio charges grouped by department, for the checkout settlement
+        report — a guest disputing "restaurant 4,500" wants that number on
+        its own line, not buried in an undifferentiated list.
+        """
+        self.ensure_one()
+        folio = self.folio_id
+        lines = folio.line_ids if folio else self.env['hotel.folio.line']
+        selection = dict(lines._fields['charge_type'].selection)
+        groups = []
+        for key in selection:
+            group_lines = lines.filtered(lambda l, k=key: l.charge_type == k)
+            if group_lines:
+                groups.append({
+                    'label': selection[key],
+                    'lines': group_lines,
+                    'subtotal': sum(group_lines.mapped('price_total')),
+                })
+        return groups
+
+    def _checkout_settlement_payments(self):
+        """Split what was already paid from what settled at checkout.
+
+        The split is by which invoice a payment actually reconciled
+        against — the deposit invoice versus the folio's own final
+        invoice(s) — not by comparing timestamps, which would get the
+        answer wrong for a walk-in whose deposit and final bill are both
+        paid within the same minute at the desk.
+        """
+        self.ensure_one()
+        final_invoices = self.folio_id.invoice_ids if self.folio_id \
+            else self.env['account.move']
+        deposit_invoices = self.invoice_ids - final_invoices
+        return {
+            'deposit_payments': deposit_invoices.matched_payment_ids.sorted('date'),
+            'final_payments': final_invoices.matched_payment_ids.sorted('date'),
+        }
+
     def action_view_folio(self):
         self.ensure_one()
         folio = self._ensure_folio()
         return {
             'type': 'ir.actions.act_window',
-            'name': self.env._("Folio"),
+            'name': self.env._("Guest Bill"),
             'res_model': 'hotel.folio',
             'res_id': folio.id,
             'view_mode': 'form',

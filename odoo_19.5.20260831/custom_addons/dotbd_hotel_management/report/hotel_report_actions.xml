@@ -12,11 +12,11 @@
     </record>
 
     <record id="action_report_folio" model="ir.actions.report">
-        <field name="name">Folio / Final Bill</field>
+        <field name="name">Guest Bill</field>
         <field name="model">hotel.folio</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hotel_management.report_folio</field>
-        <field name="print_report_name">'Folio %s' % (object.name)</field>
+        <field name="print_report_name">'Bill %s' % (object.name)</field>
         <field name="binding_model_id" ref="model_hotel_folio"/>
         <field name="binding_type">report</field>
     </record>
@@ -54,6 +54,26 @@
         <field name="model">hotel.booking</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hotel_management.report_arrival_departure</field>
+        <field name="binding_model_id" ref="model_hotel_booking"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_room_amenities_slip" model="ir.actions.report">
+        <field name="name">Room Amenities Slip</field>
+        <field name="model">hotel.booking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hotel_management.report_room_amenities_slip</field>
+        <field name="print_report_name">'Amenities %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_hotel_booking"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_checkout_settlement" model="ir.actions.report">
+        <field name="name">Check-Out Settlement</field>
+        <field name="model">hotel.booking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hotel_management.report_checkout_settlement</field>
+        <field name="print_report_name">'Settlement %s' % (object.name)</field>
         <field name="binding_model_id" ref="model_hotel_booking"/>
         <field name="binding_type">report</field>
     </record>

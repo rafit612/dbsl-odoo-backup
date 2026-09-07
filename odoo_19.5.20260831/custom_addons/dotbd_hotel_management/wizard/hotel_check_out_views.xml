@@ -50,6 +50,22 @@
                     <field name="balance_due" class="oe_subtotal_footer_separator"/>
                 </group>
 
+                <field name="can_force_checkout" invisible="1"/>
+                <div class="alert alert-danger" role="alert"
+                     invisible="balance_due &lt;= 0.01">
+                    <strong>An unpaid balance blocks check-out.</strong>
+                    <div invisible="can_force_checkout" class="mt-1">
+                        Settle the balance first, or ask a manager to check
+                        out anyway.
+                    </div>
+                    <div invisible="not can_force_checkout" class="mt-2">
+                        <field name="force_checkout"/>
+                        <field name="force_reason" placeholder="Reason (required)"
+                               invisible="not force_checkout"
+                               required="force_checkout"/>
+                    </div>
+                </div>
+
                 <group>
                     <group>
                         <field name="create_invoice"/>

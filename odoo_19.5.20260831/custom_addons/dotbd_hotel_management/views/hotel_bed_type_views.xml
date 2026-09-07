@@ -4,7 +4,7 @@
         <field name="name">hotel.bed.type.list</field>
         <field name="model">hotel.bed.type</field>
         <field name="arch" type="xml">
-            <list string="Bed Types" editable="bottom">
+            <list string="Bed Types" class="o_hotel_view" editable="bottom">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="sleeps"/>

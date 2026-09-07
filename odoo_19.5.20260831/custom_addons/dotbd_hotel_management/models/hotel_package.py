@@ -16,7 +16,7 @@ class HotelPackage(models.Model):
 
     _name = 'hotel.package'
     _description = 'Hotel Package'
-    _inherit = ['mail.thread']
+    _inherit = ['mail.thread', 'hotel.video.mixin']
     _order = 'property_id, sequence, name'
 
     name = fields.Char(required=True, tracking=True)
@@ -73,6 +73,9 @@ class HotelPackage(models.Model):
     description = fields.Html()
     short_description = fields.Char()
     image_1920 = fields.Image(max_width=1920, max_height=1920)
+    image_ids = fields.One2many(
+        'hotel.package.image', 'package_id', string='Gallery',
+    )
 
     _code_unique = models.Constraint(
         'unique (property_id, code)',
@@ -285,3 +288,16 @@ class HotelPackageLine(models.Model):
         if basis == 'per_child':
             return self.quantity * max(children, 0)
         return self.quantity * max((adults or 0) + (children or 0), 0)
+
+
+class HotelPackageImage(models.Model):
+    _name = 'hotel.package.image'
+    _description = 'Package Photo'
+    _order = 'package_id, sequence, id'
+
+    package_id = fields.Many2one(
+        'hotel.package', required=True, index=True, ondelete='cascade',
+    )
+    sequence = fields.Integer(default=10)
+    name = fields.Char(string='Caption')
+    image_1920 = fields.Image(required=True, max_width=1920, max_height=1920)

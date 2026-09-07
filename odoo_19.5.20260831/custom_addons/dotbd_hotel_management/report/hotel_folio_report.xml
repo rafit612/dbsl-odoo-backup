@@ -11,7 +11,7 @@
             <t t-foreach="docs" t-as="folio">
                 <t t-call="web.external_layout">
                     <div class="page">
-                        <h2 class="mb-1">Guest Folio</h2>
+                        <h2 class="mb-1">Guest Bill</h2>
                         <div class="text-muted mb-4">
                             <strong t-field="folio.property_id.name"/>
                         </div>
@@ -20,24 +20,24 @@
                             <div class="col-6">
                                 <table class="table table-sm table-borderless">
                                     <tr>
-                                        <td class="text-muted" style="width:40%">Folio</td>
+                                        <td class="text-muted" style="width:40%">Bill No.</td>
                                         <td><strong t-field="folio.name"/></td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Booking</td>
-                                        <td t-field="folio.booking_id.name"/>
+                                        <td><span t-field="folio.booking_id.name"/></td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Guest</td>
-                                        <td t-field="folio.guest_name"/>
+                                        <td><span t-field="folio.guest_name"/></td>
                                     </tr>
                                     <tr t-if="folio.guest_mobile">
                                         <td class="text-muted">Phone</td>
-                                        <td t-field="folio.guest_mobile"/>
+                                        <td><span t-field="folio.guest_mobile"/></td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Room(s)</td>
-                                        <td t-field="folio.room_names"/>
+                                        <td><span t-field="folio.room_names"/></td>
                                     </tr>
                                 </table>
                             </div>
@@ -45,15 +45,15 @@
                                 <table class="table table-sm table-borderless">
                                     <tr>
                                         <td class="text-muted" style="width:40%">Billed to</td>
-                                        <td t-field="folio.partner_id.name"/>
+                                        <td><span t-field="folio.partner_id.name"/></td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Arrival</td>
-                                        <td t-field="folio.arrival"/>
+                                        <td><span t-field="folio.arrival"/></td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Departure</td>
-                                        <td t-field="folio.departure"/>
+                                        <td><span t-field="folio.departure"/></td>
                                     </tr>
                                 </table>
                             </div>
@@ -77,16 +77,16 @@
                             </thead>
                             <tbody>
                                 <tr t-foreach="outstanding" t-as="line">
-                                    <td t-field="line.charge_date"/>
-                                    <td t-field="line.charge_type"/>
-                                    <td t-field="line.room_id.name"/>
+                                    <td><span t-field="line.charge_date"/></td>
+                                    <td><span t-field="line.charge_type"/></td>
+                                    <td><span t-field="line.room_id.name"/></td>
                                     <td>
                                         <span t-field="line.name"/>
                                         <span t-if="line.entitlement_id" class="text-success small">
                                             (included in your package)
                                         </span>
                                     </td>
-                                    <td class="text-end" t-field="line.quantity"/>
+                                    <td class="text-end"><span t-field="line.quantity"/></td>
                                     <td class="text-end">
                                         <span t-field="line.price_unit"
                                               t-options='{"widget": "monetary", "display_currency": folio.currency_id}'/>
@@ -116,10 +116,10 @@
                             </thead>
                             <tbody>
                                 <tr t-foreach="settled" t-as="line">
-                                    <td t-field="line.charge_date"/>
-                                    <td t-field="line.charge_type"/>
-                                    <td t-field="line.name"/>
-                                    <td t-field="line.invoice_id.name"/>
+                                    <td><span t-field="line.charge_date"/></td>
+                                    <td><span t-field="line.charge_type"/></td>
+                                    <td><span t-field="line.name"/></td>
+                                    <td><span t-field="line.invoice_id.name"/></td>
                                     <td class="text-end">
                                         <span t-field="line.price_total"
                                               t-options='{"widget": "monetary", "display_currency": folio.currency_id}'/>

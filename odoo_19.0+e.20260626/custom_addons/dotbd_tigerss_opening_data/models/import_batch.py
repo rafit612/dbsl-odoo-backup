@@ -91,7 +91,7 @@ class TigerssImportItem(models.Model):
 
     batch_id = fields.Many2one('tigerss.opening.import.batch', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='batch_id.company_id', store=True, index=True)
-    kind = fields.Selection([(k, k.title()) for k in ('customer', 'vendor', 'contact', 'product', 'bank', 'receivable', 'payable')], required=True)
+    kind = fields.Selection([(k, k.title()) for k in ('customer', 'vendor', 'contact', 'product', 'bank', 'receivable', 'payable', 'bank_balance')], required=True)
     source_key = fields.Char(required=True, index=True)
     source_name = fields.Char()
     identity = fields.Char(index=True)

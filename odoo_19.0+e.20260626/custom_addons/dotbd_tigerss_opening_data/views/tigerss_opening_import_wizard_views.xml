@@ -11,7 +11,9 @@
                     existing names, phone numbers, categories and stock stay unchanged.
                     New contacts receive unique placeholder Bangladeshi numbers, editable in Contacts.
                     Product categories follow Cat-01 through Cat-06 in New Version (2).
-                    Only customer receivables and vendor payables are posted; bank balances are excluded.
+                    Customer receivables (account 100201), vendor payables and the three bank
+                    opening balances (accounts 100110-100112, from the confirmed DOCX statement
+                    figures) are posted against Opening Balance Equity (999901).
                 </div>
                 <group>
                     <field name="company_id"/>

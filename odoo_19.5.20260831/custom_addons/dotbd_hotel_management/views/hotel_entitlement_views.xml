@@ -4,7 +4,7 @@
         <field name="name">hotel.entitlement.list</field>
         <field name="model">hotel.entitlement</field>
         <field name="arch" type="xml">
-            <list string="Entitlements" create="false"
+            <list string="Entitlements" class="o_hotel_view" create="false"
                   decoration-muted="state in ('used', 'expired')">
                 <field name="service_date"/>
                 <field name="room_id"/>
@@ -30,7 +30,7 @@
         <field name="name">hotel.entitlement.form</field>
         <field name="model">hotel.entitlement</field>
         <field name="arch" type="xml">
-            <form string="Entitlement" create="false">
+            <form string="Entitlement" class="o_hotel_view" create="false">
                 <sheet>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>

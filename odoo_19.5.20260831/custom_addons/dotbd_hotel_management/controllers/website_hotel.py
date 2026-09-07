@@ -105,6 +105,26 @@ class WebsiteHotel(http.Controller):
         })
 
     # ------------------------------------------------------------------
+    # Packages
+    # ------------------------------------------------------------------
+    @http.route('/hotel/packages', type='http', auth='public', website=True,
+                sitemap=True)
+    def hotel_packages(self, property_id=None, **kwargs):
+        prop = self._get_property(property_id)
+        if not prop or not prop.website_show_packages:
+            return request.render(
+                'dotbd_hotel_management.website_hotel_unavailable', {},
+            )
+        packages = request.env['hotel.package'].sudo().search([
+            ('property_id', '=', prop.id),
+            ('website_published', '=', True),
+        ])
+        return request.render('dotbd_hotel_management.website_hotel_packages', {
+            'hotel_property': prop,
+            'packages': packages,
+        })
+
+    # ------------------------------------------------------------------
     # Availability
     # ------------------------------------------------------------------
     @http.route('/hotel/availability', type='http', auth='public',
@@ -324,7 +344,36 @@ class WebsiteHotel(http.Controller):
             'total': total,
             'available': available,
             'today': fields.Date.context_today(request.env.user),
+            'media_slides': self._room_media_slides(room_type),
         })
+
+    def _room_media_slides(self, room_type):
+        """Photos and videos, in one ordered list, for the gallery slider.
+
+        Built here rather than in QWeb: a slide needs one of two different
+        shapes (an image src, or a video embed url) depending on its kind,
+        and juggling that branching in a template is worse than handing the
+        template an already-uniform list to loop over.
+        """
+        slides = []
+        if room_type.image_1920:
+            slides.append({
+                'kind': 'image',
+                'src': f'/web/image/hotel.room.type/{room_type.id}/image_1920/1200x700',
+                'alt': room_type.name,
+            })
+        for img in room_type.image_ids:
+            slides.append({
+                'kind': 'image',
+                'src': f'/web/image/hotel.room.type.image/{img.id}/image_1920/1200x700',
+                'alt': img.name or room_type.name,
+            })
+        if room_type.video_embed_url:
+            slides.append({'kind': 'video', 'embed_url': room_type.video_embed_url})
+        for vid in room_type.video_ids:
+            if vid.video_embed_url:
+                slides.append({'kind': 'video', 'embed_url': vid.video_embed_url})
+        return slides
 
     # ------------------------------------------------------------------
     # Booking form

@@ -55,8 +55,43 @@ class HotelAvailability(models.AbstractModel):
     # Shared helpers
     # ------------------------------------------------------------------
     @api.model
+    def _check_board_access(self):
+        """Refuse the board to anyone who cannot see rooms at all.
+
+        Everything the board reads — properties, floors, room types, booking
+        lines, blocks — is read elevated, the way `hotel.room._get_available`
+        already reads lines and blocks. The board is derived operational data,
+        and computing it under each reader's own rights produces the one
+        failure that matters: a night that is actually sold or blocked quietly
+        rendering as free because the reader could not see the record holding
+        it.
+
+        Elevating means the gate has to be explicit and in one place. Being
+        allowed to see rooms is that gate; guest identity is gated separately
+        in `_may_see_guests`.
+        """
+        self.env['hotel.room'].check_access('read')
+
+    @api.model
+    def _may_see_guests(self):
+        """Whether the caller is allowed to know *who* is in a room.
+
+        Occupancy is computed elevated, so without this the `sudo()` above
+        would hand guest names to anyone who can reach the endpoint. Today
+        every hotel group that can open the board can also read bookings —
+        housekeeping deliberately included, since they are told who is in the
+        room — so this currently answers yes for all of them. It is here so
+        that stays a decision rather than an accident: narrow `hotel.booking`
+        for some group later and the board degrades to showing that group a
+        taken night with nobody's name on it.
+        """
+        return self.env['hotel.booking'].has_access('read')
+
+    @api.model
     def _resolve_property(self, property_id=None):
-        Property = self.env['hotel.property']
+        # Elevated like everything else the board reads: see `_check_board_access`
+        # for why the gate is one explicit check rather than per-model rights.
+        Property = self.env['hotel.property'].sudo()
         if property_id:
             prop = Property.browse(int(property_id)).exists()
             if prop:
@@ -83,7 +118,7 @@ class HotelAvailability(models.AbstractModel):
     @api.model
     def _filters(self, prop):
         """The dropdowns the board offers, scoped to the chosen property."""
-        Room = self.env['hotel.room']
+        Room = self.env['hotel.room'].sudo()
         rooms = Room.search([
             ('property_id', '=', prop.id),
             ('active', '=', True),
@@ -93,7 +128,7 @@ class HotelAvailability(models.AbstractModel):
         return {
             'properties': [
                 {'id': p.id, 'name': p.name}
-                for p in self.env['hotel.property'].search([])
+                for p in self.env['hotel.property'].sudo().search([])
             ],
             'room_types': [{'id': t.id, 'name': t.name} for t in room_types],
             'floors': [{'id': f.id, 'name': f.display_name} for f in floors],
@@ -111,6 +146,8 @@ class HotelAvailability(models.AbstractModel):
         cell can both be coloured and clicked through to the reservation that
         owns it.
         """
+        self._check_board_access()
+        show_guests = self._may_see_guests()
         prop = self._resolve_property(property_id)
         if not prop:
             return {'has_property': False}
@@ -120,7 +157,7 @@ class HotelAvailability(models.AbstractModel):
         end = start + timedelta(days=span)
         dates = [start + timedelta(days=i) for i in range(span)]
 
-        Room = self.env['hotel.room']
+        Room = self.env['hotel.room'].sudo()
         rooms = Room.search(
             self._room_domain(prop, room_type_id, floor_id),
             order='floor_id, sequence, name',
@@ -148,7 +185,10 @@ class HotelAvailability(models.AbstractModel):
                 row[key] = cell
 
         # --- what is sold -----------------------------------------------
-        lines = self.env['hotel.booking.line'].search([
+        # Elevated for the same reason `hotel.room._get_occupied_room_ids` is:
+        # whether a night is sellable is not the reader's business to be
+        # filtered out of. Who is *in* the room is, and that is gated below.
+        lines = self.env['hotel.booking.line'].sudo().search([
             ('room_id', 'in', rooms.ids),
             ('booking_state', 'in', tuple(STATE_TO_CELL)),
             ('date_from', '<', end),
@@ -158,12 +198,13 @@ class HotelAvailability(models.AbstractModel):
             status = STATE_TO_CELL.get(line.booking_state)
             if not status:
                 continue
-            cell = {
-                'status': status,
-                'booking_id': line.booking_id.id,
-                'guest': line.booking_id.guest_name or '',
-                'reference': line.booking_id.name or '',
-            }
+            cell = {'status': status}
+            if show_guests:
+                cell.update({
+                    'booking_id': line.booking_id.id,
+                    'guest': line.booking_id.guest_name or '',
+                    'reference': line.booking_id.name or '',
+                })
             day = max(line.date_from, start)
             last = min(line.date_to, end)
             while day < last:
@@ -171,7 +212,7 @@ class HotelAvailability(models.AbstractModel):
                 day += timedelta(days=1)
 
         # --- what is held back ------------------------------------------
-        blocks = self.env['hotel.room.block'].search([
+        blocks = self.env['hotel.room.block'].sudo().search([
             ('room_id', 'in', rooms.ids),
             ('state', '=', 'active'),
             ('date_from', '<', end),
@@ -239,6 +280,8 @@ class HotelAvailability(models.AbstractModel):
         only "nothing is free" phones the guest back; a front desk shown that
         305 leaves on the 7th offers them the 7th.
         """
+        self._check_board_access()
+        show_guests = self._may_see_guests()
         prop = self._resolve_property(property_id)
         if not prop:
             return {'has_property': False}
@@ -255,7 +298,7 @@ class HotelAvailability(models.AbstractModel):
                 'property_id': prop.id, 'property_name': prop.name,
             }
 
-        Room = self.env['hotel.room']
+        Room = self.env['hotel.room'].sudo()
         candidates = Room.search(
             self._room_domain(prop, room_type_id, floor_id),
             order='floor_id, sequence, name',
@@ -269,20 +312,24 @@ class HotelAvailability(models.AbstractModel):
 
         # Who holds each unavailable room, so the taken list is actionable.
         holders = {}
-        lines = self.env['hotel.booking.line'].search([
+        lines = self.env['hotel.booking.line'].sudo().search([
             ('room_id', 'in', candidates.ids),
             ('booking_state', 'in', tuple(STATE_TO_CELL)),
             ('date_from', '<', stop),
             ('date_to', '>', start),
         ])
         for line in lines:
-            holders.setdefault(line.room_id.id, {
-                'booking_id': line.booking_id.id,
-                'reference': line.booking_id.name or '',
-                'guest': line.booking_id.guest_name or '',
+            holder = {
                 'until': line.date_to.isoformat() if line.date_to else '',
                 'status': STATE_TO_CELL.get(line.booking_state, 'booked'),
-            })
+            }
+            if show_guests:
+                holder.update({
+                    'booking_id': line.booking_id.id,
+                    'reference': line.booking_id.name or '',
+                    'guest': line.booking_id.guest_name or '',
+                })
+            holders.setdefault(line.room_id.id, holder)
 
         nights = (stop - start).days
 
@@ -325,6 +372,7 @@ class HotelAvailability(models.AbstractModel):
         guest, the package, the money) belongs on the booking, so this does not
         try to become a second booking form.
         """
+        self._check_board_access()
         prop = self._resolve_property(property_id)
         room = self.env['hotel.room'].browse(int(room_id)).exists()
         start = fields.Date.to_date(date_from)

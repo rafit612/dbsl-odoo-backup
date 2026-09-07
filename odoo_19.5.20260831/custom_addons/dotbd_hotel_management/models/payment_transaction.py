@@ -28,6 +28,8 @@ class PaymentTransaction(models.Model):
         if not invoices:
             return
 
+        self._post_process_spa_and_activities(invoices)
+
         bookings = self.env['hotel.booking'].sudo().search([
             ('invoice_ids', 'in', invoices.ids),
             ('state', '=', 'pending_payment'),
@@ -64,3 +66,25 @@ class PaymentTransaction(models.Model):
                     ),
                     user_id=booking.user_id.id or self.env.uid,
                 )
+
+    def _post_process_spa_and_activities(self, invoices):
+        """Log payment on a standalone spa appointment or activity ticket.
+
+        Unlike a room deposit, these are already fully committed the moment
+        the invoice is raised (the appointment is confirmed, the e-ticket's
+        code is already cut) — nothing here needs to *create* a booking, only
+        note that a day visitor with no portal account actually paid.
+        """
+        SpaBooking = self.env['hotel.spa.booking'].sudo()
+        bookings = SpaBooking.search([('invoice_id', 'in', invoices.ids)])
+        for booking in bookings:
+            booking.message_post(body=self.env._(
+                "Payment received online for this appointment."
+            ))
+
+        Ticket = self.env['hotel.activity.ticket'].sudo()
+        tickets = Ticket.search([('invoice_id', 'in', invoices.ids)])
+        for ticket in tickets:
+            ticket.message_post(body=self.env._(
+                "Payment received online for this ticket."
+            ))

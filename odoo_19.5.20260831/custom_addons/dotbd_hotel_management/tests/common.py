@@ -12,6 +12,50 @@ def next_weekday(start, weekday):
     return d
 
 
+class BackOfficeTourGuard:
+    """Shared by every ``HttpCase`` that drives an OWL client action.
+
+    `website_address_autocomplete` is `auto_install` on `website` — which
+    this module depends on, so it is always present — and puts
+    `static/tests/**/*.js` into `web.assets_tests`. That file imports
+    `@website_sale/js/tours/tour_utils`, but the module does not depend on
+    `website_sale`. With `website_sale` absent the bundle has a dangling
+    import.
+
+    That is survivable on the front end and fatal in the back office, because
+    core loads the same bundle two different ways (see
+    `web/views/webclient_templates.xml`): the website layout passes
+    `ignore_missing_deps="True"`, the web client does not. So this module's
+    website tours pass in exactly the database where a back-office tour
+    cannot even boot.
+
+    This is a core packaging defect, not one of ours, and it is not ours to
+    route around by taking a dependency on eCommerce. Every back-office tour
+    test calls `skip_if_assets_tests_graph_is_broken()` as its first line —
+    skipping loudly beats both a red suite nobody can fix and a silent pass
+    that would imply the screen was covered when no browser ever opened it.
+    """
+
+    def skip_if_assets_tests_graph_is_broken(self):
+        Module = self.env['ir.module.module']
+        offender = Module.search([
+            ('name', '=', 'website_address_autocomplete'),
+            ('state', '=', 'installed'),
+        ])
+        website_sale = Module.search([
+            ('name', '=', 'website_sale'), ('state', '=', 'installed'),
+        ])
+        if offender and not website_sale:
+            self.skipTest(
+                "web.assets_tests has a dangling import in this database: "
+                "website_address_autocomplete (auto-installed with website) "
+                "imports @website_sale/js/tours/tour_utils without depending "
+                "on website_sale, and the web client loads that bundle "
+                "strictly. Install website_sale to run this tour: "
+                "-i dotbd_hotel_management,website_sale"
+            )
+
+
 class HotelCommon(TransactionCase):
     """A small property built from scratch.
 

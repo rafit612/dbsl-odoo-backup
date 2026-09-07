@@ -35,14 +35,14 @@ class HotelChargeMixin(models.AbstractModel):
             ('now', 'Paid to the department'),
         ],
         default='room', required=True,
-        help="Charging the room defers the amount to the folio and the bill at "
+        help="Charging the room defers the amount to the guest's bill at "
              "checkout. Paying now raises an invoice straight away.",
     )
     folio_id = fields.Many2one(
-        'hotel.folio', string='Folio', readonly=True, copy=False,
+        'hotel.folio', string='Guest Bill', readonly=True, copy=False,
     )
     folio_line_ids = fields.One2many(
-        'hotel.folio.line', 'source_id', string='Folio Charges',
+        'hotel.folio.line', 'source_id', string='Bill Charges',
         domain=lambda self: [('source_model', '=', self._name)],
         readonly=True,
     )
@@ -51,8 +51,8 @@ class HotelChargeMixin(models.AbstractModel):
     )
     is_charged = fields.Boolean(
         readonly=True, copy=False,
-        help="Set once the charge has been pushed to a folio or an invoice, so "
-             "it cannot be billed twice.",
+        help="Set once the charge has been pushed to a guest bill or an "
+             "invoice, so it cannot be billed twice.",
     )
     amount_total = fields.Monetary(compute='_compute_amount_total', store=True)
 
@@ -133,6 +133,16 @@ class HotelChargeMixin(models.AbstractModel):
             ])
             record.is_charged = True
             record.settlement = 'room'
+        # folio_line_ids is a One2many keyed on a plain Integer
+        # (hotel.folio.line.source_id, not a Many2one — the different source
+        # models are too heterogeneous to share one relational field), so the
+        # ORM has no way to know the lines just created above belong to
+        # these records and never invalidates the cache on its own. Without
+        # this, code running later in the same transaction — the checkout
+        # settlement report generated right after a same-request settle,
+        # for one — would see stale, empty `folio_line_ids` even though the
+        # lines are already in the database.
+        self.invalidate_recordset(['folio_line_ids'])
         return True
 
     def action_pay_now(self):
@@ -188,6 +198,7 @@ class HotelChargeMixin(models.AbstractModel):
                 ])
             record.is_charged = True
             record.settlement = 'now'
+        self.invalidate_recordset(['folio_line_ids'])
         return moves
 
     def _charge_partner(self):
@@ -225,7 +236,7 @@ class HotelChargeMixin(models.AbstractModel):
     def action_view_folio(self):
         self.ensure_one()
         if not self.folio_id:
-            raise UserError(self.env._("This charge is not on a folio."))
+            raise UserError(self.env._("This charge is not on a guest bill."))
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'hotel.folio',

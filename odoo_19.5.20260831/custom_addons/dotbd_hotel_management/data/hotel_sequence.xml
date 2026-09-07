@@ -11,9 +11,9 @@
         </record>
 
         <record id="seq_hotel_folio" model="ir.sequence">
-            <field name="name">Hotel Folio</field>
+            <field name="name">Guest Bill</field>
             <field name="code">hotel.folio</field>
-            <field name="prefix">FOL/%(year)s/</field>
+            <field name="prefix">BILL/%(year)s/</field>
             <field name="padding">5</field>
             <field name="company_id" eval="False"/>
         </record>
@@ -46,6 +46,22 @@
             <field name="name">Venue Booking</field>
             <field name="code">hotel.venue.booking</field>
             <field name="prefix">VEN/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_hotel_spa_booking" model="ir.sequence">
+            <field name="name">Spa Appointment</field>
+            <field name="code">hotel.spa.booking</field>
+            <field name="prefix">SPA/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_hotel_activity_ticket" model="ir.sequence">
+            <field name="name">Activity Ticket</field>
+            <field name="code">hotel.activity.ticket</field>
+            <field name="prefix">ACT/%(year)s/</field>
             <field name="padding">5</field>
             <field name="company_id" eval="False"/>
         </record>

@@ -5,7 +5,7 @@
         <field name="name">hotel.booking.list</field>
         <field name="model">hotel.booking</field>
         <field name="arch" type="xml">
-            <list string="Bookings"
+            <list string="Bookings" class="o_hotel_view"
                   decoration-info="state == 'confirmed'"
                   decoration-success="state == 'checked_in'"
                   decoration-warning="state in ('pending_payment', 'cancel_requested')"
@@ -38,7 +38,7 @@
         <field name="name">hotel.booking.form</field>
         <field name="model">hotel.booking</field>
         <field name="arch" type="xml">
-            <form string="Booking">
+            <form string="Booking" class="o_hotel_view">
                 <header>
                     <button name="action_request_deposit" type="object"
                             string="Request Deposit" class="btn-primary"
@@ -65,6 +65,19 @@
                     <button name="action_reset_to_draft" type="object"
                             string="Back to Draft"
                             invisible="state not in ('cancelled', 'no_show', 'pending_payment')"/>
+                    <button name="%(action_report_reservation_form)d" type="action"
+                            string="Reservation Form"
+                            invisible="state in ('draft', 'cancelled')"/>
+                    <button name="%(action_report_arrival_departure)d" type="action"
+                            string="Arrival / Departure Slip"
+                            invisible="state in ('draft', 'cancelled')"/>
+                    <button name="%(action_report_room_amenities_slip)d" type="action"
+                            string="Room Amenities Slip"
+                            invisible="state not in ('checked_in', 'checked_out', 'done')"
+                            help="What's in the room, hotel contact details and house rules — for the guest or for the attendant stocking the room."/>
+                    <button name="%(action_report_checkout_settlement)d" type="action"
+                            string="Check-Out Settlement"
+                            invisible="state not in ('checked_out', 'done')"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,pending_payment,confirmed,checked_in,checked_out,done"/>
                 </header>
@@ -74,7 +87,7 @@
                                 class="oe_stat_button" icon="list_alt"
                                 invisible="not folio_id">
                             <div class="o_stat_info">
-                                <span class="o_stat_text">Folio</span>
+                                <span class="o_stat_text">Bill</span>
                             </div>
                         </button>
                         <button name="action_view_invoices" type="object"
@@ -134,11 +147,15 @@
                         </group>
                     </group>
 
-                    <group invisible="not is_group_booking and not corporate_partner_id">
+                    <group>
                         <group string="Corporate / Group">
+                            <!-- Always visible, not gated on itself: a group
+                                 that only shows once is_group_booking is true
+                                 is a dead end, since nothing can ever check
+                                 the box that lives inside it. -->
                             <field name="is_group_booking"/>
                             <field name="corporate_partner_id"/>
-                            <field name="group_size"/>
+                            <field name="group_size" invisible="not is_group_booking"/>
                         </group>
                     </group>
 

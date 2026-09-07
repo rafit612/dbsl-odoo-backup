@@ -5,7 +5,7 @@
         <field name="name">hotel.ical.channel.list</field>
         <field name="model">hotel.ical.channel</field>
         <field name="arch" type="xml">
-            <list string="Availability Calendars">
+            <list string="Availability Calendars" class="o_hotel_view">
                 <field name="property_id" optional="show"/>
                 <field name="name"/>
                 <field name="channel_kind"/>
@@ -23,7 +23,7 @@
         <field name="name">hotel.ical.channel.form</field>
         <field name="model">hotel.ical.channel</field>
         <field name="arch" type="xml">
-            <form string="Availability Calendar">
+            <form string="Availability Calendar" class="o_hotel_view">
                 <header>
                     <button name="action_sync_now" type="object"
                             string="Sync Now" class="btn-primary"

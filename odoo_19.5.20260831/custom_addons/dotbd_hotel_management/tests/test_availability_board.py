@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from datetime import date, timedelta
 
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
 from .common import HotelCommon
@@ -271,6 +271,131 @@ class TestAvailabilityBoard(HotelCommon):
             self.env['hotel.availability'].action_book_room(
                 self.property.id, room.id, self.saturday, self.monday_after,
             )
+
+    # ------------------------------------------------------------------
+    # Who may see what
+    # ------------------------------------------------------------------
+    def _user_in(self, group_xmlid, login):
+        return self.env['res.users'].create({
+            'name': login,
+            'login': login,
+            'group_ids': [(6, 0, [
+                self.env.ref('base.group_user').id,
+                self.env.ref(group_xmlid).id,
+            ])],
+        })
+
+    def test_board_is_refused_to_someone_with_no_hotel_access(self):
+        outsider = self.env['res.users'].create({
+            'name': 'Outsider', 'login': 'board_outsider',
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id])],
+        })
+        with self.assertRaises(AccessError):
+            self.env['hotel.availability'].with_user(outsider).get_room_grid(
+                property_id=self.property.id, date_from=self.saturday, days=3,
+            )
+
+    def test_occupancy_without_booking_access_hides_the_guest(self):
+        """The board's queries run elevated, so the guest is gated separately.
+
+        Every hotel group that can reach the board today can also read
+        bookings — housekeeping deliberately included, since they are told who
+        is in the room — so this builds a reader that can see rooms and
+        nothing else, which is exactly the case the gate exists for. Without
+        it, running the occupancy query under `sudo()` would hand guest names
+        to anyone who can reach the RPC endpoint.
+        """
+        booking = self._make_booking()
+        booking.action_confirm()
+        room = booking.line_ids.room_id
+
+        rooms_only = self.env['res.groups'].create({'name': 'Rooms Only (test)'})
+        self.env['ir.access'].create({
+            'name': 'hotel.room read for the rooms-only test group',
+            'model_id': self.env['ir.model']._get_id('hotel.room'),
+            'group_id': rooms_only.id,
+            'operation': 'r',
+        })
+        watcher = self.env['res.users'].create({
+            'name': 'Rooms Only', 'login': 'board_rooms_only',
+            'group_ids': [(6, 0, [
+                self.env.ref('base.group_user').id, rooms_only.id,
+            ])],
+        })
+        self.assertFalse(
+            self.env['hotel.booking'].with_user(watcher).has_access('read'),
+            "Fixture is wrong if this reader can read bookings",
+        )
+
+        grid = self.env['hotel.availability'].with_user(watcher).get_room_grid(
+            property_id=self.property.id, date_from=self.saturday, days=3,
+        )
+        cell = self._cell(grid, room, self.saturday)
+        self.assertEqual(cell['status'], 'booked', "Occupancy must be visible")
+        self.assertNotIn('guest', cell)
+        self.assertNotIn('booking_id', cell)
+
+    def test_housekeeping_is_told_who_is_in_the_room(self):
+        """Documents a deliberate ACL choice, so narrowing it is a decision.
+
+        `hotel.booking` grants housekeeping read access on purpose. If that is
+        ever tightened, this test fails and whoever tightened it can decide
+        whether the board should still name the guest.
+        """
+        booking = self._make_booking()
+        booking.action_confirm()
+        room = booking.line_ids.room_id
+        cleaner = self._user_in(
+            'dotbd_hotel_management.group_hotel_housekeeping', 'board_cleaner',
+        )
+
+        grid = self.env['hotel.availability'].with_user(cleaner).get_room_grid(
+            property_id=self.property.id, date_from=self.saturday, days=3,
+        )
+        self.assertEqual(
+            self._cell(grid, room, self.saturday)['guest'], booking.guest_name,
+        )
+
+    def test_front_desk_sees_the_guest(self):
+        booking = self._make_booking()
+        booking.action_confirm()
+        room = booking.line_ids.room_id
+        desk = self._user_in(
+            'dotbd_hotel_management.group_hotel_front_desk', 'board_desk',
+        )
+
+        grid = self.env['hotel.availability'].with_user(desk).get_room_grid(
+            property_id=self.property.id, date_from=self.saturday, days=3,
+        )
+        cell = self._cell(grid, room, self.saturday)
+        self.assertEqual(cell['guest'], booking.guest_name)
+        self.assertEqual(cell['booking_id'], booking.id)
+
+    def test_blocks_paint_even_for_a_reader_who_cannot_read_blocks(self):
+        """A blocked night has to show as unsellable to everyone.
+
+        Only front desk and above can read `hotel.room.block`, so computing the
+        board under the caller's own rights would quietly show housekeeping a
+        blocked room as free — the one mistake this screen exists to prevent.
+        """
+        room = self.rooms[0]
+        block = self.env['hotel.room.block'].create({
+            'room_id': room.id,
+            'date_from': self.saturday,
+            'date_to': self.saturday + timedelta(days=1),
+            'reason': 'maintenance',
+        })
+        block.action_activate()
+        cleaner = self._user_in(
+            'dotbd_hotel_management.group_hotel_housekeeping', 'board_cleaner2',
+        )
+
+        grid = self.env['hotel.availability'].with_user(cleaner).get_room_grid(
+            property_id=self.property.id, date_from=self.saturday, days=2,
+        )
+        self.assertEqual(
+            self._cell(grid, room, self.saturday)['status'], 'blocked',
+        )
 
     def test_zero_night_stay_refuses(self):
         with self.assertRaises(UserError):

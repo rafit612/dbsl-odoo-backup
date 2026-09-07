@@ -5,7 +5,7 @@
         <field name="name">hotel.room.list</field>
         <field name="model">hotel.room</field>
         <field name="arch" type="xml">
-            <list string="Rooms" multi_edit="1">
+            <list string="Rooms" multi_edit="1" class="o_hotel_view">
                 <field name="sequence" widget="handle"/>
                 <field name="property_id" optional="show"/>
                 <field name="floor_id"/>
@@ -63,7 +63,7 @@
                         </div>
                         <div class="text-muted"><field name="room_type_id"/></div>
                         <div t-if="record.floor_id.raw_value" class="text-muted small">
-                            <i class="oi me-1" data-icon="apartment" title="Floor"></i><field name="floor_id"/>
+                            <i class="oi me-1" data-icon="business" title="Floor"></i><field name="floor_id"/>
                         </div>
                         <div t-if="record.current_guest_name.raw_value" class="mt-1">
                             <i class="oi me-1" data-icon="person" title="Guest"></i><field name="current_guest_name"/>
@@ -85,7 +85,7 @@
         <field name="name">hotel.room.form</field>
         <field name="model">hotel.room</field>
         <field name="arch" type="xml">
-            <form string="Room">
+            <form string="Room" class="o_hotel_view">
                 <header>
                     <button name="action_set_ready" type="object" string="Mark Ready"
                             class="btn-primary"

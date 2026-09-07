@@ -4,7 +4,7 @@
         <field name="name">hotel.public.holiday.list</field>
         <field name="model">hotel.public.holiday</field>
         <field name="arch" type="xml">
-            <list string="Public Holidays" editable="bottom">
+            <list string="Public Holidays" class="o_hotel_view" editable="bottom">
                 <field name="date"/>
                 <field name="name"/>
                 <field name="property_id"

@@ -2,6 +2,7 @@
 from datetime import date, datetime, timedelta
 
 from odoo import fields
+from odoo.exceptions import UserError
 from odoo.tests import HttpCase, tagged
 
 from odoo.addons.point_of_sale.tests.test_frontend import (
@@ -414,3 +415,95 @@ class TestHotelPosTour(TestPointOfSaleHttpCommon):
     def test_pos_guest_search_by_mobile(self):
         """A guest who knows only their mobile number can still be found."""
         self.start_pos_tour('hotel_pos_guest_search_tour')
+
+    # ------------------------------------------------------------------
+    # Charging to the room: a real payment method, not a side flag
+    # ------------------------------------------------------------------
+    def _open_session_order(self, **extra):
+        """A minimal saved order on an open session, built directly by ORM.
+
+        Deliberately not routed through ``sync_from_ui``'s JSON payload —
+        that shape is the client's contract with the server and is already
+        exercised by the browser tours above. ``_post_to_hotel_folio`` and
+        ``_generate_order_invoice`` are plain instance methods and can be
+        called directly once an order exists, which is enough to prove
+        their own logic without re-building the whole sync layer by hand.
+        """
+        self.main_pos_config.with_user(self.pos_user).open_ui()
+        session = self.main_pos_config.current_session_id
+        vals = {
+            'session_id': session.id,
+            'company_id': self.main_pos_config.company_id.id,
+            'amount_tax': 0.0,
+            'amount_total': 800.0,
+            'amount_paid': 800.0,
+            'amount_return': 0.0,
+            'hotel_booking_id': self.booking.id,
+            'hotel_room_id': self.room_901.id,
+            'hotel_charge_to_room': True,
+            'lines': [(0, 0, {
+                'product_id': self.breakfast.id,
+                'full_product_name': self.breakfast.display_name,
+                'qty': 1,
+                'price_unit': 800.0,
+                'price_subtotal': 800.0,
+                'price_subtotal_incl': 800.0,
+            })],
+        }
+        vals.update(extra)
+        return self.env['pos.order'].create(vals)
+
+    def test_charge_to_room_with_only_a_pay_later_payment_posts_the_folio(self):
+        charge_method = self.env['pos.payment.method'].create({
+            'name': 'Test Charge to Room', 'type': 'pay_later',
+        })
+        self.main_pos_config.payment_method_ids |= charge_method
+        order = self._open_session_order()
+        self.env['pos.payment'].create({
+            'pos_order_id': order.id,
+            'amount': 800.0,
+            'payment_method_id': charge_method.id,
+        })
+
+        order._post_to_hotel_folio()
+
+        self.assertTrue(order.hotel_folio_id)
+        self.assertEqual(order.hotel_folio_id, self.booking.folio_id)
+        self.assertTrue(order.hotel_folio_line_ids)
+
+    def test_charge_to_room_refuses_a_real_payment_alongside_it(self):
+        """The double-billing case: cash taken at the till, and marked as
+        charged to the room too. One of those has to be wrong, and letting
+        both stand would bill the guest for the same order twice."""
+        order = self._open_session_order()
+        self.env['pos.payment'].create({
+            'pos_order_id': order.id,
+            'amount': 800.0,
+            'payment_method_id': self.bank_payment_method.id,
+        })
+
+        with self.assertRaises(UserError):
+            order._post_to_hotel_folio()
+        self.assertFalse(order.hotel_folio_id)
+
+    def test_charge_to_room_order_does_not_also_get_a_pos_invoice(self):
+        """Core raises its own invoice for any pay_later order; that would
+        duplicate the one this order's charge gets from the folio at
+        checkout, so a room-charge order must skip it."""
+        charge_method = self.env['pos.payment.method'].create({
+            'name': 'Test Charge to Room 2', 'type': 'pay_later',
+        })
+        self.main_pos_config.payment_method_ids |= charge_method
+        order = self._open_session_order(state='paid')
+        self.env['pos.payment'].create({
+            'pos_order_id': order.id,
+            'amount': 800.0,
+            'payment_method_id': charge_method.id,
+        })
+
+        order._generate_order_invoice()
+
+        self.assertFalse(
+            order.account_move,
+            "A room-charge order must not also raise its own POS invoice",
+        )

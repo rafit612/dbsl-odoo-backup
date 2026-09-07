@@ -9,5 +9,15 @@ from . import test_folio
 from . import test_ical
 from . import test_key_card
 from . import test_currency
+from . import test_check_out_gate
+from . import test_vehicle_availability
+from . import test_dashboard_vehicles
+from . import test_dashboard_guests
+from . import test_booking_guest_primary
+from . import test_hotel_kit
+from . import test_checkout_settlement
+from . import test_spa_activities
+from . import test_reports
 from . import test_tours
 from . import test_availability_tour
+from . import test_vehicle_availability_tour

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="dotbd_hotel_management.HotelVehicleAvailability">
+        <div class="o_hotel_vehicle_availability o_action">
+          <div class="flex-grow-1 overflow-auto p-3">
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <h2 class="mb-0 me-2">Vehicle Availability</h2>
+
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <button t-if="this.state.mode === 'day'"
+                            class="btn btn-sm btn-outline-secondary"
+                            t-on-click="this.backToMonth">
+                        <span class="oi me-1" data-icon="calendar_today" title="Month view"></span>30-day view
+                    </button>
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.load()">
+                        <span class="oi me-1" data-icon="refresh" title="Refresh"></span>Refresh
+                    </button>
+                </div>
+            </div>
+
+            <div t-if="this.state.loading" class="text-center p-5">
+                <span class="oi oi-spin oi-2x text-muted" data-icon="progress_activity" title="Loading"></span>
+            </div>
+
+            <t t-elif="!this.state.data or !this.state.data.has_vehicles">
+                <div class="o_view_nocontent">
+                    <div class="o_nocontent_help">
+                        <p class="o_view_nocontent_smiling_face">No vehicles yet</p>
+                        <p>Add vehicles under the Fleet app — this board reads
+                           straight from the fleet, so nothing hotel-specific
+                           needs configuring first.</p>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ============ 30-day overview ============ -->
+            <t t-elif="this.state.mode === 'month'">
+                <div class="d-flex flex-wrap gap-3 mb-2 small text-muted o_hotel_vav_legend">
+                    <span><i class="o_hotel_vav_swatch o_hotel_vav_cell--free"></i> Free all day</span>
+                    <span><i class="o_hotel_vav_swatch o_hotel_vav_cell--partial"></i> Partly booked</span>
+                    <span><i class="o_hotel_vav_swatch o_hotel_vav_cell--full"></i> Fully booked</span>
+                    <span><i class="o_hotel_vav_swatch o_hotel_vav_cell--blocked"></i> Blocked</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="() => this.shiftGrid(-15)">
+                        <span class="oi" data-icon="chevron_backward" title="Earlier"></span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="this.resetGrid">Today</button>
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="() => this.shiftGrid(15)">
+                        <span class="oi" data-icon="chevron_forward" title="Later"></span>
+                    </button>
+                    <span class="text-muted small">
+                        <t t-out="this.state.data.days"/> days from <t t-out="this.state.data.date_from"/>
+                        — click a day to see its hours
+                    </span>
+                </div>
+
+                <div class="o_hotel_vav_scroll">
+                    <table class="o_hotel_vav_grid">
+                        <thead>
+                            <tr>
+                                <th class="o_hotel_vav_vehiclehead">Vehicle</th>
+                                <th t-foreach="this.monthBands" t-as="band" t-key="band_index"
+                                    t-att-colspan="band.span" class="o_hotel_vav_month">
+                                    <t t-out="band.month"/>
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="o_hotel_vav_vehiclehead"></th>
+                                <th t-foreach="this.state.data.dates" t-as="d" t-key="d.date"
+                                    t-attf-class="o_hotel_vav_dayhead {{ d.is_weekend ? 'o_hotel_vav_dayhead--weekend' : '' }} {{ d.is_today ? 'o_hotel_vav_dayhead--today' : '' }}">
+                                    <div class="o_hotel_vav_dow"><t t-out="d.weekday"/></div>
+                                    <div><t t-out="d.day"/></div>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="this.state.data.vehicles" t-as="vehicle" t-key="vehicle.id">
+                                <th class="o_hotel_vav_vehiclehead">
+                                    <div class="fw-bold"><t t-out="vehicle.name"/></div>
+                                    <div class="text-muted small"><t t-out="vehicle.license_plate"/></div>
+                                </th>
+                                <td t-foreach="vehicle.cells" t-as="cell" t-key="cell_index"
+                                    t-attf-class="o_hotel_vav_cell o_hotel_vav_cell--{{ cell.status }} {{ this.cellClass(this.state.data.dates[cell_index]) }}"
+                                    t-on-click="() => this.openDay(this.state.data.dates[cell_index].date)">
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+
+            <!-- ============ Day view: hourly timeline ============ -->
+            <t t-else="">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="() => this.shiftDay(-1)">
+                        <span class="oi" data-icon="chevron_backward" title="Previous day"></span>
+                    </button>
+                    <h4 class="mb-0"><t t-out="this.state.data.date"/></h4>
+                    <button class="btn btn-sm btn-outline-secondary" t-on-click="() => this.shiftDay(1)">
+                        <span class="oi" data-icon="chevron_forward" title="Next day"></span>
+                    </button>
+                    <span class="text-muted small ms-auto">
+                        Click an empty hour on a vehicle's row to start a
+                        request there.
+                    </span>
+                </div>
+
+                <div class="o_hotel_vav_daywrap">
+                    <div class="o_hotel_vav_dayruler">
+                        <div class="o_hotel_vav_vehiclehead"></div>
+                        <div class="o_hotel_vav_rulertrack">
+                            <span t-foreach="this.hourMarks" t-as="mark" t-key="mark.hour"
+                                  class="o_hotel_vav_hourmark" t-attf-style="left:{{ mark.left }}%">
+                                <t t-out="mark.hour"/>:00
+                            </span>
+                        </div>
+                    </div>
+                    <div class="o_hotel_vav_dayrow" t-foreach="this.state.data.vehicles" t-as="vehicle" t-key="vehicle.id">
+                        <div class="o_hotel_vav_vehiclehead">
+                            <div class="fw-bold"><t t-out="vehicle.name"/></div>
+                            <div class="text-muted small"><t t-out="vehicle.license_plate"/></div>
+                        </div>
+                        <div class="o_hotel_vav_track" t-on-click="(ev) => this.onTrackClick(vehicle, ev)">
+                            <div t-foreach="vehicle.slots" t-as="slot" t-key="slot_index"
+                                 t-attf-class="o_hotel_vav_slot o_hotel_vav_slot--{{ slot.status }}"
+                                 t-att-style="this.slotStyle(slot)"
+                                 t-att-title="this.slotTitle(slot)"
+                                 t-on-click.stop="() => this.onSlotClick(slot)">
+                                <span class="o_hotel_vav_slot_label"><t t-out="slot.label"/></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+          </div>
+        </div>
+    </t>
+
+</templates>

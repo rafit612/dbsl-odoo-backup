@@ -1,0 +1,95 @@
+// Back-office touches. Kept minimal on purpose: the room board reads better
+// with Odoo's own kanban styling than with a bespoke grid, so only the things
+// that genuinely need distinguishing are styled here.
+//
+// `.o_hotel_view` is an opt-in wrapper class on this module's own form and
+// list roots (never applied module-wide), so this polish never leaks onto an
+// unrelated app's screens sharing the same web client. It exists to give the
+// module's own most-used screens — booking, folio, room, housekeeping,
+// laundry, transport, property — the same rounded/soft-shadow language as
+// the dashboard and the two availability boards, instead of stock Odoo's
+// square-cornered defaults.
+.o_hotel_view {
+    .oe_button_box .oe_stat_button {
+        border-radius: 10px;
+        transition: background-color .12s ease;
+
+        &:hover {
+            background-color: rgba(0, 0, 0, .03);
+        }
+    }
+
+    .o_statusbar_status .o_arrow_button {
+        border-radius: 4px;
+    }
+
+    .o_horizontal_separator {
+        font-weight: 700;
+        letter-spacing: .02em;
+        color: #6b7085;
+    }
+
+    .o_field_x2many_list .o_list_renderer {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .o_data_row:hover {
+        background-color: rgba(111, 92, 230, .04);
+    }
+}
+
+// Folios/bookings share this list-view badge look even outside a form's
+// x2many (e.g. the standalone Folios and Bookings list actions).
+.o_list_view.o_hotel_view .o_data_row:hover {
+    background-color: rgba(111, 92, 230, .04);
+}
+
+.o_hotel_room_kanban {
+    .o_kanban_record {
+        min-height: 7rem;
+        border-radius: 12px;
+        // See hotel_dashboard.scss for why this needs a real border, not
+        // just a dark low-alpha shadow: the shadow alone is invisible once
+        // the card and the page behind it are both already dark.
+        border: 1px solid var(--bs-border-color-translucent);
+        box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .04);
+        transition: box-shadow .12s ease, border-color .12s ease;
+
+        &:hover {
+            border-color: var(--bs-border-color);
+            box-shadow: 0 4px 14px rgba(16, 24, 40, .1);
+        }
+    }
+}
+
+// Folio charges that are already settled should recede, so the eye lands on
+// what the guest still owes.
+.o_form_view .o_field_x2many_list {
+    .o_data_row.o_hotel_charge_settled {
+        opacity: .6;
+    }
+}
+
+// Housekeeping on a phone. An attendant is holding a trolley with one hand, so
+// the room number has to be readable at arm's length and the buttons hittable
+// without aiming.
+.o_hotel_hk_mobile {
+    .o_hotel_hk_room {
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .o_hotel_hk_actions .btn {
+        min-height: 3rem;
+        font-size: 1.05rem;
+    }
+
+    @media (max-width: 767.98px) {
+        .o_kanban_record {
+            width: 100% !important;
+            max-width: none;
+        }
+    }
+}

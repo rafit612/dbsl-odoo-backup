@@ -99,6 +99,8 @@ class HotelIcalChannel(models.Model):
             ('booking', 'Booking.com'),
             ('agoda', 'Agoda'),
             ('vrbo', 'Vrbo'),
+            ('expedia', 'Expedia'),
+            ('google', 'Google Hotels'),
             ('other', 'Other'),
         ],
         default='other', required=True,

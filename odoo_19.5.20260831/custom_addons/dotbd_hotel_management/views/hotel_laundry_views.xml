@@ -35,7 +35,7 @@
         <field name="name">hotel.laundry.order.list</field>
         <field name="model">hotel.laundry.order</field>
         <field name="arch" type="xml">
-            <list string="Laundry Orders"
+            <list string="Laundry Orders" class="o_hotel_view"
                   decoration-muted="state == 'cancelled'"
                   decoration-warning="state == 'ready'">
                 <field name="name"/>
@@ -61,7 +61,7 @@
         <field name="name">hotel.laundry.order.form</field>
         <field name="model">hotel.laundry.order</field>
         <field name="arch" type="xml">
-            <form string="Laundry Order">
+            <form string="Laundry Order" class="o_hotel_view">
                 <header>
                     <button name="action_collect" type="object" string="Collected"
                             class="btn-primary" invisible="state != 'draft'"/>
@@ -87,7 +87,7 @@
                         <button name="action_view_folio" type="object"
                                 class="oe_stat_button" icon="list_alt"
                                 invisible="not folio_id">
-                            <div class="o_stat_info"><span class="o_stat_text">Folio</span></div>
+                            <div class="o_stat_info"><span class="o_stat_text">Bill</span></div>
                         </button>
                     </div>
                     <div class="oe_title">

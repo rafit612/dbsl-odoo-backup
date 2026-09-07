@@ -96,10 +96,26 @@
                    eval="[[ref('demo_booking_checked_out')]]"/>
         <function model="hotel.booking" name="action_check_in"
                    eval="[[ref('demo_booking_checked_out')]]"/>
+        <!--
+            Nothing was paid on this stay, so the unpaid-balance gate blocks
+            check-out same as it would at a real desk — overridden below the
+            way a manager would for a corporate account settling on terms, a
+            plausible scenario worth the demo showing. Demo data loads as
+            OdooBot (base.user_root), who needs the manager group to pass the
+            same server-side check a real manager would — harmless here since
+            this only runs when demo content is explicitly requested, never
+            on a production install.
+        -->
+        <function model="res.users" name="write"
+                   eval="[[ref('base.user_root')], {
+                       'group_ids': [(4, ref('dotbd_hotel_management.group_hotel_manager'))],
+                   }]"/>
         <record id="demo_checkout_wizard_1" model="hotel.check.out">
             <field name="booking_id" ref="demo_booking_checked_out"/>
             <field name="checkout_time" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d 11:30:00')"/>
             <field name="create_invoice" eval="False"/>
+            <field name="force_checkout" eval="True"/>
+            <field name="force_reason">Demo data: corporate account, billed on terms</field>
         </record>
         <function model="hotel.check.out" name="action_check_out"
                    eval="[[ref('demo_checkout_wizard_1')]]"/>

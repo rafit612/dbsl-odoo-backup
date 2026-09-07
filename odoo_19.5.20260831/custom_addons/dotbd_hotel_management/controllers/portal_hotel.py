@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import http
+from odoo import fields, http
 from odoo.exceptions import AccessError, MissingError
 from odoo.http import request
 
@@ -103,11 +103,28 @@ class HotelCustomerPortal(CustomerPortal):
             )
 
         folio = booking_sudo.folio_id
+        prop = booking_sudo.property_id
+        can_add_extras = booking_sudo.state in ('confirmed', 'checked_in')
         return request.render(
             'dotbd_hotel_management.portal_booking_detail',
             {
                 'booking': booking_sudo,
                 'folio': folio,
+                'hotel_property': prop,
+                'spa_services': (
+                    request.env['hotel.spa.service'].sudo().search([
+                        ('property_id', '=', prop.id),
+                        ('website_published', '=', True),
+                    ]) if can_add_extras and prop.website_sell_spa
+                    else request.env['hotel.spa.service']
+                ),
+                'activity_types': (
+                    request.env['hotel.activity.ticket.type'].sudo().search([
+                        ('property_id', '=', prop.id),
+                        ('website_published', '=', True),
+                    ]) if can_add_extras and prop.website_sell_activities
+                    else request.env['hotel.activity.ticket.type']
+                ),
                 # Charges are grouped the way a guest reads a bill: what is
                 # still owed, and what has already been settled.
                 'outstanding': folio.line_ids.filtered(
@@ -120,7 +137,95 @@ class HotelCustomerPortal(CustomerPortal):
                     lambda e: e.state in ('available', 'partially_used')
                 ),
                 'token': access_token,
+                'today': fields.Date.context_today(request.env.user),
                 'page_name': 'booking',
                 'report_type': 'html',
             },
         )
+
+    def _redirect_to_booking(self, booking_id, access_token):
+        return request.redirect(
+            f'/my/bookings/{booking_id}?access_token={access_token}'
+        )
+
+    @http.route('/my/bookings/<int:booking_id>/spa/<int:service_id>',
+                type='http', auth='public', website=True, methods=['POST'],
+                csrf=True)
+    def portal_booking_add_spa(self, booking_id, service_id,
+                                access_token=None, **post):
+        """A guest adding a treatment to their own stay, charged to the room.
+
+        No online payment here on purpose: it settles the same way a spa desk
+        walk-in does, on the folio, to be paid at checkout alongside
+        everything else — that is what "added to my stay" means as opposed
+        to the standalone `/spa` flow, which pays online immediately because
+        there is no folio to put it on.
+        """
+        try:
+            booking_sudo = self._document_check_access(
+                'hotel.booking', booking_id, access_token,
+            )
+        except (AccessError, MissingError):
+            return request.redirect('/my')
+        if booking_sudo.state not in ('confirmed', 'checked_in'):
+            return self._redirect_to_booking(booking_id, access_token)
+        service = request.env['hotel.spa.service'].sudo().browse(
+            service_id
+        ).exists()
+        if not service or service.property_id != booking_sudo.property_id \
+                or not service.website_published:
+            return self._redirect_to_booking(booking_id, access_token)
+        date_str = (post.get('appointment_date') or '').strip()
+        time_str = (post.get('appointment_time') or '10:00').strip()
+        try:
+            start = fields.Datetime.from_string(f"{date_str} {time_str}:00")
+        except ValueError:
+            return self._redirect_to_booking(booking_id, access_token)
+
+        appointment = request.env['hotel.spa.booking'].sudo().create({
+            'service_id': service.id,
+            'property_id': service.property_id.id,
+            'booking_id': booking_sudo.id,
+            'start_datetime': start,
+            'settlement': 'room',
+        })
+        appointment.action_confirm()
+        appointment.action_done()
+        return self._redirect_to_booking(booking_id, access_token)
+
+    @http.route('/my/bookings/<int:booking_id>/activities/<int:type_id>',
+                type='http', auth='public', website=True, methods=['POST'],
+                csrf=True)
+    def portal_booking_add_activity(self, booking_id, type_id,
+                                     access_token=None, **post):
+        try:
+            booking_sudo = self._document_check_access(
+                'hotel.booking', booking_id, access_token,
+            )
+        except (AccessError, MissingError):
+            return request.redirect('/my')
+        if booking_sudo.state not in ('confirmed', 'checked_in'):
+            return self._redirect_to_booking(booking_id, access_token)
+        ticket_type = request.env['hotel.activity.ticket.type'].sudo().browse(
+            type_id
+        ).exists()
+        if not ticket_type or ticket_type.property_id != booking_sudo.property_id \
+                or not ticket_type.website_published:
+            return self._redirect_to_booking(booking_id, access_token)
+        date_str = (post.get('activity_date') or '').strip()
+        try:
+            activity_date = fields.Date.from_string(date_str)
+            quantity = max(int(post.get('quantity') or 1), 1)
+        except ValueError:
+            return self._redirect_to_booking(booking_id, access_token)
+
+        ticket = request.env['hotel.activity.ticket'].sudo().create({
+            'ticket_type_id': ticket_type.id,
+            'property_id': ticket_type.property_id.id,
+            'booking_id': booking_sudo.id,
+            'activity_date': activity_date,
+            'quantity': quantity,
+            'settlement': 'room',
+        })
+        ticket.action_confirm()
+        return self._redirect_to_booking(booking_id, access_token)

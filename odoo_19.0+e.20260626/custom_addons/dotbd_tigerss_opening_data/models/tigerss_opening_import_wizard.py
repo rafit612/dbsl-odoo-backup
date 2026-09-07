@@ -21,8 +21,8 @@ class TigerssOpeningImportWizard(models.TransientModel):
     do_customers = fields.Boolean('Customers', default=True)
     do_vendors = fields.Boolean('Vendors', default=True)
     do_inventory = fields.Boolean('Inventory Products & Stock', default=True)
-    do_opening_balances = fields.Boolean('Customer Receivables / Vendor Payables Only', default=True)
-    do_banks = fields.Boolean('Bank Account Details Only (No Balances)', default=True)
+    do_opening_balances = fields.Boolean('Customer Receivables / Vendor Payables', default=True)
+    do_banks = fields.Boolean('Bank Accounts & Opening Balances', default=True)
     accept_source_warnings = fields.Boolean('I reviewed the source warnings')
     log = fields.Text(readonly=True)
     source_snapshot = fields.Json(readonly=True)
@@ -119,12 +119,12 @@ class TigerssOpeningImportWizard(models.TransientModel):
         problems = []
         if self.do_inventory and self.warehouse_id.company_id != self.company_id:
             problems.append('Choose a warehouse in the selected company.')
-        if (self.do_opening_balances or self.do_inventory) and self.company_id.currency_id.name != 'BDT':
+        if (self.do_opening_balances or self.do_inventory or self.do_banks) and self.company_id.currency_id.name != 'BDT':
             problems.append('The workbook values are BDT; use a BDT company.')
         if self.do_opening_balances:
             partner = self.company_id.partner_id
-            if not partner.property_account_receivable_id or not partner.property_account_payable_id:
-                problems.append('Configure the company chart of accounts before importing receivables/payables.')
+            if not partner.property_account_payable_id:
+                problems.append('Configure the company chart of accounts before importing payables.')
         if self.do_inventory and not self.env.ref('uom.product_uom_kgm', raise_if_not_found=False):
             problems.append('The kg unit is missing.')
         return problems
@@ -168,7 +168,14 @@ class TigerssOpeningImportWizard(models.TransientModel):
         if self.do_banks:
             for bank in data['banks']:
                 hit = self._find_bank(bank['number'])
-                add('Banks', 'Bank Account', bank['name'], '%s; holder %s; no balance or journal import.' % (bank['number'], bank['holder']), 'update' if self._bank_was_undone(hit) else 'skip' if hit else 'create')
+                add('Banks', 'Bank Account', bank['name'], '%s; holder %s.' % (bank['number'], bank['holder']),
+                    'update' if self._bank_was_undone(hit) else 'skip' if hit else 'create')
+                key = bank['number'].replace(' ', '')
+                item = self._mapping('bank_balance', key)
+                add('Banks', 'Bank Balance', bank['name'],
+                    'Existing opening balance preserved; workbook now %.2f BDT.' % bank['balance'] if item
+                    else '%.2f BDT into %s; opening date %s.' % (bank['balance'], self._BANK_ACCOUNTS[bank['number']][0], self.opening_date),
+                    'skip' if item else 'create')
         if self.do_opening_balances:
             for kind, plural, enabled in [('receivable', 'customers', self.do_customers), ('payable', 'vendors', self.do_vendors)]:
                 if not enabled:
@@ -196,6 +203,38 @@ class TigerssOpeningImportWizard(models.TransientModel):
             ('company_id', '=', self.company_id.id), ('kind', '=', 'bank'), ('res_id', '=', record.id),
             ('created', '=', True), ('batch_id.state', '=', 'undone')]))
 
+    # Fixed Chart of Accounts codes for the opening-balance entries.
+    # 100201 (Receivable) was the one code explicitly specified for this import,
+    # and matches the real l10n_bd chart template's own "Account Receivable"
+    # (asset_receivable) exactly - confirmed by loading it and inspecting the
+    # actual codes rather than guessing. That same inspection showed 100101-100109
+    # are ALL already used by l10n_bd's standard Bank/Cash block (Liquidity
+    # Transfer, Bank Suspense, a single generic "Bank" at 100105, etc.) - so the
+    # three named bank accounts below use 100110-100112, the next free codes in
+    # that same Bank/Cash block, immediately before 100201 (Receivable).
+    _AR_ACCOUNT = ('100201', 'Accounts Receivable', 'asset_receivable')
+    _EQUITY_ACCOUNT = ('999901', 'Tiger SS Opening Balance Equity', 'equity')
+    _BANK_ACCOUNTS = {
+        '1012006620658': ('100110', 'National Bank'),
+        '4009 11100012256': ('100111', 'Shahjalal Islami Bank'),
+        '0252112000000816': ('100112', 'UCB Bank'),
+    }
+
+    def _get_or_create_account(self, code, name, account_type):
+        Account = self.env['account.account']
+        account = Account.search([('code', '=', code), ('company_ids', 'in', self.company_id.ids)], limit=1)
+        if account and account.account_type != account_type:
+            raise UserError(_('Account %s already exists as %s, not %s; resolve this before importing.')
+                             % (code, account.account_type, account_type))
+        if not account:
+            account = Account.create({'name': name, 'code': code, 'account_type': account_type,
+                                       'company_ids': [(6, 0, self.company_id.ids)]})
+        return account
+
+    def _bank_account(self, number):
+        code, label = self._BANK_ACCOUNTS[number]
+        return self._get_or_create_account(code, label, 'asset_cash')
+
     def _category(self, names):
         parent = self.env['product.category']
         for name in names:
@@ -212,16 +251,18 @@ class TigerssOpeningImportWizard(models.TransientModel):
             raise UserError(_('An opening entry from the old importer exists. Review/reverse it before importing new AR/AP; automatic overwrite is disabled.'))
         Journal = self.env['account.journal']
         journal = Journal.search([('company_id', '=', self.company_id.id), ('type', '=', 'general')], limit=1) or Journal.create({'name': 'Opening Balances', 'code': 'OPEN', 'type': 'general', 'company_id': self.company_id.id})
-        Account = self.env['account.account']
-        equity = Account.search([('name', '=', 'Tiger SS Opening Balance Equity'), ('company_ids', 'in', self.company_id.ids)], limit=1)
-        if not equity:
-            equity = Account.create({'name': 'Tiger SS Opening Balance Equity', 'code': Account._search_new_account_code('999900'), 'account_type': 'equity', 'company_ids': [(6, 0, self.company_id.ids)]})
+        equity = self._get_or_create_account(*self._EQUITY_ACCOUNT)
+        # All customer receivables share one fixed control account (100201) per
+        # explicit instruction, rather than each partner's own property account.
+        # Vendor payables still use each partner's own property_account_payable_id
+        # since no fixed payable code was specified.
+        shared_ar = self._get_or_create_account(*self._AR_ACCOUNT) if kind == 'receivable' else None
         entries = []
         for row, partner in fresh:
             if row['currency'] != 'BDT':
                 raise UserError(_('Non-BDT vendor opening balance requires review: %s') % row['name'])
             amount = self.company_id.currency_id.round(row['balance']) * (1 if kind == 'receivable' else -1)
-            account = partner.property_account_receivable_id if kind == 'receivable' else partner.property_account_payable_id
+            account = shared_ar if kind == 'receivable' else partner.property_account_payable_id
             if not account:
                 raise UserError(_('Missing account for %s') % row['name'])
             entries.append({'name': 'Opening %s - %s' % (kind, row['name']), 'partner_id': partner.id,
@@ -235,6 +276,30 @@ class TigerssOpeningImportWizard(models.TransientModel):
         batch.move_ids = [(4, move.id)]
         for row, partner in fresh:
             self._record(batch, kind, row, move)
+
+    def _bank_balance_entry(self, batch, banks):
+        fresh = [row for row in banks if row['balance'] and not self._mapping('bank_balance', row['key'])]
+        if not fresh:
+            return
+        Journal = self.env['account.journal']
+        journal = Journal.search([('company_id', '=', self.company_id.id), ('type', '=', 'general')], limit=1) \
+            or Journal.create({'name': 'Opening Balances', 'code': 'OPEN', 'type': 'general', 'company_id': self.company_id.id})
+        equity = self._get_or_create_account(*self._EQUITY_ACCOUNT)
+        entries = []
+        for row in fresh:
+            amount = self.company_id.currency_id.round(row['balance'])
+            account = self._bank_account(row['number'])
+            entries.append({'name': 'Opening balance - %s' % row['name'], 'account_id': account.id,
+                            'debit': max(amount, 0), 'credit': max(-amount, 0)})
+        net = sum(line['debit'] - line['credit'] for line in entries)
+        entries.append({'name': 'Opening balance offset', 'account_id': equity.id, 'debit': max(-net, 0), 'credit': max(net, 0)})
+        move = self.env['account.move'].create({'company_id': self.company_id.id, 'journal_id': journal.id,
+            'date': self.opening_date, 'ref': '%s - bank_balance' % batch.name, 'move_type': 'entry',
+            'line_ids': [(0, 0, vals) for vals in entries]})
+        move.action_post()
+        batch.move_ids = [(4, move.id)]
+        for row in fresh:
+            self._record(batch, 'bank_balance', row, move)
 
     def action_import(self):
         self._check_manager()
@@ -330,11 +395,13 @@ class TigerssOpeningImportWizard(models.TransientModel):
                             'bank_id': definition.id, 'partner_id': self.company_id.partner_id.id})
                         counts['banks'] += 1
                     self._record(batch, 'bank', row, record, created)
+                bank_rows = [dict(bank, key=bank['number'].replace(' ', ''), name=bank['name']) for bank in data['banks']]
+                self._bank_balance_entry(batch, bank_rows)
             self.env.flush_all()
             for item in batch.item_ids.filtered('created'):
                 item.write_stamp = str(self.env[item.model_name].browse(item.res_id).write_date)
                 item.record_fingerprint = item._current_fingerprint()
-            batch.log = json.dumps(counts, indent=2) + '\nAR/AP entries: %s. Bank balances not imported.' % len(batch.move_ids)
+            batch.log = json.dumps(counts, indent=2) + '\nAR/AP/bank entries: %s.' % len(batch.move_ids)
             self.write({'batch_id': batch.id, 'undo_batch_id': batch.id, 'state': 'done', 'log': batch.log})
         return self._reload()
 

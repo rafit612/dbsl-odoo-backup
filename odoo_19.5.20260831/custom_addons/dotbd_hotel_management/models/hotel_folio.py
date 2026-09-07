@@ -9,6 +9,8 @@ CHARGE_TYPES = [
     ('transport', 'Transport'),
     ('facility', 'Facilities'),
     ('venue', 'Venue hire'),
+    ('spa', 'Spa & Wellness'),
+    ('activity', 'Activities & Tickets'),
     ('minibar', 'Minibar & kit'),
     ('late_checkout', 'Late checkout'),
     ('lost_item', 'Lost or damaged item'),
@@ -26,7 +28,7 @@ class HotelFolio(models.Model):
     """
 
     _name = 'hotel.folio'
-    _description = 'Hotel Folio'
+    _description = "Guest Bill"
     _inherit = ['mail.thread']
     _order = 'id desc'
 
@@ -210,7 +212,7 @@ class HotelFolio(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': self.env._("Split Folio"),
+            'name': self.env._("Split Bill"),
             'res_model': 'hotel.folio.split',
             'view_mode': 'form',
             'target': 'new',
@@ -271,12 +273,13 @@ class HotelFolioLine(models.Model):
     """
 
     _name = 'hotel.folio.line'
-    _description = 'Folio Charge'
+    _description = "Bill Charge"
     _inherit = ['hotel.discount.mixin']
     _order = 'folio_id, charge_date, id'
 
     folio_id = fields.Many2one(
-        'hotel.folio', required=True, index=True, ondelete='cascade',
+        'hotel.folio', string='Guest Bill', required=True, index=True,
+        ondelete='cascade',
     )
     booking_id = fields.Many2one(
         'hotel.booking', index=True, ondelete='cascade',

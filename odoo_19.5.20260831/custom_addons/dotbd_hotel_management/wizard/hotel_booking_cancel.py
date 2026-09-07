@@ -116,6 +116,7 @@ class HotelBookingCancel(models.TransientModel):
             'cancel_reason': self.note,
             'refund_percent': self.refund_percent,
             'refund_amount': self.refund_amount,
+            'cancelled_on': fields.Datetime.now(),
         })
 
         if self.release_rooms:

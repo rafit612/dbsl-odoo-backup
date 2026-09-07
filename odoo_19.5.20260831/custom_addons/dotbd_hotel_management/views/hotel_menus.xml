@@ -89,7 +89,7 @@
               groups="group_hotel_front_desk,group_hotel_accountant,group_hotel_manager,group_hotel_admin"/>
 
     <menuitem id="menu_hotel_folio"
-              name="Folios"
+              name="Guest Bills"
               parent="menu_hotel_billing"
               action="action_hotel_folio"
               sequence="10"/>
@@ -105,7 +105,7 @@
               name="Services"
               parent="menu_hotel_root"
               sequence="30"
-              groups="group_hotel_front_desk,group_hotel_laundry,group_hotel_transport,group_hotel_facility,group_hotel_manager,group_hotel_admin"/>
+              groups="group_hotel_front_desk,group_hotel_laundry,group_hotel_transport,group_hotel_facility,group_hotel_spa_activities,group_hotel_manager,group_hotel_admin"/>
 
     <menuitem id="menu_hotel_laundry"
               name="Laundry"
@@ -121,6 +121,27 @@
               sequence="20"
               groups="group_hotel_transport,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
 
+    <menuitem id="menu_hotel_vehicle_availability"
+              name="Vehicle Availability"
+              parent="menu_hotel_services"
+              action="action_hotel_vehicle_availability"
+              sequence="21"
+              groups="group_hotel_transport,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_vehicle_block"
+              name="Vehicle Blocks"
+              parent="menu_hotel_services"
+              action="action_hotel_vehicle_block"
+              sequence="22"
+              groups="group_hotel_transport,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_fleet_vehicle"
+              name="Vehicles"
+              parent="menu_hotel_services"
+              action="action_hotel_fleet_vehicle"
+              sequence="23"
+              groups="group_hotel_transport,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
     <menuitem id="menu_hotel_facility_usage"
               name="Facility Usage"
               parent="menu_hotel_services"
@@ -134,6 +155,27 @@
               action="action_hotel_venue_booking"
               sequence="40"
               groups="group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_spa_booking"
+              name="Spa Appointments"
+              parent="menu_hotel_services"
+              action="action_hotel_spa_booking"
+              sequence="45"
+              groups="group_hotel_spa_activities,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_spa_availability"
+              name="Spa Availability"
+              parent="menu_hotel_services"
+              action="action_hotel_spa_availability"
+              sequence="47"
+              groups="group_hotel_spa_activities,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
+
+    <menuitem id="menu_hotel_activity_ticket"
+              name="Activity Tickets"
+              parent="menu_hotel_services"
+              action="action_hotel_activity_ticket"
+              sequence="46"
+              groups="group_hotel_spa_activities,group_hotel_front_desk,group_hotel_manager,group_hotel_admin"/>
 
     <menuitem id="menu_hotel_lost_item"
               name="Lost &amp; Damaged"
@@ -285,6 +327,18 @@
               action="action_hotel_venue"
               sequence="80"/>
 
+    <menuitem id="menu_hotel_config_spa_service"
+              name="Spa Services"
+              parent="menu_hotel_config"
+              action="action_hotel_spa_service"
+              sequence="85"/>
+
+    <menuitem id="menu_hotel_config_activity_ticket_type"
+              name="Activities &amp; Rides"
+              parent="menu_hotel_config"
+              action="action_hotel_activity_ticket_type"
+              sequence="86"/>
+
     <menuitem id="menu_hotel_config_laundry_service"
               name="Laundry Rates"
               parent="menu_hotel_config"
@@ -297,10 +351,28 @@
               action="action_hotel_ical_channel"
               sequence="95"/>
 
+    <menuitem id="menu_hotel_config_channel_partner"
+              name="Booking API Partners"
+              parent="menu_hotel_config"
+              action="action_hotel_channel_partner"
+              groups="dotbd_hotel_management.group_hotel_admin,dotbd_hotel_management.group_hotel_manager"
+              sequence="96"/>
+
     <menuitem id="menu_hotel_config_website_field"
               name="Booking Form Fields"
               parent="menu_hotel_config"
               action="action_hotel_website_field"
               sequence="100"/>
+
+    <!-- Developer-mode only: menu_hotel_config already restricts to
+         group_hotel_admin, and base.group_no_one on top of that is the
+         standard way Odoo gates a "Technical" item to only show once
+         developer mode is on, so this needs both together to appear. -->
+    <menuitem id="menu_hotel_config_demo_data"
+              name="Load Demo Data"
+              parent="menu_hotel_config"
+              action="action_hotel_demo_data_wizard"
+              groups="base.group_no_one"
+              sequence="999"/>
 
 </odoo>

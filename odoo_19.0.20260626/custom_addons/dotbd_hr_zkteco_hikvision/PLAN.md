@@ -676,3 +676,53 @@ controller/model code, not by guessing:
   is genuinely unverified — nothing in `docs/ISAPI_REFERENCE.md` documents a
   retry/store-and-forward parameter on `HttpHostNotification`, and per this
   module's own rule 1, that is not claimed without probing the device.
+
+## Update, migration-procedure verification (2026-09-07): the documented upgrade path silently ran no migration at all
+
+TODO.md Phase 10 flagged the standalone→combined migration path as
+untestable in this workspace for lack of a real production database. Built
+synthetic-but-structurally-real substitutes instead: fresh installs of each
+standalone module, seeded with devices covering every evidence tier
+`pre-migrate.py` checks, then ran the procedure documented at the bottom of
+that file exactly as written.
+
+**Found**: step 4 as originally documented (`-i dotbd_hr_zkteco_hikvision`
+after re-homing `ir_model_data` and marking the standalone module
+`uninstalled`) never invokes `migrate()`. Verified against Odoo core, not
+assumed: `odoo/modules/migration.py`'s `MigrationManager.migrate_module()`
+returns immediately unless `pkg.load_state == 'to upgrade'`, and a module
+installed fresh via `-i` — regardless of how much pre-existing data its
+tables already hold from a re-homed predecessor — gets `load_state ==
+'to install'`. The install log showed zero output from the script,
+including its unconditional closing summary line, and every device landed
+on the ORM's plain `vendor` default (`'zk'`) instead of an evidence-based
+value. A Hikvision-origin site following the documented steps exactly would
+have had every device silently relabeled ZKTeco — the precise failure this
+script exists to prevent, reintroduced by the install path around it rather
+than by the script itself.
+
+**Why this couldn't be fixed in `hooks.py`**: the natural instinct is a
+`pre_init_hook` that detects pre-existing tables and registers the module
+into `registry._force_upgrade_scripts` (the mechanism Odoo itself provides
+for forcing migration scripts on a non-upgrade install). Checked against
+`odoo/modules/loading.py`'s per-module loop before writing any code: the
+`'pre'` migration check for a module runs *before* that same module's own
+`pre_init_hook` is called (lines ~171-174 vs ~182 in that file), so a
+module cannot register itself into that set in time for its own pre-migrate
+stage. `post_load` is earlier still but takes no `env`/cr argument at all.
+Neither hook is usable here.
+
+**Fix, in the procedure rather than the code**: seed the combined module's
+own `ir_module_module` row as `state = 'to upgrade'` with `latest_version`
+below `19.0.1.0.0` *before* starting Odoo, then run `-u`, not `-i`. This
+gives it `load_state == 'to upgrade'` the normal way — the same field the
+`MigrationManager` check reads — so `migrate()` runs exactly as designed,
+with no runtime hook logic needed. Re-verified both directions after the
+fix: a ZK-origin synthetic set backfilled to `{'zk': 3}` and a
+Hikvision-origin set to `{'hikvision': 2}`, both matching seeded ground
+truth. `pre-migrate.py`'s worked procedure now documents the corrected
+steps and the failure mode inline.
+
+Still open, and still cannot be closed from this workspace: running this
+corrected procedure against an actual restored production dump rather than
+synthetic data.

@@ -3,9 +3,11 @@ from datetime import date, datetime, timedelta
 
 from odoo.tests import HttpCase, tagged
 
+from .common import BackOfficeTourGuard
+
 
 @tagged('post_install', '-at_install')
-class TestHotelAvailabilityTour(HttpCase):
+class TestHotelAvailabilityTour(BackOfficeTourGuard, HttpCase):
     """Drives the availability board in a real browser.
 
     The board is an OWL client action, so the Python suite cannot see any of
@@ -18,6 +20,15 @@ class TestHotelAvailabilityTour(HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+
+        # The hotel groups are additive and nobody holds them by default, not
+        # even a system administrator — so the board correctly refuses to load
+        # for a stock `admin`. Grant the group the real user of this screen
+        # would have, rather than weakening the check to make a test pass.
+        cls.env.ref('base.user_admin').group_ids = [
+            (4, cls.env.ref('dotbd_hotel_management.group_hotel_manager').id),
+        ]
+
         Product = cls.env['product.product']
         room_product = Product.create({
             'name': 'Board Room Product', 'type': 'service',
@@ -92,6 +103,7 @@ class TestHotelAvailabilityTour(HttpCase):
 
     def test_availability_board_sells_a_room(self):
         """Both readings of the board must reach a prefilled booking."""
+        self.skip_if_assets_tests_graph_is_broken()
         self.start_tour(
             "/odoo/action-dotbd_hotel_management.action_hotel_availability",
             "hotel_availability_tour",

@@ -60,7 +60,7 @@
         <field name="name">hotel.housekeeping.task.form</field>
         <field name="model">hotel.housekeeping.task</field>
         <field name="arch" type="xml">
-            <form string="Housekeeping Task">
+            <form string="Housekeeping Task" class="o_hotel_view">
                 <header>
                     <button name="action_start" type="object" string="Start"
                             class="btn-primary" invisible="state != 'draft'"/>
@@ -111,9 +111,12 @@
                             <field name="sequence" widget="handle"/>
                             <field name="name"/>
                             <field name="product_id" optional="hide"/>
+                            <field name="item_type" widget="badge"
+                                   decoration-info="item_type == 'reusable'"/>
                             <field name="quantity_required"/>
                             <field name="quantity_placed"/>
                             <field name="quantity_consumed"
+                                   invisible="item_type == 'reusable'"
                                    help="What the previous guest used. Anything over the allowance is charged if the kit item says so."/>
                             <field name="is_mandatory" widget="boolean_toggle"/>
                             <field name="is_done" widget="boolean_toggle"/>

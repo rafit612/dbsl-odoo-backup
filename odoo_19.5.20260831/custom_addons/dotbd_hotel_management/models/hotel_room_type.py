@@ -12,7 +12,7 @@ class HotelRoomType(models.Model):
 
     _name = 'hotel.room.type'
     _description = 'Room Type'
-    _inherit = ['mail.thread', 'pos.load.mixin']
+    _inherit = ['mail.thread', 'pos.load.mixin', 'hotel.video.mixin']
     _order = 'property_id, sequence, name'
 
     name = fields.Char(required=True, tracking=True)
@@ -115,9 +115,9 @@ class HotelRoomType(models.Model):
     image_ids = fields.One2many(
         'hotel.room.type.image', 'room_type_id', string='Gallery',
     )
-    video_url = fields.Char(
-        string='Video URL',
-        help="YouTube or Vimeo link embedded on the room page.",
+    video_ids = fields.One2many(
+        'hotel.room.type.video', 'room_type_id', string='Videos',
+        help="Shown as slides in the same gallery slider as the photos.",
     )
     area_sqft = fields.Float(string='Area (sq ft)')
 

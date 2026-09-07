@@ -28,19 +28,19 @@
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Guest name</td>
-                                        <td t-field="booking.guest_name"/>
+                                        <td><span t-field="booking.guest_name"/></td>
                                     </tr>
                                     <tr t-if="booking.guest_mobile">
                                         <td class="text-muted">Phone</td>
-                                        <td t-field="booking.guest_mobile"/>
+                                        <td><span t-field="booking.guest_mobile"/></td>
                                     </tr>
                                     <tr t-if="booking.guest_email">
                                         <td class="text-muted">Email</td>
-                                        <td t-field="booking.guest_email"/>
+                                        <td><span t-field="booking.guest_email"/></td>
                                     </tr>
                                     <tr t-if="booking.corporate_partner_id">
                                         <td class="text-muted">Company</td>
-                                        <td t-field="booking.corporate_partner_id.name"/>
+                                        <td><span t-field="booking.corporate_partner_id.name"/></td>
                                     </tr>
                                 </table>
                             </div>
@@ -62,7 +62,7 @@
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Nights</td>
-                                        <td t-field="booking.nights"/>
+                                        <td><span t-field="booking.nights"/></td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Guests</td>
@@ -75,7 +75,7 @@
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Rooms</td>
-                                        <td t-field="booking.room_names"/>
+                                        <td><span t-field="booking.room_names"/></td>
                                     </tr>
                                 </table>
                             </div>
@@ -101,12 +101,12 @@
                                             <span t-field="line.package_id.name"/>
                                         </div>
                                     </td>
-                                    <td t-field="line.room_id.name"/>
+                                    <td><span t-field="line.room_id.name"/></td>
                                     <td>
                                         <span t-field="line.date_from"/> to
                                         <span t-field="line.date_to"/>
                                     </td>
-                                    <td class="text-center" t-field="line.nights"/>
+                                    <td class="text-center"><span t-field="line.nights"/></td>
                                     <td>
                                         <!--
                                             The arithmetic, not the average. A

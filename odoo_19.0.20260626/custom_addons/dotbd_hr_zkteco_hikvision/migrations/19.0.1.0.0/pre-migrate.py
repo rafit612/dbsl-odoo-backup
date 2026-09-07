@@ -186,13 +186,52 @@ def migrate(cr, version):
 #    This is also what gets past this module's pre_init_hook guard, which
 #    refuses to install while either standalone module is present.
 #
-# 4. Install this module normally (-i dotbd_hr_zkteco_hikvision). The
-#    migrate() above runs and backfills `vendor`.
+# 4. DO NOT run a plain `-i dotbd_hr_zkteco_hikvision` here. Verified against
+#    a real re-homed database (2026-09-07): a fresh `-i` gives this module
+#    `load_state == 'to install'`, and Odoo's MigrationManager
+#    (`odoo/modules/migration.py`) only runs a module's migration scripts
+#    when `load_state == 'to upgrade'` — never on install, no matter how
+#    much pre-existing data the tables hold. `migrate()` above never gets
+#    called, every `_logger` line in it is silently skipped, and `vendor`
+#    is left to the ORM's plain column default — `'zk'` (see the field
+#    definition in `models/biometric_device_details.py`) — for every device,
+#    Hikvision terminals included. This is the exact "quietly labels a rack
+#    of Hikvision terminals as ZKTeco" failure this script exists to
+#    prevent, reintroduced by the install path around it.
+#
+#    Instead, make Odoo treat this as an upgrade of itself, since that is
+#    the only load_state this migration mechanism honours. Give the module
+#    its own `ir_module_module` row up front, already marked `to upgrade` at
+#    a version below this migration folder's `19.0.1.0.0`:
+#
+#        INSERT INTO ir_module_module (name, state, latest_version)
+#        VALUES ('dotbd_hr_zkteco_hikvision', 'to upgrade', '19.0.0.9.0')
+#        ON CONFLICT (name) DO UPDATE
+#          SET state = 'to upgrade', latest_version = '19.0.0.9.0';
+#
+#    Then run `-u dotbd_hr_zkteco_hikvision` (upgrade), not `-i`. Odoo loads
+#    the module normally — same effect as a fresh install, since none of its
+#    tables exist under its own name yet — but `load_state` is now
+#    `'to upgrade'`, so `migrate()` runs and backfills `vendor` from real
+#    evidence before the ORM would otherwise default it.
 #
 # 5. Verify before trusting it:
+#      * the log shows this module's own "Vendor backfill result: {...}"
+#        line — if it's missing, the migration script did not run and step 4
+#        was done wrong (most likely: `-i` was used instead of `-u`)
 #      * device count and vendor split on the device list
 #      * raw punch counts per vendor table, against the pre-migration numbers
 #      * open one device of each vendor and press Test Connection
 #      * run one payslip for an employee who has punches from before the move
 #
 # 6. Only then point the second vendor's hardware at this database.
+#
+# Both directions verified end-to-end against synthetic re-homed databases
+# (2026-09-07): a ZK-origin device set with adms/direct/no-evidence devices
+# backfilled to {'zk': 3} correctly, and a Hikvision-origin set (one device
+# with push evidence, one with none) backfilled to {'hikvision': 2}
+# correctly — the "no evidence" Hikvision device was still correctly
+# classified because `push_status` is a stored compute that is never NULL
+# once the Hikvision module has run on a device, not through the Evidence 4
+# fallback as might be assumed; re-check that reasoning if `push_status`'s
+# compute ever changes to allow NULL.

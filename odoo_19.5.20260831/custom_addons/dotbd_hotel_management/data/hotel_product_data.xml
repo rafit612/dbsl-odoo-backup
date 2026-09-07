@@ -83,6 +83,40 @@
             <field name="available_in_pos" eval="True"/>
         </record>
 
+        <!--
+            A la carte restaurant/bar items — sold at the till on their own
+            price, not through a package entitlement, so charging one to a
+            room actually posts a folio line instead of a zero-value one.
+        -->
+        <record id="product_hotel_club_sandwich" model="product.product">
+            <field name="name">Club Sandwich</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_fnb"/>
+            <field name="list_price">450.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_french_fries" model="product.product">
+            <field name="name">French Fries</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_fnb"/>
+            <field name="list_price">250.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_fresh_juice" model="product.product">
+            <field name="name">Fresh Juice</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_fnb"/>
+            <field name="list_price">300.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_soft_drink" model="product.product">
+            <field name="name">Soft Drink</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_fnb"/>
+            <field name="list_price">150.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+
         <record id="product_hotel_pool_access" model="product.product">
             <field name="name">Swimming Pool Access</field>
             <field name="type">service</field>
@@ -133,6 +167,127 @@
             <field name="list_price">0.0</field>
         </record>
 
+        <!--
+            One product per priced laundry service, not a shared placeholder.
+            A laundry till sells the actual product, at its actual price —
+            hotel.laundry.service.price is what the desk's own rate catalogue
+            reads, but point_of_sale only ever knows about product.product,
+            so a shared product here would ring up every laundry item at the
+            same name and the same (zero) price. Same shape as the room-kit
+            products above, same reason.
+        -->
+        <record id="product_hotel_laundry_shirt" model="product.product">
+            <field name="name">Laundry: Shirt, Wash and Press</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">120.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_laundry_trousers" model="product.product">
+            <field name="name">Laundry: Trousers, Press Only</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">80.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_laundry_bulk" model="product.product">
+            <field name="name">Laundry: Mixed Wash (per kg)</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">250.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_laundry_express" model="product.product">
+            <field name="name">Laundry: Express, Same Day (per lot)</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">1500.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+
+        <!-- Spa treatments: sold through hotel.spa.service, and directly
+             at the Spa & Wellness till for a walk-in with no appointment. -->
+        <record id="product_hotel_spa_swedish_massage" model="product.product">
+            <field name="name">Spa: Swedish Massage</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">2500.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_spa_deep_tissue" model="product.product">
+            <field name="name">Spa: Deep Tissue Massage</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">3000.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_spa_aroma_facial" model="product.product">
+            <field name="name">Spa: Aromatherapy Facial</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">1800.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_spa_body_scrub" model="product.product">
+            <field name="name">Spa: Body Scrub &amp; Wrap</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">2200.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_spa_couple_ritual" model="product.product">
+            <field name="name">Spa: Couple's Ritual</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">5500.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+
+        <!-- Activity tickets: sold through hotel.activity.ticket.type, and
+             directly at the Activities & Tickets till for a walk-up sale. -->
+        <record id="product_hotel_activity_kayaking" model="product.product">
+            <field name="name">Activity: Sea Kayaking</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">800.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_activity_paragliding" model="product.product">
+            <field name="name">Activity: Paragliding</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">3500.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_activity_boat_ride" model="product.product">
+            <field name="name">Activity: Sunset Boat Ride</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">600.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_activity_water_park" model="product.product">
+            <field name="name">Activity: Water Park Day Pass</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">1200.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_activity_banana_boat" model="product.product">
+            <field name="name">Activity: Banana Boat Ride</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">500.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+        <record id="product_hotel_activity_jetski" model="product.product">
+            <field name="name">Activity: Jet Ski Ride</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="product_category_hotel_services"/>
+            <field name="list_price">1500.0</field>
+            <field name="available_in_pos" eval="True"/>
+        </record>
+
         <record id="product_hotel_venue_hire" model="product.product">
             <field name="name">Venue Hire</field>
             <field name="type">service</field>
@@ -142,6 +297,125 @@
 
         <record id="product_hotel_key_card" model="product.product">
             <field name="name">Key Card Replacement</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <!--
+            Room kit products, consumable and reusable. Every one of these is
+            a real product for the same reason as everything else in this
+            file: hotel.kit.item.product_id is required, and a placeholder
+            (reusing product_hotel_key_card for four unrelated items) is how
+            the "Product" column ended up showing "Key Card Replacement" for
+            a room's towels and tea bags.
+        -->
+        <record id="product_hotel_mineral_water" model="product.product">
+            <field name="name">Mineral Water Bottle</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">30.0</field>
+        </record>
+        <record id="product_hotel_mini_shampoo" model="product.product">
+            <field name="name">Mini Shampoo</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_mini_facewash" model="product.product">
+            <field name="name">Mini Face Wash</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_mini_showergel" model="product.product">
+            <field name="name">Mini Shower Gel</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_comb" model="product.product">
+            <field name="name">Comb (Disposable)</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_tissue_box" model="product.product">
+            <field name="name">Tissue Box</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_disposable_slippers" model="product.product">
+            <field name="name">Disposable Slippers</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_tea_bag" model="product.product">
+            <field name="name">Tea Bag</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">15.0</field>
+        </record>
+        <record id="product_hotel_sugar_sachet" model="product.product">
+            <field name="name">Sugar Sachet</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_brown_sugar_sachet" model="product.product">
+            <field name="name">Brown Sugar Sachet</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_sugar_free_sachet" model="product.product">
+            <field name="name">Sugar-Free Sachet</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_disposable_spoon" model="product.product">
+            <field name="name">Disposable Spoon</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_hair_cover" model="product.product">
+            <field name="name">Disposable Hair Cover</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <!-- Reusable / durable — checked, not restocked or billed per piece. -->
+        <record id="product_hotel_bath_towel" model="product.product">
+            <field name="name">Bath Towel</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_hair_towel" model="product.product">
+            <field name="name">Hair Towel</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_body_towel" model="product.product">
+            <field name="name">Body Towel</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_kettle" model="product.product">
+            <field name="name">Electric Kettle</field>
+            <field name="type">consu</field>
+            <field name="categ_id" ref="product_category_hotel_amenities"/>
+            <field name="list_price">0.0</field>
+        </record>
+        <record id="product_hotel_hair_dryer" model="product.product">
+            <field name="name">Hair Dryer</field>
             <field name="type">consu</field>
             <field name="categ_id" ref="product_category_hotel_amenities"/>
             <field name="list_price">0.0</field>

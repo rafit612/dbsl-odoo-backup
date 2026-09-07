@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hotel_lost_item_list" model="ir.ui.view">
+        <field name="name">hotel.lost.item.charge.list</field>
+        <field name="model">hotel.lost.item.charge</field>
+        <field name="arch" type="xml">
+            <list string="Lost or Damaged Items"
+                  decoration-muted="state == 'waived'">
+                <field name="name"/>
+                <field name="charge_date"/>
+                <field name="room_id"/>
+                <field name="booking_id" optional="show"/>
+                <field name="product_id"/>
+                <field name="reason"/>
+                <field name="quantity"/>
+                <field name="price_unit"/>
+                <field name="discount" string="Waiver %"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="state" widget="badge"
+                       decoration-muted="state == 'waived'"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_lost_item_form" model="ir.ui.view">
+        <field name="name">hotel.lost.item.charge.form</field>
+        <field name="model">hotel.lost.item.charge</field>
+        <field name="arch" type="xml">
+            <form string="Lost or Damaged Item">
+                <header>
+                    <button name="action_confirm" type="object"
+                            string="Confirm &amp; Settle" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_waive" type="object" string="Waive"
+                            invisible="state != 'draft'"
+                            help="Write the charge off entirely as a goodwill gesture. Recorded on the chatter."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoice" type="object"
+                                class="oe_stat_button" icon="attach_money"
+                                invisible="not invoice_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Invoice</span></div>
+                        </button>
+                    </div>
+                    <field name="photo" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Where">
+                            <field name="room_id"/>
+                            <field name="booking_id"/>
+                            <field name="guest_id"/>
+                            <field name="property_id"/>
+                            <field name="charge_date"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="What">
+                            <field name="product_id"/>
+                            <field name="reason"/>
+                            <field name="quantity"/>
+                            <field name="price_unit"/>
+                            <field name="discount"/>
+                            <field name="tax_ids" widget="many2many_tags"/>
+                            <field name="settlement" widget="radio"/>
+                            <field name="amount_total" readonly="1"/>
+                            <field name="is_charged" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description"
+                               placeholder="These are the charges guests argue about, so say exactly what happened."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hotel_lost_item" model="ir.actions.act_window">
+        <field name="name">Lost &amp; Damaged Items</field>
+        <field name="res_model">hotel.lost.item.charge</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

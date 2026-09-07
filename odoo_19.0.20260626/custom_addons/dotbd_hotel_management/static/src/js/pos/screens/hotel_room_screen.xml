@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="dotbd_hotel_management.HotelRoomScreen">
+        <div class="o_hotel_pos_screen d-flex flex-column h-100 bg-view">
+
+            <div class="d-flex align-items-center gap-2 p-2 border-bottom flex-wrap">
+                <button class="btn btn-secondary" t-on-click="this.back">
+                    <i class="oi me-1" data-icon="arrow_back"></i>Back
+                </button>
+
+                <div class="input-group" style="max-width:26rem;">
+                    <input type="text" class="form-control"
+                           placeholder="Room number, guest name, or mobile"
+                           t-model="state.query"
+                           t-on-keydown="this.onSearchKeydown"/>
+                    <button class="btn btn-primary" t-on-click="this.searchGuest">
+                        <i class="oi" data-icon="search"></i>
+                    </button>
+                    <button t-if="this.state.searchResults" class="btn btn-secondary"
+                            t-on-click="this.clearSearch">
+                        <i class="oi" data-icon="close"></i>
+                    </button>
+                </div>
+
+                <div class="form-check ms-2">
+                    <input class="form-check-input" type="checkbox" id="occ_only"
+                           t-model="state.showOccupiedOnly"/>
+                    <label class="form-check-label small" for="occ_only">
+                        Occupied only
+                    </label>
+                </div>
+
+                <div class="ms-auto text-muted small">
+                    <t t-out="this.occupiedCount"/> room(s) occupied
+                </div>
+            </div>
+
+            <!-- Guest search results -->
+            <div t-if="this.state.searchResults" class="p-2 border-bottom">
+                <div t-if="this.state.searching" class="text-muted">
+                    <i class="oi oi-spin me-1" data-icon="progress_activity"></i>Searching…
+                </div>
+                <div t-else="" class="d-flex flex-wrap gap-2">
+                    <div t-foreach="this.state.searchResults" t-as="res" t-key="res.booking_id"
+                         class="card o_hotel_pos_result p-2"
+                         t-on-click="() => this.selectSearchResult(res)">
+                        <div class="fw-semibold"><t t-out="res.guest_name"/></div>
+                        <div class="small text-muted">
+                            Room <t t-out="res.room_names or '—'"/>
+                            &#183; <t t-out="res.guest_mobile or ''"/>
+                        </div>
+                        <div class="small"><t t-out="res.booking_name"/></div>
+                        <div t-if="res.entitlements.length" class="small text-success">
+                            <i class="oi me-1" data-icon="card_giftcard"></i>
+                            <t t-out="res.entitlements.length"/> included item(s) today
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Floor filter -->
+            <div class="d-flex gap-2 p-2 flex-wrap border-bottom">
+                <button t-attf-class="btn btn-sm #{!this.state.selectedFloorId ? 'btn-primary' : 'btn-secondary'}"
+                        t-on-click="() => this.selectFloor(null)">
+                    All floors
+                </button>
+                <button t-foreach="this.floors" t-as="floor" t-key="floor.id"
+                        t-attf-class="btn btn-sm #{this.state.selectedFloorId === floor.id ? 'btn-primary' : 'btn-secondary'}"
+                        t-on-click="() => this.selectFloor(floor.id)">
+                    <t t-out="floor.name"/>
+                </button>
+            </div>
+
+            <!-- Room grid -->
+            <div class="flex-grow-1 overflow-auto p-2">
+                <t t-foreach="this.roomsByFloor" t-as="group" t-key="group.floor?.id ?? 0">
+                    <h6 class="text-muted text-uppercase small mt-2 mb-2">
+                        <t t-out="group.floor?.name || 'Unassigned'"/>
+                    </h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <div t-foreach="group.rooms" t-as="room" t-key="room.id"
+                             t-attf-class="o_hotel_pos_room card p-2 #{this.statusClass(room)}"
+                             t-on-click="() => this.selectRoom(room)">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <span class="o_hotel_pos_room_number"><t t-out="room.name"/></span>
+                                <span class="badge text-bg-light small">
+                                    <t t-out="room.room_type_id?.name || ''"/>
+                                </span>
+                            </div>
+                            <div class="small text-truncate" t-if="room.guestName">
+                                <i class="oi me-1" data-icon="person"></i><t t-out="room.guestName"/>
+                            </div>
+                            <div class="small text-muted" t-else="">
+                                <t t-out="room.statusLabel"/>
+                            </div>
+                            <div t-if="room.entitlements.length" class="small text-success">
+                                <i class="oi me-1" data-icon="card_giftcard"></i>
+                                <t t-out="room.entitlements.length"/> included
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <div t-if="!this.rooms.length" class="text-center text-muted p-5">
+                    No rooms match the current filter.
+                </div>
+            </div>
+
+            <div class="p-2 border-top small text-muted d-flex gap-3 flex-wrap">
+                <span><span class="o_hotel_pos_swatch o_hotel_pos_room--available"/> Available</span>
+                <span><span class="o_hotel_pos_swatch o_hotel_pos_room--occupied"/> Occupied</span>
+                <span><span class="o_hotel_pos_swatch o_hotel_pos_room--reserved"/> Reserved</span>
+                <span><span class="o_hotel_pos_swatch o_hotel_pos_room--dirty"/> Awaiting cleaning</span>
+                <span><span class="o_hotel_pos_swatch o_hotel_pos_room--blocked"/> Out of service</span>
+            </div>
+        </div>
+    </t>
+
+</templates>

@@ -5,7 +5,7 @@
         <field name="name">hotel.property.list</field>
         <field name="model">hotel.property</field>
         <field name="arch" type="xml">
-            <list string="Properties">
+            <list string="Properties" class="o_hotel_view">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="code"/>
@@ -23,7 +23,7 @@
         <field name="name">hotel.property.form</field>
         <field name="model">hotel.property</field>
         <field name="arch" type="xml">
-            <form string="Property">
+            <form string="Property" class="o_hotel_view">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_rooms" type="object"
@@ -51,6 +51,11 @@
                                 does not use. Invoices convert on posting.
                             </div>
                             <field name="website_published"/>
+                            <field name="video_url"
+                                   placeholder="https://www.youtube.com/watch?v=..."/>
+                            <field name="website_show_packages"/>
+                            <field name="website_sell_spa"/>
+                            <field name="website_sell_activities"/>
                             <field name="sequence"/>
                             <field name="active" invisible="1"/>
                         </group>
@@ -80,6 +85,9 @@
                                     <field name="late_checkout_product_id"
                                            invisible="late_checkout_mode == 'none'"
                                            required="late_checkout_mode != 'none'"/>
+                                </group>
+                                <group string="Room Kit">
+                                    <field name="kit_scale_with_guests"/>
                                 </group>
                             </group>
                         </page>

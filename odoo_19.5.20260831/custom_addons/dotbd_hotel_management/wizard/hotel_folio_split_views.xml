@@ -4,11 +4,11 @@
         <field name="name">hotel.folio.split.form</field>
         <field name="model">hotel.folio.split</field>
         <field name="arch" type="xml">
-            <form string="Split Folio">
+            <form string="Split Bill">
                 <div class="alert alert-info" role="alert">
                     Groups often settle in parts: the company pays the rooms and
                     the individuals pay their own tabs. The charges you pick
-                    move to a second folio on the same booking, and each folio
+                    move to a second bill on the same booking, and each bill
                     then invoices its own payer.
                 </div>
                 <group>

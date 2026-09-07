@@ -4,7 +4,7 @@
         <field name="name">hotel.rate.plan.list</field>
         <field name="model">hotel.rate.plan</field>
         <field name="arch" type="xml">
-            <list string="Rate Plans">
+            <list string="Rate Plans" class="o_hotel_view">
                 <field name="priority"/>
                 <field name="property_id" optional="show"/>
                 <field name="name"/>
@@ -28,7 +28,7 @@
         <field name="name">hotel.rate.plan.form</field>
         <field name="model">hotel.rate.plan</field>
         <field name="arch" type="xml">
-            <form string="Rate Plan">
+            <form string="Rate Plan" class="o_hotel_view">
                 <sheet>
                     <div class="oe_title">
                         <label for="name"/>

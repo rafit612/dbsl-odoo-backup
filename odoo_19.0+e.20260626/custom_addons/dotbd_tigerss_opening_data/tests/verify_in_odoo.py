@@ -51,15 +51,21 @@ for item in items.filtered(lambda i: i.kind == 'product'):
 quants = env['stock.quant'].search([('product_id.product_tmpl_id', 'in', products.ids), ('location_id.usage', '=', 'internal')])
 assert len(quants) == 391
 assert abs(sum(quants.mapped('quantity')) - 1135264.7) < .01
-assert len(batch.move_ids) == 1
-move = batch.move_ids
-assert move.state == 'posted'
-assert abs(sum(move.line_ids.mapped('balance'))) < .01
-ar = move.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_receivable')
+assert len(batch.move_ids) == 2, len(batch.move_ids)  # receivable entry + bank-balance entry (0 vendors -> no payable entry)
+moves = batch.move_ids
+assert all(m.state == 'posted' for m in moves)
+assert abs(sum(moves.line_ids.mapped('balance'))) < .01
+ar = moves.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_receivable')
 assert abs(sum(ar.mapped('balance')) - 91244018.54) < .01
-assert not move.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_cash')
+assert ar.account_id == ar[:1].account_id and ar.account_id.code == '100201', 'AR must share the fixed 100201 account'
+cash = moves.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_cash')
+assert {(l.account_id.code, round(l.balance, 2)) for l in cash} == {
+    ('100110', 296134.01), ('100111', 40957777.63), ('100112', 2785066.53)}
+equity = moves.line_ids.filtered(lambda l: l.account_id.code == '999901')
+assert equity, 'Opening Balance Equity (999901) line missing'
 assert len(items.filtered(lambda i: i.kind == 'bank')) == 3
-print('PASS full import: 430 customers, 101 products, 391 lots, 1135264.70 kg, AR 91244018.54 BDT; categories, unique phones, no bank balances.', flush=True)
+assert len(items.filtered(lambda i: i.kind == 'bank_balance')) == 3
+print('PASS full import: 430 customers, 101 products, 391 lots, 1135264.70 kg, AR 91244018.54 BDT into 100201, bank balances 44038978.17 BDT into 100110-100112; categories, unique phones.', flush=True)
 
 class RollbackProbe(Exception):
     pass
@@ -125,7 +131,9 @@ assert not any(products.mapped('active'))
 assert not any(partners.mapped('active'))
 assert abs(sum(quants.mapped('quantity'))) < .01
 assert batch.reversal_ids and all(m.state == 'posted' for m in batch.reversal_ids)
-assert abs(sum((batch.move_ids | batch.reversal_ids).line_ids.filtered(lambda l: l.account_id.account_type == 'asset_receivable').mapped('balance'))) < .01
+reversed_lines = (batch.move_ids | batch.reversal_ids).line_ids
+assert abs(sum(reversed_lines.filtered(lambda l: l.account_id.account_type == 'asset_receivable').mapped('balance'))) < .01
+assert abs(sum(reversed_lines.filtered(lambda l: l.account_id.account_type == 'asset_cash').mapped('balance'))) < .01
 assert not env['res.partner.bank'].search_count([('partner_id', '=', company.partner_id.id)])
 print('PASS reset keeps records; undo clears stock, archives new contacts/products, archives unused bank accounts and reverses AR.', flush=True)
 # Re-import after undo is possible and new source mappings apply.

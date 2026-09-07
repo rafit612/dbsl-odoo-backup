@@ -5,7 +5,7 @@
         <field name="name">hotel.key.card.list</field>
         <field name="model">hotel.key.card</field>
         <field name="arch" type="xml">
-            <list string="Key Cards"
+            <list string="Key Cards" class="o_hotel_view"
                   decoration-danger="state == 'lost'"
                   decoration-muted="state in ('returned', 'expired', 'cancelled')">
                 <field name="name"/>
@@ -29,7 +29,7 @@
         <field name="name">hotel.key.card.form</field>
         <field name="model">hotel.key.card</field>
         <field name="arch" type="xml">
-            <form string="Key Card">
+            <form string="Key Card" class="o_hotel_view">
                 <header>
                     <button name="action_issue" type="object" string="Issue Card"
                             class="btn-primary" invisible="state != 'draft'"/>
@@ -38,7 +38,7 @@
                     <button name="action_mark_lost" type="object"
                             string="Report Lost"
                             invisible="state not in ('draft', 'issued')"
-                            confirm="This raises a replacement charge on the guest's folio. Continue?"/>
+                            confirm="This raises a replacement charge on the guest's bill. Continue?"/>
                     <button name="action_cancel" type="object" string="Cancel"
                             invisible="state != 'draft'"/>
                     <field name="state" widget="statusbar"
@@ -131,7 +131,7 @@
             <p class="o_view_nocontent_smiling_face">Track the cards you cut</p>
             <p>Which card was issued for which room, valid between when, by
                whom, and whether it came back. A lost card raises its
-               replacement charge on the guest's folio in one click.</p>
+               replacement charge on the guest's bill in one click.</p>
         </field>
     </record>
 

@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
+import logging
+
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 
 class HotelProperty(models.Model):
@@ -13,13 +17,13 @@ class HotelProperty(models.Model):
 
     _name = 'hotel.property'
     _description = 'Hotel Property'
-    _inherit = ['mail.thread', 'pos.load.mixin']
+    _inherit = ['mail.thread', 'pos.load.mixin', 'hotel.video.mixin']
     _order = 'sequence, name'
 
     name = fields.Char(required=True, tracking=True)
     code = fields.Char(
         required=True, tracking=True,
-        help="Short code used as a prefix on booking and folio numbers.",
+        help="Short code used as a prefix on booking and bill numbers.",
     )
     sequence = fields.Integer(default=10)
     active = fields.Boolean(default=True)
@@ -123,6 +127,16 @@ class HotelProperty(models.Model):
              "the child policy bands.",
     )
 
+    # --- room kit -----------------------------------------------------------
+    kit_scale_with_guests = fields.Boolean(
+        string='Scale Kit Quantities With Guest Count',
+        help="A room booked for 4 guests gets consumable kit items (water, "
+             "toiletries, tea) scaled up from the room type's base occupancy, "
+             "not just the flat quantity on the kit template. Off by default: "
+             "a two-bottle allowance is a deliberate choice on many "
+             "properties, not an oversight to silently correct.",
+    )
+
     # --- relations --------------------------------------------------------
     floor_ids = fields.One2many('hotel.floor', 'property_id', string='Floors')
     room_ids = fields.One2many('hotel.room', 'property_id', string='Rooms')
@@ -146,11 +160,222 @@ class HotelProperty(models.Model):
         help="Unpublish to take the whole property off the booking site while "
              "keeping it usable at the front desk.",
     )
+    website_show_packages = fields.Boolean(
+        string='Show Packages Online', default=True,
+        help="Show the Packages page on the website. Individual packages "
+             "can still be hidden one by one from their own record.",
+    )
+    website_sell_spa = fields.Boolean(
+        string='Sell Spa Online', default=True,
+        help="Show the spa menu on the website and let a visitor book and "
+             "pay for a treatment online, guest or not. Individual "
+             "treatments can still be hidden one by one from their own "
+             "record.",
+    )
+    website_sell_activities = fields.Boolean(
+        string='Sell Activities Online', default=True,
+        help="Show rides, water park and activity tickets on the website "
+             "and let a visitor buy and pay for them online, guest or not. "
+             "Individual activities can still be hidden one by one from "
+             "their own record.",
+    )
+    spa_service_ids = fields.One2many(
+        'hotel.spa.service', 'property_id', string='Spa Services',
+    )
+    activity_ticket_type_ids = fields.One2many(
+        'hotel.activity.ticket.type', 'property_id', string='Activities',
+    )
 
     _code_unique = models.Constraint(
         'unique (company_id, code)',
         'Another property in this company already uses that code.',
     )
+
+    # (charge department, shop name suffix, apply entitlements) -- the same
+    # four outlets the demo property gets in demo/hotel_demo.xml, so a real
+    # property ends up looking like the demo one instead of a single
+    # unlabelled generic till. Laundry gets no entitlements because a
+    # complimentary wash is not a package inclusion the way a spa treatment
+    # or an activity commonly is.
+    _POS_DEPARTMENT_TEMPLATES = [
+        ('restaurant', "Restaurant & Bar", True),
+        ('laundry', "Laundry", False),
+        ('spa', "Spa & Wellness", True),
+        ('activity', "Activities & Tickets", True),
+    ]
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        properties = super().create(vals_list)
+        properties._ensure_default_pos_configs()
+        return properties
+
+    @api.model
+    def _ensure_default_pos_configs_for_all(self):
+        """Backfill entry point, called on every module install *and*
+        upgrade by data/hotel_pos_config_ensure_data.xml (a plain, non-
+        noupdate data file -- unlike demo data, those re-run their
+        <function> calls on every ``-u``). Needed because ``create()``
+        only ever provisions the property it just created: a property
+        made before this existed, or one that only got the old single
+        generic "Front Desk" till from an earlier version of this method,
+        would otherwise never be caught up.
+        """
+        self.search([])._ensure_default_pos_configs()
+
+    @api.model
+    def _ensure_bootstrap_property(self):
+        """Called once by ``post_init_hook`` right after a fresh install
+        finishes -- which is after demo data, if any was requested, has
+        already loaded. If the database still has zero properties at that
+        point (no demo data, and nobody has made one yet), create one
+        starter property so Point of Sale has real, named shops the moment
+        it is opened, instead of the "Choose your store" onboarding screen.
+        Deliberately does nothing on a module *upgrade*: by then whoever
+        installed it has had the chance to make (or delete) their own
+        properties, and inventing one behind their back would be more
+        surprising than helpful.
+        """
+        if self.search_count([], limit=1):
+            return
+        self.create({
+            'name': self.env._("My Property"),
+            'code': 'MAIN',
+            'company_id': self.env.company.id,
+        })
+
+    def _is_unused_bootstrap(self):
+        """True when this is exactly the starter property
+        ``_ensure_bootstrap_property`` creates, still untouched: right
+        code and name, no rooms, no bookings, and every shop it owns has
+        never taken a session or an order. Used by the demo-data wizard to
+        remove it rather than leave an empty duplicate sitting next to the
+        property demo data is about to add -- a rename or any real use
+        (a room, a booking, an opened till) takes it out of scope, so this
+        never touches anything the admin actually started using.
+        """
+        self.ensure_one()
+        if self.code != 'MAIN' or self.name != self.env._("My Property"):
+            return False
+        if self.room_ids or self.room_type_ids or self.floor_ids:
+            return False
+        if self.env['hotel.booking'].search_count(
+            [('property_id', '=', self.id)], limit=1,
+        ):
+            return False
+        for config in self.pos_config_ids:
+            if self.env['pos.session'].search_count(
+                [('config_id', '=', config.id)], limit=1,
+            ):
+                return False
+            if self.env['pos.order'].search_count(
+                [('config_id', '=', config.id)], limit=1,
+            ):
+                return False
+        return True
+
+    @api.model
+    def _unlink_unused_bootstrap_properties(self):
+        """Called by the demo-data wizard right before it loads demo data:
+        a database that installed this module without demo (the common
+        case -- see _ensure_bootstrap_property) already has the starter
+        property. Loading demo data on top would otherwise leave that
+        empty property sitting next to the populated demo one, which reads
+        as "demo data didn't load" to whoever opens the dashboard and
+        lands on the empty property by default.
+        """
+        unused = self.search([]).filtered(lambda p: p._is_unused_bootstrap())
+        if not unused:
+            return
+        unused.pos_config_ids.unlink()
+        unused.unlink()
+
+    @api.model
+    def _cleanup_stray_bootstrap_property(self):
+        """Retroactive counterpart to _unlink_unused_bootstrap_properties,
+        called from the same recurring cron as
+        _ensure_default_pos_configs_for_all. That method only fires the
+        moment the demo-data wizard actually runs, which does nothing for
+        a database that had already loaded demo data before this cleanup
+        existed -- the wizard refuses to run a second time once its own
+        marker record is present, so the stray starter property it left
+        behind would otherwise never get cleared. Gated on that same
+        marker: without it, this would delete a real admin's still-empty,
+        legitimately in-progress starter property instead of a leftover.
+        """
+        if not self.env.ref(
+            'dotbd_hotel_management.demo_property', raise_if_not_found=False,
+        ):
+            return
+        self._unlink_unused_bootstrap_properties()
+
+    def _ensure_default_pos_configs(self):
+        """Give each property the same four department tills the demo
+        property has, with no setup.
+
+        A pos.config cannot usefully exist before its property does --
+        `hotel_property_id` is what switches on every hotel-aware behaviour
+        it has -- so this is the earliest point a shop can be created
+        automatically instead of asking whoever installs the module to go
+        find Point of Sale > Configuration and build four of them by hand.
+        Idempotent by design: only the departments a property is still
+        missing get created, so calling this again (module upgrade, or a
+        property that already has some of its tills) never duplicates one.
+        Every hotel flag on pos.config already defaults to the useful
+        setting (see models/pos_config.py); "Charge to Room" is added
+        explicitly because pos.config's own default payment-method logic
+        has no way to know that one exists.
+
+        Skipped while demo data is loading (``install_demo`` in context --
+        set by Odoo's own loader for a fresh install, and by this module's
+        own "Load Demo Data" wizard for a retrofit): the demo property
+        already gets its four tills from demo/hotel_demo.xml itself.
+
+        A shop it fails to create (most likely: pos.config's own default
+        payment-method logic needs a bank journal, and the company has no
+        Chart of Accounts installed yet -- easy to hit right after a bare
+        module install, before Accounting's setup wizard has run) is logged
+        and skipped rather than left to crash the whole install or upgrade:
+        it stays missing from ``existing_departments`` next time, so this
+        method -- called again by the next module upgrade -- fills it in
+        once the company can actually support it.
+        """
+        if self.env.context.get('install_demo'):
+            return
+        PosConfig = self.env['pos.config']
+        charge_to_room = self.env.ref(
+            'dotbd_hotel_management.pos_payment_method_charge_to_room',
+            raise_if_not_found=False,
+        )
+        for prop in self:
+            existing_departments = set(PosConfig.search([
+                ('hotel_property_id', '=', prop.id),
+            ]).mapped('hotel_charge_department'))
+            for department, label, apply_entitlements in self._POS_DEPARTMENT_TEMPLATES:
+                if department in existing_departments:
+                    continue
+                try:
+                    with self.env.cr.savepoint():
+                        config = PosConfig.create({
+                            'name': self.env._(
+                                "%(property)s - %(label)s", property=prop.name, label=label,
+                            ),
+                            'company_id': prop.company_id.id,
+                            'hotel_property_id': prop.id,
+                            'hotel_charge_department': department,
+                            'hotel_apply_entitlements': apply_entitlements,
+                        })
+                except UserError:
+                    _logger.warning(
+                        "Could not create the %s shop for property %s (%s) -- "
+                        "will retry on the next module upgrade.",
+                        label, prop.name, prop.id, exc_info=True,
+                    )
+                    continue
+                if charge_to_room and charge_to_room not in config.payment_method_ids:
+                    config.write({
+                        'payment_method_ids': [(4, charge_to_room.id)],
+                    })
 
     @api.depends('room_ids', 'room_ids.status', 'room_type_ids')
     def _compute_counts(self):

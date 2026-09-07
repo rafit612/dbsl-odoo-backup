@@ -3,11 +3,18 @@ import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
 
 /**
- * "Charge to room" lives with the other order controls.
+ * "Charge to room" lives with the other order controls, but it settles the
+ * order through a real payment method rather than a side flag.
  *
- * It is a toggle rather than a payment method because the decision is about
- * where the amount goes, not how it was tendered: the guest signs, the folio
- * takes it, and the room bill settles it at checkout.
+ * Odoo's own point of sale already has the exact concept this needs: a
+ * Customer Account (pay_later) payment method satisfies the till's own
+ * paid-in-full check without any cash or card changing hands. Pressing this
+ * button adds that payment line for the full amount and jumps straight to
+ * the payment screen — the cashier still confirms and prints from there, but
+ * never has to separately hunt for a "how do I not take money" button. The
+ * server refuses to also post to the folio if a real payment ends up on the
+ * same order (models/pos_order.py, _post_to_hotel_folio) — charging the room
+ * AND ringing up cash for the same order would bill it twice.
  */
 patch(ControlButtons.prototype, {
     get showHotelRoomCharge() {
@@ -46,16 +53,24 @@ patch(ControlButtons.prototype, {
             this.pos.navigate("HotelRoomScreen");
             return;
         }
-        order.hotel_charge_to_room = !order.hotel_charge_to_room;
-        if (order.hotel_charge_to_room) {
+        const chargeMethod = (this.pos.config.payment_method_ids || []).find(
+            (method) => method.type === "pay_later"
+        );
+        if (!chargeMethod) {
             this.notification.add(
                 _t(
-                    "This order will be added to room %s and settled at checkout.",
-                    order.hotel_room_id?.name || order.hotel_booking_id.room_names || "?"
+                    "No 'Charge to Room' payment method is set up for this " +
+                    "shop yet. An administrator needs to add one under " +
+                    "Point of Sale > Configuration > this shop > Payment " +
+                    "Methods."
                 ),
-                { type: "info" }
+                { type: "danger" }
             );
+            return;
         }
+        order.hotel_charge_to_room = true;
+        order.addPaymentline(chargeMethod);
+        this.pos.navigate("PaymentScreen", { orderUuid: order.uuid });
     },
 
     onClickClearRoom() {

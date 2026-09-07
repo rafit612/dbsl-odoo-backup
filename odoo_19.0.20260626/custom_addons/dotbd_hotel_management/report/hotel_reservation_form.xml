@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Reservation form. Laid out to match the confirmation a guest is used to
+        being sent over WhatsApp: who, when, which room, how many people, the
+        rate arithmetic, the total, and what has to be paid to hold it. Anything
+        the guest would have to ask about is on the page.
+    -->
+    <template id="report_reservation_form">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="booking">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="mb-1">Reservation Form</h2>
+                        <div class="text-muted mb-4">
+                            <strong t-field="booking.property_id.name"/>
+                            <span t-if="booking.property_id.partner_id">
+                                — <span t-field="booking.property_id.partner_id.city"/>
+                            </span>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-muted" style="width:40%">Reference</td>
+                                        <td><strong t-field="booking.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Guest name</td>
+                                        <td><span t-field="booking.guest_name"/></td>
+                                    </tr>
+                                    <tr t-if="booking.guest_mobile">
+                                        <td class="text-muted">Phone</td>
+                                        <td><span t-field="booking.guest_mobile"/></td>
+                                    </tr>
+                                    <tr t-if="booking.guest_email">
+                                        <td class="text-muted">Email</td>
+                                        <td><span t-field="booking.guest_email"/></td>
+                                    </tr>
+                                    <tr t-if="booking.corporate_partner_id">
+                                        <td class="text-muted">Company</td>
+                                        <td><span t-field="booking.corporate_partner_id.name"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-6">
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-muted" style="width:40%">Check in</td>
+                                        <td>
+                                            <strong t-field="booking.arrival"
+                                                    t-options='{"widget": "datetime", "format": "d MMMM yyyy, h:mm a"}'/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Check out</td>
+                                        <td>
+                                            <strong t-field="booking.departure"
+                                                    t-options='{"widget": "datetime", "format": "d MMMM yyyy, h:mm a"}'/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Nights</td>
+                                        <td><span t-field="booking.nights"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Guests</td>
+                                        <td>
+                                            <span t-field="booking.adults"/> adult(s)
+                                            <span t-if="booking.children">
+                                                , <span t-field="booking.children"/> child(ren)
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Rooms</td>
+                                        <td><span t-field="booking.room_names"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <h4>Rooms &amp; Rates</h4>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Room type</th>
+                                    <th>Room</th>
+                                    <th>Dates</th>
+                                    <th class="text-center">Nights</th>
+                                    <th>Nightly rate</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="booking.line_ids" t-as="line">
+                                    <td>
+                                        <span t-field="line.room_type_id.name"/>
+                                        <div t-if="line.package_id" class="text-muted small">
+                                            <span t-field="line.package_id.name"/>
+                                        </div>
+                                    </td>
+                                    <td><span t-field="line.room_id.name"/></td>
+                                    <td>
+                                        <span t-field="line.date_from"/> to
+                                        <span t-field="line.date_to"/>
+                                    </td>
+                                    <td class="text-center"><span t-field="line.nights"/></td>
+                                    <td>
+                                        <!--
+                                            The arithmetic, not the average. A
+                                            stay crossing a rate boundary really
+                                            does cost two figures, and a guest
+                                            quoted "6,000 + 5,000" can check it.
+                                        -->
+                                        <span t-field="line.rate_breakdown"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <span t-field="line.price_total"
+                                              t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div t-if="booking.line_ids.package_id" class="mb-3">
+                            <h4>What Is Included</h4>
+                            <ul>
+                                <t t-foreach="booking.line_ids.package_id" t-as="package">
+                                    <li t-foreach="package.line_ids" t-as="inc">
+                                        <span t-field="inc.name"/>
+                                        <span t-if="inc.discount_percent &gt;= 100"
+                                              class="text-success"> — complimentary</span>
+                                        <span t-elif="inc.discount_percent">
+                                            — <span t-out="int(inc.discount_percent)"/>% off
+                                        </span>
+                                        <span t-if="inc.note" class="text-muted">
+                                            (<span t-field="inc.note"/>)
+                                        </span>
+                                    </li>
+                                </t>
+                            </ul>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6">
+                                <div t-if="booking.property_id.cancellation_policy">
+                                    <h5>Cancellation Policy</h5>
+                                    <div t-field="booking.property_id.cancellation_policy"/>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td class="text-muted">Subtotal</td>
+                                        <td class="text-end">
+                                            <span t-field="booking.amount_untaxed"
+                                                  t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="booking.amount_tax">
+                                        <td class="text-muted">Taxes</td>
+                                        <td class="text-end">
+                                            <span t-field="booking.amount_tax"
+                                                  t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                    <tr class="border-top">
+                                        <td><strong>Total</strong></td>
+                                        <td class="text-end">
+                                            <strong t-field="booking.amount_total"
+                                                    t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="booking.deposit_amount">
+                                        <td class="text-muted">
+                                            Advance to confirm
+                                            (<span t-out="int(booking.deposit_percent)"/>%)
+                                        </td>
+                                        <td class="text-end">
+                                            <strong t-field="booking.deposit_amount"
+                                                    t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="booking.amount_paid">
+                                        <td class="text-muted">Already paid</td>
+                                        <td class="text-end">
+                                            <span t-field="booking.amount_paid"
+                                                  t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="booking.balance_due">
+                                        <td><strong>Due on arrival</strong></td>
+                                        <td class="text-end">
+                                            <strong t-field="booking.balance_due"
+                                                    t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div t-if="booking.remarks" class="mt-3">
+                            <h5>Guest Remarks</h5>
+                            <div t-field="booking.remarks"/>
+                        </div>
+
+                        <div class="mt-4 text-muted small">
+                            Check in from
+                            <span t-field="booking.property_id.checkin_time"
+                                  t-options='{"widget": "float_time"}'/>,
+                            check out by
+                            <span t-field="booking.property_id.checkout_time"
+                                  t-options='{"widget": "float_time"}'/>.
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

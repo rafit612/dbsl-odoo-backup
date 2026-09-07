@@ -3,19 +3,28 @@
 // arranged on a laptop still reads correctly on a phone.
 
 .o_hotel_room_map {
-    background-color: var(--o-view-background-color, #f9f9f9);
+    // See hotel_dashboard.scss for why this has to be the real SCSS variable
+    // and not a var(--o-view-background-color, ...) fallback: Odoo never
+    // defines that custom property, so the fallback would always win, even
+    // under the dark theme.
+    background-color: $o-view-background-color;
 
     .o_hotel_map_canvas {
         width: 100%;
-        background-color: #fff;
-        border: 1px solid rgba(0, 0, 0, .12);
+        background-color: $o-white;
+        // A black-tinted border/grid reads fine on a white canvas but goes
+        // invisible once $o-white itself compiles dark (see
+        // hotel_dashboard.scss) -- --bs-border-color-translucent and
+        // --bs-emphasis-color-rgb are Bootstrap tokens that flip with the
+        // theme instead of staying a literal near-black.
+        border: 1px solid var(--bs-border-color-translucent);
         border-radius: .25rem;
         touch-action: none;   // let a drag be a drag, not a scroll
 
         &--edit {
             background-image:
-                linear-gradient(rgba(0, 0, 0, .04) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, .04) 1px, transparent 1px);
+                linear-gradient(rgba(var(--bs-emphasis-color-rgb), .08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(var(--bs-emphasis-color-rgb), .08) 1px, transparent 1px);
             background-size: 2.5% 5%;
         }
     }

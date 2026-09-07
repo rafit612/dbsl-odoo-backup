@@ -4,7 +4,7 @@
         <field name="name">hotel.season.list</field>
         <field name="model">hotel.season</field>
         <field name="arch" type="xml">
-            <list string="Seasons">
+            <list string="Seasons" class="o_hotel_view">
                 <field name="property_id"/>
                 <field name="name"/>
                 <field name="season_type" widget="badge"
@@ -22,7 +22,7 @@
         <field name="name">hotel.season.form</field>
         <field name="model">hotel.season</field>
         <field name="arch" type="xml">
-            <form string="Season">
+            <form string="Season" class="o_hotel_view">
                 <sheet>
                     <div class="oe_title">
                         <label for="name"/>

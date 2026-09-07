@@ -311,6 +311,20 @@ exit code alone.
 * Run tests on their own `http_port`. A dev server already holding the port
   makes the run collect **0 tests** with only an `Address already in use`
   buried in the log.
+* **A back-office tour needs `website_sale` installed in this snapshot, or it
+  cannot boot.** Core loads `web.assets_tests` two different ways
+  (`web/views/webclient_templates.xml`): the website layout calls
+  `web.conditional_assets_tests` with `ignore_missing_deps="True"`, the web
+  client calls it without. `website_address_autocomplete` is `auto_install` on
+  `website` — so it is always present here — and puts `static/tests/**/*.js`
+  into that bundle importing `@website_sale/js/tours/tour_utils` while not
+  depending on `website_sale`. The result is that the *frontend* tours in this
+  module pass in exactly the database where a *backend* tour dies on
+  `The following modules are needed by other modules but have not been
+  defined`. It is a core packaging defect and not ours to fix by depending on
+  eCommerce, so `TestHotelAvailabilityTour` detects the condition and skips
+  with that explanation. To actually exercise the board:
+  `-i dotbd_hotel_management,website_sale`.
 
 ### 2.24 `odoo.models` / `odoo.fields` are packages now
 

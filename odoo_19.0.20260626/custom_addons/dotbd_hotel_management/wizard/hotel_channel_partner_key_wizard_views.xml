@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Shows a freshly generated key exactly once -->
+    <record id="view_hotel_channel_partner_key_wizard_form" model="ir.ui.view">
+        <field name="name">hotel.channel.partner.key.wizard.form</field>
+        <field name="model">hotel.channel.partner.key.wizard</field>
+        <field name="arch" type="xml">
+            <form string="New API Key">
+                <div class="alert alert-warning" role="alert">
+                    Copy this key now — it will not be shown again. If it is
+                    lost, generate a new one; the old key stops working the
+                    moment a new one is created.
+                </div>
+                <group>
+                    <field name="partner_id" readonly="1"/>
+                    <field name="raw_key" widget="CopyClipboardChar" readonly="1"/>
+                </group>
+                <footer>
+                    <button string="Done" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

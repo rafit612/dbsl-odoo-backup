@@ -1286,9 +1286,43 @@ Closed, in both this module and the standalone `dotbd_hr_zk_attendance_suite`
       bottom of that file, including the ordering that matters (re-home
       first, install, uninstall last — uninstalling first cascade-deletes
       the devices, punches and payslips).
-- [ ] **Not done, and cannot be done here**: running the actual upgrade path
-      against a copy of a real standalone-module database. No such database
-      exists in this workspace — every scratch DB used in this project was a
-      fresh install of this module. The script's own docstring says to run
-      it on a restored copy and verify counts before touching production;
-      that verification is still owed by whoever has a real database.
+- [x] **Procedure exercised end-to-end against synthetic re-homed databases
+      (2026-09-07)**, since no real standalone-module production database
+      exists in this workspace. Built two scratch DBs from a real install of
+      each standalone module (`dotbd_hr_zk_attendance_suite` and
+      `dotbd_hr_hikvision_attendance_suite`), seeded devices covering all
+      four evidence tiers, then followed the documented re-homing steps.
+
+      **This caught a real bug in the documented procedure itself**: step 4
+      as originally written (`-i dotbd_hr_zkteco_hikvision` after re-homing)
+      never runs `pre-migrate.py` at all. Odoo's `MigrationManager` only
+      fires a module's migration scripts when `load_state == 'to upgrade'`
+      (`odoo/modules/migration.py`); a fresh `-i`, even over pre-existing
+      re-homed tables, has `load_state == 'to install'`. Confirmed by log:
+      zero output from the script's logger, including its unconditional
+      final summary line, and every device silently got the ORM's `'zk'`
+      column default — the exact "quietly labels Hikvision terminals as
+      ZKTeco" bug this script exists to prevent, reintroduced by the
+      install path around it. A Hikvision-origin migration under the old
+      step 4 would have mislabeled every device with no error and no log
+      trace.
+
+      **Fixed by changing the procedure, not the code**: seed the module's
+      own `ir_module_module` row as `state = 'to upgrade'` with
+      `latest_version` below `19.0.1.0.0` before running `-u` instead of
+      `-i`. No hooks.py change was possible here — `pre_init_hook` and
+      `post_load` both run too late in Odoo's own per-module loading loop to
+      register `registry._force_upgrade_scripts` in time for that same
+      module's own 'pre' migration stage, so the fix has to be in how the
+      module's row is seeded, not in the module's Python. `pre-migrate.py`'s
+      worked procedure at the bottom of the file now has the corrected
+      steps, with the failure mode spelled out inline.
+
+      Re-ran with the fix on both origins: ZK-origin backfilled to
+      `{'zk': 3}` (evidence-based, not default) and Hikvision-origin to
+      `{'hikvision': 2}`, both matching seeded ground truth, module state
+      `installed`, punch/employee counts intact. Still owed by whoever has
+      an actual production database: running this against a *real* dump
+      rather than a synthetic one, since synthetic data cannot reproduce
+      every real-world edge case (e.g. a device genuinely mid-migration
+      with mixed evidence).

@@ -59,6 +59,30 @@ class HotelCheckOut(models.TransientModel):
     )
     note = fields.Text()
 
+    # --- the unpaid-balance gate --------------------------------------------
+    # Front desk cannot wave a guest through with money still owed; only a
+    # manager can, and only by ticking this and saying why, so the override
+    # is a deliberate act on the chatter rather than a habit.
+    can_force_checkout = fields.Boolean(
+        compute='_compute_can_force_checkout',
+        help="Whether the current user is allowed to check out over an "
+             "unpaid balance at all.",
+    )
+    force_checkout = fields.Boolean(
+        string='Check out anyway',
+        help="Overrides the unpaid-balance block. Recorded on the booking "
+             "with the reason below.",
+    )
+    force_reason = fields.Char(string='Reason for overriding')
+
+    @api.depends_context('uid')
+    def _compute_can_force_checkout(self):
+        allowed = self.env.user.has_group(
+            'dotbd_hotel_management.group_hotel_manager'
+        ) or self.env.user.has_group('dotbd_hotel_management.group_hotel_admin')
+        for wizard in self:
+            wizard.can_force_checkout = allowed
+
     @api.depends('checkout_time', 'booking_id')
     def _compute_overstay(self):
         for wizard in self:
@@ -134,6 +158,49 @@ class HotelCheckOut(models.TransientModel):
 
             wizard.open_service_warning = "; ".join(warnings)
 
+    def _check_balance_gate(self):
+        """Refuse to check out over an unpaid balance, unless overridden.
+
+        Checked server side regardless of what the client sent: the checkbox
+        is only shown to a manager in the view, but a client is not a trust
+        boundary, so the group is re-verified here before the override is
+        honoured.
+        """
+        booking = self.booking_id
+        balance = booking.folio_id.balance_due if booking.folio_id else 0.0
+        if balance <= 0.01:
+            return
+
+        formatted_balance = self.env['ir.qweb.field.monetary'].value_to_html(
+            balance, {'display_currency': booking.currency_id},
+        )
+        if not self.force_checkout:
+            raise UserError(self.env._(
+                "%(name)s still owes %(amount)s. Settle the balance, or ask "
+                "a manager to check out anyway.",
+                name=booking.name, amount=formatted_balance,
+            ))
+        if not (
+            self.env.user.has_group('dotbd_hotel_management.group_hotel_manager')
+            or self.env.user.has_group('dotbd_hotel_management.group_hotel_admin')
+        ):
+            raise UserError(self.env._(
+                "Only a manager can check out %(name)s with an unpaid "
+                "balance.", name=booking.name,
+            ))
+        if not (self.force_reason or '').strip():
+            raise UserError(self.env._(
+                "Say why %(name)s is checking out with %(amount)s still "
+                "owed — it goes on the record.",
+                name=booking.name, amount=formatted_balance,
+            ))
+        booking.message_post(body=self.env._(
+            "Checked out by %(user)s with %(amount)s still owed. "
+            "Reason: %(reason)s",
+            user=self.env.user.name, amount=formatted_balance,
+            reason=self.force_reason,
+        ))
+
     def action_check_out(self):
         self.ensure_one()
         booking = self.booking_id
@@ -141,6 +208,8 @@ class HotelCheckOut(models.TransientModel):
             raise UserError(self.env._(
                 "%(name)s is not checked in.", name=booking.name,
             ))
+
+        self._check_balance_gate()
 
         # Post the room nights if they have not been posted yet, so a booking
         # that was checked in before this module's charges existed still bills.

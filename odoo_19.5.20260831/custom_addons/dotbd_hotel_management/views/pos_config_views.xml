@@ -21,6 +21,7 @@
                     <group>
                         <field name="hotel_apply_entitlements"/>
                         <field name="hotel_print_room_on_receipt"/>
+                        <field name="hotel_charge_department"/>
                     </group>
                     <field name="hotel_features_active" invisible="1"/>
                     <div class="text-muted" colspan="2"
@@ -33,6 +34,13 @@
                          invisible="not hotel_property_id or hotel_allow_room_charge">
                         With room charging off, this shop must be settled on the
                         spot. Use that for a bar or a souvenir counter.
+                    </div>
+                    <div class="text-muted" colspan="2"
+                         invisible="not hotel_property_id or not hotel_allow_room_charge">
+                        Room charging also needs the "Charge to Room" payment
+                        method ticked on below, under Payment Methods — that is
+                        the button the till actually presses to bill the room
+                        instead of taking cash or a card.
                     </div>
                 </group>
             </xpath>

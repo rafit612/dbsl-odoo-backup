@@ -4,7 +4,7 @@
         <field name="name">hotel.room.block.list</field>
         <field name="model">hotel.room.block</field>
         <field name="arch" type="xml">
-            <list string="Room Blocks"
+            <list string="Room Blocks" class="o_hotel_view"
                   decoration-muted="state == 'released'"
                   decoration-danger="state == 'active'">
                 <field name="room_id"/>
@@ -24,7 +24,7 @@
         <field name="name">hotel.room.block.form</field>
         <field name="model">hotel.room.block</field>
         <field name="arch" type="xml">
-            <form string="Room Block">
+            <form string="Room Block" class="o_hotel_view">
                 <header>
                     <button name="action_activate" type="object" string="Activate"
                             class="btn-primary" invisible="state == 'active'"/>

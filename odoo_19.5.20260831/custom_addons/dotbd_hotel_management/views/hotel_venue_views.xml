@@ -4,7 +4,7 @@
         <field name="name">hotel.venue.list</field>
         <field name="model">hotel.venue</field>
         <field name="arch" type="xml">
-            <list string="Venues">
+            <list string="Venues" class="o_hotel_view">
                 <field name="sequence" widget="handle"/>
                 <field name="property_id"/>
                 <field name="name"/>
@@ -21,7 +21,7 @@
         <field name="name">hotel.venue.form</field>
         <field name="model">hotel.venue</field>
         <field name="arch" type="xml">
-            <form string="Venue">
+            <form string="Venue" class="o_hotel_view">
                 <sheet>
                     <field name="image_1920" widget="image" class="oe_avatar"/>
                     <div class="oe_title">

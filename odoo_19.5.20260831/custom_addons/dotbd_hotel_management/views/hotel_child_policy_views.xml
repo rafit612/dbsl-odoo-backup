@@ -4,7 +4,7 @@
         <field name="name">hotel.child.policy.list</field>
         <field name="model">hotel.child.policy</field>
         <field name="arch" type="xml">
-            <list string="Child Policy" editable="bottom">
+            <list string="Child Policy" class="o_hotel_view" editable="bottom">
                 <field name="property_id"/>
                 <field name="age_from"/>
                 <field name="age_to"/>

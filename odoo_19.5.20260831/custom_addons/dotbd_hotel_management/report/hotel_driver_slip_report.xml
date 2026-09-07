@@ -30,11 +30,11 @@
                             </tr>
                             <tr>
                                 <td class="text-muted">From</td>
-                                <td t-field="request.origin"/>
+                                <td><span t-field="request.origin"/></td>
                             </tr>
                             <tr>
                                 <td class="text-muted">To</td>
-                                <td t-field="request.destination"/>
+                                <td><span t-field="request.destination"/></td>
                             </tr>
                             <tr>
                                 <td class="text-muted">Guest</td>
@@ -51,23 +51,23 @@
                             </tr>
                             <tr>
                                 <td class="text-muted">Passengers</td>
-                                <td t-field="request.passenger_count"/>
+                                <td><span t-field="request.passenger_count"/></td>
                             </tr>
                             <tr t-if="request.flight_number">
                                 <td class="text-muted">Flight</td>
-                                <td t-field="request.flight_number"/>
+                                <td><span t-field="request.flight_number"/></td>
                             </tr>
                             <tr t-if="request.luggage_note">
                                 <td class="text-muted">Luggage</td>
-                                <td t-field="request.luggage_note"/>
+                                <td><span t-field="request.luggage_note"/></td>
                             </tr>
                             <tr>
                                 <td class="text-muted">Vehicle</td>
-                                <td t-field="request.vehicle_id.display_name"/>
+                                <td><span t-field="request.vehicle_id.display_name"/></td>
                             </tr>
                             <tr>
                                 <td class="text-muted">Driver</td>
-                                <td t-field="request.driver_id.name"/>
+                                <td><span t-field="request.driver_id.name"/></td>
                             </tr>
                         </table>
 
@@ -85,7 +85,7 @@
                             </tr>
                             <tr>
                                 <td class="text-muted">Ways</td>
-                                <td class="text-end" t-field="request.way_count"/>
+                                <td class="text-end"><span t-field="request.way_count"/></td>
                             </tr>
                             <tr class="border-top">
                                 <td><strong>Total</strong></td>
@@ -96,7 +96,7 @@
                             </tr>
                             <tr>
                                 <td class="text-muted">Settlement</td>
-                                <td class="text-end" t-field="request.settlement"/>
+                                <td class="text-end"><span t-field="request.settlement"/></td>
                             </tr>
                         </table>
 

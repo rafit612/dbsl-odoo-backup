@@ -4,7 +4,7 @@
         <field name="name">hotel.kit.list</field>
         <field name="model">hotel.kit</field>
         <field name="arch" type="xml">
-            <list string="Room Kits">
+            <list string="Room Kits" class="o_hotel_view">
                 <field name="name"/>
                 <field name="property_id"/>
                 <field name="item_count"/>
@@ -16,7 +16,7 @@
         <field name="name">hotel.kit.form</field>
         <field name="model">hotel.kit</field>
         <field name="arch" type="xml">
-            <form string="Room Kit">
+            <form string="Room Kit" class="o_hotel_view">
                 <sheet>
                     <div class="oe_title">
                         <label for="name"/>
@@ -37,10 +37,14 @@
                             <field name="sequence" widget="handle"/>
                             <field name="product_id"/>
                             <field name="name"/>
+                            <field name="item_type" widget="badge"
+                                   decoration-info="item_type == 'reusable'"/>
                             <field name="quantity"/>
                             <field name="uom_id"/>
                             <field name="is_mandatory" widget="boolean_toggle"/>
-                            <field name="charge_if_extra" widget="boolean_toggle"/>
+                            <field name="charge_if_extra" widget="boolean_toggle"
+                                   readonly="item_type == 'reusable'"
+                                   invisible="item_type == 'reusable'"/>
                         </list>
                     </field>
                     <group>

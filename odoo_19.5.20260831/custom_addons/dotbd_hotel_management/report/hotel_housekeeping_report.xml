@@ -25,11 +25,11 @@
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Floor</td>
-                                        <td t-field="task.floor_id.name"/>
+                                        <td><span t-field="task.floor_id.name"/></td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Room type</td>
-                                        <td t-field="task.room_id.room_type_id.name"/>
+                                        <td><span t-field="task.room_id.room_type_id.name"/></td>
                                     </tr>
                                 </table>
                             </div>
@@ -37,15 +37,15 @@
                                 <table class="table table-sm table-borderless">
                                     <tr>
                                         <td class="text-muted" style="width:40%">Task</td>
-                                        <td t-field="task.task_type"/>
+                                        <td><span t-field="task.task_type"/></td>
                                     </tr>
                                     <tr>
                                         <td class="text-muted">Attendant</td>
-                                        <td t-field="task.assigned_to.name"/>
+                                        <td><span t-field="task.assigned_to.name"/></td>
                                     </tr>
                                     <tr t-if="task.booking_id">
                                         <td class="text-muted">After booking</td>
-                                        <td t-field="task.booking_id.name"/>
+                                        <td><span t-field="task.booking_id.name"/></td>
                                     </tr>
                                 </table>
                             </div>
@@ -73,10 +73,10 @@
                                         <span t-field="item.name"/>
                                         <span t-if="item.is_mandatory" class="text-danger">*</span>
                                     </td>
-                                    <td class="text-end" t-field="item.quantity_required"/>
-                                    <td class="text-end" t-field="item.quantity_placed"/>
-                                    <td class="text-end" t-field="item.quantity_consumed"/>
-                                    <td t-field="item.note"/>
+                                    <td class="text-end"><span t-field="item.quantity_required"/></td>
+                                    <td class="text-end"><span t-field="item.quantity_placed"/></td>
+                                    <td class="text-end"><span t-field="item.quantity_consumed"/></td>
+                                    <td><span t-field="item.note"/></td>
                                 </tr>
                             </tbody>
                         </table>

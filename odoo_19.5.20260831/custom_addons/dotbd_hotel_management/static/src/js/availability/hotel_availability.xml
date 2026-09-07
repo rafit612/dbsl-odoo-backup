@@ -2,7 +2,8 @@
 <templates id="template" xml:space="preserve">
 
     <t t-name="dotbd_hotel_management.HotelAvailability">
-        <div class="o_hotel_availability o_action p-3">
+        <div class="o_hotel_availability o_action">
+          <div class="flex-grow-1 overflow-auto p-3">
 
             <!-- Header: mode switch and filters -->
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -19,7 +20,7 @@
                     <button type="button"
                             t-attf-class="btn {{ this.state.mode === 'date' ? 'btn-primary' : 'btn-outline-primary' }}"
                             t-on-click="() => this.setMode('date')">
-                        <span class="oi me-1" data-icon="event" title="By date"></span>By date
+                        <span class="oi me-1" data-icon="today" title="By date"></span>By date
                     </button>
                 </div>
 
@@ -260,7 +261,10 @@
                                             <div t-if="room.held_by.until" class="text-muted">
                                                 Frees up <t t-out="room.held_by.until"/>
                                             </div>
-                                            <button class="btn btn-sm btn-link px-0"
+                                            <!-- Absent for a reader who may see
+                                                 occupancy but not bookings. -->
+                                            <button t-if="room.held_by.booking_id"
+                                                    class="btn btn-sm btn-link px-0"
                                                     t-on-click="() => this.openBooking(room.held_by.booking_id)">
                                                 Open reservation
                                             </button>
@@ -272,6 +276,7 @@
                     </t>
                 </t>
             </t>
+          </div>
         </div>
     </t>
 

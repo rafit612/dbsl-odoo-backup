@@ -10318,19 +10318,22 @@
       "name": "National Bank PLC",
       "branch": "Bangshal Road",
       "number": "1012006620658",
-      "holder": "TIGER STAINLESS STEEL LIMITED"
+      "holder": "TIGER STAINLESS STEEL LIMITED",
+      "balance": 296134.01
     },
     {
       "name": "Shahjalal Islami Bank PLC",
       "branch": "Bangshal",
       "number": "4009 11100012256",
-      "holder": "TIGER STAINLESS STEEL LIMITED"
+      "holder": "TIGER STAINLESS STEEL LIMITED",
+      "balance": 40957777.63
     },
     {
       "name": "United Commercial Bank PLC",
       "branch": "Bangshal",
       "number": "0252112000000816",
-      "holder": "TIGER CORPORATION"
+      "holder": "TIGER CORPORATION",
+      "balance": 2785066.53
     }
   ],
   "warnings": [
@@ -10384,6 +10387,7 @@
     "quantity": 1135264.7,
     "value": 254914891.0,
     "receivable": 91244018.54,
-    "payable": 0
+    "payable": 0,
+    "bank_balance": 44038978.17
   }
 }

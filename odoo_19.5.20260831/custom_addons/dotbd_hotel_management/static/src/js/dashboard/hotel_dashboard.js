@@ -97,6 +97,26 @@ export class HotelDashboard extends Component {
         this.action.doAction("dotbd_hotel_management.action_hotel_availability");
     }
 
+    openVehicleAvailability() {
+        this.action.doAction("dotbd_hotel_management.action_hotel_vehicle_availability");
+    }
+
+    openSpaAvailability() {
+        this.action.doAction("dotbd_hotel_management.action_hotel_spa_availability");
+    }
+
+    openVehicles() {
+        this.action.doAction("dotbd_hotel_management.action_hotel_fleet_vehicle");
+    }
+
+    openVehicleBlocks() {
+        this.openList(
+            "hotel.vehicle.block",
+            [["state", "=", "active"]],
+            "Out of Service"
+        );
+    }
+
     onGuestQueryInput(ev) {
         this.state.guestQuery = ev.target.value;
     }
@@ -233,6 +253,67 @@ export class HotelDashboard extends Component {
                 ["state", "in", ["draft", "confirmed", "dispatched"]],
             ],
             "Transport"
+        );
+    }
+
+    openCheckedInToday() {
+        const today = this.state.data.today;
+        this.openList(
+            "hotel.booking",
+            [this.propertyDomain, ["actual_checkin", ">=", `${today} 00:00:00`],
+             ["actual_checkin", "<=", `${today} 23:59:59`]],
+            "Checked In Today"
+        );
+    }
+
+    openCheckedOutToday() {
+        const today = this.state.data.today;
+        this.openList(
+            "hotel.booking",
+            [this.propertyDomain, ["actual_checkout", ">=", `${today} 00:00:00`],
+             ["actual_checkout", "<=", `${today} 23:59:59`]],
+            "Checked Out Today"
+        );
+    }
+
+    openCancelledToday() {
+        const today = this.state.data.today;
+        this.openList(
+            "hotel.booking",
+            [this.propertyDomain, ["cancelled_on", ">=", `${today} 00:00:00`],
+             ["cancelled_on", "<=", `${today} 23:59:59`]],
+            "Cancelled Today"
+        );
+    }
+
+    openCancelledTotal() {
+        this.openList(
+            "hotel.booking",
+            [this.propertyDomain, ["state", "=", "cancelled"]],
+            "All Cancellations"
+        );
+    }
+
+    openRefundsToday() {
+        const today = this.state.data.today;
+        this.openList(
+            "account.move",
+            [
+                ["move_type", "=", "out_refund"],
+                ["state", "=", "posted"],
+                ["invoice_date", "=", today],
+                ["hotel_booking_ids.property_id", "=", this.state.propertyId],
+            ],
+            "Refunds Today"
+        );
+    }
+
+    openArrivalsTomorrow() {
+        const tomorrow = this.state.data.tomorrow;
+        this.openList(
+            "hotel.booking",
+            [this.propertyDomain, ["arrival_date", "=", tomorrow], ["state", "=", "confirmed"]],
+            "Arriving Tomorrow"
         );
     }
 

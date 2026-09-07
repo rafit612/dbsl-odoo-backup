@@ -17,7 +17,7 @@ class AccountMove(models.Model):
     hotel_folio_ids = fields.Many2many(
         'hotel.folio', relation='hotel_folio_account_move_rel',
         column1='move_id', column2='folio_id',
-        string='Hotel Folios', copy=False,
+        string='Guest Bills', copy=False,
     )
     hotel_room_names = fields.Char(
         compute='_compute_hotel_info', store=True, string='Rooms',

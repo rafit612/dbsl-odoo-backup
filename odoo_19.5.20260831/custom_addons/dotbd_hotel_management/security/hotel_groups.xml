@@ -61,6 +61,13 @@
         <field name="comment">Use the point of sale room screen, charge orders to a room and consume guest entitlements.</field>
     </record>
 
+    <record id="group_hotel_spa_activities" model="res.groups">
+        <field name="name">Hotel: Spa &amp; Activities</field>
+        <field name="privilege_id" ref="privilege_hotel"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Book spa appointments and sell activity/ride tickets, then take payment or charge the room.</field>
+    </record>
+
     <record id="group_hotel_facility" model="res.groups">
         <field name="name">Hotel: Facilities</field>
         <field name="privilege_id" ref="privilege_hotel"/>
@@ -71,8 +78,13 @@
     <record id="group_hotel_transport" model="res.groups">
         <field name="name">Hotel: Transport</field>
         <field name="privilege_id" ref="privilege_hotel"/>
-        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
-        <field name="comment">Schedule pickups and drop-offs and print driver slips.</field>
+        <!-- fleet.fleet_group_user is fleet's own "manage all vehicles"
+             officer role: seats, fuel type, odometer, service and contract
+             logs. The vehicle team edits the actual car record here, not
+             just the hotel-side booking of it. -->
+        <field name="implied_ids" eval="[(4, ref('base.group_user')),
+                                          (4, ref('fleet.fleet_group_user'))]"/>
+        <field name="comment">Schedule pickups and drop-offs, print driver slips, and manage the vehicle records themselves (capacity, fuel, odometer, service and contract history).</field>
     </record>
 
     <record id="group_hotel_accountant" model="res.groups">
@@ -91,6 +103,7 @@
                                          (4, ref('group_hotel_restaurant')),
                                          (4, ref('group_hotel_facility')),
                                          (4, ref('group_hotel_transport')),
+                                         (4, ref('group_hotel_spa_activities')),
                                          (4, ref('group_hotel_accountant'))]"/>
         <field name="comment">Run the property: rate plans, packages, discount ceilings and every operational document.</field>
     </record>
@@ -98,7 +111,12 @@
     <record id="group_hotel_admin" model="res.groups">
         <field name="name">Hotel: Administrator</field>
         <field name="privilege_id" ref="privilege_hotel"/>
-        <field name="implied_ids" eval="[(4, ref('group_hotel_manager'))]"/>
+        <!-- fleet.fleet_group_manager on top of the officer rights that
+             group_hotel_manager -> group_hotel_transport already implies:
+             full fleet administration (cost reports, contract/service
+             manager-level rights), matching "admin can do everything". -->
+        <field name="implied_ids" eval="[(4, ref('group_hotel_manager')),
+                                          (4, ref('fleet.fleet_group_manager'))]"/>
         <field name="comment">Configure properties, rooms, security ceilings and website behaviour.</field>
     </record>
 

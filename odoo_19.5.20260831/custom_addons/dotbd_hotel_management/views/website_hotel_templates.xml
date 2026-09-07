@@ -86,6 +86,13 @@
 
                     <t t-call="dotbd_hotel_management.website_hotel_search_form"/>
 
+                    <div t-if="hotel_property.video_embed_url or hotel_property.video_url"
+                         class="mt-4" style="max-width:800px;">
+                        <t t-call="dotbd_hotel_management.website_video_embed"
+                           video_embed_url="hotel_property.video_embed_url"
+                           video_url="hotel_property.video_url"/>
+                    </div>
+
                     <div class="row mt-4">
                         <div class="col-lg-8">
                             <h3>Our Rooms</h3>
@@ -174,6 +181,39 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section t-if="hotel_property.website_sell_spa or hotel_property.website_sell_activities"
+                         class="container pb-5">
+                    <h3>Also at the Resort</h3>
+                    <div class="row g-3">
+                        <div t-if="hotel_property.website_sell_spa" class="col-md-6">
+                            <a href="/spa" class="card h-100 text-decoration-none">
+                                <div class="card-body d-flex align-items-center gap-3">
+                                    <i class="oi oi-2x text-primary" data-icon="eco"></i>
+                                    <div>
+                                        <h5 class="mb-1 text-body">Spa &amp; Wellness</h5>
+                                        <p class="text-muted small mb-0">
+                                            Massages, facials and body treatments.
+                                        </p>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        <div t-if="hotel_property.website_sell_activities" class="col-md-6">
+                            <a href="/activities" class="card h-100 text-decoration-none">
+                                <div class="card-body d-flex align-items-center gap-3">
+                                    <i class="oi oi-2x text-primary" data-icon="confirmation_number"></i>
+                                    <div>
+                                        <h5 class="mb-1 text-body">Activities &amp; Rides</h5>
+                                        <p class="text-muted small mb-0">
+                                            Water park, kayaking, boat rides and more.
+                                        </p>
+                                    </div>
+                                </div>
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -353,24 +393,9 @@
                         <div class="col-lg-8">
                             <h1><t t-out="room_type.name"/></h1>
 
-                            <img t-if="room_type.image_1920" class="img-fluid rounded mb-3"
-                                 t-attf-src="/web/image/hotel.room.type/#{room_type.id}/image_1920/1200x700"
-                                 t-att-alt="room_type.name"/>
-
-                            <div t-if="room_type.image_ids" class="row g-2 mb-3">
-                                <div class="col-3" t-foreach="room_type.image_ids" t-as="img">
-                                    <img class="img-fluid rounded"
-                                         t-attf-src="/web/image/hotel.room.type.image/#{img.id}/image_1920/300x200"
-                                         t-att-alt="img.name or room_type.name"/>
-                                </div>
-                            </div>
-
-                            <div t-if="room_type.video_url" class="mb-3">
-                                <a t-att-href="room_type.video_url" target="_blank"
-                                   rel="noreferrer" class="btn btn-sm btn-outline-secondary">
-                                    <i class="oi" data-icon="play_arrow"></i> Watch the room video
-                                </a>
-                            </div>
+                            <t t-call="dotbd_hotel_management.website_media_carousel"
+                               carousel_id="'room-media-%s' % room_type.id"
+                               slides="media_slides"/>
 
                             <div t-if="room_type.website_description" class="mb-4">
                                 <t t-out="room_type.website_description"/>
@@ -810,11 +835,11 @@
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Check in</td>
-                                    <td t-field="booking.arrival"/>
+                                    <td><span t-field="booking.arrival"/></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Check out</td>
-                                    <td t-field="booking.departure"/>
+                                    <td><span t-field="booking.departure"/></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">Room</td>

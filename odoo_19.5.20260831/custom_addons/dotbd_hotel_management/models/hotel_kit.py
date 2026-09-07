@@ -57,6 +57,17 @@ class HotelKitItem(models.Model):
     )
     quantity = fields.Float(default=1.0, required=True)
     uom_id = fields.Many2one(related='product_id.uom_id', readonly=True)
+    item_type = fields.Selection(
+        [
+            ('consumable', 'Consumable'),
+            ('reusable', 'Reusable / Durable'),
+        ],
+        default='consumable', required=True,
+        help="Consumable: taken by the guest and restocked each turnover — "
+             "water, toiletries, tea bags. Reusable: fixed hotel property "
+             "the attendant checks is present and in order, not restocked "
+             "or billed by the piece — towels, kettle, hair dryer.",
+    )
     is_mandatory = fields.Boolean(
         default=True,
         help="A mandatory item must be ticked before the room can be marked "
@@ -65,13 +76,15 @@ class HotelKitItem(models.Model):
     charge_if_extra = fields.Boolean(
         string='Charge Beyond Allowance',
         help="Bill the guest when consumption exceeds the quantity above. "
-             "Typical for minibar items, not for a toothbrush.",
+             "Typical for minibar items, not for a toothbrush. Does not "
+             "apply to a reusable item — a kettle is not billed 'per extra "
+             "unit consumed'.",
     )
 
     @api.depends('product_id')
     def _compute_name(self):
         for item in self:
-            if not item.name or item.product_id:
+            if not item.name:
                 item.name = item.product_id.display_name
 
     @api.constrains('quantity')
@@ -80,3 +93,12 @@ class HotelKitItem(models.Model):
             raise ValidationError(self.env._(
                 "A kit item quantity must be greater than zero."
             ))
+
+    @api.constrains('item_type', 'charge_if_extra')
+    def _check_reusable_not_charged(self):
+        for item in self:
+            if item.item_type == 'reusable' and item.charge_if_extra:
+                raise ValidationError(self.env._(
+                    "%(name)s is reusable — it cannot also be set to charge "
+                    "beyond an allowance.", name=item.name,
+                ))

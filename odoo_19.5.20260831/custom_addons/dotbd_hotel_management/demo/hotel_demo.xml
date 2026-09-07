@@ -24,6 +24,13 @@
             <field name="deposit_product_id" ref="product_hotel_deposit"/>
             <field name="child_free_age_limit">5</field>
             <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/property_main.png"/>
+            <!-- A real third-party video, used only to prove the "plays
+                 inline on the website" mechanism works end to end — not
+                 actual footage of this fictional property. Swap for a real
+                 property video before using this demo externally. -->
+            <field name="video_url">https://www.youtube.com/watch?v=nguU8wNJ2ZQ</field>
             <field name="cancellation_policy" type="html">
                 <p>Cancel seven days or more before arrival for a full refund of
                    the advance. Within three to six days, half the advance is
@@ -130,39 +137,154 @@
             <field name="note">Check the safe is empty and the minibar is
                 restocked before ticking the last item.</field>
         </record>
-        <record id="demo_kit_item_towel" model="hotel.kit.item">
-            <field name="kit_id" ref="demo_kit_standard"/>
-            <field name="sequence">10</field>
-            <field name="product_id" ref="product_hotel_key_card"/>
-            <field name="name">Bath towels (2)</field>
-            <field name="quantity">2</field>
-            <field name="is_mandatory" eval="True"/>
-        </record>
+        <!-- Consumable: taken by the guest, restocked and counted every turnover. -->
         <record id="demo_kit_item_water" model="hotel.kit.item">
             <field name="kit_id" ref="demo_kit_standard"/>
-            <field name="sequence">20</field>
-            <field name="product_id" ref="product_hotel_key_card"/>
-            <field name="name">Mineral water (2 bottles)</field>
+            <field name="sequence">10</field>
+            <field name="product_id" ref="product_hotel_mineral_water"/>
+            <field name="item_type">consumable</field>
             <field name="quantity">2</field>
             <field name="is_mandatory" eval="True"/>
             <field name="charge_if_extra" eval="True"/>
         </record>
-        <record id="demo_kit_item_toiletries" model="hotel.kit.item">
+        <record id="demo_kit_item_shampoo" model="hotel.kit.item">
             <field name="kit_id" ref="demo_kit_standard"/>
-            <field name="sequence">30</field>
-            <field name="product_id" ref="product_hotel_key_card"/>
-            <field name="name">Shampoo, soap, toothbrush kit</field>
+            <field name="sequence">20</field>
+            <field name="product_id" ref="product_hotel_mini_shampoo"/>
+            <field name="item_type">consumable</field>
             <field name="quantity">1</field>
             <field name="is_mandatory" eval="True"/>
         </record>
-        <record id="demo_kit_item_tea" model="hotel.kit.item">
+        <record id="demo_kit_item_facewash" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">30</field>
+            <field name="product_id" ref="product_hotel_mini_facewash"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">1</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_showergel" model="hotel.kit.item">
             <field name="kit_id" ref="demo_kit_standard"/>
             <field name="sequence">40</field>
-            <field name="product_id" ref="product_hotel_key_card"/>
-            <field name="name">Tea bags and coffee sachets</field>
+            <field name="product_id" ref="product_hotel_mini_showergel"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">1</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_comb" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">50</field>
+            <field name="product_id" ref="product_hotel_comb"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">1</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_tissue" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">60</field>
+            <field name="product_id" ref="product_hotel_tissue_box"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">1</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_slippers" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">70</field>
+            <field name="product_id" ref="product_hotel_disposable_slippers"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_hair_cover" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">80</field>
+            <field name="product_id" ref="product_hotel_hair_cover"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">1</field>
+            <field name="is_mandatory" eval="False"/>
+        </record>
+        <record id="demo_kit_item_tea" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">90</field>
+            <field name="product_id" ref="product_hotel_tea_bag"/>
+            <field name="item_type">consumable</field>
             <field name="quantity">4</field>
             <field name="is_mandatory" eval="False"/>
             <field name="charge_if_extra" eval="True"/>
+        </record>
+        <record id="demo_kit_item_sugar" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">100</field>
+            <field name="product_id" ref="product_hotel_sugar_sachet"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">4</field>
+            <field name="is_mandatory" eval="False"/>
+        </record>
+        <record id="demo_kit_item_brown_sugar" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">110</field>
+            <field name="product_id" ref="product_hotel_brown_sugar_sachet"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="False"/>
+        </record>
+        <record id="demo_kit_item_sugar_free" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">120</field>
+            <field name="product_id" ref="product_hotel_sugar_free_sachet"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="False"/>
+        </record>
+        <record id="demo_kit_item_spoon" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">130</field>
+            <field name="product_id" ref="product_hotel_disposable_spoon"/>
+            <field name="item_type">consumable</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="False"/>
+        </record>
+
+        <!-- Reusable / durable: checked for presence and condition, not restocked or billed. -->
+        <record id="demo_kit_item_bath_towel" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">140</field>
+            <field name="product_id" ref="product_hotel_bath_towel"/>
+            <field name="item_type">reusable</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_hair_towel" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">150</field>
+            <field name="product_id" ref="product_hotel_hair_towel"/>
+            <field name="item_type">reusable</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_body_towel" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">160</field>
+            <field name="product_id" ref="product_hotel_body_towel"/>
+            <field name="item_type">reusable</field>
+            <field name="quantity">2</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_kettle" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">170</field>
+            <field name="product_id" ref="product_hotel_kettle"/>
+            <field name="item_type">reusable</field>
+            <field name="quantity">1</field>
+            <field name="is_mandatory" eval="True"/>
+        </record>
+        <record id="demo_kit_item_hair_dryer" model="hotel.kit.item">
+            <field name="kit_id" ref="demo_kit_standard"/>
+            <field name="sequence">180</field>
+            <field name="product_id" ref="product_hotel_hair_dryer"/>
+            <field name="item_type">reusable</field>
+            <field name="quantity">1</field>
+            <field name="is_mandatory" eval="True"/>
         </record>
 
         <!--
@@ -223,6 +345,30 @@
                 ref('demo_amenity_hill_view')])]"/>
             <field name="short_description">Two separated twin beds. Sold to two adults, not intended for couples.</field>
             <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/room_hill.png"/>
+        </record>
+        <record id="demo_rt_hill_img_1" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="sequence">10</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_hill_1.png"/>
+        </record>
+        <record id="demo_rt_hill_img_2" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="sequence">20</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_hill_2.png"/>
+        </record>
+        <record id="demo_rt_hill_vid_1" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="sequence">10</field>
+            <field name="video_url">https://www.youtube.com/watch?v=nguU8wNJ2ZQ</field>
+        </record>
+        <record id="demo_rt_hill_vid_2" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_hill"/>
+            <field name="sequence">20</field>
+            <field name="video_url">https://www.youtube.com/watch?v=3XPa_P2b6FY</field>
         </record>
 
         <record id="demo_rt_sea" model="hotel.room.type">
@@ -244,6 +390,30 @@
                 ref('demo_amenity_sea_view')])]"/>
             <field name="short_description">Designed for couples, with a sea view.</field>
             <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/room_sea.png"/>
+        </record>
+        <record id="demo_rt_sea_img_1" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="sequence">10</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_sea_1.png"/>
+        </record>
+        <record id="demo_rt_sea_img_2" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="sequence">20</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_sea_2.png"/>
+        </record>
+        <record id="demo_rt_sea_vid_1" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="sequence">10</field>
+            <field name="video_url">https://www.youtube.com/watch?v=nguU8wNJ2ZQ</field>
+        </record>
+        <record id="demo_rt_sea_vid_2" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_sea"/>
+            <field name="sequence">20</field>
+            <field name="video_url">https://www.youtube.com/watch?v=3XPa_P2b6FY</field>
         </record>
 
         <record id="demo_rt_sea_balcony" model="hotel.room.type">
@@ -262,6 +432,24 @@
                 ref('demo_amenity_ac'), ref('demo_amenity_wifi'),
                 ref('demo_amenity_sea_view'), ref('demo_amenity_balcony')])]"/>
             <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/room_sea_balcony.png"/>
+        </record>
+        <record id="demo_rt_sea_balcony_img_1" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_sea_balcony"/>
+            <field name="sequence">10</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_sea_balcony_1.png"/>
+        </record>
+        <record id="demo_rt_sea_balcony_vid_1" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_sea_balcony"/>
+            <field name="sequence">10</field>
+            <field name="video_url">https://www.youtube.com/watch?v=nguU8wNJ2ZQ</field>
+        </record>
+        <record id="demo_rt_sea_balcony_vid_2" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_sea_balcony"/>
+            <field name="sequence">20</field>
+            <field name="video_url">https://www.youtube.com/watch?v=3XPa_P2b6FY</field>
         </record>
 
         <record id="demo_rt_suite" model="hotel.room.type">
@@ -283,6 +471,30 @@
                 ref('demo_amenity_sea_view'), ref('demo_amenity_balcony')])]"/>
             <field name="short_description">For couples. A third adult can stay on an extra bed.</field>
             <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/room_suite.png"/>
+        </record>
+        <record id="demo_rt_suite_img_1" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_suite"/>
+            <field name="sequence">10</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_suite_1.png"/>
+        </record>
+        <record id="demo_rt_suite_img_2" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_suite"/>
+            <field name="sequence">20</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_suite_2.png"/>
+        </record>
+        <record id="demo_rt_suite_vid_1" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_suite"/>
+            <field name="sequence">10</field>
+            <field name="video_url">https://www.youtube.com/watch?v=nguU8wNJ2ZQ</field>
+        </record>
+        <record id="demo_rt_suite_vid_2" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_suite"/>
+            <field name="sequence">20</field>
+            <field name="video_url">https://www.youtube.com/watch?v=3XPa_P2b6FY</field>
         </record>
 
         <record id="demo_rt_villa" model="hotel.room.type">
@@ -304,6 +516,30 @@
                 ref('demo_amenity_sea_view'), ref('demo_amenity_balcony')])]"/>
             <field name="short_description">Four adults, up to six with two extra beds.</field>
             <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/room_villa.png"/>
+        </record>
+        <record id="demo_rt_villa_img_1" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_villa"/>
+            <field name="sequence">10</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_villa_1.png"/>
+        </record>
+        <record id="demo_rt_villa_img_2" model="hotel.room.type.image">
+            <field name="room_type_id" ref="demo_rt_villa"/>
+            <field name="sequence">20</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/gallery_villa_2.png"/>
+        </record>
+        <record id="demo_rt_villa_vid_1" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_villa"/>
+            <field name="sequence">10</field>
+            <field name="video_url">https://www.youtube.com/watch?v=nguU8wNJ2ZQ</field>
+        </record>
+        <record id="demo_rt_villa_vid_2" model="hotel.room.type.video">
+            <field name="room_type_id" ref="demo_rt_villa"/>
+            <field name="sequence">20</field>
+            <field name="video_url">https://www.youtube.com/watch?v=3XPa_P2b6FY</field>
         </record>
 
         <!-- Rooms -->
@@ -616,9 +852,17 @@
             <field name="deposit_percent">50.0</field>
             <field name="website_published" eval="True"/>
             <field name="short_description">Complimentary breakfast, an hour of pool, and an airport transfer.</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/package_couple.png"/>
             <field name="room_type_ids" eval="[(6, 0, [
                 ref('demo_rt_sea'), ref('demo_rt_sea_balcony'),
                 ref('demo_rt_suite')])]"/>
+        </record>
+        <record id="demo_package_couple_img_1" model="hotel.package.image">
+            <field name="package_id" ref="demo_package_couple"/>
+            <field name="sequence">10</field>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/package_couple_gallery.png"/>
         </record>
 
         <record id="demo_package_line_breakfast" model="hotel.package.line">
@@ -657,6 +901,209 @@
             <field name="discount_percent">100.0</field>
         </record>
 
+        <!-- Proof that a package reaches all the way into the spa and the
+             ticket desk, not just meals and transport: the entitlement
+             machinery matches on product_id regardless of which model
+             raised the charge (see hotel.entitlement), so this needs
+             nothing beyond pointing the line at the right product. -->
+        <record id="demo_package_line_spa" model="hotel.package.line">
+            <field name="package_id" ref="demo_package_couple"/>
+            <field name="sequence">40</field>
+            <field name="product_id" ref="product_hotel_spa_couple_ritual"/>
+            <field name="name">Couple's Spa Ritual</field>
+            <field name="qty_basis">per_stay</field>
+            <field name="quantity">1</field>
+            <field name="day_rule">once</field>
+            <field name="discount_percent">100.0</field>
+            <field name="note">One complimentary couple's spa session during your stay.</field>
+        </record>
+        <record id="demo_package_line_activity" model="hotel.package.line">
+            <field name="package_id" ref="demo_package_couple"/>
+            <field name="sequence">50</field>
+            <field name="product_id" ref="product_hotel_activity_boat_ride"/>
+            <field name="name">Sunset Boat Ride</field>
+            <field name="qty_basis">per_adult</field>
+            <field name="quantity">1</field>
+            <field name="day_rule">once</field>
+            <field name="discount_percent">100.0</field>
+            <field name="note">One complimentary sunset boat ride per adult.</field>
+        </record>
+
+        <record id="demo_package_corporate" model="hotel.package">
+            <field name="name">Corporate Stay Package</field>
+            <field name="code">CORP</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="price_mode">included</field>
+            <field name="min_nights">1</field>
+            <field name="website_published" eval="True"/>
+            <field name="short_description">Buffet breakfast, pool access, and half-price banquet hall time for the visit.</field>
+            <field name="room_type_ids" eval="[(6, 0, [ref('demo_rt_suite')])]"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/package_corporate.png"/>
+        </record>
+        <record id="demo_package_corp_line_breakfast" model="hotel.package.line">
+            <field name="package_id" ref="demo_package_corporate"/>
+            <field name="sequence">10</field>
+            <field name="product_id" ref="product_hotel_breakfast"/>
+            <field name="name">Buffet Breakfast</field>
+            <field name="qty_basis">per_person</field>
+            <field name="quantity">1</field>
+            <field name="day_rule">from_second_day</field>
+            <field name="discount_percent">100.0</field>
+        </record>
+        <record id="demo_package_corp_line_pool" model="hotel.package.line">
+            <field name="package_id" ref="demo_package_corporate"/>
+            <field name="sequence">20</field>
+            <field name="product_id" ref="product_hotel_pool_access"/>
+            <field name="name">Swimming Pool</field>
+            <field name="qty_basis">per_person</field>
+            <field name="quantity">1</field>
+            <field name="day_rule">all_nights</field>
+            <field name="discount_percent">100.0</field>
+            <field name="free_hours">1.0</field>
+        </record>
+        <record id="demo_package_corp_line_venue" model="hotel.package.line">
+            <field name="package_id" ref="demo_package_corporate"/>
+            <field name="sequence">30</field>
+            <field name="product_id" ref="product_hotel_venue_hire"/>
+            <field name="name">Banquet Hall, Half Price</field>
+            <field name="qty_basis">per_stay</field>
+            <field name="quantity">1</field>
+            <field name="day_rule">once</field>
+            <field name="discount_percent">50.0</field>
+            <field name="note">Half-price seminar hall or banquet hire during the stay.</field>
+        </record>
+
+        <!-- Spa treatment menu -->
+        <record id="demo_spa_swedish" model="hotel.spa.service">
+            <field name="name">Swedish Massage</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">massage</field>
+            <field name="duration_minutes">60</field>
+            <field name="price">2500.0</field>
+            <field name="product_id" ref="product_hotel_spa_swedish_massage"/>
+            <field name="short_description">A gentle, full-body massage to ease everyday tension.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/spa_swedish.png"/>
+        </record>
+        <record id="demo_spa_deep_tissue" model="hotel.spa.service">
+            <field name="name">Deep Tissue Massage</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">massage</field>
+            <field name="duration_minutes">75</field>
+            <field name="price">3000.0</field>
+            <field name="product_id" ref="product_hotel_spa_deep_tissue"/>
+            <field name="short_description">Firm pressure targeting deep muscle knots.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/spa_deep_tissue.png"/>
+        </record>
+        <record id="demo_spa_facial" model="hotel.spa.service">
+            <field name="name">Aromatherapy Facial</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">facial</field>
+            <field name="duration_minutes">45</field>
+            <field name="price">1800.0</field>
+            <field name="product_id" ref="product_hotel_spa_aroma_facial"/>
+            <field name="short_description">Steam, cleanse and a calming essential-oil mask.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/spa_facial.png"/>
+        </record>
+        <record id="demo_spa_scrub" model="hotel.spa.service">
+            <field name="name">Body Scrub &amp; Wrap</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">body_treatment</field>
+            <field name="duration_minutes">60</field>
+            <field name="price">2200.0</field>
+            <field name="product_id" ref="product_hotel_spa_body_scrub"/>
+            <field name="short_description">Sea-salt exfoliation followed by a hydrating wrap.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/spa_scrub.png"/>
+        </record>
+        <record id="demo_spa_couple" model="hotel.spa.service">
+            <field name="name">Couple's Ritual</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">couple</field>
+            <field name="duration_minutes">90</field>
+            <field name="price">5500.0</field>
+            <field name="product_id" ref="product_hotel_spa_couple_ritual"/>
+            <field name="short_description">A side-by-side massage and facial for two, with sparkling juice.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/spa_couple.png"/>
+        </record>
+
+        <!-- Activity & ride ticket menu -->
+        <record id="demo_activity_kayaking" model="hotel.activity.ticket.type">
+            <field name="name">Sea Kayaking</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">adventure</field>
+            <field name="price">800.0</field>
+            <field name="product_id" ref="product_hotel_activity_kayaking"/>
+            <field name="short_description">A guided two-hour paddle along the coast.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/activity_kayaking.png"/>
+        </record>
+        <record id="demo_activity_paragliding" model="hotel.activity.ticket.type">
+            <field name="name">Paragliding</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">adventure</field>
+            <field name="price">3500.0</field>
+            <field name="product_id" ref="product_hotel_activity_paragliding"/>
+            <field name="short_description">Tandem flight with a certified instructor, weather permitting.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/activity_paragliding.png"/>
+        </record>
+        <record id="demo_activity_boat_ride" model="hotel.activity.ticket.type">
+            <field name="name">Sunset Boat Ride</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">tour</field>
+            <field name="price">600.0</field>
+            <field name="product_id" ref="product_hotel_activity_boat_ride"/>
+            <field name="short_description">An hour on the water as the sun goes down.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/activity_boat_ride.png"/>
+        </record>
+        <record id="demo_activity_water_park" model="hotel.activity.ticket.type">
+            <field name="name">Water Park Day Pass</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">water_park</field>
+            <field name="price">1200.0</field>
+            <field name="product_id" ref="product_hotel_activity_water_park"/>
+            <field name="short_description">Unlimited slides and the wave pool, all day.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/activity_water_park.png"/>
+        </record>
+        <record id="demo_activity_banana_boat" model="hotel.activity.ticket.type">
+            <field name="name">Banana Boat Ride</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">ride</field>
+            <field name="price">500.0</field>
+            <field name="product_id" ref="product_hotel_activity_banana_boat"/>
+            <field name="short_description">A fifteen-minute group ride, life jackets included.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/activity_banana_boat.png"/>
+        </record>
+        <record id="demo_activity_jetski" model="hotel.activity.ticket.type">
+            <field name="name">Jet Ski Ride</field>
+            <field name="property_id" ref="demo_property"/>
+            <field name="category">ride</field>
+            <field name="price">1500.0</field>
+            <field name="product_id" ref="product_hotel_activity_jetski"/>
+            <field name="short_description">A guided fifteen-minute jet ski run, one or two riders.</field>
+            <field name="website_published" eval="True"/>
+            <field name="image_1920" type="base64"
+                   file="dotbd_hotel_management/static/demo_images/activity_jetski.png"/>
+        </record>
+
         <!-- Laundry price list, with all three rate modes in play -->
         <record id="demo_laundry_shirt" model="hotel.laundry.service">
             <field name="name">Shirt, wash and press</field>
@@ -664,7 +1111,7 @@
             <field name="service_kind">wash_iron</field>
             <field name="rate_mode">per_piece</field>
             <field name="price">120.0</field>
-            <field name="product_id" ref="product_hotel_laundry_generic"/>
+            <field name="product_id" ref="product_hotel_laundry_shirt"/>
             <field name="turnaround_hours">24.0</field>
         </record>
         <record id="demo_laundry_trousers" model="hotel.laundry.service">
@@ -673,7 +1120,7 @@
             <field name="service_kind">iron</field>
             <field name="rate_mode">per_piece</field>
             <field name="price">80.0</field>
-            <field name="product_id" ref="product_hotel_laundry_generic"/>
+            <field name="product_id" ref="product_hotel_laundry_trousers"/>
             <field name="turnaround_hours">12.0</field>
         </record>
         <record id="demo_laundry_bulk" model="hotel.laundry.service">
@@ -682,7 +1129,7 @@
             <field name="service_kind">wash</field>
             <field name="rate_mode">per_kg</field>
             <field name="price">250.0</field>
-            <field name="product_id" ref="product_hotel_laundry_generic"/>
+            <field name="product_id" ref="product_hotel_laundry_bulk"/>
             <field name="turnaround_hours">36.0</field>
         </record>
         <record id="demo_laundry_express" model="hotel.laundry.service">
@@ -691,7 +1138,7 @@
             <field name="service_kind">express</field>
             <field name="rate_mode">per_lot</field>
             <field name="price">1500.0</field>
-            <field name="product_id" ref="product_hotel_laundry_generic"/>
+            <field name="product_id" ref="product_hotel_laundry_express"/>
             <field name="turnaround_hours">6.0</field>
         </record>
 
@@ -754,6 +1201,81 @@
             <field name="direction">export</field>
             <field name="channel_kind">airbnb</field>
         </record>
+
+        <!--
+            The restaurant/bar till, actually linked to the property. Without
+            this, every hotel feature on pos.config — the room screen, charge
+            to room, guest lookup, entitlement discounts — stays dormant:
+            point_of_sale's own demo shops (Clothes/Bakery/Furniture Shop)
+            belong to unrelated demo companies and none of them ever gets a
+            hotel_property_id, so the code runs but nothing shows it.
+        -->
+        <record id="demo_pos_restaurant" model="pos.config">
+            <field name="name">Restaurant &amp; Bar</field>
+            <field name="hotel_property_id" ref="demo_property"/>
+            <field name="hotel_allow_room_charge" eval="True"/>
+            <field name="hotel_show_room_screen" eval="True"/>
+            <field name="hotel_apply_entitlements" eval="True"/>
+            <field name="hotel_print_room_on_receipt" eval="True"/>
+        </record>
+        <!--
+            A separate write, not a field on the record above: payment_method_ids
+            carries its own default (the company's usual Cash/Card), which only
+            runs when the field is left out of the create values entirely.
+            Setting it inline would have replaced that default outright instead
+            of adding to it, leaving this shop unable to take a normal payment.
+        -->
+        <function model="pos.config" name="write"
+                  eval="[[ref('demo_pos_restaurant')],
+                         {'payment_method_ids': [(4, ref('pos_payment_method_charge_to_room'))]}]"/>
+
+        <!-- Same idea for the laundry desk: its own till, selling the same
+             priced services the laundry rate catalogue already has, so a
+             wash-and-press can be rung up and charged to a room exactly the
+             way a restaurant order can. -->
+        <record id="demo_pos_laundry" model="pos.config">
+            <field name="name">Laundry</field>
+            <field name="hotel_property_id" ref="demo_property"/>
+            <field name="hotel_allow_room_charge" eval="True"/>
+            <field name="hotel_show_room_screen" eval="True"/>
+            <field name="hotel_apply_entitlements" eval="False"/>
+            <field name="hotel_print_room_on_receipt" eval="True"/>
+            <field name="hotel_charge_department">laundry</field>
+        </record>
+        <function model="pos.config" name="write"
+                  eval="[[ref('demo_pos_laundry')],
+                         {'payment_method_ids': [(4, ref('pos_payment_method_charge_to_room'))]}]"/>
+
+        <!-- Spa reception desk. Sells the same treatments hotel.spa.service
+             lists, so a walk-in guest can be rung up on the spot without an
+             appointment record, exactly as the laundry till does. -->
+        <record id="demo_pos_spa" model="pos.config">
+            <field name="name">Spa &amp; Wellness</field>
+            <field name="hotel_property_id" ref="demo_property"/>
+            <field name="hotel_allow_room_charge" eval="True"/>
+            <field name="hotel_show_room_screen" eval="True"/>
+            <field name="hotel_apply_entitlements" eval="True"/>
+            <field name="hotel_print_room_on_receipt" eval="True"/>
+            <field name="hotel_charge_department">spa</field>
+        </record>
+        <function model="pos.config" name="write"
+                  eval="[[ref('demo_pos_spa')],
+                         {'payment_method_ids': [(4, ref('pos_payment_method_charge_to_room'))]}]"/>
+
+        <!-- Activities ticket desk, for rides and excursions bought on the
+             spot rather than through the website. -->
+        <record id="demo_pos_activities" model="pos.config">
+            <field name="name">Activities &amp; Tickets</field>
+            <field name="hotel_property_id" ref="demo_property"/>
+            <field name="hotel_allow_room_charge" eval="True"/>
+            <field name="hotel_show_room_screen" eval="True"/>
+            <field name="hotel_apply_entitlements" eval="True"/>
+            <field name="hotel_print_room_on_receipt" eval="True"/>
+            <field name="hotel_charge_department">activity</field>
+        </record>
+        <function model="pos.config" name="write"
+                  eval="[[ref('demo_pos_activities')],
+                         {'payment_method_ids': [(4, ref('pos_payment_method_charge_to_room'))]}]"/>
 
     </data>
 </odoo>

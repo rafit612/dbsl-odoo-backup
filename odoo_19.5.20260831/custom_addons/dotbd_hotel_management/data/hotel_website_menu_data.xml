@@ -9,5 +9,36 @@
             <field name="sequence" type="int">40</field>
         </record>
 
+        <!--
+            Static top-nav entries, same as "Book a Room" above. Each
+            destination page checks its own property-level toggle
+            (website_show_packages / website_sell_spa / website_sell_activities)
+            and shows a plain "temporarily unavailable" page when off, rather
+            than the menu item itself disappearing — a link that stops
+            working is clearer to a returning visitor than one that silently
+            vanishes, and it means turning a section off never needs the
+            website's menu structure touched.
+        -->
+        <record id="website_menu_hotel_packages" model="website.menu">
+            <field name="name">Packages</field>
+            <field name="url">/hotel/packages</field>
+            <field name="parent_id" ref="website.main_menu"/>
+            <field name="sequence" type="int">41</field>
+        </record>
+
+        <record id="website_menu_hotel_spa" model="website.menu">
+            <field name="name">Spa</field>
+            <field name="url">/spa</field>
+            <field name="parent_id" ref="website.main_menu"/>
+            <field name="sequence" type="int">42</field>
+        </record>
+
+        <record id="website_menu_hotel_activities" model="website.menu">
+            <field name="name">Activities &amp; Rides</field>
+            <field name="url">/activities</field>
+            <field name="parent_id" ref="website.main_menu"/>
+            <field name="sequence" type="int">43</field>
+        </record>
+
     </data>
 </odoo>

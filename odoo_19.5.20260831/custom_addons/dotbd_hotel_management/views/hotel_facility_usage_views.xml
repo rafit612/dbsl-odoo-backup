@@ -4,7 +4,7 @@
         <field name="name">hotel.facility.usage.list</field>
         <field name="model">hotel.facility.usage</field>
         <field name="arch" type="xml">
-            <list string="Facility Usage" decoration-muted="state == 'cancelled'">
+            <list string="Facility Usage" class="o_hotel_view" decoration-muted="state == 'cancelled'">
                 <field name="name"/>
                 <field name="usage_date"/>
                 <field name="amenity_id"/>
@@ -26,7 +26,7 @@
         <field name="name">hotel.facility.usage.form</field>
         <field name="model">hotel.facility.usage</field>
         <field name="arch" type="xml">
-            <form string="Facility Usage">
+            <form string="Facility Usage" class="o_hotel_view">
                 <header>
                     <button name="action_confirm" type="object"
                             string="Record &amp; Settle" class="btn-primary"

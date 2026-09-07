@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_hotel_ical_channel_list" model="ir.ui.view">
+        <field name="name">hotel.ical.channel.list</field>
+        <field name="model">hotel.ical.channel</field>
+        <field name="arch" type="xml">
+            <list string="Availability Calendars" class="o_hotel_view">
+                <field name="property_id" optional="show"/>
+                <field name="name"/>
+                <field name="channel_kind"/>
+                <field name="direction"/>
+                <field name="room_type_id"/>
+                <field name="room_id" optional="show"/>
+                <field name="last_sync" optional="show"/>
+                <field name="last_sync_message" optional="show"/>
+                <field name="imported_block_count" string="Blocks" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_ical_channel_form" model="ir.ui.view">
+        <field name="name">hotel.ical.channel.form</field>
+        <field name="model">hotel.ical.channel</field>
+        <field name="arch" type="xml">
+            <form string="Availability Calendar" class="o_hotel_view">
+                <header>
+                    <button name="action_sync_now" type="object"
+                            string="Sync Now" class="btn-primary"
+                            invisible="direction != 'import'"/>
+                    <button name="action_regenerate_token" type="object"
+                            string="Regenerate URL"
+                            invisible="direction != 'export'"
+                            confirm="The current URL will stop working. Any channel already using it must be given the new one. Continue?"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Airbnb — Deluxe Sea View"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="alert">
+                        iCalendar carries <strong>availability only</strong>:
+                        which nights are gone. It cannot carry rates,
+                        restrictions or guest details, and nothing here pretends
+                        otherwise. It needs no credentials, which is why it
+                        works with every major channel out of the box.
+                    </div>
+                    <group>
+                        <group string="What">
+                            <field name="property_id"/>
+                            <field name="room_type_id"/>
+                            <field name="channel_kind"/>
+                            <field name="direction" widget="radio"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Export" invisible="direction != 'export'">
+                            <field name="feed_url" widget="CopyClipboardChar"
+                                   readonly="1"/>
+                            <div class="text-muted" colspan="2">
+                                Give this URL to the channel. It is read-only
+                                and unguessable; regenerating it revokes the
+                                old one.
+                            </div>
+                        </group>
+                        <group string="Import" invisible="direction != 'import'">
+                            <field name="source_url"
+                                   required="direction == 'import'"
+                                   placeholder="https://www.airbnb.com/calendar/ical/..."/>
+                            <field name="room_id"
+                                   required="direction == 'import'"/>
+                            <field name="last_sync" readonly="1"/>
+                            <field name="last_sync_message" readonly="1"/>
+                            <field name="imported_block_count" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="text-muted" invisible="direction != 'import'">
+                        Imported reservations become room blocks, so a stay sold
+                        elsewhere takes the room off sale here too. Blocks made
+                        by your own staff are never touched by a sync.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hotel_ical_channel" model="ir.actions.act_window">
+        <field name="name">Availability Calendars</field>
+        <field name="res_model">hotel.ical.channel</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect a channel</p>
+            <p>Export a calendar so Airbnb, Booking.com or Agoda stop selling a
+               room you have already let, and import theirs so a stay sold on
+               their site takes the room off sale here. No API keys or contracts
+               needed — just URLs.</p>
+        </field>
+    </record>
+
+</odoo>

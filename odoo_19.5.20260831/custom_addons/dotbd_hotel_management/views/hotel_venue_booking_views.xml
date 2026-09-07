@@ -4,7 +4,7 @@
         <field name="name">hotel.venue.booking.list</field>
         <field name="model">hotel.venue.booking</field>
         <field name="arch" type="xml">
-            <list string="Venue Bookings" decoration-muted="state == 'cancelled'">
+            <list string="Venue Bookings" class="o_hotel_view" decoration-muted="state == 'cancelled'">
                 <field name="name"/>
                 <field name="title"/>
                 <field name="venue_id"/>
@@ -28,7 +28,7 @@
         <field name="name">hotel.venue.booking.form</field>
         <field name="model">hotel.venue.booking</field>
         <field name="arch" type="xml">
-            <form string="Venue Booking">
+            <form string="Venue Booking" class="o_hotel_view">
                 <header>
                     <button name="action_confirm" type="object" string="Confirm"
                             class="btn-primary" invisible="state != 'draft'"/>

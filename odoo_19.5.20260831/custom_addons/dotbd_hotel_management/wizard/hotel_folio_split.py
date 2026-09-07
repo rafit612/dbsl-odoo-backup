@@ -4,18 +4,20 @@ from odoo.exceptions import UserError
 
 
 class HotelFolioSplit(models.TransientModel):
-    """Move some charges onto a second folio.
+    """Move some charges onto a second guest bill.
 
     Groups routinely settle in parts: the company pays the rooms, the
     individuals pay their own bar tabs. Rather than inventing a second billing
-    concept, the charges are moved to another folio on the same booking and each
-    folio invoices its own partner.
+    concept, the charges are moved to another bill on the same booking and each
+    bill invoices its own partner.
     """
 
     _name = 'hotel.folio.split'
-    _description = 'Split Folio'
+    _description = 'Split Bill'
 
-    folio_id = fields.Many2one('hotel.folio', required=True, readonly=True)
+    folio_id = fields.Many2one(
+        'hotel.folio', string='Guest Bill', required=True, readonly=True,
+    )
     booking_id = fields.Many2one(related='folio_id.booking_id', readonly=True)
     currency_id = fields.Many2one(related='folio_id.currency_id', readonly=True)
 
@@ -52,7 +54,7 @@ class HotelFolioSplit(models.TransientModel):
     )
 
     target_partner_id = fields.Many2one(
-        'res.partner', string='Bill the New Folio To', required=True,
+        'res.partner', string='Bill the Split Charges To', required=True,
         help="Who settles the charges being moved.",
     )
     resolved_line_ids = fields.Many2many(
@@ -106,29 +108,29 @@ class HotelFolioSplit(models.TransientModel):
             ))
         if lines == self.folio_id.line_ids:
             raise UserError(self.env._(
-                "That would move every charge and leave the original folio "
-                "empty. Change who the existing folio is billed to instead."
+                "That would move every charge and leave the original bill "
+                "empty. Change who the existing bill is billed to instead."
             ))
 
         new_folio = self.env['hotel.folio'].create({
             'booking_id': self.booking_id.id,
             'partner_id': self.target_partner_id.id,
             'note': self.env._(
-                "Split from folio %(ref)s by %(user)s.",
+                "Split from bill %(ref)s by %(user)s.",
                 ref=self.folio_id.name, user=self.env.user.name,
             ),
         })
         lines.write({'folio_id': new_folio.id})
 
         self.folio_id.message_post(body=self.env._(
-            "%(count)s charge(s) totalling %(amount)s moved to folio "
+            "%(count)s charge(s) totalling %(amount)s moved to bill "
             "%(new)s, billed to %(partner)s.",
             count=len(lines), amount=self.resolved_amount,
             new=new_folio.name, partner=self.target_partner_id.display_name,
         ))
         return {
             'type': 'ir.actions.act_window',
-            'name': self.env._("New Folio"),
+            'name': self.env._("New Bill"),
             'res_model': 'hotel.folio',
             'res_id': new_folio.id,
             'view_mode': 'form',

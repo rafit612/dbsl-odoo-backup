@@ -5,7 +5,7 @@
         <field name="name">hotel.folio.list</field>
         <field name="model">hotel.folio</field>
         <field name="arch" type="xml">
-            <list string="Folios" create="false">
+            <list string="Guest Bills" create="false" class="o_hotel_view">
                 <field name="name"/>
                 <field name="booking_id"/>
                 <field name="guest_name"/>
@@ -30,7 +30,7 @@
         <field name="name">hotel.folio.form</field>
         <field name="model">hotel.folio</field>
         <field name="arch" type="xml">
-            <form string="Folio" create="false">
+            <form string="Guest Bill" create="false" class="o_hotel_view">
                 <header>
                     <button name="action_create_invoice" type="object"
                             string="Invoice Outstanding Charges"
@@ -38,7 +38,7 @@
                             invisible="amount_to_invoice &lt;= 0"/>
                     <button name="action_split" type="object" string="Split"
                             invisible="state == 'closed'"
-                            help="Move some charges to a second folio, for a group settling in parts."/>
+                            help="Move some charges to a second bill, for a group settling in parts."/>
                     <button name="action_close" type="object" string="Close"
                             invisible="state == 'closed' or amount_to_invoice &gt; 0"/>
                     <field name="state" widget="statusbar"/>
@@ -133,7 +133,7 @@
         <field name="name">hotel.folio.search</field>
         <field name="model">hotel.folio</field>
         <field name="arch" type="xml">
-            <search string="Folios">
+            <search string="Guest Bills">
                 <field name="name"/>
                 <field name="guest_name"/>
                 <field name="guest_mobile" string="Mobile"/>
@@ -160,14 +160,14 @@
     </record>
 
     <record id="action_hotel_folio" model="ir.actions.act_window">
-        <field name="name">Folios</field>
+        <field name="name">Guest Bills</field>
         <field name="res_model">hotel.folio</field>
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Folios appear with bookings</p>
-            <p>A folio is the guest's running bill. Search by room number or
-               mobile to find it, and every charge points back at the document
-               that produced it.</p>
+            <p class="o_view_nocontent_smiling_face">Guest bills appear with bookings</p>
+            <p>A guest bill is the running bill for a stay. Search by room
+               number or mobile to find it, and every charge points back at
+               the document that produced it.</p>
         </field>
     </record>
 

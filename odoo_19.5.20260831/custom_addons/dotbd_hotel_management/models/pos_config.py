@@ -44,6 +44,20 @@ class PosConfig(models.Model):
         help="Shows the room number on the customer receipt and the kitchen "
              "ticket.",
     )
+    hotel_charge_department = fields.Selection(
+        [
+            ('restaurant', 'Restaurant & bar'),
+            ('laundry', 'Laundry'),
+            ('spa', 'Spa & Wellness'),
+            ('activity', 'Activities & Tickets'),
+            ('misc', 'Other'),
+        ],
+        string='Bill Charge Type', default='restaurant', required=True,
+        help="Which department a charge from this shop appears under on the "
+             "guest's bill and the check-out settlement report — a laundry "
+             "till posting under 'Restaurant & bar' would misfile every "
+             "charge it ever sends to a room.",
+    )
     hotel_features_active = fields.Boolean(
         compute='_compute_hotel_features_active',
         help="True when this shop is linked to a property, which is what "
