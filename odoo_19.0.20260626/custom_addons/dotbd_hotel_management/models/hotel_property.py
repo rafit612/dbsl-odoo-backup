@@ -114,6 +114,99 @@ class HotelProperty(models.Model):
         domain="[('type', '=', 'service')]",
         help="Service product used on the deposit invoice line.",
     )
+    booking_hold_minutes = fields.Integer(
+        string='Deposit Hold (minutes)', default=30, required=True,
+        help="How long a website booking waits in 'Awaiting deposit' before "
+             "the room is released back to sale and the booking is "
+             "automatically cancelled and archived. A room is only actually "
+             "held from the moment the deposit is requested until this "
+             "window runs out or the deposit clears, whichever comes first. "
+             "This is also the window a guest who books by phone or "
+             "WhatsApp instead of paying online has to actually call in "
+             "and be confirmed.",
+    )
+    whatsapp_number = fields.Char(
+        string='WhatsApp Number',
+        help="Country code and digits only, no spaces or a leading '+' "
+             "(e.g. 8801810025181). Shown on the booking confirmation page "
+             "as a 'Message us on WhatsApp' button so a guest holding a "
+             "room can confirm it by chat instead of paying online. Leave "
+             "empty to hide that button.",
+    )
+
+    # --- guest notifications -----------------------------------------------
+    # Two master switches plus one pair of switches per event, rather than
+    # one flag per event only: "turn everything off" or "turn everything on"
+    # has to be a single click, but a property that wants a confirmation
+    # text without a payment-receipt text (say) still needs that finer
+    # control. hotel.notification.mixin reads both together -- a per-event
+    # switch does nothing while its channel's master switch is off.
+    notify_email_enabled = fields.Boolean(
+        string='Email Notifications', default=True,
+        help="Master switch for every guest notification email this "
+             "property sends. Off stops all of them regardless of the "
+             "switches below.",
+    )
+    notify_sms_enabled = fields.Boolean(
+        string='SMS Notifications', default=False,
+        help="Master switch for every guest notification SMS this property "
+             "sends. Off by default: SMS needs IAP credits or a configured "
+             "gateway, so a fresh install should not start texting guests "
+             "until that is set up. Off stops all of them regardless of "
+             "the switches below.",
+    )
+    notify_hold_created_email = fields.Boolean(
+        string='Room Held, Awaiting Confirmation (Email)', default=True,
+        help="A website booking was just requested and its room held "
+             "temporarily. Carries the pay-online link plus the property's "
+             "phone and WhatsApp number so a guest who would rather call "
+             "or message than pay online knows to, before the hold "
+             "expires.",
+    )
+    notify_hold_created_sms = fields.Boolean(
+        string='Room Held, Awaiting Confirmation (SMS)', default=True,
+    )
+    notify_booking_confirmed_email = fields.Boolean(
+        string='Booking Confirmed (Email)', default=True,
+        help="A room booking's rooms are actually held.",
+    )
+    notify_booking_confirmed_sms = fields.Boolean(
+        string='Booking Confirmed (SMS)', default=True,
+    )
+    notify_payment_received_email = fields.Boolean(
+        string='Payment Received (Email)', default=True,
+        help="A deposit or balance payment cleared, with a link to the "
+             "paid invoice.",
+    )
+    notify_payment_received_sms = fields.Boolean(
+        string='Payment Received (SMS)', default=True,
+    )
+    notify_checkout_email = fields.Boolean(
+        string='Checkout Complete (Email)', default=True,
+        help="A guest checked out, with a link to the final settlement "
+             "and its invoice.",
+    )
+    notify_checkout_sms = fields.Boolean(
+        string='Checkout Complete (SMS)', default=True,
+    )
+    notify_spa_confirmed_email = fields.Boolean(
+        string='Spa Booking Confirmed (Email)', default=True,
+    )
+    notify_spa_confirmed_sms = fields.Boolean(
+        string='Spa Booking Confirmed (SMS)', default=True,
+    )
+    notify_activity_confirmed_email = fields.Boolean(
+        string='Activity Ticket Confirmed (Email)', default=True,
+    )
+    notify_activity_confirmed_sms = fields.Boolean(
+        string='Activity Ticket Confirmed (SMS)', default=True,
+    )
+    notify_vehicle_confirmed_email = fields.Boolean(
+        string='Transport Request Confirmed (Email)', default=True,
+    )
+    notify_vehicle_confirmed_sms = fields.Boolean(
+        string='Transport Request Confirmed (SMS)', default=True,
+    )
 
     # --- policy text shown on the website and the reservation form --------
     cancellation_policy = fields.Html(
@@ -425,6 +518,23 @@ class HotelProperty(models.Model):
             if not 0.0 <= prop.deposit_percent <= 100.0:
                 raise ValidationError(self.env._(
                     "The deposit percentage must be between 0 and 100."
+                ))
+
+    @api.constrains('booking_hold_minutes')
+    def _check_booking_hold_minutes(self):
+        for prop in self:
+            if prop.booking_hold_minutes <= 0:
+                raise ValidationError(self.env._(
+                    "The deposit hold must be at least 1 minute."
+                ))
+
+    @api.constrains('whatsapp_number')
+    def _check_whatsapp_number(self):
+        for prop in self:
+            if prop.whatsapp_number and not prop.whatsapp_number.isdigit():
+                raise ValidationError(self.env._(
+                    "The WhatsApp number must be digits only (country code "
+                    "first), with no spaces, dashes or a leading '+'."
                 ))
 
     # ------------------------------------------------------------------

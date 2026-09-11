@@ -226,9 +226,9 @@
             <search string="Roster">
                 <field name="employee_id"/>
                 <field name="shift_template_id"/>
-                <filter name="today" string="Today" domain="[('date', '=', 'today')]"/>
-                <filter name="upcoming" string="Upcoming" domain="[('date', '&gt;=', 'today')]"/>
-                <filter name="past" string="History (Past)" domain="[('date', '&lt;', 'today')]"/>
+                <filter name="today" string="Today" domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="upcoming" string="Upcoming" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="past" string="History (Past)" domain="[('date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
                 <separator/>
                 <filter name="archived" string="Archived (Removed Employees)" domain="[('active', '=', False)]"/>
                 <separator/>
@@ -353,6 +353,7 @@
         <field name="model">dotbd.roster.line</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hr_zk_attendance_suite.report_roster_grid</field>
+        <field name="report_file">dotbd_hr_zk_attendance_suite.report_roster_grid</field>
         <field name="binding_model_id" ref="model_dotbd_roster_line"/>
         <field name="binding_type">report</field>
         <field name="paperformat_id" ref="paperformat_dotbd_roster"/>
@@ -363,11 +364,11 @@
             <t t-call="web.internal_layout">
                 <div class="page">
                     <h2 class="text-center" style="color:#6b4f9e;margin-bottom:2px;">
-                        <t t-out="company_name or title"/>
+                        <t t-esc="company_name or title"/>
                     </h2>
                     <div class="text-center text-muted" style="margin-bottom:12px;">
-                        <strong t-out="title"/>
-                        <span t-if="span"> — <t t-out="span"/></span>
+                        <strong t-esc="title"/>
+                        <span t-if="span"> — <t t-esc="span"/></span>
                     </div>
                     <table class="table table-sm table-bordered" style="font-size:10px;">
                         <thead>
@@ -376,22 +377,22 @@
                                 <th style="min-width:50px;">ZK ID</th>
                                 <th t-foreach="columns" t-as="col" class="text-center"
                                     style="color:white;">
-                                    <t t-out="col['weekday']"/><br/>
-                                    <small t-out="col['date']"/>
+                                    <t t-esc="col['weekday']"/><br/>
+                                    <small t-esc="col['date']"/>
                                 </th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr t-foreach="rows" t-as="row">
-                                <td><strong t-out="row['employee']"/></td>
-                                <td t-out="row['zk_id']"/>
+                                <td><strong t-esc="row['employee']"/></td>
+                                <td t-esc="row['zk_id']"/>
                                 <td t-foreach="row['cells']" t-as="c" class="text-center"
                                     t-attf-style="vertical-align:middle;#{'color:#bbbbbb;' if c['off'] else ''}">
                                     <t t-if="c['off']">—</t>
                                     <t t-else="">
-                                        <strong t-if="c['name']" t-out="c['name']"/>
+                                        <strong t-if="c['name']" t-esc="c['name']"/>
                                         <br t-if="c['name']"/>
-                                        <span t-out="c['text'].split('\n')[-1]"/>
+                                        <span t-esc="c['text'].split('\n')[-1]"/>
                                     </t>
                                 </td>
                             </tr>

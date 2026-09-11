@@ -1,4 +1,5 @@
-﻿<odoo>
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
     <!--
         Monthly Employee Statement — PDF Template
         ONE PAGE PER EMPLOYEE — compact layout, A4 portrait.
@@ -26,31 +27,31 @@
                             <table style="width:100%; border-collapse:collapse; margin-bottom:3px; font-size:9px;">
                                 <tr>
                                     <td style="width:55%; font-size:11px; font-weight:bold; padding:1px 0;">
-                                        <t t-if="is_ar">كشف الحضور الشهري — <t t-out="d['month_name_ar']"/></t>
-                                        <t t-else="">Monthly Attendance Statement — <t t-out="d['month_name_en']"/></t>
-                                        <t t-out="d['year']"/>
+                                        <t t-if="is_ar">كشف الحضور الشهري — <t t-esc="d['month_name_ar']"/></t>
+                                        <t t-else="">Monthly Attendance Statement — <t t-esc="d['month_name_en']"/></t>
+                                        <t t-esc="d['year']"/>
                                     </td>
                                     <td style="width:45%; text-align:right; padding:1px 0; font-size:9px;">
                                         <t t-if="is_ar"><strong>الموظف:</strong></t>
                                         <t t-else=""><strong>Employee:</strong></t>
-                                        <t t-out="d['employee_name']"/>
+                                        <t t-esc="d['employee_name']"/>
                                         <t t-if="d['employee_code']">
                                             <span style="color:#555; font-size:8px;">
                                                 (<t t-if="is_ar">رقم الجهاز:</t><t t-else="">ID:</t>
-                                                <t t-out="d['employee_code']"/>)
+                                                <t t-esc="d['employee_code']"/>)
                                             </span>
                                         </t>
                                         <t t-if="d['department']">
                                             |
                                             <t t-if="is_ar"><strong>القسم:</strong></t>
                                             <t t-else=""><strong>Dept:</strong></t>
-                                            <t t-out="d['department']"/>
+                                            <t t-esc="d['department']"/>
                                         </t>
                                         <t t-if="d['job_title']">
                                             |
                                             <t t-if="is_ar"><strong>الوظيفة:</strong></t>
                                             <t t-else=""><strong>Job:</strong></t>
-                                            <t t-out="d['job_title']"/>
+                                            <t t-esc="d['job_title']"/>
                                         </t>
                                     </td>
                                 </tr>
@@ -97,30 +98,30 @@
                                                     'background-color:#e8f4ea;' if row['time_off'] else '')"/>
                                         <tr t-att-style="row_bg">
                                             <td style="border:1px solid #bbb; padding:1px 3px; text-align:center;">
-                                                <t t-out="d['department']"/>
+                                                <t t-esc="d['department']"/>
                                             </td>
                                             <td style="border:1px solid #bbb; padding:1px 3px; text-align:center;">
-                                                <t t-out="d['employee_name']"/>
+                                                <t t-esc="d['employee_name']"/>
                                             </td>
                                             <td style="border:1px solid #bbb; padding:1px 3px; text-align:center;">
-                                                <t t-out="row['date']"/>
+                                                <t t-esc="row['date']"/>
                                             </td>
                                             <td style="border:1px solid #bbb; padding:1px 3px; text-align:center;">
-                                                <t t-out="row['check_in']"/>
+                                                <t t-esc="row['check_in']"/>
                                             </td>
                                             <td style="border:1px solid #bbb; padding:1px 3px; text-align:center;">
-                                                <t t-out="row['check_out']"/>
+                                                <t t-esc="row['check_out']"/>
                                             </td>
                                             <td style="border:1px solid #bbb; padding:1px 3px; text-align:right;">
-                                                <t t-out="row['hours']"/>
+                                                <t t-esc="row['hours']"/>
                                             </td>
                                             <!-- Late minutes (from tolerance_late_time) -->
                                             <td t-att-style="'border:1px solid #bbb; padding:1px 3px; text-align:right;' + ('color:#c00000; font-weight:bold;' if row['late_minutes'] else '')">
-                                                <t t-out="row['late_minutes']"/>
+                                                <t t-esc="row['late_minutes']"/>
                                             </td>
                                             <!-- Time off type -->
                                             <td t-att-style="'border:1px solid #bbb; padding:1px 3px; text-align:center;' + ('color:#1f5c9e; font-style:italic;' if row['time_off'] else '')">
-                                                <t t-out="row['time_off']"/>
+                                                <t t-esc="row['time_off']"/>
                                             </td>
                                         </tr>
                                     </t>
@@ -134,19 +135,19 @@
                                             <t t-else="">Total Hours</t>
                                         </td>
                                         <td style="border:1px solid #555; padding:2px 3px; text-align:right;">
-                                            <t t-out="d['total_actual_hours']"/>
+                                            <t t-esc="d['total_actual_hours']"/>
                                         </td>
                                         <!-- Late total -->
                                         <td style="border:1px solid #555; padding:2px 3px; text-align:right; color:#c00000;">
-                                            <t t-out="d['total_late_minutes']"/>
+                                            <t t-esc="d['total_late_minutes']"/>
                                         </td>
                                         <!-- Time off + absent summary in last cell -->
                                         <td style="border:1px solid #555; padding:2px 3px; text-align:center; font-size:7px; line-height:1.3;">
                                             <t t-if="is_ar">
-                                                إجازة: <t t-out="d['total_time_off_days']"/> | غياب: <t t-out="d['total_absent_days']"/>
+                                                إجازة: <t t-esc="d['total_time_off_days']"/> | غياب: <t t-esc="d['total_absent_days']"/>
                                             </t>
                                             <t t-else="">
-                                                Off: <t t-out="d['total_time_off_days']"/> | Absent: <t t-out="d['total_absent_days']"/>
+                                                Off: <t t-esc="d['total_time_off_days']"/> | Absent: <t t-esc="d['total_absent_days']"/>
                                             </t>
                                         </td>
                                     </tr>
@@ -174,27 +175,27 @@
                                 <tbody>
                                     <tr style="background-color:#f8fafc;">
                                         <td style="border:1px solid #bbb; padding:2px 4px; text-align:center; color:#c00000; font-weight:bold;">
-                                            <t t-out="d['late_count_with_tolerance']"/>
+                                            <t t-esc="d['late_count_with_tolerance']"/>
                                             <span style="color:#888; font-weight:normal;">
-                                                 <t t-if="is_ar">يوم</t><t t-else="">days</t>
+                                                &#160;<t t-if="is_ar">يوم</t><t t-else="">days</t>
                                             </span>
                                         </td>
                                         <td style="border:1px solid #bbb; padding:2px 4px; text-align:center; color:#c05000;">
-                                            <t t-out="d['late_count_without_tolerance']"/>
+                                            <t t-esc="d['late_count_without_tolerance']"/>
                                             <span style="color:#888; font-weight:normal;">
-                                                 <t t-if="is_ar">يوم</t><t t-else="">days</t>
+                                                &#160;<t t-if="is_ar">يوم</t><t t-else="">days</t>
                                             </span>
                                         </td>
                                         <td style="border:1px solid #bbb; padding:2px 4px; text-align:center; color:#c00000; font-weight:bold;">
-                                            <t t-out="d['total_late_minutes_with_tolerance']"/>
+                                            <t t-esc="d['total_late_minutes_with_tolerance']"/>
                                             <span style="color:#888; font-weight:normal;">
-                                                 <t t-if="is_ar">د</t><t t-else="">min</t>
+                                                &#160;<t t-if="is_ar">د</t><t t-else="">min</t>
                                             </span>
                                         </td>
                                         <td style="border:1px solid #bbb; padding:2px 4px; text-align:center; color:#c05000;">
-                                            <t t-out="d['total_late_minutes_without_tolerance']"/>
+                                            <t t-esc="d['total_late_minutes_without_tolerance']"/>
                                             <span style="color:#888; font-weight:normal;">
-                                                 <t t-if="is_ar">د</t><t t-else="">min</t>
+                                                &#160;<t t-if="is_ar">د</t><t t-else="">min</t>
                                             </span>
                                         </td>
                                     </tr>
@@ -209,14 +210,14 @@
                                         <t t-else="">Total Absent (excl. approved leave &amp; public holidays)</t>
                                     </td>
                                     <td style="border:1px solid #bbb; padding:2px 6px; background-color:#fff3cd; text-align:center; font-weight:bold; color:#92400e; width:20%;">
-                                        <t t-out="d['total_absent_days']"/>
+                                        <t t-esc="d['total_absent_days']"/>
                                         <span style="color:#888; font-weight:normal;">
-                                             <t t-if="is_ar">يوم</t><t t-else="">days</t>
+                                            &#160;<t t-if="is_ar">يوم</t><t t-else="">days</t>
                                         </span>
                                     </td>
                                     <td style="border:1px solid #bbb; padding:2px 6px; background-color:#f8fafc; width:30%; font-size:7px; color:#64748b; text-align:center;">
-                                        <t t-if="is_ar">إجازة: <t t-out="d['total_time_off_days']"/> يوم</t>
-                                        <t t-else="">Time Off: <t t-out="d['total_time_off_days']"/> days</t>
+                                        <t t-if="is_ar">إجازة: <t t-esc="d['total_time_off_days']"/> يوم</t>
+                                        <t t-else="">Time Off: <t t-esc="d['total_time_off_days']"/> days</t>
                                     </td>
                                 </tr>
                             </table>
@@ -233,8 +234,8 @@
                                                 <td colspan="3"
                                                     style="border:1px solid #555; padding:2px 6px;
                                                            text-align:center; font-weight:bold; font-size:11px;">
-                                                    <t t-if="is_ar"><t t-out="d['month_name_ar']"/></t>
-                                                    <t t-else=""><t t-out="d['month_name_en']"/> <t t-out="d['year']"/></t>
+                                                    <t t-if="is_ar"><t t-esc="d['month_name_ar']"/></t>
+                                                    <t t-else=""><t t-esc="d['month_name_en']"/>&#160;<t t-esc="d['year']"/></t>
                                                 </td>
                                             </tr>
 
@@ -244,7 +245,7 @@
                                                 <t t-set="state_bg" t-value="'#d4edda' if d.get('payslip_state') in ('done','paid') else ('#fff3cd' if d.get('payslip_state') == 'waiting' else '#e2e3e5')"/>
                                                 <tr>
                                                     <td colspan="3" t-attf-style="border:1px solid #ccc; padding:2px 6px; text-align:center; background:#{state_bg}; color:#{state_color}; font-size:7px;">
-                                                        Payslip: <strong><t t-out="d.get('payslip_state_label','')"/></strong>
+                                                        Payslip: <strong><t t-esc="d.get('payslip_state_label','')"/></strong>
                                                     </td>
                                                 </tr>
                                             </t>
@@ -256,7 +257,7 @@
                                                     <t t-else="">Required Hours / Month</t>
                                                 </td>
                                                 <td style="border:1px solid #aaa; padding:2px 5px; text-align:center; width:28%;">
-                                                    <t t-out="d['required_hours']"/>
+                                                    <t t-esc="d['required_hours']"/>
                                                 </td>
                                                 <td style="border:1px solid #aaa; padding:2px 5px; text-align:center; width:14%;"></td>
                                             </tr>
@@ -268,7 +269,7 @@
                                                     <t t-else="">Actual Hours</t>
                                                 </td>
                                                 <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">
-                                                    <t t-out="d['total_actual_hours']"/>
+                                                    <t t-esc="d['total_actual_hours']"/>
                                                 </td>
                                                 <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;"></td>
                                             </tr>
@@ -292,11 +293,11 @@
                                                         </t>
                                                         <tr t-attf-style="background:#{rl_index % 2 == 0 and '#f5f9ff' or 'white'}">
                                                             <td style="border:1px solid #ccc; padding:2px 5px;">
-                                                                <t t-out="rl['rule_name']"/>
-                                                                <span style="color:#888; font-size:7px; margin-left:3px;">(<t t-out="rl['rule_code']"/>)</span>
+                                                                <t t-esc="rl['rule_name']"/>
+                                                                <span style="color:#888; font-size:7px; margin-left:3px;">(<t t-esc="rl['rule_code']"/>)</span>
                                                             </td>
                                                             <td style="border:1px solid #ccc; padding:2px 5px; text-align:center;">
-                                                                <t t-out="'%.2f' % rl['total']"/>
+                                                                <t t-esc="'%.2f' % rl['total']"/>
                                                             </td>
                                                             <td style="border:1px solid #ccc; padding:2px 5px; text-align:center; color:#155724;">+</td>
                                                         </tr>
@@ -308,7 +309,7 @@
                                                         <t t-if="is_ar">مجموع الاستحقاقات</t><t t-else="">Total Earnings</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center; color:#155724;">
-                                                        <t t-out="'%.2f' % earn_total"/>
+                                                        <t t-esc="'%.2f' % earn_total"/>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">=</td>
                                                 </tr>
@@ -325,11 +326,11 @@
                                                         <t t-set="ded_total" t-value="ded_total + abs(rl['total'])"/>
                                                         <tr t-attf-style="background:#{rl_index % 2 == 0 and '#fff5f5' or 'white'}">
                                                             <td style="border:1px solid #ccc; padding:2px 5px;">
-                                                                <t t-out="rl['rule_name']"/>
-                                                                <span style="color:#888; font-size:7px; margin-left:3px;">(<t t-out="rl['rule_code']"/>)</span>
+                                                                <t t-esc="rl['rule_name']"/>
+                                                                <span style="color:#888; font-size:7px; margin-left:3px;">(<t t-esc="rl['rule_code']"/>)</span>
                                                             </td>
                                                             <td style="border:1px solid #ccc; padding:2px 5px; text-align:center; color:#721c24;">
-                                                                (<t t-out="'%.2f' % abs(rl['total'])"/>)
+                                                                (<t t-esc="'%.2f' % abs(rl['total'])"/>)
                                                             </td>
                                                             <td style="border:1px solid #ccc; padding:2px 5px; text-align:center; color:#721c24;">−</td>
                                                         </tr>
@@ -341,7 +342,7 @@
                                                         <t t-if="is_ar">مجموع الخصومات</t><t t-else="">Total Deductions</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center; color:#721c24;">
-                                                        (<t t-out="'%.2f' % ded_total"/>)
+                                                        (<t t-esc="'%.2f' % ded_total"/>)
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">−</td>
                                                 </tr>
@@ -358,7 +359,7 @@
                                                         <t t-if="is_ar">صافي الراتب</t><t t-else="">Net Salary</t>
                                                     </td>
                                                     <td style="border:1px solid #555; padding:2px 5px; text-align:center; color:#1a5c2a;">
-                                                        <t t-out="'%.2f' % (net_native if net_native else (earn_total - ded_total))"/>
+                                                        <t t-esc="'%.2f' % (net_native if net_native else (earn_total - ded_total))"/>
                                                     </td>
                                                     <td style="border:1px solid #555; padding:2px 5px; text-align:center;">=</td>
                                                 </tr>
@@ -372,7 +373,7 @@
                                                         <t t-if="is_ar">الراتب الأساسي</t><t t-else="">Wage</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center; font-weight:bold;">
-                                                        <t t-if="d['wage']" t-out="'%.2f' % d['wage']"/>
+                                                        <t t-if="d['wage']" t-esc="'%.2f' % d['wage']"/>
                                                         <t t-else="">0.00</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;"></td>
@@ -382,7 +383,7 @@
                                                         <t t-if="is_ar">ساحب</t><t t-else="">Advance</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">
-                                                        <t t-out="'%.2f' % d['advance_amount']"/>
+                                                        <t t-esc="'%.2f' % d['advance_amount']"/>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">−</td>
                                                 </tr>
@@ -391,7 +392,7 @@
                                                         <t t-if="is_ar">خصومات</t><t t-else="">Deductions</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">
-                                                        <t t-out="'%.2f' % d['deduction_amount']"/>
+                                                        <t t-esc="'%.2f' % d['deduction_amount']"/>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">−</td>
                                                 </tr>
@@ -400,7 +401,7 @@
                                                         <t t-if="is_ar">سكن</t><t t-else="">Housing</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">
-                                                        <t t-out="'%.2f' % d['housing_deduction']"/>
+                                                        <t t-esc="'%.2f' % d['housing_deduction']"/>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">−</td>
                                                 </tr>
@@ -409,7 +410,7 @@
                                                         <t t-if="is_ar">مواصلات</t><t t-else="">Transport</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">
-                                                        <t t-out="'%.2f' % d['transport_allowance']"/>
+                                                        <t t-esc="'%.2f' % d['transport_allowance']"/>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">+</td>
                                                 </tr>
@@ -418,7 +419,7 @@
                                                         <t t-if="is_ar">يونيس</t><t t-else="">Bonus</t>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">
-                                                        <t t-out="'%.2f' % d['bonus_amount']"/>
+                                                        <t t-esc="'%.2f' % d['bonus_amount']"/>
                                                     </td>
                                                     <td style="border:1px solid #aaa; padding:2px 5px; text-align:center;">+</td>
                                                 </tr>
@@ -428,7 +429,7 @@
                                                         <t t-if="is_ar">واصل له</t><t t-else="">Net Due</t>
                                                     </td>
                                                     <td style="border:1px solid #555; padding:2px 5px; text-align:center; min-width:50px; color:#1a5c2a;">
-                                                        <t t-out="'%.2f' % d['net_due']"/>
+                                                        <t t-esc="'%.2f' % d['net_due']"/>
                                                     </td>
                                                     <td style="border:1px solid #555; padding:2px 5px; text-align:center;">=</td>
                                                 </tr>
@@ -446,7 +447,7 @@
                                                         <t t-else="">Employee Signature</t>
                                                     </div>
                                                     <div style="color:#888; font-size:8px; padding-top:2px;">
-                                                        <t t-out="d['employee_name']"/>
+                                                        <t t-esc="d['employee_name']"/>
                                                     </div>
                                                 </td>
                                                 <td style="width:8%;"></td>
@@ -470,9 +471,10 @@
                         <t t-call="web.external_layout">
                             <div class="page"
                                  style="font-family: Arial, sans-serif; font-size: 8.5pt; color: #1e293b; line-height: 1.35; page-break-after: always;">
-                                <t t-call="dotbd_hr_zk_attendance_suite.dotbd_monthly_statement_payslip_inline"
-                                    slip="d['payslip']"
-                                    is_ar="is_ar"/>
+                                <t t-call="dotbd_hr_zk_attendance_suite.dotbd_monthly_statement_payslip_inline">
+                                    <t t-set="slip" t-value="d['payslip']"/>
+                                    <t t-set="is_ar" t-value="is_ar"/>
+                                </t>
                             </div>
                         </t>
                     </t>
@@ -502,16 +504,16 @@
                         <t t-if="is_ar">كشف الراتب</t><t t-else="">SALARY PAYSLIP</t>
                     </div>
                     <div style="font-size:8pt; opacity:0.75; margin-top:2px;">
-                        <t t-out="slip.month_label"/> | 
+                        <t t-esc="slip.month_label"/>&#160;|&#160;
                         <t t-if="is_ar">الفترة:</t><t t-else="">Period:</t>
-                        <t t-out="slip.date_from"/> — <t t-out="slip.date_to"/>
+                        <t t-esc="slip.date_from"/> &#8212; <t t-esc="slip.date_to"/>
                     </div>
                 </td>
                 <td style="padding:8px 12px; vertical-align:middle; text-align:right;">
-                    <div style="font-size:8pt; font-weight:700;"><t t-out="slip.name"/></div>
+                    <div style="font-size:8pt; font-weight:700;"><t t-esc="slip.name"/></div>
                     <div style="margin-top:4px;">
                         <span t-attf-style="background:#{s_bg}; color:#{s_col}; padding:2px 8px; border-radius:8px; font-size:7pt; font-weight:700; text-transform:uppercase;">
-                            <t t-out="slip.state.upper()"/>
+                            <t t-esc="slip.state.upper()"/>
                         </span>
                     </div>
                 </td>
@@ -525,25 +527,25 @@
                     <div style="font-size:7pt; color:#64748b; font-weight:600;">
                         <t t-if="is_ar">الموظف</t><t t-else="">EMPLOYEE</t>
                     </div>
-                    <div style="font-weight:700; margin-top:1px;"><t t-out="slip.employee_id.name"/></div>
+                    <div style="font-weight:700; margin-top:1px;"><t t-esc="slip.employee_id.name"/></div>
                 </td>
                 <td style="padding:5px 8px; border-right:1px solid #cbd5e1; width:25%;">
                     <div style="font-size:7pt; color:#64748b; font-weight:600;">
                         <t t-if="is_ar">القسم</t><t t-else="">DEPARTMENT</t>
                     </div>
-                    <div style="font-weight:600; margin-top:1px;"><t t-out="slip.department_id.name or '—'"/></div>
+                    <div style="font-weight:600; margin-top:1px;"><t t-esc="slip.department_id.name or '—'"/></div>
                 </td>
                 <td style="padding:5px 8px; border-right:1px solid #cbd5e1; width:25%;">
                     <div style="font-size:7pt; color:#64748b; font-weight:600;">
                         <t t-if="is_ar">الوظيفة</t><t t-else="">JOB</t>
                     </div>
-                    <div style="font-weight:600; margin-top:1px;"><t t-out="slip.job_id.name or '—'"/></div>
+                    <div style="font-weight:600; margin-top:1px;"><t t-esc="slip.job_id.name or '—'"/></div>
                 </td>
                 <td style="padding:5px 8px; width:25%;">
                     <div style="font-size:7pt; color:#64748b; font-weight:600;">
                         <t t-if="is_ar">الفترة</t><t t-else="">PERIOD</t>
                     </div>
-                    <div style="font-weight:600; margin-top:1px;"><t t-out="slip.date_from"/> — <t t-out="slip.date_to"/></div>
+                    <div style="font-weight:600; margin-top:1px;"><t t-esc="slip.date_from"/> — <t t-esc="slip.date_to"/></div>
                 </td>
             </tr>
         </table>
@@ -567,9 +569,9 @@
                         <tbody>
                             <t t-foreach="slip.line_ids.filtered(lambda l: l.line_type == 'earning')" t-as="sl">
                                 <tr t-attf-style="background:#{'f8fafc' if sl_index % 2 == 0 else ''};">
-                                    <td style="padding:3px 7px; border-bottom:1px solid #e2e8f0;"><t t-out="sl.name"/></td>
+                                    <td style="padding:3px 7px; border-bottom:1px solid #e2e8f0;"><t t-esc="sl.name"/></td>
                                     <td style="padding:3px 7px; text-align:right; border-bottom:1px solid #e2e8f0; font-weight:500;">
-                                        <t t-out="slip.currency_id.symbol"/> <t t-out="'{:,.2f}'.format(sl.amount)"/>
+                                        <t t-esc="slip.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(sl.amount)"/>
                                     </td>
                                 </tr>
                             </t>
@@ -580,7 +582,7 @@
                                     <t t-if="is_ar">إجمالي الراتب</t><t t-else="">Gross Total</t>
                                 </td>
                                 <td style="padding:4px 7px; text-align:right; font-weight:700; color:#14532d;">
-                                    <t t-out="slip.currency_id.symbol"/> <t t-out="'{:,.2f}'.format(slip.gross_amount)"/>
+                                    <t t-esc="slip.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(slip.gross_amount)"/>
                                 </td>
                             </tr>
                         </tfoot>
@@ -602,9 +604,9 @@
                         <tbody>
                             <t t-foreach="slip.line_ids.filtered(lambda l: l.line_type == 'deduction')" t-as="sl">
                                 <tr t-attf-style="background:#{'f8fafc' if sl_index % 2 == 0 else ''};">
-                                    <td style="padding:3px 7px; border-bottom:1px solid #e2e8f0;"><t t-out="sl.name"/></td>
+                                    <td style="padding:3px 7px; border-bottom:1px solid #e2e8f0;"><t t-esc="sl.name"/></td>
                                     <td style="padding:3px 7px; text-align:right; border-bottom:1px solid #e2e8f0; font-weight:500; color:#991b1b;">
-                                        (<t t-out="slip.currency_id.symbol"/> <t t-out="'{:,.2f}'.format(abs(sl.amount))"/>)
+                                        (<t t-esc="slip.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(abs(sl.amount))"/>)
                                     </td>
                                 </tr>
                             </t>
@@ -622,7 +624,7 @@
                                     <t t-if="is_ar">إجمالي الخصومات</t><t t-else="">Total Deductions</t>
                                 </td>
                                 <td style="padding:4px 7px; text-align:right; font-weight:700; color:#7f1d1d;">
-                                    (<t t-out="slip.currency_id.symbol"/> <t t-out="'{:,.2f}'.format(slip.total_deductions)"/>)
+                                    (<t t-esc="slip.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(slip.total_deductions)"/>)
                                 </td>
                             </tr>
                         </tfoot>
@@ -639,7 +641,7 @@
                         <t t-if="is_ar">الإجمالي</t><t t-else="">GROSS</t>
                     </div>
                     <div style="font-size:9pt; font-weight:600;">
-                        <t t-out="slip.currency_id.symbol"/> <t t-out="'{:,.2f}'.format(slip.gross_amount)"/>
+                        <t t-esc="slip.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(slip.gross_amount)"/>
                     </div>
                 </td>
                 <td style="padding:6px 12px; width:34%; text-align:center; border-right:1px solid rgba(255,255,255,0.15);">
@@ -647,15 +649,15 @@
                         <t t-if="is_ar">الخصومات</t><t t-else="">DEDUCTIONS</t>
                     </div>
                     <div style="font-size:9pt; font-weight:600; color:#fca5a5;">
-                        (<t t-out="slip.currency_id.symbol"/> <t t-out="'{:,.2f}'.format(slip.total_deductions)"/>)
+                        (<t t-esc="slip.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(slip.total_deductions)"/>)
                     </div>
                 </td>
                 <td style="padding:6px 12px; width:33%; text-align:center;">
                     <div style="font-size:7pt; opacity:0.65; font-weight:700;">
-                        <t t-if="is_ar">◀ صافي المستحق</t><t t-else="">▶ NET PAYABLE</t>
+                        <t t-if="is_ar">&#9664; صافي المستحق</t><t t-else="">&#9654; NET PAYABLE</t>
                     </div>
                     <div style="font-size:12pt; font-weight:800; color:#86efac;">
-                        <t t-out="slip.currency_id.symbol"/> <t t-out="'{:,.2f}'.format(slip.net_amount)"/>
+                        <t t-esc="slip.currency_id.symbol"/>&#160;<t t-esc="'{:,.2f}'.format(slip.net_amount)"/>
                     </div>
                 </td>
             </tr>
@@ -668,7 +670,7 @@
                     <div style="border-top:1px solid #334155; padding-top:4px; font-size:7.5pt; color:#64748b; font-weight:600;">
                         <t t-if="is_ar">توقيع الموظف</t><t t-else="">EMPLOYEE SIGNATURE</t>
                     </div>
-                    <div style="font-weight:600; margin-top:2px;"><t t-out="slip.employee_id.name"/></div>
+                    <div style="font-weight:600; margin-top:2px;"><t t-esc="slip.employee_id.name"/></div>
                 </td>
                 <td style="width:40%; text-align:center; font-size:7pt; color:#94a3b8; font-style:italic;">
                     <t t-if="is_ar">هذا كشف راتب إلكتروني.</t>
@@ -678,7 +680,7 @@
                     <div style="border-top:1px solid #334155; padding-top:4px; font-size:7.5pt; color:#64748b; font-weight:600;">
                         <t t-if="is_ar">توقيع المسؤول</t><t t-else="">AUTHORIZED SIGNATURE</t>
                     </div>
-                    <div style="font-weight:600; margin-top:2px;"> </div>
+                    <div style="font-weight:600; margin-top:2px;">&#160;</div>
                 </td>
             </tr>
         </table>

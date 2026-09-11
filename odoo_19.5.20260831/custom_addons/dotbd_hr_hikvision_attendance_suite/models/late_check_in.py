@@ -53,11 +53,11 @@ class LateCheckIn(models.Model):
         """Compute the penalty amount if the employee was late"""
         ICP = self.env['ir.config_parameter'].sudo()
         try:
-            amount = float(ICP.get_str(
+            amount = float(ICP.get_param(
                 'dotbd_hr_hikvision_attendance_suite.deduction_amount', default='0'))
         except (ValueError, TypeError):
             amount = 0.0
-        deduction_type = ICP.get_str(
+        deduction_type = ICP.get_param(
             'dotbd_hr_hikvision_attendance_suite.deduction_type', default='minutes')
 
         for rec in self:

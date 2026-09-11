@@ -1,22 +1,26 @@
 ## Module <hr_zk_attendance>
 
-#### 21.08.2026
-#### Version 18.0.5.11.16
-##### FIX
+#### 10.09.2026
+#### Version 18.0.5.12.0
+##### ADD
 
-- **Device timezone detection no longer drifts with DST.** The offset a device
-  reports is a fixed number of hours and carries no daylight-saving rule, but
-  it was being mapped onto DST-observing city zones (UTC-6 became
-  America/Chicago, which is UTC-6 in January and UTC-5 in July). Any site whose
-  detected offset landed on such a zone had its punches read an hour out for
-  half the year. The map now uses fixed Etc/GMT zones; the half-hour zones that
-  have no Etc/GMT equivalent were checked and none of them observes DST.
-- **Copy Users Between Devices works on a pyzk2 install.** The wizard imported
-  only `pyzk`, with no fallback to the maintained `pyzk2` fork that
-  requirements.txt actually asks for — so on a normal install the device layer
-  worked while the transfer wizard silently disabled itself and logged "pyzk
-  library not installed". It now accepts either, and says so accurately when
-  neither is present.
+- **New Connection Mode: BioTime Server (Pull)**, ported from the 19.0 branch.
+  Odoo authenticates against a client's existing ZKTeco BioTime server
+  (`/jwt-api-token-auth/`) and polls `/iclock/api/transactions/` for a
+  device's mapped terminal serial on a 15-minute cron. Punches are converted
+  to pyzk-shaped stand-ins and run through the existing
+  `_process_attendance_from_list()` pipeline, so employee matching,
+  duplicates and hr.attendance pairing behave identically across
+  Direct/ADMS/BioTime.
+- **Hybrid + BioTime**: new "Also Pull From BioTime" toggle lets a Hybrid
+  device also be polled via BioTime at the same time.
+- New fields on `biometric.device.details`: `biotime_server_url`,
+  `biotime_email`, `biotime_password`, `biotime_company`,
+  `biotime_terminal_sn`, `biotime_fetch_days`, `biotime_last_sync`,
+  `biotime_last_error`, `hybrid_enable_biotime`. New buttons: Test Connection,
+  Fetch Now.
+
+## Module <hr_zk_attendance>
 
 #### 26.03.2025
 #### Version 18.0.1.0.0

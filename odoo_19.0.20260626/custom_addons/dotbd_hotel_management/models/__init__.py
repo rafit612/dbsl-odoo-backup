@@ -3,6 +3,7 @@
 # registered, so an abstract parent has to be imported before its users.
 from . import hotel_charge_mixin
 from . import hotel_discount_mixin
+from . import hotel_notification_mixin
 from . import hotel_video_mixin
 
 # Configuration

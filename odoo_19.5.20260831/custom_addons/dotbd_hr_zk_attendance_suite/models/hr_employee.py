@@ -259,7 +259,7 @@ class HrEmployee(models.Model):
         codes = {0: 'mon', 1: 'tue', 2: 'wed', 3: 'thu', 4: 'fri', 5: 'sat', 6: 'sun'}
         weekend_days = {
             n for n, c in codes.items()
-            if ICP.get_str('dotbd_hr_zk_attendance_suite.weekend_%s' % c, 'False')
+            if ICP.get_param('dotbd_hr_zk_attendance_suite.weekend_%s' % c, 'False')
             in ('True', '1', 'true')
         }
         weekend_configured = bool(ICP.search(

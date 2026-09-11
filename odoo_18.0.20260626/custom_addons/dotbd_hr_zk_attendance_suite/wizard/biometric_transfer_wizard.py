@@ -32,25 +32,11 @@ try:
     from zk.finger import Finger
     from zk.user import User
 except ImportError:
-    try:
-        # pyzk2 is the maintained fork on PyPI; it imports as 'pyzk2' and
-        # exposes the same ZK/Finger/User classes. models/biometric_device_details.py
-        # already falls back to it, so without this second branch a pyzk2-only
-        # install had a working device layer but a silently disabled transfer
-        # wizard — the log line below claimed "not installed" while the library
-        # sat right there under its other name. (requirements.txt asks for
-        # pyzk2, so that is the normal install, not an edge case.)
-        from pyzk2 import ZK
-        from pyzk2.finger import Finger
-        from pyzk2.user import User
-    except ImportError:
-        ZK = None
-        Finger = None
-        User = None
-        _logger.warning(
-            "Neither 'pyzk' nor 'pyzk2' is installed — biometric transfer "
-            'over a direct connection will be unavailable. ADMS (cloud) '
-            'transfer still works.')
+    ZK = None
+    Finger = None
+    User = None
+    _logger.warning('pyzk library not installed — biometric transfer over '
+                    'direct connection will be unavailable.')
 
 
 class BiometricTransferWizard(models.TransientModel):

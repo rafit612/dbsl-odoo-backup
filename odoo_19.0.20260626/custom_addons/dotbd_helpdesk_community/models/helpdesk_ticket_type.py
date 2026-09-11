@@ -11,3 +11,8 @@ class HelpdeskTicketType(models.Model):
     description = fields.Text(string='Description', translate=True)
     active = fields.Boolean(string='Active', default=True)
     sequence = fields.Integer(string='Sequence', default=10)
+    team_id = fields.Many2one(
+        'helpdesk.team', string='Team', ondelete='cascade',
+        help='Restrict this category to a single team/project. Leave empty to '
+             'make it available to every team.',
+    )

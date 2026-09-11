@@ -255,6 +255,9 @@
                     <button name="action_create_repair" string="Repair" type="object"
                             invisible="not use_product_repairs"
                             groups="stock.group_stock_user"/>
+                    <button name="action_mark_not_spam" string="Not a False Positive" type="object"
+                            invisible="active"
+                            groups="dotbd_helpdesk_community.group_helpdesk_user,dotbd_helpdesk_community.group_helpdesk_agent,dotbd_helpdesk_community.group_helpdesk_manager"/>
                     <field name="stage_id" widget="statusbar"
                            options="{'clickable': '1', 'fold_field': 'fold'}"/>
                 </header>
@@ -302,8 +305,15 @@
 
                     <widget name="web_ribbon" title="Overdue" bg_color="text-bg-danger"
                             invisible="not is_overdue"/>
+                    <widget name="web_ribbon" title="False Positive" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <field name="active" invisible="1"/>
                     <field name="is_overdue" invisible="1"/>
                     <field name="is_rotting" invisible="1"/>
+
+                    <div class="alert alert-warning" role="alert" invisible="active">
+                        Automatically filtered: <field name="spam_reason" readonly="1" nolabel="1"/>
+                    </div>
 
                     <field name="kanban_state" widget="state_selection"/>
 
@@ -370,7 +380,8 @@
                         <page string="Extra Info" name="extra_info">
                             <group>
                                 <group string="Details">
-                                    <field name="ticket_type_id"/>
+                                    <field name="ticket_type_id"
+                                           domain="['|', ('team_id', '=', team_id), ('team_id', '=', False)]"/>
                                     <field name="partner_email" widget="email" string="Email"/>
                                     <field name="origin_channel_id" readonly="1"
                                            invisible="not origin_channel_id"/>

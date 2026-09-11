@@ -1,375 +1,376 @@
-﻿<odoo>
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
     <template id="attendance_anomaly_dashboard_template" name="Attendance Anomaly Dashboard">
-        <t t-set="head">
-            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"/>
-            <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-            <style>
-                body {
-                    background-color: #f5f7fa;
-                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-                }
+        <t t-call="web.layout">
+            <t t-set="head">
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"/>
+                <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+                <style>
+                    body {
+                        background-color: #f5f7fa;
+                        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+                    }
 
-                .dashboard-container {
-                    max-width: 1400px;
-                    margin: 0 auto;
-                    padding: 30px 20px;
-                }
+                    .dashboard-container {
+                        max-width: 1400px;
+                        margin: 0 auto;
+                        padding: 30px 20px;
+                    }
 
-                .dashboard-header {
-                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                    color: white;
-                    padding: 30px;
-                    border-radius: 12px;
-                    margin-bottom: 30px;
-                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-                }
+                    .dashboard-header {
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        color: white;
+                        padding: 30px;
+                        border-radius: 12px;
+                        margin-bottom: 30px;
+                        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                    }
 
-                .dashboard-header h1 {
-                    margin: 0 0 10px 0;
-                    font-size: 32px;
-                    font-weight: 700;
-                }
+                    .dashboard-header h1 {
+                        margin: 0 0 10px 0;
+                        font-size: 32px;
+                        font-weight: 700;
+                    }
 
-                .dashboard-header p {
-                    margin: 0;
-                    opacity: 0.9;
-                    font-size: 16px;
-                }
+                    .dashboard-header p {
+                        margin: 0;
+                        opacity: 0.9;
+                        font-size: 16px;
+                    }
 
-                .header-actions {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    flex-wrap: wrap;
-                    gap: 15px;
-                }
+                    .header-actions {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        flex-wrap: wrap;
+                        gap: 15px;
+                    }
 
-                .btn-back {
-                    background: rgba(255, 255, 255, 0.2);
-                    color: white;
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 50%;
-                    text-decoration: none;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    transition: all 0.3s ease;
-                    border: 2px solid rgba(255, 255, 255, 0.3);
-                    font-size: 18px;
-                }
+                    .btn-back {
+                        background: rgba(255, 255, 255, 0.2);
+                        color: white;
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 50%;
+                        text-decoration: none;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        transition: all 0.3s ease;
+                        border: 2px solid rgba(255, 255, 255, 0.3);
+                        font-size: 18px;
+                    }
 
-                .btn-back:hover {
-                    background: white;
-                    color: #667eea;
-                    border-color: white;
-                    transform: translateX(-3px);
-                    text-decoration: none;
-                }
+                    .btn-back:hover {
+                        background: white;
+                        color: #667eea;
+                        border-color: white;
+                        transform: translateX(-3px);
+                        text-decoration: none;
+                    }
 
-                .btn-download {
-                    background: white;
-                    color: #667eea;
-                    padding: 12px 24px;
-                    border-radius: 8px;
-                    text-decoration: none;
-                    font-weight: 600;
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 8px;
-                    transition: all 0.3s ease;
-                    border: none;
-                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-                }
+                    .btn-download {
+                        background: white;
+                        color: #667eea;
+                        padding: 12px 24px;
+                        border-radius: 8px;
+                        text-decoration: none;
+                        font-weight: 600;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 8px;
+                        transition: all 0.3s ease;
+                        border: none;
+                        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+                    }
 
-                .btn-download:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-                    color: #667eea;
-                    text-decoration: none;
-                }
+                    .btn-download:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+                        color: #667eea;
+                        text-decoration: none;
+                    }
 
-                .btn-filter {
-                    background: rgba(255, 255, 255, 0.2);
-                    color: white;
-                    padding: 10px 18px;
-                    border-radius: 8px;
-                    border: 2px solid rgba(255, 255, 255, 0.3);
-                    font-weight: 600;
-                    font-size: 14px;
-                    cursor: pointer;
-                    transition: all 0.3s ease;
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 8px;
-                }
+                    .btn-filter {
+                        background: rgba(255, 255, 255, 0.2);
+                        color: white;
+                        padding: 10px 18px;
+                        border-radius: 8px;
+                        border: 2px solid rgba(255, 255, 255, 0.3);
+                        font-weight: 600;
+                        font-size: 14px;
+                        cursor: pointer;
+                        transition: all 0.3s ease;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 8px;
+                    }
 
-                .btn-filter:hover {
-                    background: rgba(255, 255, 255, 0.3);
-                    border-color: rgba(255, 255, 255, 0.5);
-                    transform: translateY(-2px);
-                }
+                    .btn-filter:hover {
+                        background: rgba(255, 255, 255, 0.3);
+                        border-color: rgba(255, 255, 255, 0.5);
+                        transform: translateY(-2px);
+                    }
 
-                .btn-filter.active {
-                    background: white;
-                    color: #667eea;
-                    border-color: white;
-                }
+                    .btn-filter.active {
+                        background: white;
+                        color: #667eea;
+                        border-color: white;
+                    }
 
-                .date-input {
-                    background: white;
-                    color: #2d3748;
-                    font-size: 14px;
-                }
+                    .date-input {
+                        background: white;
+                        color: #2d3748;
+                        font-size: 14px;
+                    }
 
-                .section-title {
-                    font-size: 22px;
-                    font-weight: 700;
-                    margin-bottom: 20px;
-                    color: #2d3748;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
+                    .section-title {
+                        font-size: 22px;
+                        font-weight: 700;
+                        margin-bottom: 20px;
+                        color: #2d3748;
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                    }
 
-                .stats-grid {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-                    gap: 20px;
-                    margin-bottom: 30px;
-                }
+                    .stats-grid {
+                        display: grid;
+                        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+                        gap: 20px;
+                        margin-bottom: 30px;
+                    }
 
-                .stat-card {
-                    background: white;
-                    border-radius: 12px;
-                    padding: 25px;
-                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-                    transition: all 0.3s ease;
-                    border-left: 4px solid;
-                }
+                    .stat-card {
+                        background: white;
+                        border-radius: 12px;
+                        padding: 25px;
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                        transition: all 0.3s ease;
+                        border-left: 4px solid;
+                    }
 
-                .stat-card:hover {
-                    transform: translateY(-4px);
-                    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
-                }
+                    .stat-card:hover {
+                        transform: translateY(-4px);
+                        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+                    }
 
-                .stat-card.total { border-left-color: #667eea; }
-                .stat-card.danger { border-left-color: #f56565; }
-                .stat-card.warning { border-left-color: #ed8936; }
-                .stat-card.info { border-left-color: #4299e1; }
-                .stat-card.success { border-left-color: #48bb78; }
+                    .stat-card.total { border-left-color: #667eea; }
+                    .stat-card.danger { border-left-color: #f56565; }
+                    .stat-card.warning { border-left-color: #ed8936; }
+                    .stat-card.info { border-left-color: #4299e1; }
+                    .stat-card.success { border-left-color: #48bb78; }
 
-                .stat-icon {
-                    font-size: 36px;
-                    margin-bottom: 15px;
-                    display: block;
-                }
+                    .stat-icon {
+                        font-size: 36px;
+                        margin-bottom: 15px;
+                        display: block;
+                    }
 
-                .stat-icon.primary { color: #667eea; }
-                .stat-icon.danger { color: #f56565; }
-                .stat-icon.warning { color: #ed8936; }
-                .stat-icon.info { color: #4299e1; }
-                .stat-icon.success { color: #48bb78; }
+                    .stat-icon.primary { color: #667eea; }
+                    .stat-icon.danger { color: #f56565; }
+                    .stat-icon.warning { color: #ed8936; }
+                    .stat-icon.info { color: #4299e1; }
+                    .stat-icon.success { color: #48bb78; }
 
-                .stat-value {
-                    font-size: 36px;
-                    font-weight: 700;
-                    margin: 10px 0 5px 0;
-                    line-height: 1;
-                }
+                    .stat-value {
+                        font-size: 36px;
+                        font-weight: 700;
+                        margin: 10px 0 5px 0;
+                        line-height: 1;
+                    }
 
-                .stat-value.text-danger { color: #f56565; }
-                .stat-value.text-warning { color: #ed8936; }
-                .stat-value.text-info { color: #4299e1; }
-                .stat-value.text-success { color: #48bb78; }
-                .stat-value.text-primary { color: #667eea; }
+                    .stat-value.text-danger { color: #f56565; }
+                    .stat-value.text-warning { color: #ed8936; }
+                    .stat-value.text-info { color: #4299e1; }
+                    .stat-value.text-success { color: #48bb78; }
+                    .stat-value.text-primary { color: #667eea; }
 
-                .stat-label {
-                    color: #718096;
-                    font-size: 14px;
-                    font-weight: 500;
-                    text-transform: uppercase;
-                    letter-spacing: 0.5px;
-                }
+                    .stat-label {
+                        color: #718096;
+                        font-size: 14px;
+                        font-weight: 500;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                    }
 
-                .charts-grid {
-                    display: grid;
-                    grid-template-columns: 2fr 1fr;
-                    gap: 20px;
-                    margin-bottom: 30px;
-                }
-
-                .chart-card {
-                    background: white;
-                    border-radius: 12px;
-                    padding: 25px;
-                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-                }
-
-                .chart-card h3 {
-                    margin: 0 0 20px 0;
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: #2d3748;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                .table-grid {
-                    display: grid;
-                    grid-template-columns: 1fr 1fr;
-                    gap: 20px;
-                    margin-bottom: 30px;
-                }
-
-                .table-card {
-                    background: white;
-                    border-radius: 12px;
-                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-                    overflow: hidden;
-                }
-
-                .table-card-header {
-                    background: #f7fafc;
-                    padding: 20px;
-                    border-bottom: 1px solid #e2e8f0;
-                }
-
-                .table-card-header h3 {
-                    margin: 0;
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: #2d3748;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                .table-card-body {
-                    padding: 0;
-                    overflow-x: auto;
-                }
-
-                .data-table {
-                    width: 100%;
-                    border-collapse: collapse;
-                }
-
-                .data-table thead {
-                    background: #f7fafc;
-                }
-
-                .data-table th {
-                    padding: 12px 15px;
-                    text-align: left;
-                    font-size: 13px;
-                    font-weight: 600;
-                    color: #4a5568;
-                    text-transform: uppercase;
-                    letter-spacing: 0.5px;
-                    border-bottom: 2px solid #e2e8f0;
-                }
-
-                .data-table th.text-center {
-                    text-align: center;
-                }
-
-                .data-table td {
-                    padding: 12px 15px;
-                    font-size: 14px;
-                    color: #2d3748;
-                    border-bottom: 1px solid #e2e8f0;
-                }
-
-                .data-table td.text-center {
-                    text-align: center;
-                }
-
-                .data-table tbody tr:hover {
-                    background: #f7fafc;
-                }
-
-                .badge {
-                    display: inline-block;
-                    padding: 4px 10px;
-                    border-radius: 12px;
-                    font-size: 12px;
-                    font-weight: 600;
-                    line-height: 1;
-                }
-
-                .badge.badge-primary { background: #667eea; color: white; }
-                .badge.badge-danger { background: #f56565; color: white; }
-                .badge.badge-warning { background: #ed8936; color: white; }
-                .badge.badge-info { background: #4299e1; color: white; }
-                .badge.badge-success { background: #48bb78; color: white; }
-
-                .rank-badge {
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    width: 28px;
-                    height: 28px;
-                    border-radius: 50%;
-                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                    color: white;
-                    font-weight: 700;
-                    font-size: 13px;
-                }
-
-                .rank-badge.rank-success {
-                    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-                }
-
-                .rank-badge.rank-warning {
-                    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-                }
-
-                .empty-state {
-                    text-align: center;
-                    padding: 40px 20px;
-                    color: #a0aec0;
-                }
-
-                .empty-state i {
-                    font-size: 48px;
-                    margin-bottom: 15px;
-                    display: block;
-                    color: #48bb78;
-                }
-
-                .empty-state p {
-                    margin: 0;
-                    font-size: 16px;
-                }
-
-                @media (max-width: 992px) {
                     .charts-grid {
-                        grid-template-columns: 1fr;
+                        display: grid;
+                        grid-template-columns: 2fr 1fr;
+                        gap: 20px;
+                        margin-bottom: 30px;
+                    }
+
+                    .chart-card {
+                        background: white;
+                        border-radius: 12px;
+                        padding: 25px;
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                    }
+
+                    .chart-card h3 {
+                        margin: 0 0 20px 0;
+                        font-size: 18px;
+                        font-weight: 600;
+                        color: #2d3748;
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
                     }
 
                     .table-grid {
-                        grid-template-columns: 1fr;
+                        display: grid;
+                        grid-template-columns: 1fr 1fr;
+                        gap: 20px;
+                        margin-bottom: 30px;
                     }
 
-                    .stats-grid {
-                        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-                    }
-                }
-
-                @media (max-width: 576px) {
-                    .dashboard-header h1 {
-                        font-size: 24px;
+                    .table-card {
+                        background: white;
+                        border-radius: 12px;
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                        overflow: hidden;
                     }
 
-                    .stats-grid {
-                        grid-template-columns: 1fr;
+                    .table-card-header {
+                        background: #f7fafc;
+                        padding: 20px;
+                        border-bottom: 1px solid #e2e8f0;
                     }
-                }
-            </style>
-        </t>
-        <t t-call="web.layout" head="head">
+
+                    .table-card-header h3 {
+                        margin: 0;
+                        font-size: 18px;
+                        font-weight: 600;
+                        color: #2d3748;
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                    }
+
+                    .table-card-body {
+                        padding: 0;
+                        overflow-x: auto;
+                    }
+
+                    .data-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                    }
+
+                    .data-table thead {
+                        background: #f7fafc;
+                    }
+
+                    .data-table th {
+                        padding: 12px 15px;
+                        text-align: left;
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: #4a5568;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                        border-bottom: 2px solid #e2e8f0;
+                    }
+
+                    .data-table th.text-center {
+                        text-align: center;
+                    }
+
+                    .data-table td {
+                        padding: 12px 15px;
+                        font-size: 14px;
+                        color: #2d3748;
+                        border-bottom: 1px solid #e2e8f0;
+                    }
+
+                    .data-table td.text-center {
+                        text-align: center;
+                    }
+
+                    .data-table tbody tr:hover {
+                        background: #f7fafc;
+                    }
+
+                    .badge {
+                        display: inline-block;
+                        padding: 4px 10px;
+                        border-radius: 12px;
+                        font-size: 12px;
+                        font-weight: 600;
+                        line-height: 1;
+                    }
+
+                    .badge.badge-primary { background: #667eea; color: white; }
+                    .badge.badge-danger { background: #f56565; color: white; }
+                    .badge.badge-warning { background: #ed8936; color: white; }
+                    .badge.badge-info { background: #4299e1; color: white; }
+                    .badge.badge-success { background: #48bb78; color: white; }
+
+                    .rank-badge {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        color: white;
+                        font-weight: 700;
+                        font-size: 13px;
+                    }
+
+                    .rank-badge.rank-success {
+                        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+                    }
+
+                    .rank-badge.rank-warning {
+                        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+                    }
+
+                    .empty-state {
+                        text-align: center;
+                        padding: 40px 20px;
+                        color: #a0aec0;
+                    }
+
+                    .empty-state i {
+                        font-size: 48px;
+                        margin-bottom: 15px;
+                        display: block;
+                        color: #48bb78;
+                    }
+
+                    .empty-state p {
+                        margin: 0;
+                        font-size: 16px;
+                    }
+
+                    @media (max-width: 992px) {
+                        .charts-grid {
+                            grid-template-columns: 1fr;
+                        }
+
+                        .table-grid {
+                            grid-template-columns: 1fr;
+                        }
+
+                        .stats-grid {
+                            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                        }
+                    }
+
+                    @media (max-width: 576px) {
+                        .dashboard-header h1 {
+                            font-size: 24px;
+                        }
+
+                        .stats-grid {
+                            grid-template-columns: 1fr;
+                        }
+                    }
+                </style>
+            </t>
 
             <div class="dashboard-container">
                 <!-- Header -->
@@ -385,7 +386,7 @@
                                     Biometric Attendance Insights
                                 </h1>
                             </div>
-                            <p style="margin-bottom: 15px;">Monitoring Period: <t t-out="start_date"/> to <t t-out="end_date"/></p>
+                            <p style="margin-bottom: 15px;">Monitoring Period: <t t-esc="start_date"/> to <t t-esc="end_date"/></p>
 
                             <!-- Date Range Filter -->
                             <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
@@ -437,22 +438,22 @@
                 <div class="stats-grid">
                     <div class="stat-card total">
                         <i class="fa fa-exclamation-triangle stat-icon primary"></i>
-                        <div class="stat-value" t-out="dashboard_data['summary']['total']">0</div>
+                        <div class="stat-value" t-esc="dashboard_data['summary']['total']">0</div>
                         <div class="stat-label">Total Issues</div>
                     </div>
                     <div class="stat-card danger">
                         <i class="fa fa-sign-out-alt stat-icon danger"></i>
-                        <div class="stat-value text-danger" t-out="dashboard_data['summary']['missing_checkout']">0</div>
+                        <div class="stat-value text-danger" t-esc="dashboard_data['summary']['missing_checkout']">0</div>
                         <div class="stat-label">Missing Check-out</div>
                     </div>
                     <div class="stat-card warning">
                         <i class="fa fa-copy stat-icon warning"></i>
-                        <div class="stat-value text-warning" t-out="dashboard_data['summary']['duplicate_checkin']">0</div>
+                        <div class="stat-value text-warning" t-esc="dashboard_data['summary']['duplicate_checkin']">0</div>
                         <div class="stat-label">Duplicate Check-in</div>
                     </div>
                     <div class="stat-card info">
                         <i class="fa fa-sign-in-alt stat-icon info"></i>
-                        <div class="stat-value text-info" t-out="dashboard_data['summary']['missing_checkin']">0</div>
+                        <div class="stat-value text-info" t-esc="dashboard_data['summary']['missing_checkin']">0</div>
                         <div class="stat-label">Missing Check-in</div>
                     </div>
                 </div>
@@ -466,35 +467,35 @@
                     <div class="stats-grid">
                         <div class="stat-card success">
                             <i class="fa fa-check-circle stat-icon success"></i>
-                            <div class="stat-value text-success" t-out="dashboard_data['attendance_stats'].get('present_days', 0)">0</div>
+                            <div class="stat-value text-success" t-esc="dashboard_data['attendance_stats'].get('present_days', 0)">0</div>
                             <div class="stat-label">Present Days</div>
                         </div>
                         <div class="stat-card danger">
                             <i class="fa fa-times-circle stat-icon danger"></i>
-                            <div class="stat-value text-danger" t-out="dashboard_data['attendance_stats'].get('absent_days', 0)">0</div>
+                            <div class="stat-value text-danger" t-esc="dashboard_data['attendance_stats'].get('absent_days', 0)">0</div>
                             <div class="stat-label">Absent Days</div>
                         </div>
                         <div class="stat-card warning">
                             <i class="fa fa-clock stat-icon warning"></i>
-                            <div class="stat-value text-warning" t-out="dashboard_data['attendance_stats'].get('late_arrivals', 0)">0</div>
+                            <div class="stat-value text-warning" t-esc="dashboard_data['attendance_stats'].get('late_arrivals', 0)">0</div>
                             <div class="stat-label">Late Arrivals</div>
                         </div>
                         <div class="stat-card" style="border-left-color: #f59e0b;">
                             <i class="fa fa-umbrella-beach stat-icon" style="color: #f59e0b;"></i>
-                            <div class="stat-value" style="color: #f59e0b;" t-out="dashboard_data['attendance_stats'].get('leave_days', 0)">0</div>
+                            <div class="stat-value" style="color: #f59e0b;" t-esc="dashboard_data['attendance_stats'].get('leave_days', 0)">0</div>
                             <div class="stat-label">On Leave</div>
                         </div>
                         <div class="stat-card total">
                             <i class="fa fa-user-clock stat-icon primary"></i>
                             <div class="stat-value text-primary">
-                                <t t-out="'{:.1f}'.format(dashboard_data['attendance_stats'].get('total_overtime', 0))"/>h
+                                <t t-esc="'{:.1f}'.format(dashboard_data['attendance_stats'].get('total_overtime', 0))"/>h
                             </div>
                             <div class="stat-label">Total Overtime</div>
                         </div>
                         <div class="stat-card info">
                             <i class="fa fa-business-time stat-icon info"></i>
                             <div class="stat-value text-info">
-                                <t t-out="'{:.0f}'.format(dashboard_data['attendance_stats'].get('total_worked_hours', 0))"/>h
+                                <t t-esc="'{:.0f}'.format(dashboard_data['attendance_stats'].get('total_worked_hours', 0))"/>h
                             </div>
                             <div class="stat-label">Total Worked Hours</div>
                         </div>
@@ -552,22 +553,22 @@
                                     <t t-foreach="dashboard_data['top_employees'][:10]" t-as="emp">
                                         <tr>
                                             <td>
-                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="emp['device_id_num']"/>]</small> </t>
-                                                <strong t-out="emp['employee']"/>
+                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="emp['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="emp['employee']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-primary" t-out="emp['count']"/>
+                                                <span class="badge badge-primary" t-esc="emp['count']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-danger" t-if="emp['missing_checkout'] > 0" t-out="emp['missing_checkout']"/>
+                                                <span class="badge badge-danger" t-if="emp['missing_checkout'] > 0" t-esc="emp['missing_checkout']"/>
                                                 <span t-else="" style="color: #a0aec0;">-</span>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-warning" t-if="emp['duplicate_checkin'] > 0" t-out="emp['duplicate_checkin']"/>
+                                                <span class="badge badge-warning" t-if="emp['duplicate_checkin'] > 0" t-esc="emp['duplicate_checkin']"/>
                                                 <span t-else="" style="color: #a0aec0;">-</span>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-info" t-if="emp['missing_checkin'] > 0" t-out="emp['missing_checkin']"/>
+                                                <span class="badge badge-info" t-if="emp['missing_checkin'] > 0" t-esc="emp['missing_checkin']"/>
                                                 <span t-else="" style="color: #a0aec0;">-</span>
                                             </td>
                                         </tr>
@@ -608,21 +609,21 @@
                                 <tbody>
                                     <t t-foreach="dashboard_data['recent_anomalies']" t-as="anomaly">
                                         <tr>
-                                            <td><small t-out="anomaly['date']"/></td>
+                                            <td><small t-esc="anomaly['date']"/></td>
                                             <td>
-                                                <t t-if="anomaly.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="anomaly['device_id_num']"/>]</small> </t>
-                                                <strong t-out="anomaly['employee']"/>
+                                                <t t-if="anomaly.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="anomaly['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="anomaly['employee']"/>
                                             </td>
                                             <td>
-                                                <span class="badge badge-danger" t-if="anomaly['type'] == 'Missing Check-out'" t-out="anomaly['type']"/>
-                                                <span class="badge badge-warning" t-elif="anomaly['type'] == 'Duplicate Check-in'" t-out="anomaly['type']"/>
-                                                <span class="badge badge-info" t-else="" t-out="anomaly['type']"/>
+                                                <span class="badge badge-danger" t-if="anomaly['type'] == 'Missing Check-out'" t-esc="anomaly['type']"/>
+                                                <span class="badge badge-warning" t-elif="anomaly['type'] == 'Duplicate Check-in'" t-esc="anomaly['type']"/>
+                                                <span class="badge badge-info" t-else="" t-esc="anomaly['type']"/>
                                             </td>
                                             <td class="text-center">
                                                 <small>
-                                                    <span style="color: #48bb78; font-weight: 600;" t-out="anomaly['checkin_count']"/>
+                                                    <span style="color: #48bb78; font-weight: 600;" t-esc="anomaly['checkin_count']"/>
                                                     <span>/</span>
-                                                    <span style="color: #f56565; font-weight: 600;" t-out="anomaly['checkout_count']"/>
+                                                    <span style="color: #f56565; font-weight: 600;" t-esc="anomaly['checkout_count']"/>
                                                 </small>
                                             </td>
                                         </tr>
@@ -671,17 +672,17 @@
                                     <t t-foreach="dashboard_data['top_present']" t-as="emp">
                                         <tr>
                                             <td>
-                                                <span class="rank-badge" t-out="emp_index + 1"/>
+                                                <span class="rank-badge" t-esc="emp_index + 1"/>
                                             </td>
                                             <td>
-                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="emp['device_id_num']"/>]</small> </t>
-                                                <strong t-out="emp['employee_name']"/>
+                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="emp['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="emp['employee_name']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-success" t-out="emp['present_count']"/>
+                                                <span class="badge badge-success" t-esc="emp['present_count']"/>
                                             </td>
                                             <td class="text-center">
-                                                <t t-out="'{:.1f}'.format(emp['total_worked_hours'])"/>h
+                                                <t t-esc="'{:.1f}'.format(emp['total_worked_hours'])"/>h
                                             </td>
                                         </tr>
                                     </t>
@@ -722,17 +723,17 @@
                                     <t t-foreach="dashboard_data['top_absent']" t-as="emp">
                                         <tr>
                                             <td>
-                                                <span class="rank-badge rank-warning" t-out="emp_index + 1"/>
+                                                <span class="rank-badge rank-warning" t-esc="emp_index + 1"/>
                                             </td>
                                             <td>
-                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="emp['device_id_num']"/>]</small> </t>
-                                                <strong t-out="emp['employee_name']"/>
+                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="emp['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="emp['employee_name']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-danger" t-out="emp['absent_count']"/>
+                                                <span class="badge badge-danger" t-esc="emp['absent_count']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span t-out="emp['present_count']"/>
+                                                <span t-esc="emp['present_count']"/>
                                             </td>
                                         </tr>
                                     </t>
@@ -775,24 +776,24 @@
                                     <t t-foreach="dashboard_data['top_late']" t-as="emp">
                                         <tr>
                                             <td>
-                                                <span class="rank-badge rank-warning" t-out="emp_index + 1"/>
+                                                <span class="rank-badge rank-warning" t-esc="emp_index + 1"/>
                                             </td>
                                             <td>
-                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="emp['device_id_num']"/>]</small> </t>
-                                                <strong t-out="emp['employee_name']"/>
+                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="emp['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="emp['employee_name']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-warning" t-out="emp['late_count']"/>
+                                                <span class="badge badge-warning" t-esc="emp['late_count']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span t-out="emp['on_time_count']"/>
+                                                <span t-esc="emp['on_time_count']"/>
                                             </td>
                                             <td class="text-center">
-                                                <strong t-out="emp['total_present_days']"/>
+                                                <strong t-esc="emp['total_present_days']"/>
                                             </td>
                                             <td class="text-center">
                                                 <span class="badge" style="background: #f59e0b; color: white;">
-                                                    <t t-out="'{:.1f}%'.format(emp['late_percentage'])"/>
+                                                    <t t-esc="'{:.1f}%'.format(emp['late_percentage'])"/>
                                                 </span>
                                             </td>
                                         </tr>
@@ -834,17 +835,17 @@
                                     <t t-foreach="dashboard_data['top_on_time']" t-as="emp">
                                         <tr>
                                             <td>
-                                                <span class="rank-badge rank-success" t-out="emp_index + 1"/>
+                                                <span class="rank-badge rank-success" t-esc="emp_index + 1"/>
                                             </td>
                                             <td>
-                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="emp['device_id_num']"/>]</small> </t>
-                                                <strong t-out="emp['employee_name']"/>
+                                                <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="emp['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="emp['employee_name']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge" style="background: #8b5cf6; color: white;" t-out="emp['on_time_count']"/>
+                                                <span class="badge" style="background: #8b5cf6; color: white;" t-esc="emp['on_time_count']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span t-out="emp['late_count']"/>
+                                                <span t-esc="emp['late_count']"/>
                                             </td>
                                         </tr>
                                     </t>
@@ -875,27 +876,27 @@
                     <div class="stats-grid">
                         <div class="stat-card" style="border-left-color: #f59e0b;">
                             <i class="fa fa-exclamation-circle stat-icon" style="color: #f59e0b;"></i>
-                            <div class="stat-value" style="color: #f59e0b;" t-out="dashboard_data['late_check_in_stats']['total_incidents']">0</div>
+                            <div class="stat-value" style="color: #f59e0b;" t-esc="dashboard_data['late_check_in_stats']['total_incidents']">0</div>
                             <div class="stat-label">Total Late Incidents</div>
                         </div>
                         <div class="stat-card danger">
                             <i class="fa fa-money-bill-wave stat-icon danger"></i>
                             <div class="stat-value text-danger">
-                                <t t-out="'{:,.0f}'.format(dashboard_data['late_check_in_stats']['total_penalty'])"/> ৳
+                                <t t-esc="'{:,.0f}'.format(dashboard_data['late_check_in_stats']['total_penalty'])"/> ৳
                             </div>
                             <div class="stat-label">Total Penalty Amount</div>
                         </div>
                         <div class="stat-card warning">
                             <i class="fa fa-clock stat-icon warning"></i>
                             <div class="stat-value text-warning">
-                                <t t-out="'{:.1f}'.format(dashboard_data['late_check_in_stats']['avg_late_minutes'])"/> min
+                                <t t-esc="'{:.1f}'.format(dashboard_data['late_check_in_stats']['avg_late_minutes'])"/> min
                             </div>
                             <div class="stat-label">Avg Late Minutes</div>
                         </div>
                         <div class="stat-card info">
                             <i class="fa fa-calculator stat-icon info"></i>
                             <div class="stat-value text-info">
-                                <t t-out="'{:,.0f}'.format(dashboard_data['late_check_in_stats']['avg_penalty'])"/> ৳
+                                <t t-esc="'{:,.0f}'.format(dashboard_data['late_check_in_stats']['avg_penalty'])"/> ৳
                             </div>
                             <div class="stat-label">Avg Penalty/Incident</div>
                         </div>
@@ -905,22 +906,22 @@
                     <div class="stats-grid">
                         <div class="stat-card info">
                             <i class="fa fa-file-alt stat-icon info"></i>
-                            <div class="stat-value text-info" t-out="dashboard_data['late_check_in_stats']['draft']">0</div>
+                            <div class="stat-value text-info" t-esc="dashboard_data['late_check_in_stats']['draft']">0</div>
                             <div class="stat-label">Draft (Pending)</div>
                         </div>
                         <div class="stat-card success">
                             <i class="fa fa-check-circle stat-icon success"></i>
-                            <div class="stat-value text-success" t-out="dashboard_data['late_check_in_stats']['approved']">0</div>
+                            <div class="stat-value text-success" t-esc="dashboard_data['late_check_in_stats']['approved']">0</div>
                             <div class="stat-label">Approved</div>
                         </div>
                         <div class="stat-card danger">
                             <i class="fa fa-times-circle stat-icon danger"></i>
-                            <div class="stat-value text-danger" t-out="dashboard_data['late_check_in_stats']['refused']">0</div>
+                            <div class="stat-value text-danger" t-esc="dashboard_data['late_check_in_stats']['refused']">0</div>
                             <div class="stat-label">Refused</div>
                         </div>
                         <div class="stat-card" style="border-left-color: #6b7280;">
                             <i class="fa fa-coins stat-icon" style="color: #6b7280;"></i>
-                            <div class="stat-value" style="color: #6b7280;" t-out="dashboard_data['late_check_in_stats']['deducted']">0</div>
+                            <div class="stat-value" style="color: #6b7280;" t-esc="dashboard_data['late_check_in_stats']['deducted']">0</div>
                             <div class="stat-label">Deducted</div>
                         </div>
                     </div>
@@ -968,20 +969,20 @@
                                         <t t-foreach="dashboard_data['top_late_employees']" t-as="emp">
                                             <tr>
                                                 <td>
-                                                    <span class="rank-badge rank-warning" t-out="emp_index + 1"/>
+                                                    <span class="rank-badge rank-warning" t-esc="emp_index + 1"/>
                                                 </td>
                                                 <td>
-                                                    <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="emp['device_id_num']"/>]</small> </t>
-                                                    <strong t-out="emp['employee_name']"/>
+                                                    <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="emp['device_id_num']"/>]</small> </t>
+                                                    <strong t-esc="emp['employee_name']"/>
                                                 </td>
                                                 <td class="text-center">
-                                                    <span class="badge badge-warning" t-out="emp['late_count']"/>
+                                                    <span class="badge badge-warning" t-esc="emp['late_count']"/>
                                                 </td>
                                                 <td class="text-center">
-                                                    <t t-out="'{:,.0f}'.format(emp['total_late_minutes'])"/> min
+                                                    <t t-esc="'{:,.0f}'.format(emp['total_late_minutes'])"/> min
                                                 </td>
                                                 <td class="text-center">
-                                                    <t t-out="'{:,.0f}'.format(emp['total_penalty'])"/> ৳
+                                                    <t t-esc="'{:,.0f}'.format(emp['total_penalty'])"/> ৳
                                                 </td>
                                             </tr>
                                         </t>
@@ -1022,18 +1023,18 @@
                                         <t t-foreach="dashboard_data['top_penalty_employees']" t-as="emp">
                                             <tr>
                                                 <td>
-                                                    <span class="rank-badge" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);" t-out="emp_index + 1"/>
+                                                    <span class="rank-badge" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);" t-esc="emp_index + 1"/>
                                                 </td>
                                                 <td>
-                                                    <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="emp['device_id_num']"/>]</small> </t>
-                                                    <strong t-out="emp['employee_name']"/>
+                                                    <t t-if="emp.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="emp['device_id_num']"/>]</small> </t>
+                                                    <strong t-esc="emp['employee_name']"/>
                                                 </td>
                                                 <td class="text-center">
-                                                    <span t-out="emp['late_count']"/>
+                                                    <span t-esc="emp['late_count']"/>
                                                 </td>
                                                 <td class="text-center">
                                                     <span class="badge badge-danger">
-                                                        <t t-out="'{:,.0f}'.format(emp['total_penalty'])"/> ৳
+                                                        <t t-esc="'{:,.0f}'.format(emp['total_penalty'])"/> ৳
                                                     </span>
                                                 </td>
                                             </tr>
@@ -1077,25 +1078,25 @@
                                 <tbody>
                                     <t t-foreach="dashboard_data['recent_late_records']" t-as="late">
                                         <tr>
-                                            <td><small t-out="late['date']"/></td>
+                                            <td><small t-esc="late['date']"/></td>
                                             <td>
-                                                <t t-if="late.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="late['device_id_num']"/>]</small> </t>
-                                                <strong t-out="late['employee']"/>
+                                                <t t-if="late.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="late['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="late['employee']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-warning" t-out="late['late_minutes']"/> min
+                                                <span class="badge badge-warning" t-esc="late['late_minutes']"/> min
                                             </td>
                                             <td class="text-center">
-                                                <t t-out="late['actual_late_minutes']"/> min
+                                                <t t-esc="late['actual_late_minutes']"/> min
                                             </td>
                                             <td class="text-center">
-                                                <strong><t t-out="'{:,.0f}'.format(late['penalty_amount'])"/> ৳</strong>
+                                                <strong><t t-esc="'{:,.0f}'.format(late['penalty_amount'])"/> ৳</strong>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge badge-info" t-if="late['state'] == 'draft'" t-out="late['state_label']"/>
-                                                <span class="badge badge-success" t-elif="late['state'] == 'approved'" t-out="late['state_label']"/>
-                                                <span class="badge badge-danger" t-elif="late['state'] == 'refused'" t-out="late['state_label']"/>
-                                                <span class="badge" style="background: #6b7280; color: white;" t-else="" t-out="late['state_label']"/>
+                                                <span class="badge badge-info" t-if="late['state'] == 'draft'" t-esc="late['state_label']"/>
+                                                <span class="badge badge-success" t-elif="late['state'] == 'approved'" t-esc="late['state_label']"/>
+                                                <span class="badge badge-danger" t-elif="late['state'] == 'refused'" t-esc="late['state_label']"/>
+                                                <span class="badge" style="background: #6b7280; color: white;" t-else="" t-esc="late['state_label']"/>
                                             </td>
                                         </tr>
                                     </t>
@@ -1137,24 +1138,24 @@
                                     <t t-foreach="dashboard_data['employee_leave_list']" t-as="emp_leave">
                                         <tr>
                                             <td>
-                                                <t t-if="emp_leave.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="emp_leave['device_id_num']"/>]</small> </t>
-                                                <strong t-out="emp_leave['employee_name']"/>
+                                                <t t-if="emp_leave.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="emp_leave['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="emp_leave['employee_name']"/>
                                             </td>
                                             <td class="text-center">
-                                                <span class="badge" style="background: #f59e0b; color: white;" t-out="emp_leave['leave_days']"/>
+                                                <span class="badge" style="background: #f59e0b; color: white;" t-esc="emp_leave['leave_days']"/>
                                             </td>
                                             <td class="text-center">
-                                                <t t-out="'{:.1f}h'.format(emp_leave['leave_hours'])"/>
+                                                <t t-esc="'{:.1f}h'.format(emp_leave['leave_hours'])"/>
                                             </td>
                                             <td>
                                                 <t t-foreach="emp_leave['leave_dates'][:5]" t-as="leave_date">
                                                     <span class="badge badge-info" style="margin: 2px;">
-                                                        <t t-out="leave_date['date']"/> - <t t-out="leave_date['leave_type']"/>
+                                                        <t t-esc="leave_date['date']"/> - <t t-esc="leave_date['leave_type']"/>
                                                     </span>
                                                 </t>
                                                 <t t-if="len(emp_leave['leave_dates']) &gt; 5">
                                                     <span class="badge badge-secondary" style="margin: 2px;">
-                                                        +<t t-out="len(emp_leave['leave_dates']) - 5"/> more
+                                                        +<t t-esc="len(emp_leave['leave_dates']) - 5"/> more
                                                     </span>
                                                 </t>
                                             </td>
@@ -1187,17 +1188,17 @@
                     <div class="stats-grid">
                         <div class="stat-card" style="border-left-color: #8b5cf6;">
                             <i class="fa fa-hand-pointer stat-icon" style="color: #8b5cf6;"></i>
-                            <div class="stat-value" style="color: #8b5cf6;" t-out="dashboard_data['manual_attendance_stats']['total_manual_entries']">0</div>
+                            <div class="stat-value" style="color: #8b5cf6;" t-esc="dashboard_data['manual_attendance_stats']['total_manual_entries']">0</div>
                             <div class="stat-label">Total Manual Entries</div>
                         </div>
                         <div class="stat-card danger">
                             <i class="fa fa-exclamation-triangle stat-icon danger"></i>
-                            <div class="stat-value text-danger" t-out="dashboard_data['manual_attendance_stats']['manual_missing_checkout']">0</div>
+                            <div class="stat-value text-danger" t-esc="dashboard_data['manual_attendance_stats']['manual_missing_checkout']">0</div>
                             <div class="stat-label">Missing Check-outs</div>
                         </div>
                         <div class="stat-card warning">
                             <i class="fa fa-clock stat-icon warning"></i>
-                            <div class="stat-value text-warning" t-out="dashboard_data['manual_attendance_stats']['manual_invalid_time']">0</div>
+                            <div class="stat-value text-warning" t-esc="dashboard_data['manual_attendance_stats']['manual_invalid_time']">0</div>
                             <div class="stat-label">Invalid Time Entries</div>
                         </div>
                     </div>
@@ -1219,16 +1220,16 @@
                                 <tbody>
                                     <t t-foreach="dashboard_data['manual_attendance_list'][:20]" t-as="manual">
                                         <tr>
-                                            <td><small t-out="manual['date']"/></td>
+                                            <td><small t-esc="manual['date']"/></td>
                                             <td>
-                                                <t t-if="manual.get('device_id_num')"><small style="color:#9ca3af;">[<t t-out="manual['device_id_num']"/>]</small> </t>
-                                                <strong t-out="manual['employee']"/>
+                                                <t t-if="manual.get('device_id_num')"><small style="color:#9ca3af;">[<t t-esc="manual['device_id_num']"/>]</small> </t>
+                                                <strong t-esc="manual['employee']"/>
                                             </td>
-                                            <td><small t-out="manual['check_in']"/></td>
-                                            <td><small t-out="manual['check_out']"/></td>
+                                            <td><small t-esc="manual['check_in']"/></td>
+                                            <td><small t-esc="manual['check_out']"/></td>
                                             <td>
                                                 <span class="badge" style="background: #8b5cf6; color: white;">
-                                                    <i class="fa fa-hand-pointer"/> <t t-out="manual['source']"/>
+                                                    <i class="fa fa-hand-pointer"/> <t t-esc="manual['source']"/>
                                                 </span>
                                             </td>
                                             <td class="text-center">
@@ -1479,7 +1480,7 @@
                 function setActiveButton() {
                     // Default to month if nothing specified
                     const buttons = document.querySelectorAll('.btn-filter');
-                    buttons.forEach(btn =&gt; btn.classList.remove('active'));
+                    buttons.forEach(btn => btn.classList.remove('active'));
                     document.querySelector('.btn-filter[data-range="month"]').classList.add('active');
                 }
 
@@ -1503,7 +1504,7 @@
 
                     // Update active button
                     const buttons = document.querySelectorAll('.btn-filter');
-                    buttons.forEach(btn =&gt; btn.classList.remove('active'));
+                    buttons.forEach(btn => btn.classList.remove('active'));
                     document.querySelector('.btn-filter[data-range="custom"]').classList.add('active');
                 }
 
@@ -1533,7 +1534,7 @@
 
                     // Update active button
                     const buttons = document.querySelectorAll('.btn-filter');
-                    buttons.forEach(btn =&gt; btn.classList.remove('active'));
+                    buttons.forEach(btn => btn.classList.remove('active'));
                     document.querySelector('.btn-filter[data-range="' + range + '"]').classList.add('active');
 
                     // Hide custom range selector
@@ -1552,7 +1553,7 @@
                         return;
                     }
 
-                    if (startDate &gt; endDate) {
+                    if (startDate > endDate) {
                         alert('Start date must be before end date');
                         return;
                     }

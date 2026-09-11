@@ -174,29 +174,9 @@ class AttendanceReportWizard(models.TransientModel):
         # Title
         worksheet.merge_range('A1:M1', 'Monthly Attendance Report', title_format)
         worksheet.write('A2', f'Period: {self.start_date} to {self.end_date}')
-
-        # Everything below the title is laid out with a running cursor rather
-        # than fixed row numbers. The optional notes (departments, device
-        # filter) used to be written at hard-coded positions, and the device
-        # filter banner was merged across A4:M4 -- exactly the row the column
-        # headings were written to. Selecting a device silently wiped every
-        # heading off the report.
-        next_row = 2  # 0-indexed; Excel row 3
-
         if self.department_ids:
             dept_names = ', '.join(self.department_ids.mapped('name'))
-            worksheet.write(next_row, 0, f'Departments: {dept_names}')
-            next_row += 1
-
-        if self.device_ids:
-            device_names = ', '.join(self.device_ids.mapped('name'))
-            worksheet.merge_range(
-                next_row, 0, next_row, 12,
-                f'Device Filter: {device_names} — Only days with a punch from '
-                f'these device(s) counted as Present.',
-                workbook.add_format({'bold': True, 'bg_color': '#D9E1F2',
-                                     'align': 'center', 'border': 1}))
-            next_row += 1
+            worksheet.write('A3', f'Departments: {dept_names}')
 
         # Headers
         headers = [
@@ -206,11 +186,8 @@ class AttendanceReportWizard(models.TransientModel):
             'Overtime', 'Undertime'
         ]
 
-        header_row = next_row
         for col, header in enumerate(headers):
-            worksheet.write(header_row, col, header, header_format)
-        # Freeze the headings so they stay visible while scrolling.
-        worksheet.freeze_panes(header_row + 1, 0)
+            worksheet.write(3, col, header, header_format)
 
         # Get data
         AttendanceSummary = self.env['attendance.summary.analysis']
@@ -239,8 +216,12 @@ class AttendanceReportWizard(models.TransientModel):
             for emp in employees
         }
 
-        # (The device-filter note is written above, before the headings, so it
-        # can no longer be merged on top of them.)
+        # Device filter note in header
+        if self.device_ids:
+            device_names = ', '.join(self.device_ids.mapped('name'))
+            worksheet.merge_range('A4:M4',
+                f'Device Filter: {device_names} — Only days with a punch from these device(s) counted as Present.',
+                workbook.add_format({'bold': True, 'bg_color': '#D9E1F2', 'align': 'center', 'border': 1}))
 
         # Aggregate by employee
         employee_stats = {}
@@ -291,9 +272,8 @@ class AttendanceReportWizard(models.TransientModel):
             if effective_status in ['present', 'absent']:
                 stats['expected_hours'] += record['expected_hours']
 
-        # Write data — start immediately under the headings, wherever they
-        # ended up (the optional notes above shift them down).
-        row = header_row + 1
+        # Write data
+        row = 4
         for emp_id, stats in employee_stats.items():
             worksheet.write(row, 0, stats['device_id'], cell_format)
             worksheet.write(row, 1, stats['name'], cell_format)

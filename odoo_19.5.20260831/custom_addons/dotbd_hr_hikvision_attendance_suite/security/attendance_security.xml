@@ -1,3 +1,4 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data>
         <!-- User Group: Basic Employee - View Own Attendance Only -->
@@ -21,14 +22,14 @@
             <field name="sequence">16</field>
         </record>
 
-        <!-- Payroll backend access (models, records) &#8212; implied by Manager/Admin -->
-        <!-- Note: category_id removed &#8212; res.groups.category_id no longer exists in Odoo 19 -->
+        <!-- Payroll backend access (models, records) — implied by Manager/Admin -->
+        <!-- Note: category_id removed — res.groups.category_id no longer exists in Odoo 19 -->
         <record id="group_payroll_access" model="res.groups">
             <field name="name">Hikvision Payroll Access</field>
             <field name="comment">Users with this group have access to payroll features.</field>
         </record>
 
-        <!-- Payroll MENU VISIBILITY &#8212; standalone, no implied_ids.
+        <!-- Payroll MENU VISIBILITY — standalone, no implied_ids.
              Controls whether DotBD Payroll menus appear per user.
              Since nothing implies it, removing stays removed (unlike
              group_payroll_access which is re-added via manager implied_ids).
@@ -51,6 +52,166 @@
             <field name="name">Hikvision Attendance: Administrator</field>
             <field name="implied_ids" eval="[(4, ref('group_attendance_manager')), (4, ref('base.group_system'))]"/>
             <field name="comment">System administrators have unrestricted access to all attendance features and configurations</field>
+        </record>
+
+        <!-- Record Rules for Employees - Own Records Only -->
+        <record id="attendance_record_rule_employee_own" model="ir.rule">
+            <field name="name">Employee: Own Attendance Records</field>
+            <field name="model_id" ref="hr_attendance.model_hr_attendance"/>
+            <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_employee'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Late Check-in - Own Records Only -->
+        <record id="late_checkin_record_rule_employee_own" model="ir.rule">
+            <field name="name">Employee: Own Late Check-in Records</field>
+            <field name="model_id" ref="model_late_check_in"/>
+            <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_employee'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Officers and Managers - All Records -->
+        <record id="attendance_record_rule_manager_all" model="ir.rule">
+            <field name="name">Manager: All Attendance Records</field>
+            <field name="model_id" ref="hr_attendance.model_hr_attendance"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_officer'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Late Check-in - Officers and Managers -->
+        <record id="late_checkin_record_rule_manager_all" model="ir.rule">
+            <field name="name">Manager: All Late Check-in Records</field>
+            <field name="model_id" ref="model_late_check_in"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_officer'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Record Rules for Biometric Devices - Manager Access Only -->
+        <record id="biometric_device_record_rule_manager" model="ir.rule">
+            <field name="name">Manager: Biometric Device Configuration</field>
+            <field name="model_id" ref="model_biometric_device_details"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Record Rules for Biometric Devices - Officer Read-Only -->
+        <record id="biometric_device_record_rule_officer" model="ir.rule">
+            <field name="name">Officer: Biometric Device Read-Only</field>
+            <field name="model_id" ref="model_biometric_device_details"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_officer'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Hikvision Machine Attendance - Employee Own Records -->
+        <record id="hikvision_machine_attendance_employee_own" model="ir.rule">
+            <field name="name">Employee: Own Machine Attendance</field>
+            <field name="model_id" ref="model_hikvision_machine_attendance"/>
+            <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_employee'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Hikvision Machine Attendance - Officer Access -->
+        <record id="hikvision_machine_attendance_officer_all" model="ir.rule">
+            <field name="name">Officer: All Machine Attendance</field>
+            <field name="model_id" ref="model_hikvision_machine_attendance"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_officer'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Attendance Anomaly - Employee Own Records -->
+        <record id="attendance_anomaly_employee_own" model="ir.rule">
+            <field name="name">Employee: Own Attendance Anomalies</field>
+            <field name="model_id" ref="model_attendance_anomaly_analysis"/>
+            <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_employee'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Attendance Anomaly - Officer Access -->
+        <record id="attendance_anomaly_officer_all" model="ir.rule">
+            <field name="name">Officer: All Attendance Anomalies</field>
+            <field name="model_id" ref="model_attendance_anomaly_analysis"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_officer'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Daily Attendance - Employee Own Records -->
+        <record id="daily_attendance_employee_own" model="ir.rule">
+            <field name="name">Employee: Own Daily Attendance</field>
+            <field name="model_id" ref="model_daily_attendance"/>
+            <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_employee'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record Rules for Daily Attendance - Officer Access -->
+        <record id="daily_attendance_officer_all" model="ir.rule">
+            <field name="name">Officer: All Daily Attendance</field>
+            <field name="model_id" ref="model_daily_attendance"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_attendance_officer'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Multi-Company Rules for Biometric Devices -->
+        <record id="biometric_device_multicompany_rule" model="ir.rule">
+            <field name="name">Multi-Company: Biometric Devices</field>
+            <field name="model_id" ref="model_biometric_device_details"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
+        </record>
+
+        <!-- Multi-Company Rules for Attendance Records -->
+        <record id="attendance_multicompany_rule" model="ir.rule">
+            <field name="name">Multi-Company: Attendance Records</field>
+            <field name="model_id" ref="hr_attendance.model_hr_attendance"/>
+            <field name="domain_force">['|', ('employee_id.company_id', '=', False), ('employee_id.company_id', 'in', company_ids)]</field>
+            <field name="global" eval="True"/>
         </record>
 
         <!-- Field-Level Security: Hide sensitive device fields from employees -->

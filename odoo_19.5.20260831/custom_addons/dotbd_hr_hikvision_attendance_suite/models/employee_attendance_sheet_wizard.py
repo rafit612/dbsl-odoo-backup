@@ -153,7 +153,7 @@ class EmployeeAttendanceSheetWizard(models.TransientModel):
         key = self._export_flag_key()
         with odoo_registry(db).cursor() as cr:
             env2 = api.Environment(cr, uid, self.env.context)
-            env2['ir.config_parameter'].set_str(key, datetime.now().isoformat() if running else '')
+            env2['ir.config_parameter'].set_param(key, datetime.now().isoformat() if running else '')
             cr.commit()
 
     def action_generate_report(self):
@@ -396,7 +396,7 @@ class EmployeeAttendanceSheetWizard(models.TransientModel):
         _day_codes = {0: 'mon', 1: 'tue', 2: 'wed', 3: 'thu', 4: 'fri', 5: 'sat', 6: 'sun'}
         weekend_days = set()
         for _num, _code in _day_codes.items():
-            if ICP.get_str(f'dotbd_hr_hikvision_attendance_suite.weekend_{_code}', 'False') in ('True', '1', 'true'):
+            if ICP.get_param(f'dotbd_hr_hikvision_attendance_suite.weekend_{_code}', 'False') in ('True', '1', 'true'):
                 weekend_days.add(_num)
         # weekend_configured: True when ANY weekend param record exists in the DB,
         # meaning settings were saved at least once (even with all boxes unchecked).
@@ -1228,7 +1228,7 @@ class EmployeeAttendanceSheetWizard(models.TransientModel):
         _day_codes = {0: 'mon', 1: 'tue', 2: 'wed', 3: 'thu', 4: 'fri', 5: 'sat', 6: 'sun'}
         weekend_days = set()
         for _num, _code in _day_codes.items():
-            if ICP.get_str(f'dotbd_hr_hikvision_attendance_suite.weekend_{_code}', 'False') in ('True', '1', 'true'):
+            if ICP.get_param(f'dotbd_hr_hikvision_attendance_suite.weekend_{_code}', 'False') in ('True', '1', 'true'):
                 weekend_days.add(_num)
         # weekend_configured: True when ANY weekend param record exists in the DB,
         # meaning settings were saved at least once (even with all boxes unchecked).
@@ -1733,7 +1733,7 @@ class EmployeeAttendanceSheetWizard(models.TransientModel):
         _day_codes = {0: 'mon', 1: 'tue', 2: 'wed', 3: 'thu', 4: 'fri', 5: 'sat', 6: 'sun'}
         weekend_days = set()
         for _num, _code in _day_codes.items():
-            if ICP.get_str(f'dotbd_hr_hikvision_attendance_suite.weekend_{_code}', 'False') in ('True', '1', 'true'):
+            if ICP.get_param(f'dotbd_hr_hikvision_attendance_suite.weekend_{_code}', 'False') in ('True', '1', 'true'):
                 weekend_days.add(_num)
         if not weekend_days:
             weekend_days = {4, 5}

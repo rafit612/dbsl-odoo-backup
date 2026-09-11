@@ -177,7 +177,13 @@
                                         stay free.
                                     </div>
                                     <div class="mt-3">
+                                        <a href="/hotel/find">Find your reservation</a>
+                                    </div>
+                                    <div class="mt-2">
                                         <a href="/hotel/cancel">Cancel an existing booking</a>
+                                    </div>
+                                    <div class="mt-2">
+                                        <a href="/hotel/corporate">Booking for a group or company?</a>
                                     </div>
                                 </div>
                             </div>
@@ -810,10 +816,14 @@
                 <section class="container py-5">
                     <div class="row justify-content-center">
                         <div class="col-lg-7 text-center">
-                            <i class="oi oi-4x text-success mb-3" data-icon="check_circle"></i>
+                            <i t-attf-class="oi oi-4x mb-3 #{'text-success' if booking.state in ('confirmed', 'checked_in') else 'text-warning'}"
+                               t-attf-data-icon="#{'check_circle' if booking.state in ('confirmed', 'checked_in') else 'hourglass_bottom'}"></i>
                             <h2>
                                 <t t-if="booking.state in ('confirmed', 'checked_in')">
                                     Your booking is confirmed
+                                </t>
+                                <t t-elif="booking.state == 'pending_payment'">
+                                    Your room is held -- confirm to keep it
                                 </t>
                                 <t t-else="">
                                     Thank you
@@ -823,10 +833,29 @@
                                 Reservation <strong t-out="booking.name"/>
                             </p>
                             <div t-if="booking.state == 'pending_payment'"
-                                 class="alert alert-warning">
-                                We have not yet seen the advance clear. Your rooms
-                                are not held until it does. If you have just paid,
-                                give it a few minutes and refresh this page.
+                                 class="alert alert-warning text-start">
+                                <p class="mb-2">
+                                    Your room is held temporarily, until
+                                    <strong><span t-field="booking.hold_expires_at"/></strong>.
+                                    Confirm it by paying the deposit online, or
+                                    by calling or messaging us before then --
+                                    whichever comes first. If nobody confirms
+                                    it in time, the hold is released
+                                    automatically and the room goes back on
+                                    sale.
+                                </p>
+                                <p class="mb-0 small">
+                                    Already paid? Give it a few minutes and
+                                    refresh this page.
+                                </p>
+                            </div>
+                            <div t-if="booking.state == 'cancelled' and booking.hold_expired"
+                                 class="alert alert-secondary">
+                                This reservation was cancelled automatically
+                                because the deposit hold expired before
+                                payment arrived. Book again from
+                                <a href="/hotel">the hotel page</a> if the
+                                rooms are still what you want.
                             </div>
                             <table class="table table-sm text-start mt-4">
                                 <tr>
@@ -860,7 +889,82 @@
                                     </td>
                                 </tr>
                             </table>
-                            <a href="/hotel" class="btn btn-secondary mt-3">Back to the hotel</a>
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <a t-if="booking.state == 'pending_payment'"
+                                   t-attf-href="/hotel/booking/#{booking.id}/pay?access_token=#{access_token}"
+                                   class="btn btn-primary">
+                                    Pay Deposit Now
+                                </a>
+                                <a t-if="booking.state == 'pending_payment' and hotel_property.partner_id.phone"
+                                   t-attf-href="tel:#{hotel_property.partner_id.phone}"
+                                   class="btn btn-outline-primary">
+                                    Call <t t-out="hotel_property.partner_id.phone"/>
+                                </a>
+                                <a t-if="booking.state == 'pending_payment' and whatsapp_url"
+                                   t-att-href="whatsapp_url"
+                                   target="_blank" class="btn btn-outline-success">
+                                    <i class="oi me-1" data-icon="chat_bubble"></i>Message us on WhatsApp
+                                </a>
+                                <a href="/hotel" class="btn btn-secondary">Back to the hotel</a>
+                                <a t-if="booking.state not in ('cancelled', 'checked_out', 'done', 'cancel_requested')"
+                                   href="/hotel/cancel" class="btn btn-outline-danger">
+                                    Cancel this Booking
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Find a booking ================= -->
+    <template id="website_hotel_find" name="Find a Booking">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-6">
+                            <h2>Find Your Reservation</h2>
+                            <p class="text-muted">
+                                Closed the tab before finishing, or lost the
+                                link from your confirmation email? Enter your
+                                reservation reference along with the mobile
+                                number or email you booked with, and we will
+                                take you straight back to it.
+                            </p>
+                            <div t-if="error" class="alert alert-warning">
+                                <t t-out="error"/>
+                            </div>
+                            <form action="/hotel/find/submit" method="post" class="card p-3">
+                                <input type="hidden" name="csrf_token"
+                                       t-att-value="request.csrf_token()"/>
+                                <div class="mb-3">
+                                    <label class="form-label" for="reference">
+                                        Reservation reference <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" class="form-control" id="reference"
+                                           name="reference" required="required"
+                                           t-att-value="values.get('reference', '')"
+                                           placeholder="e.g. CXB/2026/00042"/>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="contact">
+                                        Mobile or email <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" class="form-control" id="contact"
+                                           name="contact" required="required"
+                                           t-att-value="values.get('contact', '')"/>
+                                </div>
+                                <button type="submit" class="btn btn-primary">
+                                    Find My Booking
+                                </button>
+                            </form>
+                            <p class="text-muted small mt-3">
+                                Don't have the reference either? Call us and
+                                we will look it up by your name and mobile
+                                number.
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -956,6 +1060,128 @@
                         Please call us and we will sort it out.
                     </p>
                     <a href="/hotel" class="btn btn-primary">Back to the hotel</a>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Corporate booking inquiry ================= -->
+    <template id="website_hotel_corporate" name="Corporate Booking Inquiry">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-7">
+                            <t t-if="submitted">
+                                <div class="text-center">
+                                    <i class="oi oi-4x text-success mb-3" data-icon="check_circle"></i>
+                                    <h2>Thank you</h2>
+                                    <p class="lead">
+                                        We have your request, reference
+                                        <strong t-out="booking.name"/>. Our team
+                                        will get back to you shortly to work out
+                                        rooms, rates and dates.
+                                    </p>
+                                    <a href="/hotel" class="btn btn-secondary mt-2">Back to the hotel</a>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <h2>Corporate &amp; Group Bookings</h2>
+                                <p class="text-muted">
+                                    Booking rooms for a conference, a crew, or a
+                                    group event? Tell us what you need and we
+                                    will get back to you with availability and a
+                                    rate -- no need to book each room online one
+                                    by one.
+                                </p>
+                                <div t-if="errors.get('dates')" class="alert alert-warning">
+                                    <t t-out="errors['dates']"/>
+                                </div>
+                                <form action="/hotel/corporate/submit" method="post" class="card p-4">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <div class="row g-3">
+                                        <div class="col-md-6" t-if="len(properties) &gt; 1">
+                                            <label class="form-label" for="property_id">Property</label>
+                                            <select class="form-select" id="property_id" name="property_id">
+                                                <option t-foreach="properties" t-as="p" t-att-value="p.id">
+                                                    <t t-out="p.name"/>
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="company_name">
+                                                Company name <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="text" class="form-control"
+                                                   t-att-class="'form-control is-invalid' if errors.get('company_name') else 'form-control'"
+                                                   id="company_name" name="company_name" required="required"
+                                                   t-att-value="values.get('company_name', '')"/>
+                                            <div t-if="errors.get('company_name')" class="invalid-feedback" t-out="errors['company_name']"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="contact_name">
+                                                Contact person <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="text"
+                                                   t-att-class="'form-control is-invalid' if errors.get('contact_name') else 'form-control'"
+                                                   id="contact_name" name="contact_name" required="required"
+                                                   t-att-value="values.get('contact_name', '')"/>
+                                            <div t-if="errors.get('contact_name')" class="invalid-feedback" t-out="errors['contact_name']"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="contact_email">Email</label>
+                                            <input type="email"
+                                                   t-att-class="'form-control is-invalid' if errors.get('contact_email') else 'form-control'"
+                                                   id="contact_email" name="contact_email"
+                                                   t-att-value="values.get('contact_email', '')"/>
+                                            <div t-if="errors.get('contact_email')" class="invalid-feedback" t-out="errors['contact_email']"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="contact_mobile">Mobile</label>
+                                            <input type="text" class="form-control" id="contact_mobile"
+                                                   name="contact_mobile" t-att-value="values.get('contact_mobile', '')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="date_from">
+                                                Arrival <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="date" class="form-control" id="date_from"
+                                                   name="date_from" required="required"
+                                                   t-att-value="values.get('date_from', '')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="date_to">
+                                                Departure <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="date" class="form-control" id="date_to"
+                                                   name="date_to" required="required"
+                                                   t-att-value="values.get('date_to', '')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="rooms_needed">Rooms needed</label>
+                                            <input type="number" class="form-control" id="rooms_needed"
+                                                   name="rooms_needed" min="1"
+                                                   t-att-value="values.get('rooms_needed', '1')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="guests_estimate">Total guests (approx.)</label>
+                                            <input type="number" class="form-control" id="guests_estimate"
+                                                   name="guests_estimate" min="1"
+                                                   t-att-value="values.get('guests_estimate', '1')"/>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label" for="message">Tell us more</label>
+                                            <textarea class="form-control" id="message" name="message"
+                                                      rows="4"><t t-out="values.get('message', '')"/></textarea>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary mt-4">
+                                        Send Inquiry
+                                    </button>
+                                </form>
+                            </t>
+                        </div>
+                    </div>
                 </section>
             </div>
         </t>

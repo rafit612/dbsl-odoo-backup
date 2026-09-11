@@ -3,13 +3,11 @@
 //  Dot BD Solutions Limited – Payroll Dashboard
 //  OWL 2 Component for Odoo 18
 // ---------------------------------------------------------------------------
-import { Component, onMounted, onWillUnmount, proxy, usePlugin } from "@odoo/owl";
-import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
+import { Component, useState, onMounted, onWillUnmount, useRef } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { loadJS } from "@web/core/assets";
-import { useRef } from "@web/owl2/utils";
 
 const GROUP_BY_LABELS = {
     department:    'Department',
@@ -33,7 +31,7 @@ export class PayrollDashboard extends Component {
 
     setup() {
         this.action       = useService("action");
-        this.notification = usePlugin(NotificationPlugin);
+        this.notification = useService("notification");
 
         this.groupChartRef  = useRef("groupChart");
         this.trendChartRef  = useRef("trendChart");
@@ -44,7 +42,7 @@ export class PayrollDashboard extends Component {
         this._statusChartInst = null;
 
         const now = new Date();
-        this.state = proxy({
+        this.state = useState({
             loading: true,
             // ── Filters ───────────────────────────────────────────────────
             month:         now.getMonth() + 1,

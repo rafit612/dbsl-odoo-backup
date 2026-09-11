@@ -105,3 +105,27 @@ shopify/*.log
 a2z_migration/out/
 a2z_migration/__pycache__/
 a2z_migration/*/__pycache__/
+
+# --- Flutter / Android apps (kormi_hr/app, mobo/*) -----------------------------
+# Build outputs are regenerable and huge (a debug APK is ~270 MB; GitHub
+# rejects files over 100 MB). Signing material never belongs in git.
+**/build/
+**/.dart_tool/
+**/.gradle/
+**/ios/Pods/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/android/local.properties
+*.apk
+*.aab
+key.properties
+*.jks
+*.keystore
+
+# --- Root-level Odoo filestore of the test databases (binary attachments) ----
+/data-dir/
+
+# --- Local checkpoints / backups ----------------------------------------------
+kormi_hr/.checkpoints/
+*.tar.gz
+*.bak

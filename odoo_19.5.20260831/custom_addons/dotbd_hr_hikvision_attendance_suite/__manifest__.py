@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'Hikvision Biometric HR Attendance Suite and Payroll',
-    'version': '19.5.2.1.10',
+    'version': '19.0.2.1.10',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with Hikvision Biometric Integration, "
@@ -89,7 +89,7 @@ Support
     'support': 'info@dotbdsolutions.com',
 
     # Pricing Information (Odoo Apps Store)
-    'price': 200.99,
+    'price': 89.99,
     'currency': 'USD',
 
     # Technical Information
@@ -115,6 +115,7 @@ Support
     # Data Files
     'data': [
         'security/attendance_security.xml',
+        'security/ir.model.access.csv',
         'data/ir_cron_biometric.xml',
         'data/late_check_in_data.xml',
         'data/hr_leave_type_default_codes.xml',
@@ -178,7 +179,6 @@ Support
         # Attendance Statement â€” native payroll bridge
         # QWeb template + report action consolidated into views file
         'views/dotbd_attendance_statement_views.xml',
-        'security/ir.access.csv',
     ],
 
     # Payroll integration: loaded conditionally via post_init_hook if hr_payroll_community is installed

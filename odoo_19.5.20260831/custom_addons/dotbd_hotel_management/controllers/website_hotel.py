@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import logging
 from datetime import date, datetime, timedelta
+from urllib.parse import quote
 
 from odoo import fields, http
 from odoo.exceptions import AccessError, ValidationError
@@ -499,8 +500,12 @@ class WebsiteHotel(http.Controller):
         booking = self._create_website_booking(
             prop, room_type, rooms[0], arrival, departure, adults, children, post,
         )
+        # The confirmation page, not the payment page: a guest who would
+        # rather call or WhatsApp to confirm than pay online needs to see
+        # that choice before being pushed straight into a payment gateway.
+        # It links onward to /pay for whoever does want to pay immediately.
         return request.redirect(
-            f"/hotel/booking/{booking.id}/pay?access_token={booking.access_token}"
+            f"/hotel/booking/{booking.id}/confirmation?access_token={booking.access_token}"
         )
 
     def _create_website_booking(self, prop, room_type, room, arrival,
@@ -599,12 +604,206 @@ class WebsiteHotel(http.Controller):
             return request.render(
                 'dotbd_hotel_management.website_hotel_not_found', {},
             )
+        prop = booking.property_id
+        whatsapp_url = None
+        if prop.whatsapp_number:
+            text = request.env._(
+                "Hi, I would like to confirm reservation %(ref)s",
+                ref=booking.name,
+            )
+            whatsapp_url = (
+                f"https://wa.me/{prop.whatsapp_number}?text={quote(text)}"
+            )
         return request.render(
             'dotbd_hotel_management.website_hotel_confirmation', {
                 'booking': booking,
-                'hotel_property': booking.property_id,
+                'hotel_property': prop,
                 'access_token': access_token,
+                'whatsapp_url': whatsapp_url,
             },
+        )
+
+    # ------------------------------------------------------------------
+    # Corporate booking inquiry
+    # ------------------------------------------------------------------
+    @http.route('/hotel/corporate', type='http', auth='public',
+                website=True, sitemap=True)
+    def hotel_corporate_form(self, **kwargs):
+        properties = request.env['hotel.property'].sudo().search([
+            ('website_published', '=', True),
+        ])
+        if not properties:
+            return request.render(
+                'dotbd_hotel_management.website_hotel_unavailable', {},
+            )
+        return request.render(
+            'dotbd_hotel_management.website_hotel_corporate', {
+                'properties': properties,
+                'errors': {}, 'values': {}, 'submitted': False,
+            },
+        )
+
+    @http.route('/hotel/corporate/submit', type='http', auth='public',
+                website=True, methods=['POST'], csrf=True)
+    def hotel_corporate_submit(self, **post):
+        """Log a corporate lead for staff to follow up on.
+
+        No room is assigned and nothing is invoiced here: a conference or a
+        block of rooms for an event is a conversation, not a form a computer
+        can price. This just gets the request in front of the right person
+        instead of sitting in an inbox -- a draft booking, findable from the
+        exact same Bookings list staff already use, with an activity so it
+        does not go unnoticed.
+        """
+        properties = request.env['hotel.property'].sudo().search([
+            ('website_published', '=', True),
+        ])
+        if not properties:
+            return request.render(
+                'dotbd_hotel_management.website_hotel_unavailable', {},
+            )
+
+        prop = properties.filtered(
+            lambda p: p.id == int(post.get('property_id') or 0)
+        ) or properties[:1]
+
+        company_name = (post.get('company_name') or '').strip()
+        contact_name = (post.get('contact_name') or '').strip()
+        contact_email = (post.get('contact_email') or '').strip()
+        contact_mobile = (post.get('contact_mobile') or '').strip()
+        arrival = self._parse_date(post.get('date_from'))
+        departure = self._parse_date(post.get('date_to'))
+
+        errors = {}
+        if not company_name:
+            errors['company_name'] = request.env._("Company name is required.")
+        if not contact_name:
+            errors['contact_name'] = request.env._("Contact name is required.")
+        if not contact_email and not contact_mobile:
+            errors['contact_email'] = request.env._(
+                "Give us an email or a mobile number to reach you on."
+            )
+        date_error = self._validate_stay(arrival, departure)
+        if date_error:
+            errors['dates'] = date_error
+
+        if errors:
+            return request.render(
+                'dotbd_hotel_management.website_hotel_corporate', {
+                    'properties': properties, 'errors': errors,
+                    'values': post, 'submitted': False,
+                },
+            )
+
+        try:
+            rooms_needed = max(int(post.get('rooms_needed') or 1), 1)
+        except (TypeError, ValueError):
+            rooms_needed = 1
+        try:
+            guests_estimate = max(int(post.get('guests_estimate') or 1), 1)
+        except (TypeError, ValueError):
+            guests_estimate = 1
+
+        Partner = request.env['res.partner'].sudo()
+        company = Partner.search([
+            ('is_company', '=', True), ('name', '=ilike', company_name),
+        ], limit=1)
+        if not company:
+            company = Partner.create({
+                'name': company_name, 'is_company': True,
+                'email': contact_email, 'phone': contact_mobile,
+            })
+
+        booking = request.env['hotel.booking'].sudo().create({
+            'property_id': prop.id,
+            'booking_source': 'corporate',
+            'corporate_partner_id': company.id,
+            'guest_name': contact_name,
+            'guest_email': contact_email,
+            'guest_mobile': contact_mobile,
+            'arrival': datetime.combine(
+                arrival, datetime.min.time(),
+            ).replace(hour=int(prop.checkin_time), minute=0),
+            'departure': datetime.combine(
+                departure, datetime.min.time(),
+            ).replace(hour=int(prop.checkout_time), minute=0),
+            'adults': guests_estimate,
+            'remarks': request.env._(
+                "Corporate inquiry from the website.\n"
+                "Company: %(company)s\nRooms wanted: %(rooms)s\n"
+                "Estimated guests: %(guests)s\nMessage: %(message)s",
+                company=company_name, rooms=rooms_needed,
+                guests=guests_estimate,
+                message=(post.get('message') or '').strip() or '-',
+            ),
+        })
+        booking.activity_schedule(
+            'mail.mail_activity_data_todo',
+            summary=request.env._(
+                "New corporate booking inquiry from %(company)s",
+                company=company_name,
+            ),
+            note=request.env._(
+                "%(rooms)s room(s) for about %(guests)s guest(s), "
+                "%(start)s to %(end)s. Contact %(contact)s.",
+                rooms=rooms_needed, guests=guests_estimate,
+                start=arrival, end=departure, contact=contact_name,
+            ),
+            # booking.user_id defaults to whoever's session created the
+            # record, which for an anonymous website submission is the
+            # public user -- not someone an activity should ever land on.
+            user_id=request.env.ref('base.user_admin').id,
+        )
+        _logger.info(
+            "Corporate booking inquiry %s created for %s",
+            booking.name, company_name,
+        )
+        return request.render(
+            'dotbd_hotel_management.website_hotel_corporate', {
+                'properties': properties, 'errors': {}, 'values': {},
+                'submitted': True, 'booking': booking,
+            },
+        )
+
+    # ------------------------------------------------------------------
+    # Find a booking without logging in
+    # ------------------------------------------------------------------
+    @http.route('/hotel/find', type='http', auth='public', website=True,
+                sitemap=False)
+    def hotel_find_form(self, **kwargs):
+        return request.render('dotbd_hotel_management.website_hotel_find', {
+            'error': None, 'values': {},
+        })
+
+    @http.route('/hotel/find/submit', type='http', auth='public',
+                website=True, methods=['POST'], csrf=True)
+    def hotel_find_submit(self, **post):
+        """Send a guest who has lost their link back to their booking.
+
+        Matching on the reference plus a contact detail (the same pair
+        /hotel/cancel already uses) is what keeps this from being a way to
+        browse strangers' reservations by guessing a reference: whoever
+        submits this has to already know both.
+        """
+        reference = (post.get('reference') or '').strip()
+        contact = (post.get('contact') or '').strip()
+        booking = request.env['hotel.booking'].sudo()._find_for_guest(
+            reference, contact,
+        )
+        if not booking:
+            return request.render(
+                'dotbd_hotel_management.website_hotel_find', {
+                    'values': post,
+                    'error': request.env._(
+                        "No reservation matches that reference together with "
+                        "that mobile number or email address. Please check "
+                        "both, or call us."
+                    ),
+                },
+            )
+        return request.redirect(
+            '/hotel/booking/%s/confirmation?access_token=%s'
+            % (booking.id, booking.access_token)
         )
 
     # ------------------------------------------------------------------

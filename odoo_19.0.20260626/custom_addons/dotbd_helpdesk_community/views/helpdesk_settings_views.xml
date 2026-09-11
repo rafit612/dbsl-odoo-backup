@@ -15,6 +15,28 @@
                                        invisible="not helpdesk_auto_close_resolved"
                                        string="Days before auto-close"/>
                             </group>
+                            <group string="Notifications">
+                                <field name="helpdesk_notify_on_close"/>
+                            </group>
+                        </group>
+                    </block>
+                    <block title="False Positive Filtering" name="helpdesk_spam_filter_settings">
+                        <group>
+                            <group string="Automatic Filtering">
+                                <field name="helpdesk_spam_filter_enabled"/>
+                                <field name="helpdesk_spam_dedup_window_minutes"
+                                       invisible="not helpdesk_spam_filter_enabled"/>
+                            </group>
+                        </group>
+                        <group invisible="not helpdesk_spam_filter_enabled">
+                            <group string="Blocked Keywords/Phrases" colspan="2">
+                                <field name="helpdesk_spam_keywords" nolabel="1"
+                                       placeholder="out of office, automatic reply, ..."/>
+                            </group>
+                            <group string="Blocked Sender Domains" colspan="2">
+                                <field name="helpdesk_spam_blocked_domains" nolabel="1"
+                                       placeholder="example.com, spamdomain.net"/>
+                            </group>
                         </group>
                     </block>
                 </app>

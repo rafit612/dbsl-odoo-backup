@@ -71,6 +71,8 @@
                                 <group string="Deposit to Hold a Room">
                                     <field name="deposit_percent"/>
                                     <field name="deposit_product_id"/>
+                                    <field name="booking_hold_minutes"/>
+                                    <field name="whatsapp_number" placeholder="8801810025181"/>
                                 </group>
                                 <group string="Late Checkout">
                                     <field name="late_checkout_mode"/>
@@ -88,6 +90,40 @@
                                 </group>
                                 <group string="Room Kit">
                                     <field name="kit_scale_with_guests"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Notifications" name="notifications">
+                            <group>
+                                <group string="Channels">
+                                    <field name="notify_email_enabled" widget="boolean_toggle"/>
+                                    <field name="notify_sms_enabled" widget="boolean_toggle"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                Each event below sends only while its channel
+                                is also on above -- turn a channel off to stop
+                                every notification on it in one click, or
+                                leave both on and pick individual events.
+                            </p>
+                            <group>
+                                <group string="Room Bookings">
+                                    <field name="notify_hold_created_email"/>
+                                    <field name="notify_hold_created_sms"/>
+                                    <field name="notify_booking_confirmed_email"/>
+                                    <field name="notify_booking_confirmed_sms"/>
+                                    <field name="notify_payment_received_email"/>
+                                    <field name="notify_payment_received_sms"/>
+                                    <field name="notify_checkout_email"/>
+                                    <field name="notify_checkout_sms"/>
+                                </group>
+                                <group string="Spa, Activities &amp; Transport">
+                                    <field name="notify_spa_confirmed_email"/>
+                                    <field name="notify_spa_confirmed_sms"/>
+                                    <field name="notify_activity_confirmed_email"/>
+                                    <field name="notify_activity_confirmed_sms"/>
+                                    <field name="notify_vehicle_confirmed_email"/>
+                                    <field name="notify_vehicle_confirmed_sms"/>
                                 </group>
                             </group>
                         </page>

@@ -113,10 +113,18 @@
                         Ring them back, agree a refund, then use
                         <em>Cancel</em> to record it.
                     </div>
-                    <div class="alert alert-info" role="alert"
+                    <div class="alert alert-warning" role="alert"
                          invisible="state != 'pending_payment'">
-                        The rooms are <strong>not held yet</strong>. They are
-                        reserved when the deposit is paid.
+                        The rooms are held <strong>temporarily</strong> until
+                        <field name="hold_expires_at" readonly="1" nolabel="1"/>.
+                        They become a firm reservation once the deposit is
+                        paid; if the deposit does not arrive in time, this
+                        booking is cancelled and archived automatically.
+                    </div>
+                    <div class="alert alert-secondary" role="alert"
+                         invisible="not hold_expired">
+                        This booking was <strong>cancelled automatically</strong>
+                        because its deposit hold expired before payment arrived.
                     </div>
 
                     <group>
@@ -388,6 +396,10 @@
                         domain="[('state', '=', 'pending_payment')]"/>
                 <filter name="cancel_pending" string="Cancellation requested"
                         domain="[('state', '=', 'cancel_requested')]"/>
+                <filter name="hold_expired" string="Expired holds"
+                        domain="[('hold_expired', '=', True)]"/>
+                <filter name="corporate_inquiries" string="Corporate Inquiries"
+                        domain="[('booking_source', '=', 'corporate'), ('state', '=', 'draft')]"/>
                 <separator/>
                 <filter name="arrivals_today" string="Arriving today"
                         domain="[('arrival_date', '=', context_today().strftime('%Y-%m-%d')),

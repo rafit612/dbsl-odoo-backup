@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'ZKteco Biometric HR Attendance Suite and Payroll',
-    'version': '19.5.8.11.15',
+    'version': '19.0.8.11.15',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with ZKteco Biometric Integration, "
@@ -219,7 +219,7 @@ queues commands that the device applies on its next check-in.
     'support': 'info@dotbdsolutions.com',
 
     # Pricing Information (Odoo Apps Store)
-    'price': 69.99,
+    'price': 89.99,
     'currency': 'USD',
 
     # Technical Information
@@ -252,6 +252,7 @@ queues commands that the device applies on its next check-in.
     # Data Files
     'data': [
         'security/attendance_security.xml',
+        'security/ir.model.access.csv',
         'data/ir_cron_biometric.xml',
         'data/late_check_in_data.xml',
         'data/hr_leave_type_default_codes.xml',
@@ -318,7 +319,6 @@ queues commands that the device applies on its next check-in.
         # Attendance Statement â€” native payroll bridge
         # QWeb template + report action consolidated into views file
         'views/dotbd_attendance_statement_views.xml',
-        'security/ir.access.csv',
     ],
 
     # Payroll integration: loaded conditionally via post_init_hook if hr_payroll_community is installed

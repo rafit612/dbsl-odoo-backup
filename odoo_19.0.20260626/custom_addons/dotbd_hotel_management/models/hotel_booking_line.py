@@ -3,6 +3,13 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Domain
+
+# Mirrors hotel.booking.LIVE_STATES. Kept as a local tuple rather than an
+# import to avoid a load-order dependency between the two models -- every
+# other availability-adjacent model in this module (vehicle/spa) does the
+# same.
+LIVE_STATES = ('confirmed', 'checked_in')
 
 
 class HotelBookingLine(models.Model):
@@ -26,6 +33,11 @@ class HotelBookingLine(models.Model):
     booking_state = fields.Selection(
         related='booking_id.state', string='Booking Status',
         store=True, index=True,
+    )
+    # Same reason: lets _live_hold_domain filter a still-live deposit hold
+    # without joining hotel.booking on every availability check.
+    hold_expires_at = fields.Datetime(
+        related='booking_id.hold_expires_at', store=True, index=True,
     )
     property_id = fields.Many2one(
         related='booking_id.property_id', store=True, index=True,
@@ -383,6 +395,25 @@ class HotelBookingLine(models.Model):
         return product.taxes_id.filtered(
             lambda t: not t.company_id or t.company_id == company
         )
+
+    @api.model
+    def _live_hold_domain(self):
+        """Domain matching lines that genuinely hold their room right now.
+
+        That is a confirmed or checked-in booking, or a still-pending one
+        whose deposit hold has not yet run out (hotel.booking.hold_expires_at,
+        set by action_request_deposit to property.booking_hold_minutes from
+        the request, cleared on confirm or cancel). A pending booking whose
+        hold *has* expired is deliberately excluded even though its state
+        column has not caught up yet -- the recurring cron
+        (hotel.booking._cron_expire_stale_holds) that would flip it to
+        cancelled may not have run yet, but the room must already be
+        sellable to the next request, not stuck waiting for that cron.
+        """
+        return Domain('booking_state', 'in', LIVE_STATES) | Domain([
+            ('booking_state', '=', 'pending_payment'),
+            ('hold_expires_at', '>', fields.Datetime.now()),
+        ])
 
     def _post_to_folio(self, folio):
         """Write these room charges onto a folio.

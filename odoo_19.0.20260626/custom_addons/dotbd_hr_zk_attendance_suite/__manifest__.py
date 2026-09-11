@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'ZKteco Biometric HR Attendance Suite and Payroll',
-    'version': '19.0.8.12.0',
+    'version': '19.0.8.13.0',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with ZKteco Biometric Integration, "

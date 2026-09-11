@@ -18,6 +18,11 @@
                     <span class="bg-light text-dark px-4 py-2 rounded font-weight-bold border"
                         style="color: #000000 !important;">Run ZKTeco and Hikvision terminals side by side &mdash; no second database, no second payroll run.</span>
                 </div>
+                <div class="d-flex justify-content-center align-items-center flex-wrap mt-4" style="gap:28px;">
+                    <img src="zkteco_logo.svg" alt="ZKTeco" style="max-height:30px;">
+                    <span style="font-size:1.4em; color:#bbb; font-weight:300;">+</span>
+                    <img src="hikvision_logo.png" alt="Hikvision" style="max-height:26px;">
+                </div>
                 <!-- <div class="mt-4">
                     <a href="https://youtu.be/wx5P2C8AFA0" target="_blank"
                         class="btn btn-danger btn-lg shadow rounded-pill"
@@ -110,13 +115,26 @@
                     <i class="fa fa-play-circle mr-2" style="color:#667eea;"></i> See It In Action
                 </h2>
                 <p style="color:#aaa; font-size:1.05em; margin-bottom:30px;">
-                    Live demonstration &mdash; a biometric device punch recorded directly in Odoo HR Attendance
+                    Real hardware, both vendors &mdash; a punch on the terminal landing in Odoo HR Attendance
                 </p>
-                <div style="max-width:560px; margin:0 auto; border-radius:14px; overflow:hidden; box-shadow:0 8px 40px #0006; border:3px solid #667eea;">
-                    <img src="demo.gif" alt="Live Demo - Punch to Odoo Attendance" class="img-fluid" style="width:100%; display:block;">
+                <div class="row justify-content-center align-items-start">
+                    <div class="col-md-5 mb-3">
+                        <div style="border-radius:14px; overflow:hidden; box-shadow:0 8px 40px #0006; border:3px solid #8AC142; height:380px; background:#0d0d1c; display:flex; align-items:center; justify-content:center;">
+                            <img src="demo.gif" alt="ZKTeco live demo - punch to Odoo attendance" style="max-height:100%; max-width:100%; display:block;">
+                        </div>
+                        <p style="color:#cfe6a8; font-weight:600; margin-top:12px; margin-bottom:2px;">ZKTeco terminal</p>
+                        <p style="color:#888; font-size:0.85em; margin:0;">Direct (pyzk) and Cloud (ADMS) modes</p>
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        <div style="border-radius:14px; overflow:hidden; box-shadow:0 8px 40px #0006; border:3px solid #d71820; height:380px; background:#0d0d1c; display:flex; align-items:center; justify-content:center;">
+                            <img src="demo_hikvision.gif" alt="Hikvision live demo - punch to Odoo attendance" style="max-height:100%; max-width:100%; display:block;">
+                        </div>
+                        <p style="color:#f5b0b3; font-weight:600; margin-top:12px; margin-bottom:2px;">Hikvision terminal</p>
+                        <p style="color:#888; font-size:0.85em; margin:0;">Direct (ISAPI) and Event Push modes</p>
+                    </div>
                 </div>
                 <p style="color:#888; font-size:0.88em; margin-top:14px;">
-                    <i class="fa fa-info-circle mr-1"></i> Both PyZK (direct TCP/IP) and ADMS (cloud push) connection modes demonstrated
+                    <i class="fa fa-info-circle mr-1"></i> Both recordings are our own test hardware &mdash; the same devices every claim on this page was verified against
                 </p>
             </div>
         </div>
@@ -164,7 +182,7 @@
                         <div class="card h-100 border-0 shadow-sm" style="border-radius:12px;">
                             <div class="card-body p-4">
                                 <div class="text-center mb-3" style="height:34px; line-height:34px;">
-                                    <span style="font-size:22px; font-weight:700; color:#c8102e; vertical-align:middle;">HIKVISION</span>
+                                    <img src="hikvision_logo.png" alt="Hikvision" style="max-height:22px; vertical-align:middle;">
                                 </div>
                                 <h5 class="text-center" style="font-weight:700; color:#1c1c2e;">Hikvision terminals</h5>
                                 <ul class="list-unstyled small mt-3 mb-0">
@@ -756,18 +774,19 @@
             <div class="mb-3">
                 <div class="card border-0 shadow-lg" style="background-color: #4facfe;">
                     <div class="card-body p-4 text-dark">
-                        <h2 class="card-title text-dark mb-3 fw-bold">Three Powerful Connection Modes</h2>
+                        <h2 class="card-title text-dark mb-3 fw-bold">Connection Modes &mdash; Both Vendors</h2>
                         <p class="lead mb-4 text-dark">Choose the perfect connection strategy for your deployment
-                            architecture.
+                            architecture, per device, per vendor.
                         </p>
 
                         <!-- Connection Modes Infographic -->
                         <div class="text-center mb-4">
                             <img src="connection_modes.png"
-                                alt="Three Powerful Connection Modes - Direct, Cloud & Hybrid" class="img-fluid"
+                                alt="Connection modes for both vendors - ZKTeco Direct/Cloud/Hybrid and Hikvision Direct/Event Push/Hybrid" class="img-fluid"
                                 style="max-width: 100%; border-radius: 10px; border: 2px solid #c0d8f0;">
                         </div>
 
+                        <h4 class="text-dark mb-3"><img src="zkteco_logo.svg" alt="ZKTeco" style="max-height:22px; vertical-align:middle; margin-right:8px;">&mdash; Three Connection Modes</h4>
                         <div class="row g-4">
                             <div class="col-md-4">
                                 <div class="card h-100 text-dark">
@@ -834,6 +853,148 @@
                                 </div>
                             </div>
                         </div>
+
+                        <h4 class="text-dark mb-3 mt-5"><img src="hikvision_logo.png" alt="Hikvision" style="max-height:20px; vertical-align:middle; margin-right:8px;">&mdash; Three Connection Modes</h4>
+                        <div class="row g-4">
+                            <div class="col-md-4">
+                                <div class="card h-100 text-dark">
+                                    <div class="card-body">
+                                        <h4 class="card-title text-primary"><i class="fa fa-ethernet"></i> Direct Mode
+                                            (ISAPI)</h4>
+                                        <p class="mb-3">Best for local networks or VPN connections where Odoo can
+                                            directly reach the device IP. Plain HTTP with digest auth &mdash; no vendor
+                                            SDK, no binary dependency.</p>
+                                        <ul class="list-unstyled small">
+                                            <li><i class="fa fa-check text-success"></i> Full device control</li>
+                                            <li><i class="fa fa-check text-success"></i> Face, fingerprint &amp; card enrolment</li>
+                                            <li><i class="fa fa-check text-success"></i> Live clock &amp; timezone detection</li>
+                                            <li><i class="fa fa-check text-success"></i> Door access control</li>
+                                        </ul>
+                                    </div>
+                                    <div class="card-footer bg-white border-0 mt-auto">
+                                        <img src="screenshot_hikvision/device_form_overview.jpg" alt="Hikvision Direct Connection (ISAPI)"
+                                            class="img-fluid rounded border shadow-sm">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="card h-100 text-dark">
+                                    <div class="card-body">
+                                        <h4 class="card-title text-success"><i class="fa fa-cloud"></i> Event Push
+                                            (Host Notification)</h4>
+                                        <p class="mb-3">Best for SaaS/Cloud Odoo instances. The device sends each punch
+                                            to Odoo over HTTP the instant it happens. No port forwarding needed!</p>
+                                        <ul class="list-unstyled small">
+                                            <li><i class="fa fa-check text-success"></i> Perfect for remote sites</li>
+                                            <li><i class="fa fa-check text-success"></i> Works behind NAT/firewalls</li>
+                                            <li><i class="fa fa-check text-success"></i> One-click device configuration</li>
+                                            <li><i class="fa fa-check text-success"></i> No polling delay</li>
+                                        </ul>
+                                    </div>
+                                    <div class="card-footer bg-white border-0 mt-auto">
+                                        <img src="screenshot_hikvision/device_isapi_push_location.jpg" alt="Hikvision Event Push configuration"
+                                            class="img-fluid rounded border shadow-sm">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="card h-100 border-3 border-warning text-dark">
+                                    <div class="card-body">
+                                        <h4 class="card-title text-warning text-dark"><i class="fa fa-random"></i>
+                                            Hybrid Mode</h4>
+                                        <p class="mb-3">The ultimate flexibility. Push for live attendance, ISAPI for
+                                            enrolment, door control and backfilling anything missed. Recommended.</p>
+                                        <ul class="list-unstyled small">
+                                            <li><i class="fa fa-star text-warning"></i> <strong>Recommended
+                                                    setup</strong></li>
+                                            <li><i class="fa fa-check text-success"></i> Best of both worlds</li>
+                                            <li><i class="fa fa-check text-success"></i> Automatic attendance sync</li>
+                                            <li><i class="fa fa-check text-success"></i> Full hardware capabilities</li>
+                                        </ul>
+                                    </div>
+                                    <div class="card-footer bg-white border-0 mt-auto">
+                                        <img src="screenshot_hikvision/device_connection_mode_isup_note.jpg" alt="Hikvision Hybrid connection mode"
+                                            class="img-fluid rounded border shadow-sm">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== COMPATIBLE DEVICES - BOTH VENDORS ==================== -->
+            <div class="mb-3">
+                <h2 class="text-primary border-bottom border-primary pb-2 mb-3">
+                    <span style="border-left:5px solid #667eea; padding-left:15px;">Compatible Device Models &mdash; Both Vendors</span>
+                </h2>
+                <p class="text-muted small mb-3">
+                    <img src="zkteco_logo.svg" alt="ZKTeco" style="max-height:18px; vertical-align:middle; margin-right:4px;">
+                    ZKTeco terminals connect over the standard pyzk (direct) or ADMS (cloud push) protocol &mdash;
+                    any TCP/IP fingerprint/face terminal that speaks either is supported.
+                    <img src="hikvision_logo.png" alt="Hikvision" style="max-height:16px; vertical-align:middle; margin:0 2px;"> terminals connect over the
+                    standard ISAPI access-control protocol; <strong>DS-K1T320EFWX is directly tested end-to-end</strong>
+                    (connection, enrolment, attendance download and event push, all verified live on real hardware),
+                    the series below share the same ISAPI access-control API family.
+                </p>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <div class="bg-white p-3 rounded shadow-sm border h-100">
+                            <img src="screenshot_hikvision/hardware_device_photo.jpg" alt="Hikvision DS-K1T320EFWX test unit"
+                                class="img-fluid rounded">
+                            <p class="text-muted text-center mt-2 mb-0">Our own Hikvision DS-K1T320EFWX test unit
+                                &mdash; the device every Hikvision claim on this page was verified against</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="bg-white p-3 rounded shadow-sm border h-100">
+                            <img src="screenshot_hikvision/device_attendance_mode_clock_cron.jpg" alt="Hikvision device clock and attendance mode"
+                                class="img-fluid rounded">
+                            <p class="text-muted text-center mt-2 mb-0">Live clock/timezone detection and attendance
+                                mode configuration on a real Hikvision unit</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5><img src="zkteco_logo.svg" alt="ZKTeco" style="max-height:18px; vertical-align:middle;"></h5>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm" style="font-size:0.88em;">
+                                <thead style="background:#1c1c2e; color:#fff;">
+                                    <tr><th>Series</th><th style="width:14%; text-align:center;">Status</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>uFace Series</td><td style="text-align:center;">uFace 202, uFace 800</td></tr>
+                                    <tr style="background:#f8f9fa;"><td>iClock Series</td><td style="text-align:center;">iClock series</td></tr>
+                                    <tr><td>K Series</td><td style="text-align:center;">K40, K14</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-muted small" style="font-size:0.82em;">Compatible with any ZKTeco terminal
+                            speaking the standard pyzk or ADMS protocol.</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h5><img src="hikvision_logo.png" alt="Hikvision" style="max-height:18px; vertical-align:middle;"></h5>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm" style="font-size:0.88em;">
+                                <thead style="background:#1c1c2e; color:#fff;">
+                                    <tr><th>Series</th><th style="width:24%; text-align:center;">Status</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr style="background:#f8f9fa;"><td>DS-K1T320 Series</td><td style="text-align:center;"><span style="color:#28a745; font-weight:700;">Tested</span></td></tr>
+                                    <tr><td>DS-K1T331 / 342 / 343 / 606 / 671-673 / 804 / 8003 Series</td><td style="text-align:center;"><span style="color:#0d7fba; font-weight:700;">Expected</span></td></tr>
+                                    <tr style="background:#f8f9fa;"><td>DS-K1A802, MinMoe, DS-K2600 Controllers</td><td style="text-align:center;"><span style="color:#0d7fba; font-weight:700;">Expected</span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-muted small" style="font-size:0.82em;">
+                            <strong>Tested</strong> = verified live end-to-end on real hardware.
+                            <strong>Expected</strong> = same ISAPI access-control API family as the tested model.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -2036,6 +2197,77 @@
                     </div>
                 </div>
 
+                <!-- Step 1b - Hikvision device connection -->
+                <div class="card bg-light mb-4">
+                    <div class="card-body">
+                        <h4 class="text-primary mb-4">1b. Connect Your Hikvision Device</h4>
+                        <p class="text-muted mb-3">Go to <em>Attendances &rarr; Biometric Devices &rarr; Create</em>,
+                            enter the device IP, port and login, choose a connection mode (Direct/Push/Hybrid &mdash;
+                            see above), then click <strong>Test Connection</strong>.</p>
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot_hikvision/devices_kanban_list.jpg" alt="Hikvision devices kanban list"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Every connected Hikvision device, at a
+                                        glance &mdash; status, user count, record count, storage, connection mode</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot_hikvision/device_form_overview.jpg" alt="Hikvision device form overview"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">The device form after a successful
+                                        connection &mdash; live status, record/user/operation counters, full action
+                                        toolbar</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot_hikvision/device_information_tab.jpg" alt="Hikvision device information tab"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Model, firmware, clock and supported
+                                        capabilities (face / fingerprint / card / door), read live from the device</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot_hikvision/device_identity_listening_endpoint.jpg" alt="Hikvision device identity and Event Push listening endpoint"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Device Identity &mdash; push status, offline
+                                        threshold and the exact <strong>Listening Endpoint</strong> to point the device at
+                                        for Event Push. Odoo builds the URL for you; copy it straight into the terminal's
+                                        HTTP Host Notification settings.</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot_hikvision/device_users_auto_enrollment.jpg" alt="Hikvision auto-enrolment of users"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Map employees to their Device User ID,
+                                        or import users directly from the device</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot_hikvision/operation_logs_push_events.jpg" alt="Hikvision operation logs and push events"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Operation logs for every push event and
+                                        ISAPI call, with success/fail counts for troubleshooting</p>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="bg-white p-3 rounded shadow-sm">
+                                    <img src="screenshot_hikvision/hardware_device_photo.jpg" alt="Real Hikvision DS-K1T320EFWX test unit"
+                                        class="img-fluid rounded border">
+                                    <p class="text-muted text-center mt-2 mb-0">Our own DS-K1T320EFWX test unit &mdash;
+                                        the device every Hikvision claim on this page was verified against</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Step 2 - New Device Management -->
                 <div class="card bg-light mb-4">
                     <div class="card-body">
@@ -2742,6 +2974,56 @@
                         </div>
                     </div>
 
+                    <!-- Q2b - Hikvision compatibility -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <button class="btn btn-link text-primary font-weight-bold text-decoration-none"
+                                    type="button">
+                                    Is my <span style="font-weight:800; color:#c8102e;">HIKVISION</span> device
+                                    compatible (e.g., DS-K1T331, DS-K1T804)?
+                                </button>
+                            </h5>
+                        </div>
+                        <div class="collapse show">
+                            <div class="card-body text-muted">
+                                <strong>Very likely</strong>, if it's an access-control terminal. This suite talks
+                                Hikvision's standard ISAPI protocol over HTTP &mdash; the same interface every
+                                DS-K1T/DS-K2 access terminal and controller exposes.
+                                <br>
+                                <strong>Directly tested:</strong> DS-K1T320EFWX. Same-family models
+                                (DS-K1T331, DS-K1T342/343, DS-K1T606, DS-K1T671/672/673, DS-K1T804, DS-K1T8003,
+                                DS-K1A802, MinMoe, DS-K2601/2602/2604) are expected to work &mdash; the module reads
+                                each device's own capability list, so it adapts automatically to what that model
+                                actually supports.
+                                <br>
+                                <em>Simple test: if your device has a web login page and answers on port 80/443, it
+                                    almost certainly speaks ISAPI.</em>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Q2c - ISUP -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0">
+                                <button class="btn btn-link text-primary font-weight-bold text-decoration-none"
+                                    type="button">
+                                    Do you support Hikvision's ISUP protocol?
+                                </button>
+                            </h5>
+                        </div>
+                        <div class="collapse show">
+                            <div class="card-body text-muted">
+                                <strong>No, by design.</strong> ISUP is a proprietary binary protocol on TCP 7660 that
+                                requires Hikvision's closed-source SDK and is unreachable over standard ISAPI. Every
+                                feature on this page &mdash; enrolment, attendance, door control, event push &mdash;
+                                works entirely over ISAPI/HTTP instead, so no ISUP dependency is needed. The device
+                                form shows a read-only note explaining this if you look for it.
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Q3 -->
                     <div class="card mb-3">
                         <div class="card-header bg-white">
@@ -2755,8 +3037,8 @@
                         <div class="collapse show">
                             <div class="card-body text-muted">
                                 <strong>No!</strong> This is a 100% native Python solution installed directly inside
-                                Odoo. It communicates directly with the devices. No extra Windows server, middleware, or
-                                "attendance service" is required.
+                                Odoo. It communicates directly with the devices &mdash; ZKTeco or Hikvision. No extra
+                                Windows server, middleware, or "attendance service" is required for either vendor.
                             </div>
                         </div>
                     </div>

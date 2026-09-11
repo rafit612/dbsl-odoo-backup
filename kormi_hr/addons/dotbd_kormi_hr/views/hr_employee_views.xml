@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Where an employee may check in or out from the app (and the web
+         check-in button). HR Officers manage it on the employee form. -->
+    <record id="view_employee_form_kormi_geofence" model="ir.ui.view">
+        <field name="name">hr.employee.form.kormi.geofence</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Mobile Attendance" name="kormi_mobile_attendance"
+                      groups="hr.group_hr_user">
+                    <group>
+                        <group string="Where check-in is allowed">
+                            <field name="kormi_allow_remote"/>
+                            <field name="kormi_use_global_fences"
+                                   invisible="kormi_allow_remote"/>
+                            <field name="kormi_fence_ids" widget="many2many_tags"
+                                   invisible="kormi_allow_remote"/>
+                        </group>
+                        <group string="Mobile check-in">
+                            <field name="kormi_checkin_blocked"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -382,7 +382,7 @@ class AttendanceSummaryAnalysis(models.Model):
         check_in_time = check_in_local.time()
 
         # Calculate late minutes (apply tolerance from settings)
-        tolerance_minutes = int(self.env['ir.config_parameter'].sudo().get_str(
+        tolerance_minutes = int(self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.late_check_in_after', default=0))
         raw_late_minutes = 0.0
         # Only mark late if the check-in is within the working day window

@@ -70,6 +70,7 @@
         <field name="model">dotbd.review.report</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hr_hikvision_attendance_suite.review_history</field>
+        <field name="report_file">dotbd_hr_hikvision_attendance_suite.review_history</field>
         <field name="paperformat_id" ref="paperformat_dotbd_review_history"/>
     </record>
 
@@ -78,25 +79,25 @@
             <t t-call="web.internal_layout">
                 <div class="page">
                     <h2 class="text-center" style="color:#6b4f9e;margin-bottom:2px;">
-                        <t t-out="company_name"/>
+                        <t t-esc="company_name"/>
                     </h2>
                     <div class="text-center text-muted" style="margin-bottom:6px;">
-                        <strong t-out="title"/> — <t t-out="span"/><br/>
-                        Status: <t t-out="state_label"/> · Grouped by: <t t-out="group_label"/>
+                        <strong t-esc="title"/> — <t t-esc="span"/><br/>
+                        Status: <t t-esc="state_label"/> · Grouped by: <t t-esc="group_label"/>
                     </div>
                     <div class="text-center" style="margin-bottom:12px;">
-                        <strong>Total: <t t-out="overall['total']"/></strong> ·
-                        Pending: <t t-out="overall['pending']"/> ·
-                        Approved: <t t-out="overall['approved']"/> ·
-                        Corrected: <t t-out="overall['corrected']"/>
+                        <strong>Total: <t t-esc="overall['total']"/></strong> ·
+                        Pending: <t t-esc="overall['pending']"/> ·
+                        Approved: <t t-esc="overall['approved']"/> ·
+                        Corrected: <t t-esc="overall['corrected']"/>
                     </div>
                     <t t-foreach="groups" t-as="grp">
                         <h5 style="background-color:#6b4f9e;color:white;padding:4px 8px;">
-                            <t t-out="grp['label']"/>
+                            <t t-esc="grp['label']"/>
                             <small style="float:right;">
-                                <t t-out="grp['pending']"/> pending ·
-                                <t t-out="grp['approved']"/> approved ·
-                                <t t-out="grp['corrected']"/> corrected
+                                <t t-esc="grp['pending']"/> pending ·
+                                <t t-esc="grp['approved']"/> approved ·
+                                <t t-esc="grp['corrected']"/> corrected
                             </small>
                         </h5>
                         <table class="table table-sm table-bordered" style="font-size:9px;">
@@ -116,16 +117,16 @@
                             </thead>
                             <tbody>
                                 <tr t-foreach="grp['lines']" t-as="ln">
-                                    <td t-out="ln['date']"/>
-                                    <td t-out="ln['employee']"/>
-                                    <td t-out="ln['department']"/>
-                                    <td t-out="ln['check_in']"/>
-                                    <td t-out="ln['check_out']"/>
-                                    <td t-out="ln['worked']"/>
-                                    <td t-out="ln['reason']"/>
-                                    <td t-out="ln['state']"/>
-                                    <td t-out="ln['reviewed_by']"/>
-                                    <td t-out="ln['reviewed_on']"/>
+                                    <td t-esc="ln['date']"/>
+                                    <td t-esc="ln['employee']"/>
+                                    <td t-esc="ln['department']"/>
+                                    <td t-esc="ln['check_in']"/>
+                                    <td t-esc="ln['check_out']"/>
+                                    <td t-esc="ln['worked']"/>
+                                    <td t-esc="ln['reason']"/>
+                                    <td t-esc="ln['state']"/>
+                                    <td t-esc="ln['reviewed_by']"/>
+                                    <td t-esc="ln['reviewed_on']"/>
                                 </tr>
                             </tbody>
                         </table>

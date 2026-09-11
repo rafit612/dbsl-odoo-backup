@@ -1160,7 +1160,7 @@ class DotbdMonthlyStatement(models.TransientModel):
         _codes = {0: 'mon', 1: 'tue', 2: 'wed', 3: 'thu', 4: 'fri', 5: 'sat', 6: 'sun'}
         weekend = set()
         for num, code in _codes.items():
-            val = ICP.get_str(
+            val = ICP.get_param(
                 f'dotbd_hr_zk_attendance_suite.weekend_{code}', 'False')
             if val in ('True', '1', 'true'):
                 weekend.add(num)

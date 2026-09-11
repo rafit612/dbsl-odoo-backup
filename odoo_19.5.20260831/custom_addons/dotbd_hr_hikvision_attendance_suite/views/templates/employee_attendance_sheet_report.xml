@@ -11,7 +11,7 @@
                         <!-- Report Header -->
                         <div class="text-center">
                             <h2>Employee Attendance Sheet</h2>
-                            <h3 t-out="report_data['month_name']"/> <t t-out="report_data['year_int']"/>
+                            <h3 t-esc="report_data['month_name']"/> <t t-esc="report_data['year_int']"/>
                         </div>
 
                         <br/>
@@ -138,7 +138,7 @@
                                     <!-- Day numbers row -->
                                     <tr>
                                         <t t-foreach="report_data['days_info']" t-as="day_info">
-                                            <th t-attf-class="{{day_info['is_weekend'] and 'weekend-header' or ''}}" t-out="day_info['day']"/>
+                                            <th t-attf-class="{{day_info['is_weekend'] and 'weekend-header' or ''}}" t-esc="day_info['day']"/>
                                         </t>
                                     </tr>
                                 </thead>
@@ -147,28 +147,28 @@
                                         <tr>
                                             <td class="employee-name">
                                                 <t t-if="emp_data.get('device_id_num')">
-                                                    <span style="font-size:8px;color:#888;">[<t t-out="emp_data['device_id_num']"/>]</span><br/>
+                                                    <span style="font-size:8px;color:#888;">[<t t-esc="emp_data['device_id_num']"/>]</span><br/>
                                                 </t>
-                                                <t t-out="emp_data['name']"/>
+                                                <t t-esc="emp_data['name']"/>
                                             </td>
-                                            <td class="employee-name"><t t-out="emp_data.get('department', '')"/></td>
-                                            <td class="employee-name"><t t-out="emp_data.get('job_position', '')"/></td>
+                                            <td class="employee-name"><t t-esc="emp_data.get('department', '')"/></td>
+                                            <td class="employee-name"><t t-esc="emp_data.get('job_position', '')"/></td>
                                             <t t-foreach="emp_data['daily_attendance']" t-as="day_att">
-                                                <td t-attf-class="day-cell {{day_att['css_class']}}" t-out="day_att['status']"/>
+                                                <td t-attf-class="day-cell {{day_att['css_class']}}" t-esc="day_att['status']"/>
                                             </t>
-                                            <td class="summary-cell" t-out="emp_data['present_count']"/>
-                                            <td class="summary-cell" t-out="emp_data['absent_count']"/>
+                                            <td class="summary-cell" t-esc="emp_data['present_count']"/>
+                                            <td class="summary-cell" t-esc="emp_data['absent_count']"/>
                                             <t t-set="total_leave_days" t-value="sum([lt.get('count', 0) for lt in emp_data.get('leave_types', {}).values()])"/>
                                             <t t-set="total_leave_hours" t-value="sum([lt.get('hours', 0) for lt in emp_data.get('leave_types', {}).values()])"/>
-                                            <td class="summary-cell" t-out="total_leave_days"/>
-                                            <td class="summary-cell"><t t-out="'%.1f' % total_leave_hours"/>h</td>
-                                            <td class="summary-cell" t-out="emp_data['late_count']"/>
-                                            <td class="summary-cell"><t t-out="'%.1f' % emp_data.get('total_work_hours', 0)"/>h</td>
-                                            <td class="summary-cell" t-out="emp_data.get('total_late_minutes', 0)"/>
-                                            <td class="summary-cell" t-out="emp_data['late_count']"/>
-                                            <td class="summary-cell" t-out="emp_data.get('on_time_count', 0)"/>
-                                            <td class="summary-cell"><t t-out="'%.1f' % emp_data.get('attendance_rate', 0)"/>%</td>
-                                            <td t-attf-class="summary-cell {{emp_data.get('rank', 999) &lt;= 3 and 'rank-top' or (emp_data.get('rank', 999) &gt; report_data.get('total_employees', 999) - 3 and 'rank-bottom' or 'rank-middle')}}" t-out="emp_data.get('rank', '-')"/>
+                                            <td class="summary-cell" t-esc="total_leave_days"/>
+                                            <td class="summary-cell"><t t-esc="'%.1f' % total_leave_hours"/>h</td>
+                                            <td class="summary-cell" t-esc="emp_data['late_count']"/>
+                                            <td class="summary-cell"><t t-esc="'%.1f' % emp_data.get('total_work_hours', 0)"/>h</td>
+                                            <td class="summary-cell" t-esc="emp_data.get('total_late_minutes', 0)"/>
+                                            <td class="summary-cell" t-esc="emp_data['late_count']"/>
+                                            <td class="summary-cell" t-esc="emp_data.get('on_time_count', 0)"/>
+                                            <td class="summary-cell"><t t-esc="'%.1f' % emp_data.get('attendance_rate', 0)"/>%</td>
+                                            <td t-attf-class="summary-cell {{emp_data.get('rank', 999) &lt;= 3 and 'rank-top' or (emp_data.get('rank', 999) &gt; report_data.get('total_employees', 999) - 3 and 'rank-bottom' or 'rank-middle')}}" t-esc="emp_data.get('rank', '-')"/>
                                         </tr>
                                     </t>
                                 </tbody>
@@ -265,16 +265,16 @@
 
                                 <div class="mb-4">
                                     <h4>
-                                        Employee: <t t-out="emp_data['name']"/>
+                                        Employee: <t t-esc="emp_data['name']"/>
                                         <t t-if="emp_data.get('device_id_num')">
-                                            <span style="font-size:11px;color:#666;font-weight:normal;margin-left:8px;">(ID: <t t-out="emp_data['device_id_num']"/>)</span>
+                                            <span style="font-size:11px;color:#666;font-weight:normal;margin-left:8px;">(ID: <t t-esc="emp_data['device_id_num']"/>)</span>
                                         </t>
                                     </h4>
                                     <t t-if="emp_data['department']">
-                                        <p><strong>Department:</strong> <t t-out="emp_data['department']"/></p>
+                                        <p><strong>Department:</strong> <t t-esc="emp_data['department']"/></p>
                                     </t>
                                     <t t-if="emp_data['job_position']">
-                                        <p><strong>Job Position:</strong> <t t-out="emp_data['job_position']"/></p>
+                                        <p><strong>Job Position:</strong> <t t-esc="emp_data['job_position']"/></p>
                                     </t>
                                 </div>
 
@@ -308,7 +308,7 @@
                                         <!-- Day numbers row -->
                                         <tr>
                                             <t t-foreach="report_data['days_info']" t-as="day_info">
-                                                <th t-attf-class="{{day_info['is_weekend'] and 'weekend-header' or ''}}" t-out="day_info['day']"/>
+                                                <th t-attf-class="{{day_info['is_weekend'] and 'weekend-header' or ''}}" t-esc="day_info['day']"/>
                                             </t>
                                         </tr>
                                     </thead>
@@ -316,20 +316,20 @@
                                         <tr>
                                             <td class="label-cell"></td>
                                             <t t-foreach="emp_data['daily_attendance']" t-as="day_att">
-                                                <td t-attf-class="day-cell {{day_att['css_class']}}" t-out="day_att['status']"/>
+                                                <td t-attf-class="day-cell {{day_att['css_class']}}" t-esc="day_att['status']"/>
                                             </t>
-                                            <td class="summary-cell" t-out="emp_data['present_count']"/>
-                                            <td class="summary-cell" t-out="emp_data['absent_count']"/>
+                                            <td class="summary-cell" t-esc="emp_data['present_count']"/>
+                                            <td class="summary-cell" t-esc="emp_data['absent_count']"/>
                                             <t t-set="total_leave_days" t-value="sum([lt.get('count', 0) for lt in emp_data.get('leave_types', {}).values()])"/>
                                             <t t-set="total_leave_hours" t-value="sum([lt.get('hours', 0) for lt in emp_data.get('leave_types', {}).values()])"/>
-                                            <td class="summary-cell" t-out="total_leave_days"/>
-                                            <td class="summary-cell"><t t-out="'%.1f' % total_leave_hours"/>h</td>
-                                            <td class="summary-cell" t-out="emp_data['late_count']"/>
-                                            <td class="summary-cell"><t t-out="'%.1f' % emp_data.get('total_work_hours', 0)"/>h</td>
-                                            <td class="summary-cell" t-out="emp_data.get('total_late_minutes', 0)"/>
-                                            <td class="summary-cell" t-out="emp_data['late_count']"/>
-                                            <td class="summary-cell" t-out="emp_data.get('on_time_count', 0)"/>
-                                            <td class="summary-cell"><t t-out="'%.1f' % emp_data.get('attendance_rate', 0)"/>%</td>
+                                            <td class="summary-cell" t-esc="total_leave_days"/>
+                                            <td class="summary-cell"><t t-esc="'%.1f' % total_leave_hours"/>h</td>
+                                            <td class="summary-cell" t-esc="emp_data['late_count']"/>
+                                            <td class="summary-cell"><t t-esc="'%.1f' % emp_data.get('total_work_hours', 0)"/>h</td>
+                                            <td class="summary-cell" t-esc="emp_data.get('total_late_minutes', 0)"/>
+                                            <td class="summary-cell" t-esc="emp_data['late_count']"/>
+                                            <td class="summary-cell" t-esc="emp_data.get('on_time_count', 0)"/>
+                                            <td class="summary-cell"><t t-esc="'%.1f' % emp_data.get('attendance_rate', 0)"/>%</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -359,6 +359,7 @@
         <field name="model">employee.attendance.sheet.wizard</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hr_hikvision_attendance_suite.employee_attendance_sheet_report_template</field>
+        <field name="report_file">dotbd_hr_hikvision_attendance_suite.employee_attendance_sheet_report_template</field>
         <field name="binding_model_id" ref="model_employee_attendance_sheet_wizard"/>
         <field name="binding_type">report</field>
     </record>

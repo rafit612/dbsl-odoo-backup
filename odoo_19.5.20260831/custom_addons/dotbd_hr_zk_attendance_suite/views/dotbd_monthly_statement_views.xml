@@ -286,6 +286,7 @@
         <field name="model">dotbd.monthly.statement</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hr_zk_attendance_suite.dotbd_monthly_statement_pdf_template</field>
+        <field name="report_file">dotbd_hr_zk_attendance_suite.dotbd_monthly_statement_pdf_template</field>
         <field name="print_report_name">'Monthly_Statement_%s_%s' % (object.month, object.year)</field>
         <field name="paperformat_id" ref="base.paperformat_euro"/>
     </record>

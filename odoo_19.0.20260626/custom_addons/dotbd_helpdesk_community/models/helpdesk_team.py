@@ -236,6 +236,9 @@ class HelpdeskTeam(models.Model):
     # SLA policy statistics
     sla_policy_count = fields.Integer(compute='_compute_sla_policy_count')
 
+    # Ticket categories (types) statistics
+    ticket_type_count = fields.Integer(compute='_compute_ticket_type_count')
+
     # Working Hours (used as fallback for SLA calculations when not set on the SLA policy)
     resource_calendar_id = fields.Many2one(
         'resource.calendar',
@@ -308,6 +311,23 @@ class HelpdeskTeam(models.Model):
             'res_model': 'helpdesk.sla.policy',
             'view_mode': 'list,form',
             'domain': ['|', ('team_ids', 'in', self.id), ('team_all', '=', True)],
+        }
+
+    def _compute_ticket_type_count(self):
+        for team in self:
+            team.ticket_type_count = self.env['helpdesk.ticket.type'].search_count([
+                '|', ('team_id', '=', team.id), ('team_id', '=', False),
+            ])
+
+    def action_view_ticket_types(self):
+        self.ensure_one()
+        return {
+            'name': _('Ticket Categories'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'helpdesk.ticket.type',
+            'view_mode': 'list,form',
+            'domain': ['|', ('team_id', '=', self.id), ('team_id', '=', False)],
+            'context': {'default_team_id': self.id},
         }
 
     @api.depends('member_ids')

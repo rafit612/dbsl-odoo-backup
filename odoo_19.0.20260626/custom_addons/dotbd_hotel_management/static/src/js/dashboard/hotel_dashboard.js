@@ -62,7 +62,7 @@ export class HotelDashboard extends Component {
             : `${formatted} ${data.currency}`;
     }
 
-    openList(model, domain, name) {
+    openList(model, domain, name, context) {
         this.action.doAction({
             type: "ir.actions.act_window",
             name: name,
@@ -73,6 +73,7 @@ export class HotelDashboard extends Component {
                 [false, "form"],
             ],
             domain: domain,
+            context: context || {},
         });
     }
 
@@ -291,6 +292,18 @@ export class HotelDashboard extends Component {
             "hotel.booking",
             [this.propertyDomain, ["state", "=", "cancelled"]],
             "All Cancellations"
+        );
+    }
+
+    openExpiredHoldsToday() {
+        const today = this.state.data.today;
+        this.openList(
+            "hotel.booking",
+            [this.propertyDomain, ["hold_expired", "=", true],
+             ["cancelled_on", ">=", `${today} 00:00:00`],
+             ["cancelled_on", "<=", `${today} 23:59:59`]],
+            "Expired Holds Today",
+            { active_test: false }
         );
     }
 

@@ -22,7 +22,8 @@ class HotelTransportRequest(models.Model):
 
     _name = 'hotel.transport.request'
     _description = 'Transport Request'
-    _inherit = ['mail.thread', 'hotel.charge.mixin', 'hotel.discount.mixin']
+    _inherit = ['mail.thread', 'hotel.charge.mixin', 'hotel.discount.mixin',
+                'hotel.notification.mixin']
     _order = 'scheduled_at desc, id desc'
 
     name = fields.Char(
@@ -273,6 +274,12 @@ class HotelTransportRequest(models.Model):
     def action_confirm(self):
         self._claim_entitlement()
         self.write({'state': 'confirmed'})
+        for req in self:
+            req._hotel_send_notification(
+                'vehicle_confirmed', req.property_id,
+                email_to=req.booking_id.guest_email,
+                mobile_to=req.guest_mobile,
+            )
         return True
 
     def action_dispatch(self):

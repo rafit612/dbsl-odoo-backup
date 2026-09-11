@@ -29,16 +29,16 @@
                                         ('10','October'),('11','November'),('12','December')
                                     ]).get(wizard.month, wizard.month)"/>
                                     Period: <strong>
-                                        <t t-out="month_name"/> <t t-out="wizard.year"/>
+                                        <t t-esc="month_name"/> <t t-esc="wizard.year"/>
                                     </strong>
                                 </p>
                             </div>
                             <div class="col-4 text-right">
                                 <p class="mb-0 text-muted small">
-                                    Generated: <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/>
+                                    Generated: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/>
                                 </p>
                                 <p class="mb-0 text-muted small">
-                                    Employees: <strong><t t-out="len(wizard.line_ids)"/></strong>
+                                    Employees: <strong><t t-esc="len(wizard.line_ids)"/></strong>
                                 </p>
                                 <p class="mb-0 text-muted small">
                                     Source:
@@ -99,39 +99,39 @@
                                     <t t-set="total_net"        t-value="total_net + line.net_amount"/>
 
                                     <tr t-attf-style="background:#{row_num % 2 == 0 and '#f8f9fa' or 'white'}">
-                                        <td class="text-center"><t t-out="row_num"/></td>
-                                        <td><t t-out="line.employee_id.name"/></td>
-                                        <td><t t-out="line.department_id.name or ''"/></td>
+                                        <td class="text-center"><t t-esc="row_num"/></td>
+                                        <td><t t-esc="line.employee_id.name"/></td>
+                                        <td><t t-esc="line.department_id.name or ''"/></td>
                                         <td class="text-right">
-                                            <t t-out="'%.2f' % line.wage"/>
+                                            <t t-esc="'%.2f' % line.wage"/>
                                         </td>
                                         <td class="text-right">
-                                            <t t-out="'%.2f' % line.housing"/>
+                                            <t t-esc="'%.2f' % line.housing"/>
                                         </td>
                                         <td class="text-right">
-                                            <t t-out="'%.2f' % line.transport"/>
+                                            <t t-esc="'%.2f' % line.transport"/>
                                         </td>
                                         <td class="text-right">
-                                            <t t-out="'%.2f' % line.bonus"/>
+                                            <t t-esc="'%.2f' % line.bonus"/>
                                         </td>
                                         <td class="text-right text-danger">
-                                            <t t-out="'(%.2f)' % line.advance if line.advance else '—'"/>
+                                            <t t-esc="'(%.2f)' % line.advance if line.advance else '—'"/>
                                         </td>
                                         <td class="text-right text-danger">
-                                            <t t-out="'(%.2f)' % line.deductions if line.deductions else '—'"/>
+                                            <t t-esc="'(%.2f)' % line.deductions if line.deductions else '—'"/>
                                         </td>
                                         <td class="text-right">
-                                            <t t-out="'%.1f' % line.attendance_days"/>
+                                            <t t-esc="'%.1f' % line.attendance_days"/>
                                         </td>
                                         <td class="text-right">
-                                            <t t-out="'%.1f' % line.worked_hours"/>
+                                            <t t-esc="'%.1f' % line.worked_hours"/>
                                         </td>
                                         <td class="text-right">
-                                            <t t-out="'%.1f' % line.overtime_hours if line.overtime_hours else '—'"/>
+                                            <t t-esc="'%.1f' % line.overtime_hours if line.overtime_hours else '—'"/>
                                         </td>
                                         <td class="text-right font-weight-bold"
                                             t-attf-style="color:#{line.net_amount >= 0 and '#155724' or '#721c24'}">
-                                            <t t-out="'%.2f' % line.net_amount"/>
+                                            <t t-esc="'%.2f' % line.net_amount"/>
                                         </td>
                                     </tr>
                                 </t>
@@ -141,17 +141,17 @@
                             <tfoot style="background-color:#e8f5e9; font-weight:bold;">
                                 <tr>
                                     <td colspan="3" class="text-right">TOTAL</td>
-                                    <td class="text-right"><t t-out="'%.2f' % total_wage"/></td>
-                                    <td class="text-right"><t t-out="'%.2f' % total_housing"/></td>
-                                    <td class="text-right"><t t-out="'%.2f' % total_transport"/></td>
-                                    <td class="text-right"><t t-out="'%.2f' % total_bonus"/></td>
-                                    <td class="text-right text-danger"><t t-out="'(%.2f)' % total_advance"/></td>
-                                    <td class="text-right text-danger"><t t-out="'(%.2f)' % total_deductions"/></td>
-                                    <td class="text-right"><t t-out="'%.1f' % total_days"/></td>
-                                    <td class="text-right"><t t-out="'%.1f' % total_hours"/></td>
-                                    <td class="text-right"><t t-out="'%.1f' % total_overtime"/></td>
+                                    <td class="text-right"><t t-esc="'%.2f' % total_wage"/></td>
+                                    <td class="text-right"><t t-esc="'%.2f' % total_housing"/></td>
+                                    <td class="text-right"><t t-esc="'%.2f' % total_transport"/></td>
+                                    <td class="text-right"><t t-esc="'%.2f' % total_bonus"/></td>
+                                    <td class="text-right text-danger"><t t-esc="'(%.2f)' % total_advance"/></td>
+                                    <td class="text-right text-danger"><t t-esc="'(%.2f)' % total_deductions"/></td>
+                                    <td class="text-right"><t t-esc="'%.1f' % total_days"/></td>
+                                    <td class="text-right"><t t-esc="'%.1f' % total_hours"/></td>
+                                    <td class="text-right"><t t-esc="'%.1f' % total_overtime"/></td>
                                     <td class="text-right" style="color:#155724; font-size:1.05em;">
-                                        <t t-out="'%.2f' % total_net"/>
+                                        <t t-esc="'%.2f' % total_net"/>
                                     </td>
                                 </tr>
                             </tfoot>
@@ -189,6 +189,7 @@
         <field name="model">dotbd.attendance.statement.wizard</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hr_hikvision_attendance_suite.report_attendance_statement_template</field>
+        <field name="report_file">dotbd_hr_hikvision_attendance_suite.report_attendance_statement_template</field>
         <field name="print_report_name">'Attendance Statement - %s %s' % (object.month, object.year)</field>
         <field name="binding_model_id" ref="base.model_res_company" eval="False"/>
         <field name="paperformat_id" ref="base.paperformat_euro"/>

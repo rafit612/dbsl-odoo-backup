@@ -1202,6 +1202,31 @@
                                             class="btn-success"
                                             icon="fa-database"/>
                                 </group>
+                                <group string="BioTime Server Sync"
+                                       invisible="connection_mode not in ('biotime', 'hybrid')">
+                                    <div class="alert alert-info" role="alert" style="font-size: 11px;"
+                                         invisible="connection_mode != 'hybrid'">
+                                        <i class="fa fa-info-circle" title="Info" aria-label="Info"/>
+                                        Tick "Also Pull From BioTime" in the Connection tab above to enable this
+                                        alongside Hybrid's ADMS/PyZK behavior.
+                                    </div>
+                                    <field name="hybrid_enable_biotime" invisible="connection_mode != 'hybrid'"/>
+                                    <field name="biotime_server_url" placeholder="https://biotime.client-domain.com"/>
+                                    <field name="biotime_email"/>
+                                    <field name="biotime_password" password="True"/>
+                                    <field name="biotime_company"/>
+                                    <field name="biotime_terminal_sn"/>
+                                    <field name="biotime_fetch_days"/>
+                                    <field name="biotime_last_sync" readonly="1"/>
+                                    <field name="biotime_last_error" readonly="1"
+                                           invisible="not biotime_last_error"/>
+                                    <div class="d-flex gap-2">
+                                        <button name="action_test_biotime_connection"
+                                                string="Test Connection" type="object" class="btn-secondary"/>
+                                        <button name="action_fetch_biotime_now"
+                                                string="Fetch Now" type="object" class="btn-primary"/>
+                                    </div>
+                                </group>
                                 <group string="Template Info">
                                     <label for="finger_count"/>
                                     <div>

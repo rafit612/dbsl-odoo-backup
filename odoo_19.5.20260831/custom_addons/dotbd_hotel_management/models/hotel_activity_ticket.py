@@ -17,7 +17,8 @@ class HotelActivityTicket(models.Model):
 
     _name = 'hotel.activity.ticket'
     _description = 'Activity Ticket'
-    _inherit = ['mail.thread', 'hotel.charge.mixin', 'hotel.discount.mixin']
+    _inherit = ['mail.thread', 'hotel.charge.mixin', 'hotel.discount.mixin',
+                'hotel.notification.mixin']
     _order = 'activity_date desc, id desc'
 
     name = fields.Char(
@@ -216,6 +217,11 @@ class HotelActivityTicket(models.Model):
                 ticket.action_settle()
             elif not ticket.is_charged:
                 ticket.is_charged = True
+            ticket._hotel_send_notification(
+                'activity_confirmed', ticket.property_id,
+                email_to=ticket.partner_id.email,
+                mobile_to=ticket.contact_mobile,
+            )
         return True
 
     def action_redeem(self):

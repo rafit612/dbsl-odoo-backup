@@ -134,7 +134,7 @@ class TestPushIngestion(TransactionCase):
             'connection_mode': 'push', 'attendance_mode': 'traditional',
             'duplicate_threshold': 5, 'device_tz_offset': 8.0,
         })
-        self.env['ir.config_parameter'].sudo().set_str(
+        self.env['ir.config_parameter'].sudo().set_param(
             'web.base.url', 'http://192.168.10.32:8069')
 
     def _event(self, alert):
@@ -286,7 +286,7 @@ class TestPushConfiguration(TransactionCase):
         self.assertNotIn('//hikvision', self.device.push_endpoint)
 
     def test_falls_back_to_web_base_url(self):
-        self.env['ir.config_parameter'].sudo().set_str(
+        self.env['ir.config_parameter'].sudo().set_param(
             'web.base.url', 'http://10.0.0.5:8069')
         self.device.push_server_url = False
         self.assertIn('10.0.0.5', self.device.push_endpoint)

@@ -342,7 +342,7 @@ class ResConfigSettings(models.TransientModel):
         ICP = self.env['ir.config_parameter'].sudo()
 
         def _get_bool(param, default):
-            val = ICP.get_str(param)
+            val = ICP.get_param(param)
             if val is False or val is None:
                 return default
             return val == 'True'
@@ -356,7 +356,7 @@ class ResConfigSettings(models.TransientModel):
         res['weekend_sunday'] = _get_bool('dotbd_hr_zk_attendance_suite.weekend_sun', False)
 
         def _get_id(param):
-            return int(ICP.get_str(param, 0) or 0) or 0
+            return int(ICP.get_param(param, 0) or 0) or 0
 
         res['dotbd_salary_journal_id'] = _get_id(
             'dotbd_hr_zk_attendance_suite.salary_journal_id')
@@ -372,7 +372,7 @@ class ResConfigSettings(models.TransientModel):
         # Read current tolerance BEFORE super() writes the new value so we can
         # detect whether it changed and trigger a recompute on existing records.
         ICP_pre = self.env['ir.config_parameter'].sudo()
-        _old_tolerance = int(ICP_pre.get_str(
+        _old_tolerance = int(ICP_pre.get_param(
             'dotbd_hr_zk_attendance_suite.late_check_in_after', default=0))
 
         # ── Validate shift-aware auto-close settings ────────────────────────
@@ -402,27 +402,27 @@ class ResConfigSettings(models.TransientModel):
 
         super().set_values()
         ICP = self.env['ir.config_parameter'].sudo()
-        ICP.set_str('dotbd_hr_zk_attendance_suite.weekend_mon', str(self.weekend_monday))
-        ICP.set_str('dotbd_hr_zk_attendance_suite.weekend_tue', str(self.weekend_tuesday))
-        ICP.set_str('dotbd_hr_zk_attendance_suite.weekend_wed', str(self.weekend_wednesday))
-        ICP.set_str('dotbd_hr_zk_attendance_suite.weekend_thu', str(self.weekend_thursday))
-        ICP.set_str('dotbd_hr_zk_attendance_suite.weekend_fri', str(self.weekend_friday))
-        ICP.set_str('dotbd_hr_zk_attendance_suite.weekend_sat', str(self.weekend_saturday))
-        ICP.set_str('dotbd_hr_zk_attendance_suite.weekend_sun', str(self.weekend_sunday))
+        ICP.set_param('dotbd_hr_zk_attendance_suite.weekend_mon', str(self.weekend_monday))
+        ICP.set_param('dotbd_hr_zk_attendance_suite.weekend_tue', str(self.weekend_tuesday))
+        ICP.set_param('dotbd_hr_zk_attendance_suite.weekend_wed', str(self.weekend_wednesday))
+        ICP.set_param('dotbd_hr_zk_attendance_suite.weekend_thu', str(self.weekend_thursday))
+        ICP.set_param('dotbd_hr_zk_attendance_suite.weekend_fri', str(self.weekend_friday))
+        ICP.set_param('dotbd_hr_zk_attendance_suite.weekend_sat', str(self.weekend_saturday))
+        ICP.set_param('dotbd_hr_zk_attendance_suite.weekend_sun', str(self.weekend_sunday))
         # Mark weekend settings as user-configured so the loaders stop applying
         # the Fri+Sat default fallback. An empty selection now means "no
         # weekends — 7-day work week".
-        ICP.set_str('dotbd_hr_zk_attendance_suite.weekend_configured', 'True')
-        ICP.set_str(
+        ICP.set_param('dotbd_hr_zk_attendance_suite.weekend_configured', 'True')
+        ICP.set_param(
             'dotbd_hr_zk_attendance_suite.salary_journal_id',
             self.dotbd_salary_journal_id or 0)
-        ICP.set_str(
+        ICP.set_param(
             'dotbd_hr_zk_attendance_suite.salary_expense_account_id',
             self.dotbd_salary_expense_account_id or 0)
-        ICP.set_str(
+        ICP.set_param(
             'dotbd_hr_zk_attendance_suite.salary_payable_account_id',
             self.dotbd_salary_payable_account_id or 0)
-        ICP.set_str(
+        ICP.set_param(
             'dotbd_hr_zk_attendance_suite.salary_deduction_account_id',
             self.dotbd_salary_deduction_account_id or 0)
 

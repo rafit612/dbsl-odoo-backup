@@ -1,6 +1,6 @@
 {
     'name': 'Helpdesk Community',
-    'version': '19.0.2.0.0',
+    'version': '19.0.2.1.0',
     'category': 'Services/Helpdesk',
     'summary': 'Helpdesk for Odoo 19 Community — native Enterprise feature parity',
     'author': 'Dot BD Solutions Limited',
@@ -32,6 +32,7 @@
         'data/ticket_types_data.xml',
         'data/sla_policies_data.xml',
         'data/email_templates.xml',
+        'data/spam_filter_data.xml',
         'data/sla_monitoring_cron_data.xml',
         'data/auto_close_cron_data.xml',
         'data/website_form_data.xml',

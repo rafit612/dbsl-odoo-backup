@@ -3,8 +3,7 @@
 //  Dot BD Solutions Limited – Attendance Main Dashboard
 //  OWL 2 Component for Odoo 18
 // ---------------------------------------------------------------------------
-import { Component, onMounted, proxy, usePlugin } from "@odoo/owl";
-import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
+import { Component, useState, onMounted } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
@@ -16,10 +15,10 @@ export class AttendanceDashboard extends Component {
 
     setup() {
         this.action = useService("action");
-        this.notification = usePlugin(NotificationPlugin);
+        this.notification = useService("notification");
 
         const now = new Date();
-        this.state = proxy({
+        this.state = useState({
             loading: true,
             month: now.getMonth() + 1,   // 1-based
             year:  now.getFullYear(),

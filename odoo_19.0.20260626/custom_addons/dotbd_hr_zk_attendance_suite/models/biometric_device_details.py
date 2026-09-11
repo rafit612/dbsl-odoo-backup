@@ -14,6 +14,7 @@ from markupsafe import Markup
 import datetime
 import logging
 import pytz
+import requests
 import threading
 import time as _time
 from collections import defaultdict
@@ -23,6 +24,28 @@ from odoo.exceptions import UserError, ValidationError
 from .zk_machine_attendance import ZkMachineAttendance
 
 _logger = logging.getLogger(__name__)
+
+
+class _BiotimeAttendance:
+    """Duck-types pyzk's Attendance record so BioTime punches can be handed to
+    _process_attendance_from_list() unchanged (same field names it reads:
+    user_id, timestamp, status, punch)."""
+    __slots__ = ('user_id', 'timestamp', 'status', 'punch')
+
+    def __init__(self, user_id, timestamp, status, punch):
+        self.user_id = user_id
+        self.timestamp = timestamp
+        self.status = status
+        self.punch = punch
+
+
+class _BiotimeUser:
+    """Duck-types pyzk's User record — only .user_id is read by the shared
+    processing method (as an existence check)."""
+    __slots__ = ('user_id',)
+
+    def __init__(self, user_id):
+        self.user_id = user_id
 try:
     from zk import ZK, const
 except ImportError:
@@ -117,11 +140,23 @@ class BiometricDeviceDetails(models.Model):
     connection_mode = fields.Selection([
         ('direct', 'Direct Connection (PyZK)'),
         ('adms', 'Cloud Connection (ADMS Push)'),
+        ('biotime', 'BioTime Server (Pull)'),
         ('hybrid', 'Hybrid (ADMS Attendance + PyZK Control)'),
     ], string='Connection Mode', default='direct', required=True,
        help='Direct: Odoo connects to device via TCP/IP (same LAN / VPN required).\n'
             'Cloud (ADMS): Device pushes data to Odoo via HTTP (works behind firewalls, cloud-compatible).\n'
-            'Hybrid: ADMS for automatic attendance push + PyZK for hardware control (LCD, voice, door).')
+            'BioTime Server: Odoo pulls attendance from a ZKTeco BioTime server (REST API) on a schedule — '
+            'use this when the client already runs BioTime and devices report to it instead of to Odoo.\n'
+            'Hybrid: ADMS for automatic attendance push + PyZK for hardware control (LCD, voice, door). '
+            'Tick "Also Pull From BioTime" below to layer BioTime polling on top of Hybrid as well.')
+
+    hybrid_enable_biotime = fields.Boolean(
+        string='Also Pull From BioTime',
+        help='Only used when Connection Mode is Hybrid. When enabled, this device is ALSO '
+             'polled via the BioTime REST API on the schedule below, in addition to whatever '
+             'Hybrid already does (ADMS push + PyZK control). Use this when the same physical '
+             'device reports to BioTime and you want that feed pulled into Odoo too, without '
+             'giving up the Hybrid ADMS/PyZK behavior.')
 
     device_serial = fields.Char(
         string='Device Serial Number',
@@ -239,6 +274,185 @@ class BiometricDeviceDetails(models.Model):
             rec.adms_server_port = port
             rec.adms_server_url_raw = host_only
             rec.adms_server_host_ip = host_ip
+
+    # ==================== BIOTIME MODE (REST pull) ====================
+    # Used when connection_mode == 'biotime', or connection_mode == 'hybrid'
+    # with hybrid_enable_biotime ticked. Mirrors ZKTeco's own BioTime REST API
+    # (the same one Odoo Enterprise's native hr_attendance_zkteco module talks
+    # to): POST /jwt-api-token-auth/ to get a session, then GET
+    # /iclock/api/transactions/?start_time=... filtered by this device's
+    # terminal serial. Punches are converted into pyzk-shaped Attendance/User
+    # stand-ins and handed to _process_attendance_from_list() so BioTime
+    # punches go through the exact same employee-matching, duplicate-window
+    # and hr.attendance pairing logic as Direct/ADMS — no separate code path
+    # to keep in sync.
+    biotime_server_url = fields.Char(
+        string='BioTime Server URL',
+        groups='dotbd_hr_zk_attendance_suite.group_attendance_manager',
+        help='Base URL of the client\'s existing ZKTeco BioTime server, '
+             'e.g. https://biotime.client-domain.com')
+    biotime_email = fields.Char(
+        string='BioTime Email',
+        groups='dotbd_hr_zk_attendance_suite.group_attendance_manager')
+    biotime_password = fields.Char(
+        string='BioTime Password',
+        groups='dotbd_hr_zk_attendance_suite.group_attendance_manager')
+    biotime_company = fields.Char(
+        string='BioTime Company Name',
+        groups='dotbd_hr_zk_attendance_suite.group_attendance_manager',
+        help='The "Company Name" configured on the BioTime server itself '
+             '(required by its login API).')
+    biotime_terminal_sn = fields.Char(
+        string='BioTime Terminal Serial',
+        help='Terminal serial number as registered on the BioTime server. '
+             'Only transactions from this terminal are pulled for this device record.')
+    biotime_fetch_days = fields.Integer(
+        string='BioTime Fetch Window (days)', default=2,
+        help='On each pull, fetch transactions from the last N days. Keep small — '
+             'this is a rolling window, not a full history re-import.')
+    biotime_last_sync = fields.Datetime(
+        string='Last BioTime Sync', readonly=True, copy=False)
+    biotime_last_error = fields.Char(
+        string='Last BioTime Error', readonly=True, copy=False)
+
+    def _get_biotime_session(self):
+        """Authenticate against the BioTime server and return a requests.Session
+        with the Authorization header set. Raises UserError on any failure —
+        callers decide whether that's fatal (button) or just logged (cron)."""
+        self.ensure_one()
+        if not (self.biotime_server_url and self.biotime_email
+                and self.biotime_password and self.biotime_company):
+            raise UserError(_(
+                'BioTime settings are incomplete for device "%s". Please set '
+                'Server URL, Email, Password and Company Name.') % self.name)
+
+        try:
+            resp = requests.post(
+                self.biotime_server_url.rstrip('/') + '/jwt-api-token-auth/',
+                json={
+                    'email': self.biotime_email,
+                    'password': self.biotime_password,
+                    'company': self.biotime_company,
+                },
+                timeout=30,
+            )
+            resp.raise_for_status()
+            token = resp.json().get('token')
+        except Exception as e:
+            raise UserError(_('Could not connect to the BioTime server: %s') % e)
+
+        if not token:
+            raise UserError(_('BioTime login succeeded but no token was returned.'))
+
+        session = requests.Session()
+        session.headers['Authorization'] = 'JWT %s' % token
+        return session
+
+    def _fetch_biotime_transactions(self, raise_on_error=False):
+        """Pull recent transactions for this device from its BioTime server and
+        feed them through the shared pyzk-shaped processing pipeline."""
+        for device in self:
+            try:
+                session = device._get_biotime_session()
+                since = fields.Datetime.now() - datetime.timedelta(
+                    days=device.biotime_fetch_days or 2)
+                params = {'start_time': since.strftime('%Y-%m-%d %H:%M:%S'), 'page_size': 100}
+                if device.biotime_terminal_sn:
+                    params['terminal_sn'] = device.biotime_terminal_sn
+
+                records = []
+                url = device.biotime_server_url.rstrip('/') + '/iclock/api/transactions/'
+                while url:
+                    resp = session.get(url, params=params, timeout=30)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    records.extend(data.get('data', []))
+                    url = data.get('next')
+                    params = None  # 'next' already carries the query string
+
+                attendance_stand_ins = []
+                user_ids_seen = set()
+                for rec in records:
+                    emp_code = rec.get('emp_code')
+                    punch_time = rec.get('punch_time')
+                    if not emp_code or not punch_time:
+                        continue
+                    try:
+                        ts = fields.Datetime.from_string(
+                            punch_time.replace('T', ' ')[:19])
+                    except Exception:
+                        continue
+                    # pyzk's native Attendance.punch/.status are ints — the shared
+                    # processing pipeline (_process_traditional_attendance etc.)
+                    # compares them with `punch_type == 0/1`. BioTime's JSON
+                    # gives these as strings, so cast here or check-in/out
+                    # punches silently fail to match.
+                    try:
+                        punch_val = int(rec.get('punch_state'))
+                    except (TypeError, ValueError):
+                        punch_val = rec.get('punch_state', 'other')
+                    try:
+                        status_val = int(rec.get('verify_type'))
+                    except (TypeError, ValueError):
+                        status_val = rec.get('verify_type', 'other')
+                    attendance_stand_ins.append(_BiotimeAttendance(
+                        user_id=emp_code,
+                        timestamp=ts,
+                        status=status_val,
+                        punch=punch_val,
+                    ))
+                    user_ids_seen.add(emp_code)
+
+                users_stand_ins = [_BiotimeUser(uid) for uid in user_ids_seen]
+                device._process_attendance_from_list(attendance_stand_ins, users_stand_ins,
+                                                      download_mode='smart')
+                device.write({
+                    'biotime_last_sync': fields.Datetime.now(),
+                    'biotime_last_error': False,
+                })
+            except Exception as e:
+                _logger.error("BioTime sync failed for device %s: %s", device.name, e)
+                device.biotime_last_error = str(e)
+                if raise_on_error:
+                    raise
+
+    def action_test_biotime_connection(self):
+        self.ensure_one()
+        self._get_biotime_session()  # raises UserError on failure
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Success'),
+                'message': _('Connected successfully to the BioTime server.'),
+                'type': 'success',
+            },
+        }
+
+    def action_fetch_biotime_now(self):
+        self._fetch_biotime_transactions(raise_on_error=True)
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('BioTime Sync'),
+                'message': _('Transactions fetched from the BioTime server.'),
+                'type': 'success',
+            },
+        }
+
+    @api.model
+    def _cron_fetch_biotime(self):
+        """Runs on a short interval (see data/ir_cron_data.xml) — much tighter
+        than the 12-hour polling interval of Odoo Enterprise's own BioTime
+        module, since we have no manual "Process" step: punches go straight
+        into hr.attendance the same way ADMS/Direct punches do."""
+        devices = self.search([
+            '|',
+            ('connection_mode', '=', 'biotime'),
+            '&', ('connection_mode', '=', 'hybrid'), ('hybrid_enable_biotime', '=', True),
+        ])
+        devices._fetch_biotime_transactions(raise_on_error=False)
 
     # ==================== AUTO-REGISTRATION SAFETY ====================
     # Devices that contact the server via ADMS push and are not yet known are

@@ -374,7 +374,7 @@ class DotbdPayslip(models.Model):
     # ─────────────────────────────────────────────────────────────────────────
     def action_confirm(self):
         ICP = self.env['ir.config_parameter'].sudo()
-        auto_email = ICP.get_str(
+        auto_email = ICP.get_param(
             'dotbd_hr_hikvision_attendance_suite.payslip_auto_email', False)
         template = self.env.ref(
             'dotbd_hr_hikvision_attendance_suite.email_template_dotbd_payslip',
@@ -509,11 +509,11 @@ class DotbdPayslip(models.Model):
         ICP = self.env['ir.config_parameter'].sudo()
 
         def _get_account(param):
-            aid = int(ICP.get_str(param, 0) or 0)
+            aid = int(ICP.get_param(param, 0) or 0)
             return self.env['account.account'].browse(aid) if aid else False
 
         def _get_journal(param):
-            jid = int(ICP.get_str(param, 0) or 0)
+            jid = int(ICP.get_param(param, 0) or 0)
             return self.env['account.journal'].browse(jid) if jid else False
 
         journal = (
@@ -871,7 +871,7 @@ class DotbdPayslip(models.Model):
         }
         weekend_set = set()
         for param_key, weekday_int in mapping.items():
-            if icp.get_str(param_key, 'False') == 'True':
+            if icp.get_param(param_key, 'False') == 'True':
                 weekend_set.add(weekday_int)
         return weekend_set
 
@@ -1137,10 +1137,10 @@ class DotbdPayslip(models.Model):
         if (self.wage_type or 'monthly') == 'fixed':
             return
         ICP = self.env['ir.config_parameter'].sudo()
-        enable_absence_fine = ICP.get_str(
+        enable_absence_fine = ICP.get_param(
             'dotbd_hr_hikvision_attendance_suite.enable_absence_fine', 'False')
         if enable_absence_fine == 'True' and absent_days > 0:
-            fine_per_day = float(ICP.get_str(
+            fine_per_day = float(ICP.get_param(
                 'dotbd_hr_hikvision_attendance_suite.absence_fine_amount', '0'))
             if fine_per_day <= 0 and self.total_working_days > 0:
                 # Auto-calculate: daily wage = basic_wage / total_working_days
@@ -1391,7 +1391,7 @@ class DotbdPayslip(models.Model):
         with an active salary assignment.
         """
         ICP = self.env['ir.config_parameter'].sudo()
-        if not ICP.get_str(
+        if not ICP.get_param(
                 'dotbd_hr_hikvision_attendance_suite.enable_auto_payslip', False):
             return
 
@@ -1437,7 +1437,7 @@ class DotbdPayslip(models.Model):
         batch.message_post(body=msg)
 
         # Notify HR manager if configured
-        if ICP.get_str(
+        if ICP.get_param(
                 'dotbd_hr_hikvision_attendance_suite.payslip_notify_hr', False):
             self._notify_hr_manager(batch, generated, skipped, errors)
 
@@ -1450,7 +1450,7 @@ class DotbdPayslip(models.Model):
             raise_if_not_found=False)
         if not hr_group:
             return
-        partners = hr_group.user_ids.mapped('partner_id')
+        partners = hr_group.users.mapped('partner_id')
         if not partners:
             return
         subject = f"Monthly Payroll Generated – {batch.name}"
@@ -1478,7 +1478,7 @@ class DotbdPayslip(models.Model):
         if 'hr.payslip' not in self.env:
             return
         ICP = self.env['ir.config_parameter'].sudo()
-        if not ICP.get_str(
+        if not ICP.get_param(
                 'dotbd_hr_hikvision_attendance_suite.enable_hr_payroll_sync', False):
             return
         if self.total_deductions <= 0:

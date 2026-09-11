@@ -272,6 +272,52 @@
                         </div>
                     </div>
 
+                    <div t-if="booking.invoice_ids" class="card mb-3">
+                        <div class="card-header">Invoices</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Invoice</th>
+                                        <th>Date</th>
+                                        <th class="text-end">Amount</th>
+                                        <th class="text-center">Status</th>
+                                        <th class="text-end">PDF</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="booking.invoice_ids.sorted('invoice_date')" t-as="move">
+                                        <td>
+                                            <a t-att-href="move.get_portal_url()">
+                                                <t t-out="move.name"/>
+                                            </a>
+                                        </td>
+                                        <td><span t-field="move.invoice_date"/></td>
+                                        <td class="text-end">
+                                            <span t-field="move.amount_total"
+                                                  t-options='{"widget": "monetary", "display_currency": move.currency_id}'/>
+                                        </td>
+                                        <td class="text-center">
+                                            <span t-attf-class="badge rounded-pill #{
+                                                    'text-bg-success' if move.payment_state in ('paid', 'in_payment')
+                                                    else 'text-bg-danger' if move.state == 'cancel'
+                                                    else 'text-bg-warning'}">
+                                                <t t-if="move.state == 'cancel'">Cancelled</t>
+                                                <t t-else=""><span t-field="move.payment_state"/></t>
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a t-att-href="move.get_portal_url(report_type='pdf', download=True)"
+                                               class="btn btn-sm btn-link">
+                                                <i class="oi" data-icon="picture_as_pdf"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
                     <div t-if="spa_services or activity_types" class="card mb-3">
                         <div class="card-header">Add to Your Stay</div>
                         <div class="card-body">

@@ -1,5 +1,6 @@
 # -- coding: utf-8 --
 from odoo import models, fields, api, _
+from odoo.tools import html2plaintext
 from datetime import datetime, timedelta, time
 
 import logging
@@ -251,6 +252,17 @@ class HelpdeskTicket(models.Model):
     # ── Portal closing ─────────────────────────────────────────────────────
     closed_by_partner = fields.Boolean(string='Closed by Customer', readonly=True, copy=False)
 
+    # ── False positive / spam filtering ─────────────────────────────────────
+    active = fields.Boolean(
+        default=True, tracking=True,
+        help='False positives (bounces, blocked senders, duplicates) are automatically '
+             'archived instead of deleted, so they can be reviewed or restored.',
+    )
+    spam_reason = fields.Char(
+        string='Auto-Filter Reason', readonly=True, copy=False,
+        help='Why this ticket was automatically flagged as a false positive.',
+    )
+
     # ── Misc computed ──────────────────────────────────────────────────────
     is_assigned = fields.Boolean(compute='_compute_is_assigned', store=True)
     days_since_creation = fields.Integer(compute='_compute_days_since_creation', store=True)
@@ -399,10 +411,60 @@ class HelpdeskTicket(models.Model):
         })
         return True
 
+    # ── False positive / spam detection ────────────────────────────────────
+    def action_mark_not_spam(self):
+        self.write({'active': True, 'spam_reason': False})
+        return True
+
+    @api.model
+    def _detect_spam(self, vals):
+        """Return (is_spam, reason) for a ticket about to be created, based on
+        configurable keyword/domain blocklists and duplicate-submission detection."""
+        icp = self.env['ir.config_parameter'].sudo()
+        if icp.get_param('helpdesk.spam_filter_enabled', 'True') != 'True':
+            return False, False
+
+        subject = vals.get('name') or ''
+        description = html2plaintext(vals.get('description') or '') if vals.get('description') else ''
+        text_blob = ('%s %s' % (subject, description)).lower()
+
+        keywords = [k.strip().lower() for k in (icp.get_param('helpdesk.spam_keywords') or '').split(',') if k.strip()]
+        for keyword in keywords:
+            if keyword in text_blob:
+                return True, _('Matched blocked keyword/phrase: "%s"') % keyword
+
+        partner_email = (vals.get('partner_email') or '').strip().lower()
+        if not partner_email and vals.get('partner_id'):
+            partner_email = (self.env['res.partner'].browse(vals['partner_id']).email or '').strip().lower()
+        domain = partner_email.split('@')[-1] if '@' in partner_email else False
+        blocked_domains = [d.strip().lower() for d in (icp.get_param('helpdesk.spam_blocked_domains') or '').split(',') if d.strip()]
+        if domain and domain in blocked_domains:
+            return True, _('Sender domain "%s" is blocked') % domain
+
+        dedup_minutes = int(icp.get_param('helpdesk.spam_dedup_window_minutes', 0) or 0)
+        if dedup_minutes and subject:
+            dup_domain = [('create_date', '>=', fields.Datetime.now() - timedelta(minutes=dedup_minutes)),
+                          ('name', '=', subject)]
+            if vals.get('partner_id'):
+                dup_domain.append(('partner_id', '=', vals['partner_id']))
+            elif partner_email:
+                dup_domain.append(('partner_email', '=', partner_email))
+            else:
+                dup_domain = None
+            if dup_domain and self.search(dup_domain, limit=1):
+                return True, _('Duplicate of a ticket submitted within the last %d minute(s)') % dedup_minutes
+
+        return False, False
+
     # ── CRUD ───────────────────────────────────────────────────────────────
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            is_spam, reason = self._detect_spam(vals)
+            if is_spam:
+                vals['active'] = False
+                vals['spam_reason'] = reason
+
             if vals.get('ticket_number', _('New')) == _('New'):
                 vals['ticket_number'] = self._generate_ticket_number(vals)
 
@@ -444,6 +506,12 @@ class HelpdeskTicket(models.Model):
         tickets = super().create(vals_list)
 
         for ticket in tickets:
+            if not ticket.active:
+                ticket.message_post(
+                    body=_('Automatically filtered as a false positive: %s') % (ticket.spam_reason or ''),
+                    message_type='notification',
+                )
+                continue
             if not ticket.sla_policy_id:
                 ticket._assign_sla_policy()
             if not ticket.sla_resolution_deadline:
@@ -526,7 +594,7 @@ class HelpdeskTicket(models.Model):
             new_stage = self.env['helpdesk.stage'].browse(vals['stage_id'])
             if new_stage.exists() and new_stage.template_id:
                 for ticket in self:
-                    if ticket.partner_id and ticket.partner_id.email:
+                    if ticket.active and ticket.partner_id and ticket.partner_id.email:
                         try:
                             new_stage.template_id.send_mail(ticket.id, force_send=False)
                         except Exception as e:
@@ -535,11 +603,38 @@ class HelpdeskTicket(models.Model):
         # Send rating request when resolved (team feature toggle)
         if vals.get('state') == 'resolved':
             for ticket in self:
-                if ticket.team_id.use_rating and ticket.partner_id and ticket.partner_id.email:
+                if ticket.active and ticket.team_id.use_rating and ticket.partner_id and ticket.partner_id.email:
                     try:
                         ticket.action_send_rating_request()
                     except Exception as e:
                         _logger.warning('Rating request failed for ticket %s: %s', ticket.id, e)
+
+        # Notify customer and assignee/team lead when a ticket is closed
+        if vals.get('state') == 'closed':
+            icp = self.env['ir.config_parameter'].sudo()
+            if icp.get_param('helpdesk.notify_on_close', 'True') == 'True':
+                customer_tmpl = self.env.ref(
+                    'dotbd_helpdesk_community.email_template_ticket_closed_customer', raise_if_not_found=False)
+                internal_tmpl = self.env.ref(
+                    'dotbd_helpdesk_community.email_template_ticket_closed_internal', raise_if_not_found=False)
+                for ticket in self:
+                    if not ticket.active:
+                        continue
+                    if customer_tmpl and ticket.partner_id and ticket.partner_id.email:
+                        try:
+                            customer_tmpl.sudo().send_mail(ticket.id, force_send=False)
+                        except Exception as e:
+                            _logger.warning('Ticket closed customer email failed for ticket %s: %s', ticket.id, e)
+                    recipient = ticket.user_id or ticket.team_id.team_leader_id
+                    if internal_tmpl and recipient and recipient.email:
+                        try:
+                            internal_tmpl.sudo().send_mail(
+                                ticket.id, force_send=False,
+                                email_values={'email_to': recipient.email, 'recipient_ids': []},
+                            )
+                        except Exception as e:
+                            _logger.warning(
+                                'Ticket closed internal email failed for ticket %s: %s', ticket.id, e)
 
         return result
 

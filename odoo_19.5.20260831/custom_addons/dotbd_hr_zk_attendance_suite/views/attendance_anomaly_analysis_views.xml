@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <!-- Attendance Anomaly Analysis List View -->
+    <!-- Attendance Anomaly Analysis Tree View -->
     <record id="attendance_anomaly_analysis_view_tree" model="ir.ui.view">
         <field name="name">attendance.anomaly.analysis.view.tree</field>
         <field name="model">attendance.anomaly.analysis</field>
@@ -38,11 +38,11 @@
                         domain="[('anomaly_type', '=', 'missing_checkin')]"/>
                 <separator/>
                 <filter string="Today" name="filter_today"
-                        domain="[('attendance_date', '=', 'now')]"/>
+                        domain="[('attendance_date', '=', context_today())]"/>
                 <filter string="This Week" name="filter_this_week"
-                        domain="[('attendance_date', '&gt;=', '-1w')]"/>
+                        domain="[('attendance_date', '&gt;=', (context_today() - relativedelta(weeks=1)))]"/>
                 <filter string="This Month" name="filter_this_month"
-                        domain="[('attendance_date', '&gt;=', '=1d')]"/>
+                        domain="[('attendance_date', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
                 <separator/>
                 <filter string="Employee" name="group_employee"
                         context="{'group_by': 'employee_id'}"/>

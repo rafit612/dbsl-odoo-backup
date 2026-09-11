@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+
+/// Kormi identity. Bright leaf is decorative; deep green is readable on white.
+class KormiColors {
+  const KormiColors._();
+  static const brand = Color(0xFFD71920);
+  static const brandDeep = Color(0xFFAD1118);
+  static const brandLift = Color(0xFFFF787D);
+  static const accent = Color(0xFF78BE20);
+  static const surface = Color(0xFFF6F8F7);
+  static const surfaceRaised = Colors.white;
+  static const surfaceSunk = Color(0xFFEDF2EF);
+  static const surfaceDark = Color(0xFF111A18);
+  static const surfaceRaisedDark = Color(0xFF1B2723);
+  static const inkStrong = Color(0xFF182321);
+  static const inkBody = Color(0xFF52615B);
+  static const inkMuted = Color(0xFF65736D);
+  static const inkFaint = Color(0xFF91A099);
+  static const inkStrongDark = Color(0xFFF1F6F3);
+  static const inkBodyDark = Color(0xFFBCCAC2);
+  static const inkMutedDark = Color(0xFFA5B8AC);
+  static const border = Color(0xFFDFE7E2);
+  static const borderStrong = Color(0xFFC5D1C9);
+  static const borderDark = Color(0xFF34473D);
+  static const brandTint = Color(0xFFFFEFF0);
+  static const brandTintStrong = Color(0xFFFFDADC);
+  static const onBrand = Colors.white;
+  static const success = Color(0xFF287A3D);
+  static const successSoft = Color(0xFFEAF5E5);
+  static const warning = Color(0xFF9B5C07);
+  static const warningSoft = Color(0xFFFFF3D8);
+  static const danger = Color(0xFFB42332);
+  static const dangerSoft = Color(0xFFFFEBEE);
+  static const info = Color(0xFF246775);
+  static const infoSoft = Color(0xFFE9F4F6);
+}
+
+/// A shared spacing scale for every screen and control.
+class KormiSpace {
+  const KormiSpace._();
+
+  /// 4 — hairline separation inside a single element (icon ↔ its label).
+  static const double xxs = 4;
+
+  /// 8 — tightly related items (a label above its value).
+  static const double xs = 8;
+
+  /// 12 — inside a compact control.
+  static const double sm = 12;
+
+  /// 16 — the default gap between siblings, and page side padding.
+  static const double md = 16;
+
+  /// 24 — card interior padding; gap between unrelated items in a group.
+  static const double lg = 24;
+
+  /// 32 — between groups. Twice [md]: the relationship-based multiplier rule.
+  static const double xl = 32;
+
+  /// 48 — between major sections of a screen.
+  static const double xxl = 48;
+
+  /// 64 — above a screen's first element, under its last.
+  static const double xxxl = 64;
+}
+
+class KormiRadius {
+  const KormiRadius._();
+
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+
+  /// Cards and sheets. The modern `rounded-2xl` equivalent.
+  static const double xl = 24;
+  static const double pill = 999;
+
+  static const BorderRadius allSm = BorderRadius.all(Radius.circular(sm));
+  static const BorderRadius allMd = BorderRadius.all(Radius.circular(md));
+  static const BorderRadius allLg = BorderRadius.all(Radius.circular(lg));
+  static const BorderRadius allXl = BorderRadius.all(Radius.circular(xl));
+  static const BorderRadius allPill = BorderRadius.all(Radius.circular(pill));
+
+  /// Bottom sheets: rounded top only.
+  static const BorderRadius sheet = BorderRadius.vertical(
+    top: Radius.circular(xl),
+  );
+}
+
+/// Soft, brand-tinted shadows.
+///
+/// A pure black or grey shadow on a plum-tinted paper reads as dirt. These are
+/// the brand hue at very low alpha with a wide blur and a small downward
+/// offset — depth without weight.
+class KormiShadow {
+  const KormiShadow._();
+
+  static List<BoxShadow> get subtle => [
+    BoxShadow(
+      color: KormiColors.brand.withValues(alpha: 0.06),
+      blurRadius: 12,
+      offset: const Offset(0, 2),
+    ),
+  ];
+
+  /// Resting card.
+  static List<BoxShadow> get card => [
+    BoxShadow(
+      color: KormiColors.brand.withValues(alpha: 0.07),
+      blurRadius: 20,
+      offset: const Offset(0, 4),
+    ),
+    BoxShadow(
+      color: KormiColors.inkStrong.withValues(alpha: 0.03),
+      blurRadius: 2,
+      offset: const Offset(0, 1),
+    ),
+  ];
+
+  /// Lifted: sheets, menus, the primary CTA.
+  static List<BoxShadow> get lifted => [
+    BoxShadow(
+      color: KormiColors.brand.withValues(alpha: 0.18),
+      blurRadius: 28,
+      offset: const Offset(0, 8),
+    ),
+  ];
+
+  /// Behind a key element, to make it glow rather than float.
+  static List<BoxShadow> glow(Color hue) => [
+    BoxShadow(
+      color: hue.withValues(alpha: 0.28),
+      blurRadius: 32,
+      spreadRadius: -4,
+      offset: const Offset(0, 6),
+    ),
+  ];
+}
+
+class KormiMotion {
+  const KormiMotion._();
+
+  /// State flips that must feel instant (checkbox, ripple).
+  static const Duration fast = Duration(milliseconds: 150);
+
+  /// The default: reveals, expands, colour transitions.
+  static const Duration base = Duration(milliseconds: 250);
+
+  /// Celebratory or spatial moves that deserve to be watched.
+  static const Duration slow = Duration(milliseconds: 400);
+
+  static const Curve standard = Curves.easeOutCubic;
+  static const Curve emphasised = Curves.easeOutBack;
+}
+
+/// Minimum tap target, per platform accessibility guidance.
+const double kKormiMinTapTarget = 44;

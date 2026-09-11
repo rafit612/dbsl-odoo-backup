@@ -53,6 +53,10 @@
                                 invisible="not use_sla">
                             <field name="sla_policy_count" string="SLA Policies" widget="statinfo"/>
                         </button>
+                        <button name="action_view_ticket_types" type="object"
+                                icon="fa-tags" class="oe_stat_button">
+                            <field name="ticket_type_count" string="Categories" widget="statinfo"/>
+                        </button>
                         <button name="action_go_to_website" type="object"
                                 icon="fa-globe" class="oe_stat_button"
                                 invisible="not use_website_helpdesk_form">

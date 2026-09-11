@@ -368,6 +368,16 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openExpiredHoldsToday">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--warning" data-icon="hourglass_bottom"></span>
+                                <div class="o_hotel_tile_value text-warning"><t t-out="this.state.data.guests.expired_holds_today"/></div>
+                                <div class="o_hotel_tile_label">Expired holds today</div>
+                                <div class="small text-muted">Unpaid, deposit window ran out</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Queues -->

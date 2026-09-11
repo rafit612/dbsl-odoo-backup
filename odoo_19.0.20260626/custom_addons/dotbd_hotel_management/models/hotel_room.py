@@ -175,16 +175,21 @@ class HotelRoom(models.Model):
 
         Overlap is half-open on purpose: a guest departing on the 5th and
         another arriving on the 5th share no night, so the room is sellable.
+
+        "Live" includes a booking still waiting on its deposit, as long as
+        its temporary hold has not run out yet -- see
+        hotel.booking.line._live_hold_domain. Without that, two guests could
+        both reach "Awaiting deposit" for the same room, since neither was
+        actually blocking the other.
         """
-        domain = Domain('booking_state', 'in', ('confirmed', 'checked_in')) \
+        BookingLine = self.env['hotel.booking.line']
+        domain = BookingLine._live_hold_domain() \
             & Domain('date_from', '<', date_to) \
             & Domain('date_to', '>', date_from) \
             & Domain('room_id', '!=', False)
         if property_id:
             domain &= Domain('property_id', '=', property_id)
-        lines = self.env['hotel.booking.line'].sudo().search_fetch(
-            domain, ['room_id'],
-        )
+        lines = BookingLine.sudo().search_fetch(domain, ['room_id'])
         return set(lines.mapped('room_id').ids)
 
     @api.model

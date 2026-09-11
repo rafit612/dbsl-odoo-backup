@@ -1,0 +1,143 @@
+import 'package:flutter/foundation.dart';
+
+import 'kormi_api.dart';
+
+/// Which access plane the signed-in user is on, and what they may do.
+///
+/// Detected from the server once per session, never inferred from the login
+/// form or from group membership guessed on the client. One login screen
+/// serves everyone; this is the thing that answers "and now what?".
+enum KormiPlane {
+  /// A licensed internal user. Ordinary ORM access — the app's existing
+  /// call_kw services work as they always have.
+  internal,
+
+  /// An unlicensed portal user. No ACL on HR models at all, so data has to
+  /// come through the grant-checked endpoints instead.
+  portal,
+
+  /// Not determined yet, or this server has no Kormi backend installed. Treated
+  /// as internal so that a server without the module behaves exactly as the
+  /// app did before it existed.
+  unknown,
+}
+
+/// Session-wide answer to "who is this and what can they do".
+///
+/// Deliberately static: `callKwWithCompany` is a static method deep in the
+/// data layer and has no BuildContext to read a provider from. Detection
+/// happens once after login; every later read is free.
+class KormiAccess {
+  const KormiAccess._();
+
+  static KormiPlane _plane = KormiPlane.unknown;
+  static Map<String, Object?> _grant = const {};
+  static Map<String, Object?> _config = const {};
+  static Map<String, Object?> _access = const {};
+  static bool _detected = false;
+
+  static KormiPlane get plane => _plane;
+  static bool get detected => _detected;
+
+  /// True when data must go through the Kormi endpoints rather than call_kw.
+  static bool get usesPortalPlane => _plane == KormiPlane.portal;
+
+  static bool get hasGrant => _grant['present'] == true;
+
+  // ── Permissions, straight from the grant HR configured ─────────────────
+  static bool get canViewAttendance => _flag('can_view_attendance');
+  static bool get canEditAttendance => _flag('can_edit_attendance');
+  static bool get canCheckIn => _flag('can_checkin_mobile');
+  static bool get canViewTeam => _flag('can_view_team');
+  static bool get canRequestLeave => _flag('can_request_leave');
+  static bool get canApproveLeave => _flag('can_approve_leave');
+  static bool get canViewPayroll => _flag('can_view_payroll');
+
+  /// Other people's attendance. Portal: a manager grant's attendance right,
+  /// within its scope. Internal: an attendance officer/manager group.
+  static bool get canViewTeamAttendance => _plane == KormiPlane.portal
+      ? canViewAttendance && isManager
+      : _flag('can_view_team_attendance');
+
+  /// Employee directory and employee create/edit. Odoo opens hr.employee to
+  /// HR Officers only; the portal plane never creates employees.
+  static bool get canManageEmployees =>
+      _plane != KormiPlane.portal && _flag('can_manage_employees');
+
+  /// True when the server reported what this internal user's groups allow.
+  /// False on a plain Odoo without the Kormi module.
+  static bool get hasInternalAccess => _access.isNotEmpty;
+
+  /// 'employee' | 'manager_read' | 'manager_write'
+  static String? get role => _grant['role'] as String?;
+  static bool get isManager => _plane == KormiPlane.portal
+      ? _grant['is_manager'] == true
+      : _flag('is_manager');
+
+  static int? get employeeId {
+    final value = _grant['employee_id'];
+    return value is int ? value : null;
+  }
+
+  static bool get geofenceEnforced => _config['geofence_enforced'] == true;
+  static bool get mobileCheckinEnabled =>
+      _config['mobile_checkin_enabled'] == true;
+
+  /// Portal: the grant HR configured. Internal: what the user's own Odoo
+  /// groups allow, as `/capabilities` reports it — so an Attendance Officer
+  /// gets team attendance and a Time Off Officer gets approvals, and nobody
+  /// is shown a tab Odoo would refuse. A server without the Kormi module
+  /// reports nothing; then every capability reads true, as before, and
+  /// Odoo's ACLs remain the real limit.
+  static bool _flag(String key) {
+    if (_plane == KormiPlane.portal) return _grant[key] == true;
+    if (_access.isEmpty) return true;
+    return _access[key] == true;
+  }
+
+  /// Ask the server. Call once after a successful login.
+  ///
+  /// A server without `dotbd_kormi_hr` answers with `endpoint_missing`, and
+  /// that is not an error condition — it means "this is a plain Odoo", so the
+  /// app falls back to exactly its previous behaviour.
+  static Future<KormiPlane> detect() async {
+    final result = await KormiApi.capabilities();
+    if (!result.ok) {
+      _plane = KormiPlane.unknown;
+      _grant = const {};
+      _config = const {};
+      _access = const {};
+      _detected = true;
+      debugPrint(
+        'kormi: no backend plane (${result.error}); '
+        'using the internal data path',
+      );
+      return _plane;
+    }
+
+    final data = result.data;
+    _plane = data['plane'] == 'portal'
+        ? KormiPlane.portal
+        : KormiPlane.internal;
+    final grant = data['grant'];
+    _grant = grant is Map ? Map<String, Object?>.from(grant) : const {};
+    final config = data['config'];
+    _config = config is Map ? Map<String, Object?>.from(config) : const {};
+    final access = data['access'];
+    _access = access is Map ? Map<String, Object?>.from(access) : const {};
+    _detected = true;
+
+    debugPrint('kormi: plane=${_plane.name} role=$role grant=$hasGrant');
+    return _plane;
+  }
+
+  /// Forget everything on logout, so the next user is not judged by the
+  /// previous one's permissions.
+  static void reset() {
+    _plane = KormiPlane.unknown;
+    _grant = const {};
+    _config = const {};
+    _access = const {};
+    _detected = false;
+  }
+}

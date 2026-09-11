@@ -19,7 +19,8 @@ class HotelSpaBooking(models.Model):
 
     _name = 'hotel.spa.booking'
     _description = 'Spa Appointment'
-    _inherit = ['mail.thread', 'hotel.charge.mixin', 'hotel.discount.mixin']
+    _inherit = ['mail.thread', 'hotel.charge.mixin', 'hotel.discount.mixin',
+                'hotel.notification.mixin']
     _order = 'start_datetime desc, id desc'
 
     name = fields.Char(
@@ -215,6 +216,12 @@ class HotelSpaBooking(models.Model):
                     therapist=booking.therapist_id.name,
                 ))
         self.write({'state': 'confirmed'})
+        for booking in self:
+            booking._hotel_send_notification(
+                'spa_confirmed', booking.property_id,
+                email_to=booking.partner_id.email,
+                mobile_to=booking.contact_mobile,
+            )
         return True
 
     def action_start(self):

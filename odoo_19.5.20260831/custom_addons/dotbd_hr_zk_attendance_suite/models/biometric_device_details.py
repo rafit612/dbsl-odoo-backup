@@ -196,7 +196,7 @@ class BiometricDeviceDetails(models.Model):
 
     @api.depends('company_id')
     def _compute_adms_server_url(self):
-        base_url = self.env['ir.config_parameter'].sudo().get_str('web.base.url', '')
+        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
         db_name = self.env.cr.dbname
 
         # Detect protocol and strip it — firmware takes host+path only.
@@ -290,7 +290,7 @@ class BiometricDeviceDetails(models.Model):
         self.ensure_one()
         import socket as _socket
 
-        base_url = self.env['ir.config_parameter'].sudo().get_str('web.base.url', '')
+        base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '')
         host = base_url
         for prefix in ('https://', 'http://'):
             if host.startswith(prefix):
@@ -3038,7 +3038,7 @@ class BiometricDeviceDetails(models.Model):
 
     def _is_hr_review_enabled(self):
         """Master switch for the HR review / flagging feature."""
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.enable_hr_review', default='False')
         return str(val) in ('True', 'true', '1', 'yes')
 
@@ -3073,7 +3073,7 @@ class BiometricDeviceDetails(models.Model):
 
     # ── Feature A: auto-mode wrong-direction hint ────────────────────────────
     def _is_suspect_direction_enabled(self):
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.flag_suspect_direction', default='False')
         return str(val) in ('True', 'true', '1', 'yes')
 
@@ -3107,7 +3107,7 @@ class BiometricDeviceDetails(models.Model):
 
     # ── Feature B: no-schedule soft flag ─────────────────────────────────────
     def _is_no_schedule_flag_enabled(self):
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.flag_no_schedule', default='False')
         return str(val) in ('True', 'true', '1', 'yes')
 
@@ -3143,7 +3143,7 @@ class BiometricDeviceDetails(models.Model):
 
     # ── Plan 1/3: Roster ─────────────────────────────────────────────────────
     def _is_roster_enabled(self):
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.enable_roster', default='False')
         return str(val) in ('True', 'true', '1', 'yes')
 
@@ -3198,7 +3198,7 @@ class BiometricDeviceDetails(models.Model):
         return None
 
     def _is_off_schedule_flag_enabled(self):
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.flag_off_schedule', default='False')
         return str(val) in ('True', 'true', '1', 'yes')
 
@@ -3218,7 +3218,7 @@ class BiometricDeviceDetails(models.Model):
             return  # no roster that day -> nothing to compare against
         start, end = window
         margin = datetime.timedelta(hours=int(self.env['ir.config_parameter'].sudo()
-                                    .get_str('dotbd_hr_zk_attendance_suite.off_schedule_margin_hours',
+                                    .get_param('dotbd_hr_zk_attendance_suite.off_schedule_margin_hours',
                                                default=3) or 3))
         if ci < (start - margin) or ci > (end + margin):
             self._flag_attendance(
@@ -3314,7 +3314,7 @@ class BiometricDeviceDetails(models.Model):
 
     # ── Night-shift-safe Per-Day pairing ─────────────────────────────────────
     def _is_night_per_day_enabled(self):
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.enable_night_per_day', default='False')
         return str(val) in ('True', 'true', '1', 'yes')
 
@@ -3486,7 +3486,7 @@ class BiometricDeviceDetails(models.Model):
         if checkout_utc.tzinfo is not None:
             checkout_utc = checkout_utc.astimezone(pytz.UTC).replace(tzinfo=None)
 
-        default_hours = int(self.env['ir.config_parameter'].sudo().get_str(
+        default_hours = int(self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.default_shift_hours', default=8)) or 8
         fallback = checkout_utc - datetime.timedelta(hours=default_hours)
 
@@ -3735,9 +3735,9 @@ class BiometricDeviceDetails(models.Model):
         Returned datetimes are naive UTC (Odoo convention).
         """
         ICP = self.env['ir.config_parameter'].sudo()
-        max_shift_hours = int(ICP.get_str(
+        max_shift_hours = int(ICP.get_param(
             'dotbd_hr_zk_attendance_suite.max_shift_hours', default=16))
-        default_shift_hours = int(ICP.get_str(
+        default_shift_hours = int(ICP.get_param(
             'dotbd_hr_zk_attendance_suite.default_shift_hours', default=8))
 
         # Normalize check_in to naive UTC
@@ -3832,7 +3832,7 @@ class BiometricDeviceDetails(models.Model):
 
     def _get_auto_close_offset(self):
         """Configurable offset (hours) added to shift end when auto-closing."""
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.auto_close_checkout_offset_hours', default='0')
         try:
             return int(val)
@@ -3841,7 +3841,7 @@ class BiometricDeviceDetails(models.Model):
 
     def _is_auto_close_enabled(self):
         """Master switch for the shift-aware auto-close feature."""
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.enable_auto_close', default='False')
         return str(val) in ('True', 'true', '1', 'yes')
 
@@ -3865,7 +3865,7 @@ class BiometricDeviceDetails(models.Model):
         always starts fresh regardless of this value. Override via the
         ``dotbd_hr_zk_attendance_suite.auto_close_overtime_grace_hours``
         system parameter (default 6)."""
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_zk_attendance_suite.auto_close_overtime_grace_hours', default='6')
         try:
             return max(int(val), 0)
@@ -4267,13 +4267,13 @@ class BiometricDeviceDetails(models.Model):
         value = datetime.datetime.now().isoformat() if running else ''
         with odoo_registry(db).cursor() as cr:
             env2 = api.Environment(cr, uid, self.env.context)
-            env2['ir.config_parameter'].set_str(self._DOWNLOAD_FLAG_KEY, value)
+            env2['ir.config_parameter'].set_param(self._DOWNLOAD_FLAG_KEY, value)
             cr.commit()
 
     @api.model
     def _is_download_running(self):
         """Return True if a cron download is currently in progress (and not stale)."""
-        val = self.env['ir.config_parameter'].sudo().get_str(
+        val = self.env['ir.config_parameter'].sudo().get_param(
             self._DOWNLOAD_FLAG_KEY, '')
         if not val:
             return False
@@ -4281,7 +4281,7 @@ class BiometricDeviceDetails(models.Model):
             ts = datetime.datetime.fromisoformat(val)
             if (datetime.datetime.now() - ts).total_seconds() > 1800:
                 # Stale flag — server likely restarted mid-download; clear it
-                self.env['ir.config_parameter'].sudo().set_str(
+                self.env['ir.config_parameter'].sudo().set_param(
                     self._DOWNLOAD_FLAG_KEY, '')
                 return False
         except Exception:
@@ -4506,11 +4506,11 @@ class BiometricDeviceDetails(models.Model):
             return
 
         ICP = self.env['ir.config_parameter'].sudo()
-        max_open_hours = int(ICP.get_str(
+        max_open_hours = int(ICP.get_param(
             'dotbd_hr_zk_attendance_suite.max_open_attendance_hours', default=18))
         # Safety-net threshold: if Odoo native was supposed to handle a record
         # but didn't, we step in after this many hours. 0 = disabled (always defer).
-        native_fallback_hours = int(ICP.get_str(
+        native_fallback_hours = int(ICP.get_param(
             'dotbd_hr_zk_attendance_suite.native_fallback_hours', default=36))
 
         now = fields.Datetime.now()

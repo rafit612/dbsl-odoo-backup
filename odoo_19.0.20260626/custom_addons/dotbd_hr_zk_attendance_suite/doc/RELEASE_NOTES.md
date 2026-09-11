@@ -1,5 +1,33 @@
 ## Module <hr_zk_attendance>
 
+#### 10.09.2026
+#### Version 19.0.8.13.0
+##### ADD
+
+- **New Connection Mode: BioTime Server (Pull)**. For clients who already run
+  a ZKTeco BioTime server and want Odoo to pull from it instead of switching
+  devices to push via ADMS. Odoo authenticates against BioTime's
+  `/jwt-api-token-auth/` endpoint and polls `/iclock/api/transactions/` for a
+  device's mapped terminal serial on a 15-minute cron (`_cron_fetch_biotime`)
+  — far tighter than Odoo Enterprise's own equivalent module
+  (`hr_attendance_zkteco`), which polls every 12h and requires a manual
+  "Process" click before punches become attendance records. Punches pulled
+  from BioTime are converted to pyzk-shaped stand-ins and run through the
+  exact same `_process_attendance_from_list()` pipeline Direct-mode uses, so
+  employee matching, duplicate handling and hr.attendance pairing behave
+  identically across Direct/ADMS/BioTime.
+- **Hybrid + BioTime**: a new "Also Pull From BioTime" toggle lets a device in
+  Hybrid mode (ADMS push + PyZK control) also be polled via BioTime at the
+  same time, for sites where the same physical device already reports to an
+  existing BioTime server.
+- New fields on `biometric.device.details`: `biotime_server_url`,
+  `biotime_email`, `biotime_password`, `biotime_company`,
+  `biotime_terminal_sn`, `biotime_fetch_days`, `biotime_last_sync`,
+  `biotime_last_error`, `hybrid_enable_biotime`. New buttons: Test Connection,
+  Fetch Now.
+
+## Module <hr_zk_attendance>
+
 #### 22.08.2026
 #### Version 19.0.8.12.0
 ##### ADD / FIX

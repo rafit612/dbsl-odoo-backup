@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kormi_audit_list" model="ir.ui.view">
+        <field name="name">kormi.audit.log.list</field>
+        <field name="model">kormi.audit.log</field>
+        <field name="arch" type="xml">
+            <list string="Audit Log" create="false" edit="false" delete="false"
+                  decoration-danger="outcome == 'refused'"
+                  decoration-warning="outcome == 'proposed'"
+                  decoration-muted="outcome == 'error'">
+                <field name="logged_on"/>
+                <field name="user_id"/>
+                <field name="action"/>
+                <field name="employee_id"/>
+                <field name="outcome" widget="badge"
+                       decoration-success="outcome == 'applied'"
+                       decoration-warning="outcome == 'proposed'"
+                       decoration-danger="outcome == 'refused'"/>
+                <field name="model_name" optional="hide"/>
+                <field name="res_id" optional="hide"/>
+                <field name="ip" optional="show"/>
+                <field name="note" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kormi_audit_form" model="ir.ui.view">
+        <field name="name">kormi.audit.log.form</field>
+        <field name="model">kormi.audit.log</field>
+        <field name="arch" type="xml">
+            <form string="Audit Entry" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="logged_on"/>
+                            <field name="user_id"/>
+                            <field name="employee_id"/>
+                            <field name="action"/>
+                            <field name="outcome"/>
+                        </group>
+                        <group>
+                            <field name="model_name"/>
+                            <field name="res_id"/>
+                            <field name="ip"/>
+                            <field name="device_id"/>
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                        </group>
+                    </group>
+                    <group string="Change">
+                        <field name="values_before"/>
+                        <field name="values_after"/>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_kormi_audit_search" model="ir.ui.view">
+        <field name="name">kormi.audit.log.search</field>
+        <field name="model">kormi.audit.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="employee_id"/>
+                <field name="action"/>
+                <filter name="refused" string="Refused" domain="[('outcome','=','refused')]"/>
+                <filter name="proposed" string="Awaiting Approval" domain="[('outcome','=','proposed')]"/>
+                <group>
+                    <filter name="by_user" string="User" context="{'group_by':'user_id'}"/>
+                    <filter name="by_action" string="Action" context="{'group_by':'action'}"/>
+                    <filter name="by_outcome" string="Outcome" context="{'group_by':'outcome'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kormi_audit" model="ir.actions.act_window">
+        <field name="name">Audit Log</field>
+        <field name="res_model">kormi.audit.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

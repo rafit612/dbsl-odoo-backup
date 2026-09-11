@@ -65,12 +65,13 @@ class HelpdeskPublicController(http.Controller):
                                 'res_id': ticket.id,
                             })
 
-                template = request.env.ref(
-                    'dotbd_helpdesk_community.email_template_ticket_created',
-                    raise_if_not_found=False,
-                )
-                if template:
-                    template.sudo().send_mail(ticket.id, force_send=True)
+                if ticket.active:
+                    template = request.env.ref(
+                        'dotbd_helpdesk_community.email_template_ticket_created',
+                        raise_if_not_found=False,
+                    )
+                    if template:
+                        template.sudo().send_mail(ticket.id, force_send=True)
 
                 return request.redirect('/support/ticket/confirm?ticket=%s' % ticket.ticket_number)
 

@@ -224,6 +224,11 @@ class HotelCheckOut(models.TransientModel):
                 "Checkout note: %(note)s", note=self.note,
             ))
 
+        booking._hotel_send_notification(
+            'checkout', booking.property_id,
+            email_to=booking.guest_email, mobile_to=booking.guest_mobile,
+        )
+
         if self.create_invoice and booking.folio_id.amount_to_invoice > 0.01:
             move = booking.folio_id.action_create_invoice()
             return {

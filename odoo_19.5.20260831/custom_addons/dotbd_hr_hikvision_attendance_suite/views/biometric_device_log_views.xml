@@ -91,9 +91,9 @@
                 <field name="device_id" string="Device"/>
                 <field name="error_message" string="Error"/>
                 <filter name="filter_today" string="Today"
-                        domain="[('log_time', '&gt;=', 'now')]"/>
+                        domain="[('log_time', '&gt;=', (context_today()).strftime('%%Y-%%m-%%d 00:00:00'))]"/>
                 <filter name="filter_this_week" string="This Week"
-                        domain="[('log_time', '&gt;=', '-7d')]"/>
+                        domain="[('log_time', '&gt;=', (context_today() - datetime.timedelta(days=7)).strftime('%%Y-%%m-%%d'))]"/>
                 <separator/>
                 <filter name="filter_download" string="Downloads"
                         domain="[('log_type', '=', 'download')]"/>

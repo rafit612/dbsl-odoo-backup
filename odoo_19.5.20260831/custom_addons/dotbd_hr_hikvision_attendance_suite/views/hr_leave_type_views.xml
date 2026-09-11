@@ -21,7 +21,7 @@
             </field>
         </record>
 
-        <!-- Extend hr.leave.type list view to show leave code -->
+        <!-- Extend hr.leave.type tree view to show leave code -->
         <record id="view_hr_leave_type_tree_inherit" model="ir.ui.view">
             <field name="name">hr.leave.type.tree.inherit</field>
             <field name="model">hr.leave.type</field>

@@ -51,6 +51,11 @@ class PaymentTransaction(models.Model):
                     "Hotel booking %s confirmed after deposit payment.",
                     booking.name,
                 )
+                booking._hotel_send_notification(
+                    'payment_received', booking.property_id,
+                    email_to=booking.guest_email,
+                    mobile_to=booking.guest_mobile,
+                )
             except Exception:
                 # A room taken while the guest was paying must not break the
                 # payment flow. Staff are asked to sort it out instead.

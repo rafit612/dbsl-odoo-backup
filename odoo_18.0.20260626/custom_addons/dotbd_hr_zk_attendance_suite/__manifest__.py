@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'ZKteco Biometric HR Attendance Suite and Payroll',
-    'version': '18.0.5.11.16',
+    'version': '18.0.5.12.0',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with ZKteco Biometric Integration, "
@@ -222,7 +222,7 @@ queues commands that the device applies on its next check-in.
     'support': 'info@dotbdsolutions.com',
 
     # Pricing Information (Odoo Apps Store)
-    'price': 69.99,
+    'price': 89.99,
     'currency': 'USD',
 
     # Technical Information

@@ -398,7 +398,7 @@ class HrAttendance(models.Model):
         """Calculate late time after applying tolerance settings."""
         for rec in self:
             # Get tolerance parameter from system configuration
-            minutes_after = int(self.env['ir.config_parameter'].sudo().get_str(
+            minutes_after = int(self.env['ir.config_parameter'].sudo().get_param(
                 'dotbd_hr_hikvision_attendance_suite.late_check_in_after', default=0))
 
             if rec.late_check_in > minutes_after:
@@ -412,10 +412,10 @@ class HrAttendance(models.Model):
     def create_late_check_in_records(self):
         """Function creates records in late.check.in model for employees who were late
         This is called by cron job or manually"""
-        max_limit = int(self.env['ir.config_parameter'].sudo().get_str(
+        max_limit = int(self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_hikvision_attendance_suite.maximum_minutes', default=240))
 
-        enable_penalties = self.env['ir.config_parameter'].sudo().get_str(
+        enable_penalties = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_hikvision_attendance_suite.enable_late_penalties', default='True') in ('True', 'true', '1', True)
 
         if not enable_penalties:
@@ -442,9 +442,9 @@ class HrAttendance(models.Model):
         # flagged so HR decides (treat as absent, half-day, excuse, …).
         ICP = self.env['ir.config_parameter'].sudo()
         flag_over_max = (
-            ICP.get_str('dotbd_hr_hikvision_attendance_suite.enable_hr_review',
+            ICP.get_param('dotbd_hr_hikvision_attendance_suite.enable_hr_review',
                           'False') in ('True', 'true', '1')
-            and ICP.get_str('dotbd_hr_hikvision_attendance_suite.flag_over_max_late',
+            and ICP.get_param('dotbd_hr_hikvision_attendance_suite.flag_over_max_late',
                               'False') in ('True', 'true', '1'))
 
         for rec in attendance_records:
@@ -614,12 +614,12 @@ class HrAttendance(models.Model):
         """Daily digest: email HR managers the list of attendances still
         Pending Review. No-op when the feature is off or nothing is pending."""
         ICP = self.env['ir.config_parameter'].sudo()
-        if str(ICP.get_str(
+        if str(ICP.get_param(
                 'dotbd_hr_hikvision_attendance_suite.enable_hr_review', 'False')) \
                 not in ('True', 'true', '1', 'yes'):
             return
         # Digest email can be turned off independently (the review page stays on).
-        if str(ICP.get_str(
+        if str(ICP.get_param(
                 'dotbd_hr_hikvision_attendance_suite.enable_review_digest', 'True')) \
                 not in ('True', 'true', '1', 'yes'):
             return
@@ -638,10 +638,10 @@ class HrAttendance(models.Model):
         if not recipients:
             return
         reason_labels = dict(self._fields['dotbd_flag_reason'].selection)
-        intro = ICP.get_str(
+        intro = ICP.get_param(
             'dotbd_hr_hikvision_attendance_suite.review_digest_intro',
             'The following attendance records need HR review.')
-        subject_tmpl = ICP.get_str(
+        subject_tmpl = ICP.get_param(
             'dotbd_hr_hikvision_attendance_suite.review_digest_subject',
             'Attendance Review: {count} record(s) pending')
         try:
@@ -715,13 +715,13 @@ class HrAttendance(models.Model):
         Only the FIRST check-in of the day counts as late; subsequent
         check-ins (re-entries after lunch etc.) are never penalised.
         """
-        enable_penalties = self.env['ir.config_parameter'].sudo().get_str(
+        enable_penalties = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_hikvision_attendance_suite.enable_late_penalties', default='True'
         ) in ('True', 'true', '1', True)
         if not enable_penalties:
             return
 
-        max_limit = int(self.env['ir.config_parameter'].sudo().get_str(
+        max_limit = int(self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_hikvision_attendance_suite.maximum_minutes', default=240))
 
         _user_tz = pytz.timezone(self.env.user.tz or 'UTC')

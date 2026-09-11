@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import fields, http
 from odoo.exceptions import AccessError, MissingError
+from odoo.fields import Domain
 from odoo.http import request
 
 from odoo.addons.portal.controllers.portal import CustomerPortal, pager as portal_pager
@@ -44,15 +45,36 @@ class HotelCustomerPortal(CustomerPortal):
         """Bookings this partner may see.
 
         Matches on either the billing partner or the corporate account, so a
-        company's travel desk sees the stays it paid for.
+        company's travel desk sees the stays it paid for. Also matches a
+        booking taken by phone or on the website before this guest ever had
+        a portal account, by the guest email or mobile they signed up with --
+        so a returning guest sees their history the moment they create an
+        account, not only their next stay onward. That widened match only
+        ever reaches a booking whose own partner_id is empty or points at a
+        partner nobody has ever logged in as (the throwaway contact
+        hotel.booking._get_invoice_partner creates for a guest who booked
+        with no account at all): a booking already claimed by a *different*
+        real portal login is never pulled in by a coincidental email match.
         """
         commercial = partner.commercial_partner_id
-        return [
-            '|',
-            ('partner_id', 'child_of', [commercial.id]),
-            ('corporate_partner_id', 'child_of', [commercial.id]),
-            ('state', 'not in', ('draft',)),
-        ]
+        domain = Domain('partner_id', 'child_of', commercial.id) | Domain(
+            'corporate_partner_id', 'child_of', commercial.id,
+        )
+
+        contact_matches = []
+        if partner.email:
+            contact_matches.append(Domain('guest_email', '=ilike', partner.email))
+        # res.partner has no separate "mobile" field in this Odoo version --
+        # phone covers both.
+        if partner.phone:
+            contact_matches.append(Domain('guest_mobile', '=', partner.phone))
+        if contact_matches:
+            unclaimed = Domain('partner_id', '=', False) | Domain(
+                'partner_id.user_ids', '=', False,
+            )
+            domain |= Domain.OR(contact_matches) & unclaimed
+
+        return domain & Domain('state', 'not in', ('draft',))
 
     def _get_booking_searchbar_sortings(self):
         return {
@@ -61,9 +83,36 @@ class HotelCustomerPortal(CustomerPortal):
             'state': {'label': request.env._("Status"), 'order': 'state'},
         }
 
+    def _get_booking_searchbar_filters(self):
+        """The "previous / confirmed / pending / cancelled" split a guest
+        expects on their own bookings page, on top of the plain flat list.
+        """
+        return {
+            'all': {'label': request.env._("All"), 'domain': []},
+            'upcoming': {
+                'label': request.env._("Confirmed"),
+                'domain': [('state', 'in', ('confirmed', 'checked_in'))],
+            },
+            'pending': {
+                'label': request.env._("Awaiting deposit"),
+                'domain': [('state', '=', 'pending_payment')],
+            },
+            'past': {
+                'label': request.env._("Past stays"),
+                'domain': [('state', 'in', ('checked_out', 'done'))],
+            },
+            'cancelled': {
+                'label': request.env._("Cancelled"),
+                'domain': [
+                    ('state', 'in',
+                     ('cancelled', 'no_show', 'cancel_requested')),
+                ],
+            },
+        }
+
     @http.route(['/my/bookings', '/my/bookings/page/<int:page>'],
                 type='http', auth='user', website=True)
-    def portal_my_bookings(self, page=1, sortby=None, **kwargs):
+    def portal_my_bookings(self, page=1, sortby=None, filterby=None, **kwargs):
         Booking = request.env['hotel.booking']
         values = self._prepare_portal_layout_values()
         domain = self._prepare_bookings_domain(request.env.user.partner_id)
@@ -71,11 +120,15 @@ class HotelCustomerPortal(CustomerPortal):
         sortings = self._get_booking_searchbar_sortings()
         if not sortby or sortby not in sortings:
             sortby = 'arrival'
+        filters = self._get_booking_searchbar_filters()
+        if not filterby or filterby not in filters:
+            filterby = 'all'
+        domain &= Domain(filters[filterby]['domain'] or [])
 
         total = Booking.search_count(domain)
         pgr = portal_pager(
             url='/my/bookings',
-            url_args={'sortby': sortby},
+            url_args={'sortby': sortby, 'filterby': filterby},
             total=total,
             page=page,
             step=self._items_per_page,
@@ -91,6 +144,8 @@ class HotelCustomerPortal(CustomerPortal):
             'default_url': '/my/bookings',
             'searchbar_sortings': sortings,
             'sortby': sortby,
+            'searchbar_filters': filters,
+            'filterby': filterby,
         })
         return request.render(
             'dotbd_hotel_management.portal_my_bookings', values,

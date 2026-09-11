@@ -108,6 +108,14 @@ class HotelDashboard(models.AbstractModel):
             ('cancelled_on', '>=', day_start), ('cancelled_on', '<=', day_end),
         ])
         cancelled_total = state_counts.get('cancelled', 0)
+        # Expired holds are archived by the cron that cancels them, so this
+        # specific count needs active_test off or it silently reads zero.
+        expired_holds_today = Booking.with_context(active_test=False).search_count(
+            base + [
+                ('hold_expired', '=', True),
+                ('cancelled_on', '>=', day_start), ('cancelled_on', '<=', day_end),
+            ],
+        )
         refund_moves = self.env['account.move'].search_fetch(
             [
                 ('move_type', '=', 'out_refund'),
@@ -210,6 +218,7 @@ class HotelDashboard(models.AbstractModel):
                 'checked_out_today_guests': checked_out_today_guests,
                 'cancelled_today': cancelled_today,
                 'cancelled_total': cancelled_total,
+                'expired_holds_today': expired_holds_today,
                 'arrivals_tomorrow': arrivals_tomorrow,
             },
             'rooms': {

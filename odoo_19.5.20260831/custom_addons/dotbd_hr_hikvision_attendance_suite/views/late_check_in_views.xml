@@ -9,8 +9,8 @@
                 <field name="employee_id"/>
                 <field name="date"/>
                 <separator/>
-                <filter string="Today" name="filter_today" domain="[('date', '=', 'now')]"/>
-                <filter string="This Month" name="filter_this_month" domain="[('date', '&gt;=', '=1d')]"/>
+                <filter string="Today" name="filter_today" domain="[('date', '=', context_today())]"/>
+                <filter string="This Month" name="filter_this_month" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
                 <separator/>
                 <filter string="Employee" name="group_employee" domain="[]"
                         context="{'group_by':'employee_id'}"/>

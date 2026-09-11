@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Dot BD Solutions Limited – Attendance Main Dashboard OWL Template -->
 <templates xml:space="preserve">
 
 <t t-name="dotbd_hr_hikvision_attendance_suite.AttendanceDashboard">
@@ -9,34 +10,34 @@
 
             <!-- Greeting -->
             <div class="o_att_greeting">
-                <h4 class="fw-bold mb-0"><t t-out="this.greeting"/>, let's check attendance.</h4>
-                <p class="text-muted mb-0 mt-1"><t t-out="this.todayLabel"/></p>
+                <h4 class="fw-bold mb-0"><t t-esc="greeting"/>, let's check attendance.</h4>
+                <p class="text-muted mb-0 mt-1"><t t-esc="todayLabel"/></p>
             </div>
 
             <!-- Filters -->
             <div class="o_att_filters d-flex flex-wrap gap-3 align-items-end">
 
-                <div class="o_att_filter_group" t-if="this.state.devices.length">
+                <div class="o_att_filter_group" t-if="state.devices.length">
                     <span class="o_att_filter_label">Device</span>
-                    <select class="form-select o_att_select" t-on-change="this.onDeviceChange">
+                    <select class="form-select o_att_select" t-on-change="onDeviceChange">
                         <option value="">All Devices</option>
-                        <t t-foreach="this.state.devices" t-as="dev" t-key="dev.id">
+                        <t t-foreach="state.devices" t-as="dev" t-key="dev.id">
                             <option t-att-value="dev.id"
-                                    t-att-selected="this.state.device_id === dev.id">
-                                <t t-out="dev.name"/>
+                                    t-att-selected="state.device_id === dev.id">
+                                <t t-esc="dev.name"/>
                             </option>
                         </t>
                     </select>
                 </div>
 
-                <div class="o_att_filter_group" t-if="this.state.workLocations.length">
+                <div class="o_att_filter_group" t-if="state.workLocations.length">
                     <span class="o_att_filter_label">Work Location</span>
-                    <select class="form-select o_att_select" t-on-change="this.onWorkLocationChange">
+                    <select class="form-select o_att_select" t-on-change="onWorkLocationChange">
                         <option value="">All Locations</option>
-                        <t t-foreach="this.state.workLocations" t-as="loc" t-key="loc.id">
+                        <t t-foreach="state.workLocations" t-as="loc" t-key="loc.id">
                             <option t-att-value="loc.id"
-                                    t-att-selected="this.state.work_location_id === loc.id">
-                                <t t-out="loc.name"/>
+                                    t-att-selected="state.work_location_id === loc.id">
+                                <t t-esc="loc.name"/>
                             </option>
                         </t>
                     </select>
@@ -44,12 +45,12 @@
 
                 <div class="o_att_filter_group">
                     <span class="o_att_filter_label">Department</span>
-                    <select class="form-select o_att_select" t-on-change="this.onDeptChange">
+                    <select class="form-select o_att_select" t-on-change="onDeptChange">
                         <option value="">All Departments</option>
-                        <t t-foreach="this.state.departments" t-as="dept" t-key="dept.id">
+                        <t t-foreach="state.departments" t-as="dept" t-key="dept.id">
                             <option t-att-value="dept.id"
-                                    t-att-selected="this.state.department_id === dept.id">
-                                <t t-out="dept.name"/>
+                                    t-att-selected="state.department_id === dept.id">
+                                <t t-esc="dept.name"/>
                             </option>
                         </t>
                     </select>
@@ -60,26 +61,26 @@
                     <div class="o_att_emp_combo_wrap">
                         <input type="text"
                                class="form-control o_att_select o_att_emp_search"
-                               t-att-value="this.state.empDropdownOpen ? this.state.empSearchText : this.selectedEmployeeLabel"
-                               t-on-focus="this.onEmpSearchFocus"
-                               t-on-input="this.onEmpSearchInput"
-                               t-on-blur="this.onEmpSearchBlur"
+                               t-att-value="state.empDropdownOpen ? state.empSearchText : selectedEmployeeLabel"
+                               t-on-focus="onEmpSearchFocus"
+                               t-on-input="onEmpSearchInput"
+                               t-on-blur="onEmpSearchBlur"
                                placeholder="Search name or ID…"/>
-                        <div class="o_att_emp_combo_dropdown shadow" t-if="this.state.empDropdownOpen">
+                        <div class="o_att_emp_combo_dropdown shadow" t-if="state.empDropdownOpen">
                             <div class="o_att_emp_combo_item o_att_emp_combo_all"
                                  t-on-mousedown.prevent="() => this.onEmpPick(false)">
                                 All Employees
                             </div>
-                            <t t-foreach="this.filteredEmployeeOptions" t-as="emp" t-key="emp.id">
-                                <div t-attf-class="o_att_emp_combo_item {{ this.state.employee_id === emp.id ? 'active' : '' }}"
+                            <t t-foreach="filteredEmployeeOptions" t-as="emp" t-key="emp.id">
+                                <div t-attf-class="o_att_emp_combo_item {{ state.employee_id === emp.id ? 'active' : '' }}"
                                      t-on-mousedown.prevent="() => this.onEmpPick(emp.id)">
-                                    <t t-out="emp.name"/>
+                                    <t t-esc="emp.name"/>
                                     <t t-if="emp.device_id_num">
-                                        <span class="text-muted small"> [ID: <t t-out="emp.device_id_num"/>]</span>
+                                        <span class="text-muted small"> [ID: <t t-esc="emp.device_id_num"/>]</span>
                                     </t>
                                 </div>
                             </t>
-                            <t t-if="!this.filteredEmployeeOptions.length">
+                            <t t-if="!filteredEmployeeOptions.length">
                                 <div class="o_att_emp_combo_item text-muted">No matching employees</div>
                             </t>
                         </div>
@@ -88,48 +89,48 @@
 
                 <div class="o_att_filter_group">
                     <span class="o_att_filter_label">Month</span>
-                    <select class="form-select o_att_select" t-on-change="this.onMonthChange">
-                        <option value="1"  t-att-selected="this.state.month === 1">January</option>
-                        <option value="2"  t-att-selected="this.state.month === 2">February</option>
-                        <option value="3"  t-att-selected="this.state.month === 3">March</option>
-                        <option value="4"  t-att-selected="this.state.month === 4">April</option>
-                        <option value="5"  t-att-selected="this.state.month === 5">May</option>
-                        <option value="6"  t-att-selected="this.state.month === 6">June</option>
-                        <option value="7"  t-att-selected="this.state.month === 7">July</option>
-                        <option value="8"  t-att-selected="this.state.month === 8">August</option>
-                        <option value="9"  t-att-selected="this.state.month === 9">September</option>
-                        <option value="10" t-att-selected="this.state.month === 10">October</option>
-                        <option value="11" t-att-selected="this.state.month === 11">November</option>
-                        <option value="12" t-att-selected="this.state.month === 12">December</option>
+                    <select class="form-select o_att_select" t-on-change="onMonthChange">
+                        <option value="1"  t-att-selected="state.month === 1">January</option>
+                        <option value="2"  t-att-selected="state.month === 2">February</option>
+                        <option value="3"  t-att-selected="state.month === 3">March</option>
+                        <option value="4"  t-att-selected="state.month === 4">April</option>
+                        <option value="5"  t-att-selected="state.month === 5">May</option>
+                        <option value="6"  t-att-selected="state.month === 6">June</option>
+                        <option value="7"  t-att-selected="state.month === 7">July</option>
+                        <option value="8"  t-att-selected="state.month === 8">August</option>
+                        <option value="9"  t-att-selected="state.month === 9">September</option>
+                        <option value="10" t-att-selected="state.month === 10">October</option>
+                        <option value="11" t-att-selected="state.month === 11">November</option>
+                        <option value="12" t-att-selected="state.month === 12">December</option>
                     </select>
                 </div>
 
                 <div class="o_att_filter_group">
                     <span class="o_att_filter_label">Year</span>
-                    <select class="form-select o_att_select" t-on-change="this.onYearChange">
-                        <option value="2023" t-att-selected="this.state.year === 2023">2023</option>
-                        <option value="2024" t-att-selected="this.state.year === 2024">2024</option>
-                        <option value="2025" t-att-selected="this.state.year === 2025">2025</option>
-                        <option value="2026" t-att-selected="this.state.year === 2026">2026</option>
-                        <option value="2027" t-att-selected="this.state.year === 2027">2027</option>
+                    <select class="form-select o_att_select" t-on-change="onYearChange">
+                        <option value="2023" t-att-selected="state.year === 2023">2023</option>
+                        <option value="2024" t-att-selected="state.year === 2024">2024</option>
+                        <option value="2025" t-att-selected="state.year === 2025">2025</option>
+                        <option value="2026" t-att-selected="state.year === 2026">2026</option>
+                        <option value="2027" t-att-selected="state.year === 2027">2027</option>
                     </select>
                 </div>
             </div>
         </div>
 
         <!-- ── Holiday banner ─────────────────────────────────────────────────── -->
-        <t t-if="this.state.today_holiday">
+        <t t-if="state.today_holiday">
             <div class="o_holiday_today_banner d-flex align-items-center gap-2 mb-3">
                 <i class="fa fa-sun-o"/>
-                <span>Today is a Public Holiday — <strong><t t-out="this.state.today_holiday"/></strong></span>
+                <span>Today is a Public Holiday — <strong><t t-esc="state.today_holiday"/></strong></span>
             </div>
         </t>
-        <t t-if="this.state.upcoming_holidays.length">
+        <t t-if="state.upcoming_holidays.length">
             <div class="o_upcoming_holidays_bar mb-3">
                 <i class="fa fa-calendar me-1"/>
                 Upcoming holidays:
-                <t t-foreach="this.state.upcoming_holidays" t-as="h" t-key="h.date">
-                    <strong><t t-out="h.name"/></strong> (<t t-out="h.date"/>)<t t-if="!h_last">, </t>
+                <t t-foreach="state.upcoming_holidays" t-as="h" t-key="h.date">
+                    <strong><t t-esc="h.name"/></strong> (<t t-esc="h.date"/>)<t t-if="!h_last">, </t>
                 </t>
             </div>
         </t>
@@ -144,7 +145,7 @@
                 </div>
                 <div>
                     <div class="o_att_stat_label">Total Employees</div>
-                    <div class="o_att_stat_value"><t t-out="this.state.today.total"/></div>
+                    <div class="o_att_stat_value"><t t-esc="state.today.total"/></div>
                 </div>
             </div>
 
@@ -154,7 +155,7 @@
                 </div>
                 <div>
                     <div class="o_att_stat_label">Present</div>
-                    <div class="o_att_stat_value o_val_present"><t t-out="this.state.today.present"/></div>
+                    <div class="o_att_stat_value o_val_present"><t t-esc="state.today.present"/></div>
                 </div>
             </div>
 
@@ -164,7 +165,7 @@
                 </div>
                 <div>
                     <div class="o_att_stat_label">Absent</div>
-                    <div class="o_att_stat_value o_val_absent"><t t-out="this.state.today.absent"/></div>
+                    <div class="o_att_stat_value o_val_absent"><t t-esc="state.today.absent"/></div>
                 </div>
             </div>
 
@@ -174,18 +175,18 @@
                 </div>
                 <div>
                     <div class="o_att_stat_label">On Leave</div>
-                    <div class="o_att_stat_value o_val_leave"><t t-out="this.state.today.on_leave"/></div>
+                    <div class="o_att_stat_value o_val_leave"><t t-esc="state.today.on_leave"/></div>
                 </div>
             </div>
 
-            <t t-if="this.state.today.late_enabled">
+            <t t-if="state.today.late_enabled">
                 <div class="o_att_stat_card">
                     <div class="o_att_stat_icon o_icon_late">
                         <i class="fa fa-clock-o"/>
                     </div>
                     <div>
                         <div class="o_att_stat_label">Late Today</div>
-                        <div class="o_att_stat_value o_val_late"><t t-out="this.state.today.late"/></div>
+                        <div class="o_att_stat_value o_val_late"><t t-esc="state.today.late"/></div>
                     </div>
                 </div>
 
@@ -196,8 +197,8 @@
                     <div>
                         <div class="o_att_stat_label">Total Fine</div>
                         <div class="o_att_stat_value o_val_fine">
-                            <t t-out="this.state.today.currency_symbol"/>
-                            <t t-out="this.state.today.total_fine.toFixed(2)"/>
+                            <t t-esc="state.today.currency_symbol"/>
+                            <t t-esc="state.today.total_fine.toFixed(2)"/>
                         </div>
                     </div>
                 </div>
@@ -206,7 +207,7 @@
         </div>
 
         <!-- ── Roster row (only when the Roster feature is enabled) ───────────── -->
-        <t t-if="this.state.roster.enabled">
+        <t t-if="state.roster.enabled">
             <p class="o_att_section_label mb-3">
                 <i class="fa fa-calendar-o me-1"/> Today's Roster
             </p>
@@ -215,7 +216,7 @@
                     <div class="o_att_stat_icon o_icon_rostered"><i class="fa fa-calendar-check-o"/></div>
                     <div>
                         <div class="o_att_stat_label">Rostered Today</div>
-                        <div class="o_att_stat_value"><t t-out="this.state.roster.rostered"/></div>
+                        <div class="o_att_stat_value"><t t-esc="state.roster.rostered"/></div>
                     </div>
                 </div>
 
@@ -223,7 +224,7 @@
                     <div class="o_att_stat_icon o_icon_onshift"><i class="fa fa-user-clock"/><i class="fa fa-hourglass-half"/></div>
                     <div>
                         <div class="o_att_stat_label">On Shift Now</div>
-                        <div class="o_att_stat_value o_val_present"><t t-out="this.state.roster.on_shift"/></div>
+                        <div class="o_att_stat_value o_val_present"><t t-esc="state.roster.on_shift"/></div>
                     </div>
                 </div>
 
@@ -232,7 +233,7 @@
                     <div>
                         <div class="o_att_stat_label">Present / Rostered</div>
                         <div class="o_att_stat_value o_val_present">
-                            <t t-out="this.state.roster.present"/> / <t t-out="this.state.roster.rostered"/>
+                            <t t-esc="state.roster.present"/> / <t t-esc="state.roster.rostered"/>
                         </div>
                     </div>
                 </div>
@@ -241,7 +242,7 @@
                     <div class="o_att_stat_icon o_icon_absent"><i class="fa fa-user-times"/><i class="fa fa-exclamation-triangle"/></div>
                     <div>
                         <div class="o_att_stat_label">Rostered, No Punch</div>
-                        <div class="o_att_stat_value o_val_absent"><t t-out="this.state.roster.missing"/></div>
+                        <div class="o_att_stat_value o_val_absent"><t t-esc="state.roster.missing"/></div>
                     </div>
                 </div>
 
@@ -249,7 +250,7 @@
                     <div class="o_att_stat_icon o_icon_offschedule"><i class="fa fa-random"/></div>
                     <div>
                         <div class="o_att_stat_label">Off-Schedule</div>
-                        <div class="o_att_stat_value o_val_late"><t t-out="this.state.roster.off_schedule"/></div>
+                        <div class="o_att_stat_value o_val_late"><t t-esc="state.roster.off_schedule"/></div>
                     </div>
                 </div>
 
@@ -257,7 +258,7 @@
                     <div class="o_att_stat_icon o_icon_night"><i class="fa fa-moon-o"/></div>
                     <div>
                         <div class="o_att_stat_label">Night Shifts</div>
-                        <div class="o_att_stat_value"><t t-out="this.state.roster.night"/></div>
+                        <div class="o_att_stat_value"><t t-esc="state.roster.night"/></div>
                     </div>
                 </div>
 
@@ -265,75 +266,75 @@
                     <div class="o_att_stat_icon o_icon_flexible"><i class="fa fa-clock-o"/></div>
                     <div>
                         <div class="o_att_stat_label">Flexible</div>
-                        <div class="o_att_stat_value"><t t-out="this.state.roster.flexible"/></div>
+                        <div class="o_att_stat_value"><t t-esc="state.roster.flexible"/></div>
                     </div>
                 </div>
             </div>
         </t>
 
         <!-- ── Missing-Punch Review (only when HR Review is enabled) ─────────── -->
-        <t t-if="this.state.review.enabled">
+        <t t-if="state.review.enabled">
             <div class="o_att_review_bar d-flex flex-wrap align-items-center gap-3 mb-4">
                 <div class="o_att_stat_card o_att_roster_card" t-on-click="() => this.openReview()">
                     <div class="o_att_stat_icon o_icon_review"><i class="fa fa-exclamation-triangle"/></div>
                     <div>
                         <div class="o_att_stat_label">Needs Review</div>
-                        <div class="o_att_stat_value o_val_absent"><t t-out="this.state.review.pending"/></div>
+                        <div class="o_att_stat_value o_val_absent"><t t-esc="state.review.pending"/></div>
                     </div>
                 </div>
                 <button class="btn btn-warning o_att_review_btn" t-on-click="() => this.openReview()">
-                    <i class="fa fa-search me-1"/> Attendance Review<t t-if="this.state.review.pending"> (<t t-out="this.state.review.pending"/>)</t>
+                    <i class="fa fa-search me-1"/> Attendance Review<t t-if="state.review.pending"> (<t t-esc="state.review.pending"/>)</t>
                 </button>
             </div>
         </t>
 
         <!-- ── Today status filter chips ─────────────────────────────────────── -->
         <div class="o_att_status_filters d-flex flex-wrap gap-2 mb-4">
-            <button t-attf-class="o_status_chip o_chip_present {{ this.state.status_filter === 'present' ? 'active' : '' }}"
+            <button t-attf-class="o_status_chip o_chip_present {{ state.status_filter === 'present' ? 'active' : '' }}"
                     t-on-click="() => this.onStatusFilter('present')">
                 <i class="fa fa-check-circle me-1"/> Present
-                <span class="o_chip_count"><t t-out="this.monthlyPresentCount"/></span>
+                <span class="o_chip_count"><t t-esc="monthlyPresentCount"/></span>
             </button>
-            <button t-attf-class="o_status_chip o_chip_absent {{ this.state.status_filter === 'absent' ? 'active' : '' }}"
+            <button t-attf-class="o_status_chip o_chip_absent {{ state.status_filter === 'absent' ? 'active' : '' }}"
                     t-on-click="() => this.onStatusFilter('absent')">
                 <i class="fa fa-times-circle me-1"/> Absent
-                <span class="o_chip_count"><t t-out="this.monthlyAbsentCount"/></span>
+                <span class="o_chip_count"><t t-esc="monthlyAbsentCount"/></span>
             </button>
-            <t t-if="this.state.today.late_enabled">
-                <button t-attf-class="o_status_chip o_chip_late {{ this.state.status_filter === 'late' ? 'active' : '' }}"
+            <t t-if="state.today.late_enabled">
+                <button t-attf-class="o_status_chip o_chip_late {{ state.status_filter === 'late' ? 'active' : '' }}"
                         t-on-click="() => this.onStatusFilter('late')">
                     <i class="fa fa-clock-o me-1"/> Late
-                    <span class="o_chip_count"><t t-out="this.monthlyLateCount"/></span>
+                    <span class="o_chip_count"><t t-esc="monthlyLateCount"/></span>
                 </button>
             </t>
-            <button t-attf-class="o_status_chip o_chip_leave {{ this.state.status_filter === 'leave' ? 'active' : '' }}"
+            <button t-attf-class="o_status_chip o_chip_leave {{ state.status_filter === 'leave' ? 'active' : '' }}"
                     t-on-click="() => this.onStatusFilter('leave')">
                 <i class="fa fa-plane me-1"/> On Leave
-                <span class="o_chip_count"><t t-out="this.monthlyLeaveCount"/></span>
+                <span class="o_chip_count"><t t-esc="monthlyLeaveCount"/></span>
             </button>
         </div>
 
         <!-- ── Calendar section ───────────────────────────────────────────────── -->
         <div class="d-flex align-items-center justify-content-between mb-2">
             <p class="o_att_section_label mb-0">
-                Monthly Attendance — <t t-out="this.state.month_name"/>
+                Monthly Attendance — <t t-esc="state.month_name"/>
             </p>
 
             <!-- Sort buttons -->
             <div class="o_att_sort_group d-flex gap-1 flex-wrap">
-                <button t-attf-class="o_sort_btn {{ this.state.sort_by === 'top_present' ? 'active o_sort_present' : '' }}"
+                <button t-attf-class="o_sort_btn {{ state.sort_by === 'top_present' ? 'active o_sort_present' : '' }}"
                         t-on-click="() => this.onSortBy('top_present')">
                     <i class="fa fa-sort-amount-desc me-1"/>Top Present
                 </button>
-                <button t-attf-class="o_sort_btn {{ this.state.sort_by === 'top_absent' ? 'active o_sort_absent' : '' }}"
+                <button t-attf-class="o_sort_btn {{ state.sort_by === 'top_absent' ? 'active o_sort_absent' : '' }}"
                         t-on-click="() => this.onSortBy('top_absent')">
                     <i class="fa fa-sort-amount-desc me-1"/>Top Absent
                 </button>
-                <button t-attf-class="o_sort_btn {{ this.state.sort_by === 'top_late' ? 'active o_sort_late' : '' }}"
+                <button t-attf-class="o_sort_btn {{ state.sort_by === 'top_late' ? 'active o_sort_late' : '' }}"
                         t-on-click="() => this.onSortBy('top_late')">
                     <i class="fa fa-sort-amount-desc me-1"/>Top Late
                 </button>
-                <button t-attf-class="o_sort_btn {{ this.state.sort_by === 'top_leave' ? 'active o_sort_leave' : '' }}"
+                <button t-attf-class="o_sort_btn {{ state.sort_by === 'top_leave' ? 'active o_sort_leave' : '' }}"
                         t-on-click="() => this.onSortBy('top_leave')">
                     <i class="fa fa-sort-amount-desc me-1"/>Top Leave
                 </button>
@@ -351,55 +352,55 @@
                 <div class="o_legend_item"><span class="o_leg_badge o_leg_late">LT</span> Late</div>
             </div>
             <button class="btn o_att_btn_download"
-                    t-on-click="this.onDownloadExcel"
-                    t-att-disabled="this.state.downloading">
+                    t-on-click="onDownloadExcel"
+                    t-att-disabled="state.downloading">
                 <i class="fa fa-download me-1"/>
-                <t t-if="this.state.downloading">Preparing…</t>
+                <t t-if="state.downloading">Preparing…</t>
                 <t t-else="">Download Excel</t>
             </button>
         </div>
 
         <!-- ── Selected employee summary panel ───────────────────────────────── -->
-        <t t-if="this.state.selected_employee">
+        <t t-if="state.selected_employee">
             <div class="o_emp_summary_panel mb-3">
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    <img t-att-src="this.state.selected_employee.avatar_url"
+                    <img t-att-src="state.selected_employee.avatar_url"
                          class="o_emp_summary_avatar"
-                         t-att-alt="this.state.selected_employee.employee_name"/>
+                         t-att-alt="state.selected_employee.employee_name"/>
                     <div>
                         <div class="o_emp_summary_name">
-                            <t t-out="this.state.selected_employee.employee_name"/>
+                            <t t-esc="state.selected_employee.employee_name"/>
                         </div>
                         <div class="o_emp_summary_job">
-                            <t t-out="this.state.selected_employee.job_title"/>
+                            <t t-esc="state.selected_employee.job_title"/>
                         </div>
                     </div>
                     <button class="btn-close ms-auto o_emp_summary_close"
-                            t-on-click="() => { this.state.selected_employee = null; }"/>
+                            t-on-click="() => { state.selected_employee = null; }"/>
                 </div>
                 <div class="d-flex flex-wrap gap-3">
                     <div class="o_emp_sum_chip o_sum_present">
-                        <span class="o_sum_chip_val"><t t-out="this.state.selected_employee.summary.P"/></span>
+                        <span class="o_sum_chip_val"><t t-esc="state.selected_employee.summary.P"/></span>
                         <span class="o_sum_chip_lbl">Present</span>
                     </div>
                     <div class="o_emp_sum_chip o_sum_absent">
-                        <span class="o_sum_chip_val"><t t-out="this.state.selected_employee.summary.A"/></span>
+                        <span class="o_sum_chip_val"><t t-esc="state.selected_employee.summary.A"/></span>
                         <span class="o_sum_chip_lbl">Absent</span>
                     </div>
                     <div class="o_emp_sum_chip o_sum_leave">
-                        <span class="o_sum_chip_val"><t t-out="this.state.selected_employee.summary.L"/></span>
+                        <span class="o_sum_chip_val"><t t-esc="state.selected_employee.summary.L"/></span>
                         <span class="o_sum_chip_lbl">Leave</span>
                     </div>
                     <div class="o_emp_sum_chip o_sum_weekend">
-                        <span class="o_sum_chip_val"><t t-out="this.state.selected_employee.summary.W"/></span>
+                        <span class="o_sum_chip_val"><t t-esc="state.selected_employee.summary.W"/></span>
                         <span class="o_sum_chip_lbl">Weekend</span>
                     </div>
                     <div class="o_emp_sum_chip o_sum_holiday">
-                        <span class="o_sum_chip_val"><t t-out="this.state.selected_employee.summary.H"/></span>
+                        <span class="o_sum_chip_val"><t t-esc="state.selected_employee.summary.H"/></span>
                         <span class="o_sum_chip_lbl">Holiday</span>
                     </div>
                     <div class="o_emp_sum_chip o_sum_late">
-                        <span class="o_sum_chip_val"><t t-out="this.state.selected_employee.summary.Late"/></span>
+                        <span class="o_sum_chip_val"><t t-esc="state.selected_employee.summary.Late"/></span>
                         <span class="o_sum_chip_lbl">Late</span>
                     </div>
                 </div>
@@ -407,7 +408,7 @@
         </t>
 
         <!-- Loading state -->
-        <t t-if="this.state.loading">
+        <t t-if="state.loading">
             <div class="text-center py-5 text-muted">
                 <i class="fa fa-spinner fa-spin fa-2x mb-2"/>
                 <div>Loading attendance data…</div>
@@ -421,11 +422,11 @@
                     <thead>
                         <tr>
                             <th class="o_th_employee o_sticky_col">Employee</th>
-                            <t t-foreach="this.state.calendar[0] and this.state.calendar[0].days or []"
+                            <t t-foreach="state.calendar[0] and state.calendar[0].days or []"
                                t-as="day_info" t-key="day_info.day">
                                 <th t-attf-class="o_th_day {{ day_info.is_weekend ? 'o_weekend_col' : '' }}">
-                                    <span class="o_day_name"><t t-out="day_info.day_name"/></span>
-                                    <span class="o_day_num"><t t-out="day_info.day"/></span>
+                                    <span class="o_day_name"><t t-esc="day_info.day_name"/></span>
+                                    <span class="o_day_num"><t t-esc="day_info.day"/></span>
                                 </th>
                             </t>
                             <th class="o_th_sum">P</th>
@@ -437,8 +438,8 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <t t-foreach="this.filteredCalendar" t-as="emp_row" t-key="emp_row.employee_id">
-                            <tr t-attf-class="{{ this.state.selected_employee and this.state.selected_employee.employee_id === emp_row.employee_id ? 'o_row_selected' : '' }}"
+                        <t t-foreach="filteredCalendar" t-as="emp_row" t-key="emp_row.employee_id">
+                            <tr t-attf-class="{{ state.selected_employee and state.selected_employee.employee_id === emp_row.employee_id ? 'o_row_selected' : '' }}"
                                 t-on-click="() => this.onEmployeeSelect(emp_row)"
                                 style="cursor: pointer">
                                 <td class="o_td_employee o_sticky_col">
@@ -447,10 +448,10 @@
                                              class="o_emp_avatar"
                                              t-att-alt="emp_row.employee_name"/>
                                         <div>
-                                            <div class="o_emp_name"><t t-out="emp_row.employee_name"/></div>
-                                            <div class="o_emp_job"><t t-out="emp_row.job_title"/></div>
+                                            <div class="o_emp_name"><t t-esc="emp_row.employee_name"/></div>
+                                            <div class="o_emp_job"><t t-esc="emp_row.job_title"/></div>
                                             <t t-if="emp_row.device_id_num">
-                                                <div class="o_emp_device_id">ID: <t t-out="emp_row.device_id_num"/></div>
+                                                <div class="o_emp_device_id">ID: <t t-esc="emp_row.device_id_num"/></div>
                                             </t>
                                         </div>
                                     </div>
@@ -458,20 +459,20 @@
                                 <t t-foreach="emp_row.days" t-as="d" t-key="d.day">
                                     <td t-attf-class="o_att_cell {{ d.cell_class }}{{ d.cell_text ? ' o_cell_clickable' : '' }}"
                                         t-on-click="() => this.onCellClick(emp_row, d)">
-                                        <t t-out="d.cell_text"/>
+                                        <t t-esc="d.cell_text"/>
                                     </td>
                                 </t>
-                                <td class="o_td_sum"><t t-out="emp_row.summary.P"/></td>
-                                <td class="o_td_sum"><t t-out="emp_row.summary.A"/></td>
-                                <td class="o_td_sum"><t t-out="emp_row.summary.L"/></td>
-                                <td class="o_td_sum"><t t-out="emp_row.summary.W"/></td>
-                                <td class="o_td_sum"><t t-out="emp_row.summary.H"/></td>
-                                <td class="o_td_sum o_td_late"><t t-out="emp_row.summary.Late"/></td>
+                                <td class="o_td_sum"><t t-esc="emp_row.summary.P"/></td>
+                                <td class="o_td_sum"><t t-esc="emp_row.summary.A"/></td>
+                                <td class="o_td_sum"><t t-esc="emp_row.summary.L"/></td>
+                                <td class="o_td_sum"><t t-esc="emp_row.summary.W"/></td>
+                                <td class="o_td_sum"><t t-esc="emp_row.summary.H"/></td>
+                                <td class="o_td_sum o_td_late"><t t-esc="emp_row.summary.Late"/></td>
                             </tr>
                         </t>
-                        <t t-if="!this.filteredCalendar.length">
+                        <t t-if="!filteredCalendar.length">
                             <tr>
-                                <td t-att-colspan="this.state.days.length + 6"
+                                <td t-att-colspan="state.days.length + 6"
                                     class="text-center text-muted py-4">
                                     No attendance data found for this period.
                                 </td>
@@ -483,52 +484,52 @@
         </t>
 
         <!-- ── Cell Detail Popup ──────────────────────────────────────────── -->
-        <t t-if="this.state.popup">
-            <div class="o_att_popup_overlay" t-on-click="this.onPopupClose"/>
+        <t t-if="state.popup">
+            <div class="o_att_popup_overlay" t-on-click="onPopupClose"/>
             <div class="o_att_popup shadow">
-                <button class="o_att_popup_close btn-close" t-on-click="this.onPopupClose"/>
+                <button class="o_att_popup_close btn-close" t-on-click="onPopupClose"/>
                 <div class="o_att_popup_header">
-                    <strong><t t-out="this.state.popup.employee_name"/></strong>
-                    <span class="text-muted ms-2 small"><t t-out="this.state.popup.date_label"/></span>
+                    <strong><t t-esc="state.popup.employee_name"/></strong>
+                    <span class="text-muted ms-2 small"><t t-esc="state.popup.date_label"/></span>
                 </div>
                 <div class="o_att_popup_body">
-                    <t t-if="this.state.popup.check_in">
+                    <t t-if="state.popup.check_in">
                         <div>
                             <i class="fa fa-sign-in me-1 text-success"/>
-                            Check-in: <strong><t t-out="this.state.popup.check_in"/></strong>
+                            Check-in: <strong><t t-esc="state.popup.check_in"/></strong>
                         </div>
                         <div>
                             <i class="fa fa-sign-out me-1 text-danger"/>
-                            Check-out: <strong><t t-out="this.state.popup.check_out || '—'"/></strong>
+                            Check-out: <strong><t t-esc="state.popup.check_out || '—'"/></strong>
                         </div>
                         <div>
                             <i class="fa fa-clock-o me-1"/>
-                            Worked: <strong><t t-out="this.state.popup.worked_label"/></strong>
+                            Worked: <strong><t t-esc="state.popup.worked_label"/></strong>
                         </div>
-                        <t t-if="this.state.popup.late_minutes">
+                        <t t-if="state.popup.late_minutes">
                             <div class="text-warning mt-1">
                                 <i class="fa fa-exclamation-triangle me-1"/>
-                                Late: <strong><t t-out="this.state.popup.late_minutes"/> min</strong>
+                                Late: <strong><t t-esc="state.popup.late_minutes"/> min</strong>
                             </div>
                             <div class="text-muted small">
-                                Tolerance: <t t-out="this.state.popup.tolerance"/> min applied
+                                Tolerance: <t t-esc="state.popup.tolerance"/> min applied
                             </div>
                         </t>
                     </t>
-                    <t t-if="this.state.popup.leave_type">
+                    <t t-if="state.popup.leave_type">
                         <div>
                             <i class="fa fa-plane me-1 text-info"/>
-                            <strong><t t-out="this.state.popup.leave_type"/></strong>
+                            <strong><t t-esc="state.popup.leave_type"/></strong>
                         </div>
-                        <t t-if="this.state.popup.leave_desc">
+                        <t t-if="state.popup.leave_desc">
                             <div class="text-muted small mt-1">
-                                <t t-out="this.state.popup.leave_desc"/>
+                                <t t-esc="state.popup.leave_desc"/>
                             </div>
                         </t>
                     </t>
-                    <t t-if="!this.state.popup.check_in and !this.state.popup.leave_type">
+                    <t t-if="!state.popup.check_in and !state.popup.leave_type">
                         <div class="text-muted">
-                            <t t-out="this.state.popup.cell_text_label"/>
+                            <t t-esc="state.popup.cell_text_label"/>
                         </div>
                     </t>
                 </div>

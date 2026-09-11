@@ -62,9 +62,9 @@
                 <field name="device_id_num" string="Employee Code"/>
                 <field name="punch_date" string="Punch Date"/>
                 <filter name="filter_today" string="Today"
-                        domain="[('punching_time', '&gt;=', 'now')]"/>
+                        domain="[('punching_time', '&gt;=', (context_today()).strftime('%%Y-%%m-%%d 00:00:00'))]"/>
                 <filter name="filter_this_week" string="This Week"
-                        domain="[('punching_time', '&gt;=', '-7d')]"/>
+                        domain="[('punching_time', '&gt;=', (context_today() - datetime.timedelta(days=7)).strftime('%%Y-%%m-%%d'))]"/>
                 <separator/>
                 <filter name="filter_checkin" string="Check In"
                         domain="[('punch_type', '=', '0')]"/>

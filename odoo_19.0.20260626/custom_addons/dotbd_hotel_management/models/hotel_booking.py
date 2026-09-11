@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Domain
 from odoo.tools import float_round
 
 LIVE_STATES = ('confirmed', 'checked_in')
@@ -22,7 +23,8 @@ class HotelBooking(models.Model):
     _name = 'hotel.booking'
     _description = 'Hotel Booking'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'pos.load.mixin',
-                'hotel.discount.mixin', 'portal.mixin']
+                'hotel.discount.mixin', 'portal.mixin',
+                'hotel.notification.mixin']
     _order = 'arrival desc, id desc'
 
     name = fields.Char(
@@ -211,6 +213,24 @@ class HotelBooking(models.Model):
         help="When the cancellation was actually confirmed, as opposed to "
              "cancel_requested_on which only marks when a request came in "
              "and may never be followed through.",
+    )
+
+    # --- temporary hold ------------------------------------------------------
+    hold_expires_at = fields.Datetime(
+        readonly=True, copy=False,
+        help="Set when the deposit is requested, to property.booking_hold_"
+             "minutes from now. Until this passes, the room is genuinely held "
+             "against every other booking, the same as a confirmed one -- see "
+             "hotel.room._get_occupied_room_ids. Cleared once the booking is "
+             "confirmed or cancelled, since the hold no longer means anything "
+             "either way.",
+    )
+    hold_expired = fields.Boolean(
+        default=False, copy=False,
+        help="True when this booking was cancelled automatically because its "
+             "deposit hold ran out before payment arrived, rather than by a "
+             "guest or staff decision. Drives the dashboard's expired-holds "
+             "count and its own list filter.",
     )
 
     # --- misc --------------------------------------------------------------
@@ -478,13 +498,15 @@ class HotelBooking(models.Model):
                     ('room_id', '=', line.room_id.id),
                 ])
                 if line.room_id.id in occupied and len(own) <= 1:
-                    other = self.env['hotel.booking.line'].search([
-                        ('room_id', '=', line.room_id.id),
-                        ('booking_id', '!=', booking.id),
-                        ('booking_state', 'in', LIVE_STATES),
-                        ('date_from', '<', line.date_to),
-                        ('date_to', '>', line.date_from),
-                    ], limit=1)
+                    BookingLine = self.env['hotel.booking.line']
+                    other = BookingLine.search(
+                        BookingLine._live_hold_domain() & Domain([
+                            ('room_id', '=', line.room_id.id),
+                            ('booking_id', '!=', booking.id),
+                            ('date_from', '<', line.date_to),
+                            ('date_to', '>', line.date_from),
+                        ]), limit=1,
+                    )
                     if other:
                         raise UserError(self.env._(
                             "Room %(room)s is already held by %(ref)s from "
@@ -516,9 +538,22 @@ class HotelBooking(models.Model):
         self._check_rooms_available()
         self.write({'state': 'pending_payment'})
         for booking in self:
+            minutes = booking.property_id.booking_hold_minutes or 30
+            booking.hold_expires_at = fields.Datetime.now() + timedelta(minutes=minutes)
             booking._ensure_folio()
             if booking.deposit_amount:
                 booking._create_deposit_invoice()
+            booking.message_post(body=self.env._(
+                "Deposit requested. Rooms %(rooms)s are held until "
+                "%(expires)s (%(minutes)s minutes) or until the deposit "
+                "clears, whichever comes first.",
+                rooms=booking.room_names or '-',
+                expires=booking.hold_expires_at, minutes=minutes,
+            ))
+            booking._hotel_send_notification(
+                'hold_created', booking.property_id,
+                email_to=booking.guest_email, mobile_to=booking.guest_mobile,
+            )
         return True
 
     def action_confirm(self):
@@ -540,7 +575,7 @@ class HotelBooking(models.Model):
                     "Add at least one room before confirming."
                 ))
         self._check_rooms_available()
-        self.write({'state': 'confirmed'})
+        self.write({'state': 'confirmed', 'hold_expires_at': False})
         for booking in self:
             booking._ensure_folio()
             booking._generate_entitlements()
@@ -550,6 +585,10 @@ class HotelBooking(models.Model):
                 rooms=booking.room_names or '-',
                 start=booking.arrival_date, end=booking.departure_date,
             ))
+            booking._hotel_send_notification(
+                'booking_confirmed', booking.property_id,
+                email_to=booking.guest_email, mobile_to=booking.guest_mobile,
+            )
         return True
 
     def action_check_in(self):
@@ -953,8 +992,11 @@ class HotelBooking(models.Model):
             'invoice_line_ids': [(0, 0, {
                 'product_id': product.id,
                 'name': self.env._(
-                    "Deposit (%(pct)s%%) for booking %(ref)s",
+                    "Deposit (%(pct)s%%) for booking %(ref)s -- room(s) "
+                    "%(rooms)s, %(start)s to %(end)s",
                     pct=int(self.deposit_percent), ref=self.name,
+                    rooms=self.room_names or self.env._("not yet assigned"),
+                    start=self.arrival_date, end=self.departure_date,
                 ),
                 'quantity': 1.0,
                 'price_unit': self.deposit_amount,
@@ -1112,6 +1154,53 @@ class HotelBooking(models.Model):
     # ------------------------------------------------------------------
     # Cron
     # ------------------------------------------------------------------
+    @api.model
+    def _cron_expire_stale_holds(self):
+        """Release and archive a booking whose deposit hold ran out.
+
+        The room stopped being held for this booking (see
+        hotel.booking.line._live_hold_domain) the instant hold_expires_at
+        passed, whether or not this cron has run yet -- this only catches
+        the booking record itself up to that reality: cancel it, release
+        any room-status hold, and archive it so it stops cluttering the
+        ordinary booking list while still being visible (Filters > Archived)
+        as a real log of what was requested and when.
+        """
+        stale = self.search([
+            ('state', '=', 'pending_payment'),
+            ('hold_expires_at', '!=', False),
+            ('hold_expires_at', '<', fields.Datetime.now()),
+        ])
+        for booking in stale:
+            booking._expire_hold()
+        return True
+
+    def _expire_hold(self):
+        """Cancel and archive one booking whose deposit hold has expired."""
+        self.ensure_one()
+        unpaid = self.invoice_ids.filtered(lambda m: m.state == 'draft')
+        if unpaid:
+            unpaid.button_cancel()
+        minutes = self.property_id.booking_hold_minutes or 30
+        self.message_post(body=self.env._(
+            "Deposit hold expired after %(minutes)s minutes with no payment. "
+            "Rooms %(rooms)s released and this booking archived.",
+            minutes=minutes, rooms=self.room_names or '-',
+        ))
+        self.write({
+            'state': 'cancelled',
+            'hold_expired': True,
+            'hold_expires_at': False,
+            'cancel_reason': self.env._(
+                "Automatically cancelled: the %(minutes)s-minute deposit "
+                "hold expired before payment was received.", minutes=minutes,
+            ),
+            'cancelled_on': fields.Datetime.now(),
+        })
+        self._release_room_status()
+        self._expire_entitlements()
+        self.active = False
+
     @api.model
     def _cron_flag_no_shows(self):
         """Flag confirmed bookings whose arrival day has passed."""

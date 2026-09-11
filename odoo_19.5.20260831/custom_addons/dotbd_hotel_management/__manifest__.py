@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Hotel, Resort & Leisure Operations',
-    'version': '19.5.1.32.0',
+    'version': '19.5.1.33.0',
     'category': 'Industries/Hospitality',
     'summary': 'Rooms, spa, activities & rides, vehicles, packages, guest billing, '
                'housekeeping, POS room charge and website reservations',
@@ -104,6 +104,7 @@ Booking API
     'depends': [
         'base',
         'mail',
+        'sms',
         'product',
         'uom',
         'account',
@@ -129,6 +130,7 @@ Booking API
         'data/hotel_portal_entry_data.xml',
         'data/hotel_website_menu_data.xml',
         'data/hotel_pos_config_ensure_data.xml',
+        'data/hotel_notification_templates.xml',
 
         # configuration views
         'views/hotel_property_views.xml',
@@ -204,6 +206,8 @@ Booking API
         # website and guest portal
         'views/website_hotel_templates.xml',
         'views/website_recreation_templates.xml',
+        'views/website_snippets_content.xml',
+        'views/website_whatsapp_widget.xml',
         'views/portal_hotel_templates.xml',
 
         # dashboard + menus last

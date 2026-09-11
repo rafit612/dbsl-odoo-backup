@@ -104,7 +104,7 @@ class DotbdAttendanceStatementWizard(models.TransientModel):
             rec.native_payroll_available = available
 
     def _default_use_native(self):
-        enabled = self.env['ir.config_parameter'].sudo().get_str(
+        enabled = self.env['ir.config_parameter'].sudo().get_param(
             'dotbd_hr_hikvision_attendance_suite.enable_native_payroll', 'True')
         return enabled == 'True' and self._has_native_payroll()
 

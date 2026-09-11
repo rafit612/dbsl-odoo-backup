@@ -35,14 +35,14 @@ class AttendanceMainDashboard(http.Controller):
         """Return whether a report generation is currently running for this user."""
         uid = request.env.uid
         key = _export_flag_key(uid)
-        val = request.env['ir.config_parameter'].sudo().get_str(key, '')
+        val = request.env['ir.config_parameter'].sudo().get_param(key, '')
         if not val:
             return {'running': False}
         # Treat flags older than 30 minutes as stale (handles server crash/restart)
         try:
             ts = datetime.fromisoformat(val)
             if (datetime.now() - ts).total_seconds() > 1800:
-                request.env['ir.config_parameter'].sudo().set_str(key, '')
+                request.env['ir.config_parameter'].sudo().set_param(key, '')
                 return {'running': False}
         except Exception:
             pass
@@ -152,7 +152,7 @@ class AttendanceMainDashboard(http.Controller):
 
         # ── Penalty settings ───────────────────────────────────────────────────
         ICP = request.env['ir.config_parameter'].sudo()
-        enable_late_raw = ICP.get_str(
+        enable_late_raw = ICP.get_param(
             'dotbd_hr_zk_attendance_suite.enable_late_penalties', 'False')
         enable_late = enable_late_raw in ('True', '1', 'true')
 
@@ -163,7 +163,7 @@ class AttendanceMainDashboard(http.Controller):
         _day_codes = {0: 'mon', 1: 'tue', 2: 'wed', 3: 'thu', 4: 'fri', 5: 'sat', 6: 'sun'}
         weekend_days = set()
         for _num, _code in _day_codes.items():
-            _val = ICP.get_str(f'dotbd_hr_zk_attendance_suite.weekend_{_code}', 'False')
+            _val = ICP.get_param(f'dotbd_hr_zk_attendance_suite.weekend_{_code}', 'False')
             if _val in ('True', '1', 'true'):
                 weekend_days.add(_num)
         # weekend_configured: True when ANY weekend param record exists in the DB,
@@ -362,7 +362,7 @@ class AttendanceMainDashboard(http.Controller):
         # records that depend on a cron job. This fixes P/LT mismatches.
         late_set = set()  # {(employee_id, date)}
         if enable_late:
-            max_limit = int(ICP.get_str(
+            max_limit = int(ICP.get_param(
                 'dotbd_hr_zk_attendance_suite.maximum_minutes', default=240))
             month_start_dt = datetime(year, month, 1)
             month_end_dt = datetime(year, month, days_in_month, 23, 59, 59)
@@ -626,7 +626,7 @@ class AttendanceMainDashboard(http.Controller):
                 })
             calendar_data.append(row)
 
-        tolerance_minutes = int(ICP.get_str(
+        tolerance_minutes = int(ICP.get_param(
             'dotbd_hr_zk_attendance_suite.late_check_in_after', default=0))
 
         return {
@@ -656,7 +656,7 @@ class AttendanceMainDashboard(http.Controller):
         review. Returns {'enabled': False} when the feature is off so the client
         hides the card/button."""
         ICP = request.env['ir.config_parameter'].sudo()
-        enabled = ICP.get_str(
+        enabled = ICP.get_param(
             'dotbd_hr_zk_attendance_suite.enable_hr_review', 'False') in ('True', '1', 'true')
         if not enabled:
             return {'enabled': False}
@@ -680,7 +680,7 @@ class AttendanceMainDashboard(http.Controller):
         {'enabled': False} when the Roster feature is off, so the client hides
         the whole row. Never touches payroll."""
         ICP = request.env['ir.config_parameter'].sudo()
-        enabled = ICP.get_str(
+        enabled = ICP.get_param(
             'dotbd_hr_zk_attendance_suite.enable_roster', 'False') in ('True', '1', 'true')
         if not enabled or 'dotbd.roster.line' not in request.env:
             return {'enabled': False}

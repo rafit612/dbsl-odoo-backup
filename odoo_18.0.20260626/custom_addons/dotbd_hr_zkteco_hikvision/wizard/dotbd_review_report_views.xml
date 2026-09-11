@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============ Attendance Review — History Report wizard ============ -->
+    <record id="view_dotbd_review_report_form" model="ir.ui.view">
+        <field name="name">dotbd.review.report.form</field>
+        <field name="model">dotbd.review.report</field>
+        <field name="arch" type="xml">
+            <form string="Review History Report">
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="state_filter"/>
+                        <field name="group_by"/>
+                    </group>
+                    <group>
+                        <field name="employee_ids" widget="many2many_tags"
+                               options="{'no_create': True}"/>
+                        <field name="department_ids" widget="many2many_tags"
+                               options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <div class="text-muted">
+                    Exports the missing-punch review history — what was flagged, who
+                    approved or corrected it and when, with the original fabricated
+                    times — employee- or department-wise, to show the admin team.
+                    Leave Employees / Departments empty for everyone.
+                </div>
+                <footer>
+                    <button name="action_export_xlsx" type="object"
+                            string="Download XLSX" class="btn-primary"/>
+                    <button name="action_print_pdf" type="object"
+                            string="Print PDF" class="btn-primary"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dotbd_review_report" model="ir.actions.act_window">
+        <field name="name">Review History Report</field>
+        <field name="res_model">dotbd.review.report</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_dotbd_review_report"
+              name="Review History Report"
+              parent="hr_attendance.menu_hr_attendance_root"
+              action="action_dotbd_review_report"
+              sequence="92"/>
+
+    <!-- ============ PDF report (landscape) ============ -->
+    <record id="paperformat_dotbd_review_history" model="report.paperformat">
+        <field name="name">Review History Landscape</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">10</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_dotbd_review_history" model="ir.actions.report">
+        <field name="name">Review History (PDF)</field>
+        <field name="model">dotbd.review.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_hr_zkteco_hikvision.report_review_history</field>
+        <field name="report_file">dotbd_hr_zkteco_hikvision.report_review_history</field>
+        <field name="paperformat_id" ref="paperformat_dotbd_review_history"/>
+    </record>
+
+    <template id="report_review_history">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <div class="page">
+                    <h2 class="text-center" style="color:#6b4f9e;margin-bottom:2px;">
+                        <t t-esc="company_name"/>
+                    </h2>
+                    <div class="text-center text-muted" style="margin-bottom:6px;">
+                        <strong t-esc="title"/> — <t t-esc="span"/><br/>
+                        Status: <t t-esc="state_label"/> · Grouped by: <t t-esc="group_label"/>
+                    </div>
+                    <div class="text-center" style="margin-bottom:12px;">
+                        <strong>Total: <t t-esc="overall['total']"/></strong> ·
+                        Pending: <t t-esc="overall['pending']"/> ·
+                        Approved: <t t-esc="overall['approved']"/> ·
+                        Corrected: <t t-esc="overall['corrected']"/>
+                    </div>
+                    <t t-foreach="groups" t-as="grp">
+                        <h5 style="background-color:#6b4f9e;color:white;padding:4px 8px;">
+                            <t t-esc="grp['label']"/>
+                            <small style="float:right;">
+                                <t t-esc="grp['pending']"/> pending ·
+                                <t t-esc="grp['approved']"/> approved ·
+                                <t t-esc="grp['corrected']"/> corrected
+                            </small>
+                        </h5>
+                        <table class="table table-sm table-bordered" style="font-size:9px;">
+                            <thead>
+                                <tr style="background-color:#f0f0f0;">
+                                    <th>Date</th>
+                                    <th>Employee</th>
+                                    <th>Department</th>
+                                    <th>Check In</th>
+                                    <th>Check Out</th>
+                                    <th>Worked</th>
+                                    <th>Reason</th>
+                                    <th>Status</th>
+                                    <th>Reviewed By</th>
+                                    <th>Reviewed On</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="grp['lines']" t-as="ln">
+                                    <td t-esc="ln['date']"/>
+                                    <td t-esc="ln['employee']"/>
+                                    <td t-esc="ln['department']"/>
+                                    <td t-esc="ln['check_in']"/>
+                                    <td t-esc="ln['check_out']"/>
+                                    <td t-esc="ln['worked']"/>
+                                    <td t-esc="ln['reason']"/>
+                                    <td t-esc="ln['state']"/>
+                                    <td t-esc="ln['reviewed_by']"/>
+                                    <td t-esc="ln['reviewed_on']"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+                    <div t-if="not groups" class="text-center text-muted">
+                        No review records in this period.
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

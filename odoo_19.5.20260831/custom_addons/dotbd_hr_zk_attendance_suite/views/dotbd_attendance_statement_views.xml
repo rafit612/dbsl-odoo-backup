@@ -244,11 +244,11 @@
                                         <h3 class="mb-1" style="color:#1c3a5e;">Attendance &amp; Salary Statement</h3>
                                         <p class="mb-0 text-muted">
                                             <t t-set="month_name" t-value="dict([('1','January'),('2','February'),('3','March'),('4','April'),('5','May'),('6','June'),('7','July'),('8','August'),('9','September'),('10','October'),('11','November'),('12','December')]).get(wizard.month, wizard.month)"/>
-                                            Period: <strong><t t-out="month_name"/> <t t-out="wizard.year"/></strong>
+                                            Period: <strong><t t-esc="month_name"/> <t t-esc="wizard.year"/></strong>
                                         </p>
                                     </div>
                                     <div class="col-4 text-right">
-                                        <p class="mb-0 text-muted small">Employees: <strong><t t-out="len(wizard.line_ids)"/></strong></p>
+                                        <p class="mb-0 text-muted small">Employees: <strong><t t-esc="len(wizard.line_ids)"/></strong></p>
                                         <p class="mb-0 text-muted small">
                                             <t t-if="wizard.use_native_payroll"><span class="badge badge-success">Native Payroll</span></t>
                                             <t t-else=""><span class="badge badge-secondary">Our Payroll System</span></t>
@@ -291,35 +291,35 @@
                                             <t t-set="tot" t-value="tot + line.overtime_hours"/>
                                             <t t-set="tnet" t-value="tnet + line.net_amount"/>
                                             <tr t-attf-style="background:#{rn % 2 == 0 and '#f8f9fa' or 'white'}">
-                                                <td class="text-center"><t t-out="rn"/></td>
-                                                <td><t t-out="line.employee_id.name"/></td>
-                                                <td><t t-out="line.department_id.name or ''"/></td>
-                                                <td class="text-right"><t t-out="'%.2f' % line.wage"/></td>
-                                                <td class="text-right"><t t-out="'%.2f' % line.housing"/></td>
-                                                <td class="text-right"><t t-out="'%.2f' % line.transport"/></td>
-                                                <td class="text-right"><t t-out="'%.2f' % line.bonus"/></td>
-                                                <td class="text-right text-danger"><t t-out="'(%.2f)' % line.advance if line.advance else '-'"/></td>
-                                                <td class="text-right text-danger"><t t-out="'(%.2f)' % line.deductions if line.deductions else '-'"/></td>
-                                                <td class="text-right"><t t-out="'%.1f' % line.attendance_days"/></td>
-                                                <td class="text-right"><t t-out="'%.1f' % line.worked_hours"/></td>
-                                                <td class="text-right"><t t-out="'%.1f' % line.overtime_hours if line.overtime_hours else '-'"/></td>
-                                                <td class="text-right font-weight-bold"><t t-out="'%.2f' % line.net_amount"/></td>
+                                                <td class="text-center"><t t-esc="rn"/></td>
+                                                <td><t t-esc="line.employee_id.name"/></td>
+                                                <td><t t-esc="line.department_id.name or ''"/></td>
+                                                <td class="text-right"><t t-esc="'%.2f' % line.wage"/></td>
+                                                <td class="text-right"><t t-esc="'%.2f' % line.housing"/></td>
+                                                <td class="text-right"><t t-esc="'%.2f' % line.transport"/></td>
+                                                <td class="text-right"><t t-esc="'%.2f' % line.bonus"/></td>
+                                                <td class="text-right text-danger"><t t-esc="'(%.2f)' % line.advance if line.advance else '-'"/></td>
+                                                <td class="text-right text-danger"><t t-esc="'(%.2f)' % line.deductions if line.deductions else '-'"/></td>
+                                                <td class="text-right"><t t-esc="'%.1f' % line.attendance_days"/></td>
+                                                <td class="text-right"><t t-esc="'%.1f' % line.worked_hours"/></td>
+                                                <td class="text-right"><t t-esc="'%.1f' % line.overtime_hours if line.overtime_hours else '-'"/></td>
+                                                <td class="text-right font-weight-bold"><t t-esc="'%.2f' % line.net_amount"/></td>
                                             </tr>
                                         </t>
                                     </tbody>
                                     <tfoot style="background-color:#e8f5e9; font-weight:bold;">
                                         <tr>
                                             <td colspan="3" class="text-right">TOTAL</td>
-                                            <td class="text-right"><t t-out="'%.2f' % tw"/></td>
-                                            <td class="text-right"><t t-out="'%.2f' % th2"/></td>
-                                            <td class="text-right"><t t-out="'%.2f' % tt"/></td>
-                                            <td class="text-right"><t t-out="'%.2f' % tb"/></td>
-                                            <td class="text-right text-danger"><t t-out="'(%.2f)' % ta"/></td>
-                                            <td class="text-right text-danger"><t t-out="'(%.2f)' % td2"/></td>
-                                            <td class="text-right"><t t-out="'%.1f' % tdays"/></td>
-                                            <td class="text-right"><t t-out="'%.1f' % thrs"/></td>
-                                            <td class="text-right"><t t-out="'%.1f' % tot"/></td>
-                                            <td class="text-right" style="color:#155724;"><t t-out="'%.2f' % tnet"/></td>
+                                            <td class="text-right"><t t-esc="'%.2f' % tw"/></td>
+                                            <td class="text-right"><t t-esc="'%.2f' % th2"/></td>
+                                            <td class="text-right"><t t-esc="'%.2f' % tt"/></td>
+                                            <td class="text-right"><t t-esc="'%.2f' % tb"/></td>
+                                            <td class="text-right text-danger"><t t-esc="'(%.2f)' % ta"/></td>
+                                            <td class="text-right text-danger"><t t-esc="'(%.2f)' % td2"/></td>
+                                            <td class="text-right"><t t-esc="'%.1f' % tdays"/></td>
+                                            <td class="text-right"><t t-esc="'%.1f' % thrs"/></td>
+                                            <td class="text-right"><t t-esc="'%.1f' % tot"/></td>
+                                            <td class="text-right" style="color:#155724;"><t t-esc="'%.2f' % tnet"/></td>
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -341,6 +341,7 @@
         <field name="model">dotbd.attendance.statement.wizard</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">dotbd_hr_zk_attendance_suite.report_attendance_statement_template</field>
+        <field name="report_file">dotbd_hr_zk_attendance_suite.report_attendance_statement_template</field>
         <field name="print_report_name">'Attendance Statement - %s %s' % (object.month, object.year)</field>
         <field name="paperformat_id" ref="base.paperformat_euro"/>
     </record>
