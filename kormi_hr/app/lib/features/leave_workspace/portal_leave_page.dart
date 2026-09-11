@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/offline/offline_queue.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/api/kormi_api.dart';
@@ -82,6 +83,31 @@ class _PortalLeavePageState extends State<PortalLeavePage> {
     final result = await KormiApi.approveLeave(id, refuse: refuse);
     if (!mounted) return;
     setState(() => _busy.remove(id));
+    if (result.error == 'network_error') {
+      final verb = refuse ? 'Refuse' : 'Approve';
+      final agreed = await OfflineQueue.confirm(
+        context: context,
+        title: 'No internet connection',
+        body:
+            '$verb this request when you are back online? Your decision is '
+            'kept on this phone until then.',
+        action: '$verb later',
+      );
+      if (!agreed) return;
+      await OfflineQueue.instance.enqueue(
+        'leave_decision',
+        {'plane': 'portal', 'leave_id': id, 'action': refuse ? 'refuse' : 'approve'},
+        label: '$verb time off · ${row['employee_name']}',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Saved on this phone — it will be sent when you are back online.'),
+          ),
+        );
+      }
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(result.ok ? 'Request updated' : result.displayMessage),
@@ -379,6 +405,30 @@ class _PortalLeaveRequestPageState extends State<PortalLeaveRequestPage> {
     );
     if (!mounted) return;
     setState(() => _saving = false);
+    if (result.error == 'network_error') {
+      final agreed = await OfflineQueue.confirm(
+        context: context,
+        title: 'No internet connection',
+        body:
+            'Send this time-off request when you are back online? It is kept '
+            'on this phone until then.',
+        action: 'Send later',
+      );
+      if (!agreed || !mounted) return;
+      await OfflineQueue.instance.enqueue(
+        'leave_request',
+        {
+          'plane': 'portal',
+          'leave_type_id': _type,
+          'date_from': DateFormat('yyyy-MM-dd').format(_dates!.start),
+          'date_to': DateFormat('yyyy-MM-dd').format(_dates!.end),
+          'description': _description.text.trim(),
+        },
+        label: 'Time-off request ${DateFormat('d MMM').format(_dates!.start)}',
+      );
+      if (mounted) Navigator.pop(context, true);
+      return;
+    }
     if (result.ok) {
       Navigator.pop(context, true);
     } else {

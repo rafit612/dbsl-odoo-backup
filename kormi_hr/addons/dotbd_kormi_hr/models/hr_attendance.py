@@ -17,18 +17,48 @@ _GPS_IN_LON = ('in_longitude', 'check_in_longitude', 'checkin_longitude', 'longi
 _GPS_OUT_LAT = ('out_latitude', 'check_out_latitude', 'checkout_latitude')
 _GPS_OUT_LON = ('out_longitude', 'check_out_longitude', 'checkout_longitude')
 
+_GPS_STATES = [
+    ('ok', 'Recorded'),
+    ('unavailable', 'No GPS fix'),
+    ('denied', 'Permission denied'),
+    ('off', 'Location turned off'),
+]
+
 
 class HrAttendance(models.Model):
     _inherit = 'hr.attendance'
 
     kormi_source = fields.Selection(
         [('mobile', 'Kormi Mobile App'),
+         ('mobile_offline', 'Kormi Mobile App (recorded offline)'),
          ('portal_edit', 'Edited via Kormi Portal')],
         string='Kormi Origin', readonly=True, index=True,
         help='Set when this record was created or changed through the mobile '
              'backend. Empty for everything else.')
+    # ── Offline punches ─────────────────────────────────────────────────────
+    # Tapped in the app without internet, sent when it reconnected. The punch
+    # time is the PHONE's time at the tap; these fields make that visible so a
+    # manager can tell an offline punch from a live one at a glance.
+    kormi_in_offline = fields.Boolean('Check-in Recorded Offline', readonly=True, copy=False)
+    kormi_out_offline = fields.Boolean('Check-out Recorded Offline', readonly=True, copy=False)
+    kormi_offline = fields.Boolean('Offline Punch', compute='_compute_kormi_offline',
+                                   store=True, index=True)
+    kormi_in_synced_at = fields.Datetime('Check-in Reached Server', readonly=True, copy=False)
+    kormi_out_synced_at = fields.Datetime('Check-out Reached Server', readonly=True, copy=False)
+    kormi_in_gps = fields.Selection(_GPS_STATES, 'Check-in Location', readonly=True, copy=False)
+    kormi_out_gps = fields.Selection(_GPS_STATES, 'Check-out Location', readonly=True, copy=False)
+    kormi_in_ref = fields.Char(readonly=True, copy=False, index=True,
+                               help='Phone-side id of the offline check-in (no duplicates on retry).')
+    kormi_out_ref = fields.Char(readonly=True, copy=False, index=True,
+                                help='Phone-side id of the offline check-out.')
+    kormi_offline_note = fields.Char('Offline Note', readonly=True, copy=False)
     kormi_in_maps_url = fields.Char(compute='_compute_kormi_maps_urls')
     kormi_out_maps_url = fields.Char(compute='_compute_kormi_maps_urls')
+
+    @api.depends('kormi_in_offline', 'kormi_out_offline')
+    def _compute_kormi_offline(self):
+        for rec in self:
+            rec.kormi_offline = rec.kormi_in_offline or rec.kormi_out_offline
 
     @api.model
     def _kormi_gps_fields(self):

@@ -1,3 +1,8 @@
+import '../manager/manager_attendance_form/page/attendance_form_page.dart';
+import '../manager/manager_attendance_form/bloc/attendance_form_bloc.dart';
+import '../../core/utils/kormi_time.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -413,35 +418,190 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
           const SizedBox(height: 8),
           const _Legend(),
           const SizedBox(height: 8),
+          // Names stay put and only the days slide sideways; tap a day for
+          // that person's details and their attendance record.
           Card(
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const _NameCell(text: 'Employee', header: true),
-                      for (final day in days) _HeaderCell(day: day.toInt(), month: _month, year: _year),
-                    ],
-                  ),
-                  for (final row in rows)
-                    Row(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
+                  children: [
+                    const _NameCell(text: 'Employee', header: true),
+                    for (final row in rows) _NameCell(text: '${row['employee_name']}'),
+                  ],
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _NameCell(text: '${row['employee_name']}'),
-                        for (final cell in (row['days'] as List? ?? []).cast<Map>())
-                          _DayCell(cell: cell),
+                        Row(
+                          children: [
+                            for (final day in days) _HeaderCell(day: day.toInt(), month: _month, year: _year),
+                          ],
+                        ),
+                        for (final row in rows)
+                          Row(
+                            children: [
+                              for (final (i, cell) in (row['days'] as List? ?? []).cast<Map>().indexed)
+                                _DayCell(
+                                  cell: cell,
+                                  onTap: () => _openDay(
+                                    Map<String, dynamic>.from(row),
+                                    cell,
+                                    i < days.length ? days[i].toInt() : i + 1,
+                                  ),
+                                ),
+                            ],
+                          ),
                       ],
                     ),
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  static const _statusLabel = {
+    'o_cell_present': 'Present',
+    'o_cell_present_late': 'Present · late',
+    'o_cell_absent': 'Absent',
+    'o_cell_leave': 'On leave',
+    'o_cell_weekend': 'Weekend',
+    'o_cell_holiday': 'Holiday',
+  };
+
+  Future<void> _openDay(Map<String, dynamic> row, Map cell, int day) async {
+    final date = DateTime(_year, _month, day);
+    String v(Object? x) => x == null || x == false || '$x'.isEmpty ? '—' : '$x';
+    final facts = <(String, String)>[
+      ('Status', _statusLabel['${cell['cell_class']}'] ?? v(cell['cell_text'])),
+      // The grid sends local "HH:mm"; show it on the 12-hour clock.
+      ('Check in', kormiClockText(v(cell['check_in']))),
+      ('Check out', kormiClockText(v(cell['check_out']))),
+      if (cell['worked_hours'] is num && (cell['worked_hours'] as num) > 0)
+        ('Worked', '${(cell['worked_hours'] as num).toStringAsFixed(2)} h'),
+      if ((cell['late_minutes'] as num? ?? 0) > 0) ('Late', '${cell['late_minutes']} min'),
+      if (cell['leave_type'] is String && '${cell['leave_type']}'.isNotEmpty) ('Leave', '${cell['leave_type']}'),
+    ];
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) {
+        final theme = Theme.of(sheet);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('${row['employee_name']}', style: theme.textTheme.titleLarge),
+                Text(DateFormat('EEEE d MMMM y').format(date), style: theme.textTheme.bodySmall),
+                const SizedBox(height: 12),
+                for (final f in facts)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 110, child: Text(f.$1, style: theme.textTheme.bodySmall)),
+                        Expanded(child: Text(f.$2, style: theme.textTheme.bodyMedium)),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: const Text('Open attendance'),
+                  onPressed: () {
+                    Navigator.pop(sheet);
+                    _openAttendance(row, date);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openAttendance(Map<String, dynamic> row, DateTime date) async {
+    final raw = row['employee_id'];
+    final employeeId = raw is List ? raw.first : raw;
+    String utc(DateTime d) {
+      final u = d.toUtc();
+      String two(int x) => x.toString().padLeft(2, '0');
+      return '${u.year}-${two(u.month)}-${two(u.day)} ${two(u.hour)}:${two(u.minute)}:${two(u.second)}';
+    }
+
+    var records = const <Map>[];
+    try {
+      final result = await OdooSessionManager.callKwWithCompany({
+        'model': 'hr.attendance',
+        'method': 'search_read',
+        'args': [],
+        'kwargs': {
+          'domain': [
+            ['employee_id', '=', employeeId],
+            ['check_in', '>=', utc(date)],
+            ['check_in', '<', utc(date.add(const Duration(days: 1)))],
+          ],
+          'fields': ['check_in', 'check_out'],
+          'order': 'check_in asc',
+        },
+      });
+      if (result is List) records = result.whereType<Map>().toList();
+    } catch (_) {}
+    if (!mounted) return;
+    if (records.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No attendance recorded on this day.')),
+      );
+      return;
+    }
+    final pick = records.length == 1
+        ? records.first['id'] as int
+        : await showModalBottomSheet<int>(
+            context: context,
+            showDragHandle: true,
+            builder: (sheet) => SafeArea(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final r in records)
+                    ListTile(
+                      leading: const Icon(Icons.schedule_rounded),
+                      title: Text('In ${_hm(r['check_in'])} · Out ${_hm(r['check_out'])}'),
+                      onTap: () => Navigator.pop(sheet, r['id'] as int),
+                    ),
+                ],
+              ),
+            ),
+          );
+    if (pick == null || !mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (_) => AttendanceFormBloc(),
+          child: AttendanceFormPage(attendanceId: pick, workingHours: ''),
+        ),
+      ),
+    );
+  }
+
+  String _hm(Object? server) {
+    if (server is! String || server.isEmpty) return '—';
+    final t = DateTime.tryParse('${server.replaceFirst(' ', 'T')}Z')?.toLocal();
+    return t == null ? '—' : kormiTime(t);
   }
 }
 
@@ -635,8 +795,9 @@ class _HeaderCell extends StatelessWidget {
 }
 
 class _DayCell extends StatelessWidget {
-  const _DayCell({required this.cell});
+  const _DayCell({required this.cell, this.onTap});
   final Map cell;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -661,6 +822,7 @@ class _DayCell extends StatelessWidget {
         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: colors?.$2),
       ),
     );
-    return tip.isEmpty ? box : Tooltip(message: tip, child: box);
+    final tappable = InkWell(onTap: onTap, child: box);
+    return tip.isEmpty ? tappable : Tooltip(message: tip, child: tappable);
   }
 }

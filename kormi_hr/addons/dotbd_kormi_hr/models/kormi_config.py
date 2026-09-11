@@ -79,6 +79,51 @@ class KormiConfig(models.Model):
     block_rooted_devices = fields.Boolean(
         'Refuse Rooted / Jailbroken Devices', default=False)
 
+    # ── Offline check-in / check-out ────────────────────────────────────────
+    offline_punch_enabled = fields.Boolean(
+        'Allow Offline Check-in / Check-out', default=True,
+        help='Without internet the app asks, keeps the punch with the phone '
+             'time and GPS (if any) and sends it when it reconnects. It is '
+             'stored marked "Offline" with both times, so managers can tell.')
+    offline_punch_max_hours = fields.Integer(
+        'Offline Punch Max Age (hours)', default=72,
+        help='Older offline punches are refused; HR adds them by hand.')
+    offline_punch_review = fields.Boolean(
+        'Send Offline Punches to HR Review', default=False,
+        help='When a ZKTeco / Hikvision suite review queue is on, offline '
+             'punches are also listed there for HR to approve.')
+
+    # ── App notifications ───────────────────────────────────────────────────
+    notify_leave_requests = fields.Boolean(
+        'Notify Managers of Time-off Requests', default=True,
+        help='The approver, manager, department manager and portal managers '
+             'whose grant covers the employee are notified. Only internal '
+             'users can approve or refuse from the app.')
+    notify_leave_decisions = fields.Boolean(
+        'Notify Employees of Decisions', default=True,
+        help='Pop-up and notification when a request is approved or refused.')
+    notify_holidays = fields.Boolean('Remind About Public Holidays', default=True)
+    notify_mandatory_days = fields.Boolean('Remind About Mandatory Days', default=True)
+    holiday_notify_days_before = fields.Integer(
+        'Remind Days Before', default=1,
+        help='First reminder this many days before the day. 0 = off.')
+    holiday_notify_hour = fields.Float(
+        'Reminder Time', default=10.0,
+        help='Local time of the first reminder (employee time zone).')
+    holiday_notify_last_workday = fields.Boolean(
+        'Also Remind on Last Working Day', default=True,
+        help='Second reminder on the last working day before, during working '
+             'hours — a Sunday holiday is announced on Thursday, not on the '
+             'weekend.')
+    holiday_last_workday_hour = fields.Float('Last Working Day Time', default=15.0)
+    holiday_popup_days = fields.Integer(
+        'Pop-up Window (days)', default=7,
+        help='Show an in-app pop-up at login for days off starting within '
+             'this many days.')
+    holiday_lookahead_days = fields.Integer(
+        'Schedule Ahead (days)', default=30,
+        help='How far ahead the phone schedules reminders.')
+
     @api.model
     def get_singleton(self):
         cfg = self.sudo().search([], limit=1)

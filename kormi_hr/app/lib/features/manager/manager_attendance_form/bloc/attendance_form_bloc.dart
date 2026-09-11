@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../service/attendance_form_service.dart';
+import '../../../../core/utils/kormi_time.dart';
 
 part 'attendance_form_event.dart';
 
@@ -260,8 +261,7 @@ class AttendanceFormBloc
 
     try {
       final checkIn = DateTime.parse('${checkInStr}Z').toLocal();
-      final checkInTime =
-          '${checkIn.hour.toString().padLeft(2, '0')}:${checkIn.minute.toString().padLeft(2, '0')}';
+      final checkInTime = kormiTime(checkIn);
 
       if (checkOutStr == null || checkOutStr == false) {
         return 'From $checkInTime';
@@ -271,8 +271,7 @@ class AttendanceFormBloc
       final duration = checkOut.difference(checkIn);
       final hours = duration.inHours;
       final minutes = duration.inMinutes % 60;
-      final checkOutTime =
-          '${checkOut.hour.toString().padLeft(2, '0')}:${checkOut.minute.toString().padLeft(2, '0')}';
+      final checkOutTime = kormiTime(checkOut);
 
       return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')} ($checkInTime-$checkOutTime)';
     } catch (e) {

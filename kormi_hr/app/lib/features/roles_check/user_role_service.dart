@@ -41,9 +41,8 @@ class UserRoleService {
       }
 
       final uid = session!.userId;
-      final client = await OdooSessionManager.getClient();
-      final String serverVersionString = client!.sessionId!.serverVersion;
-      final int majorVersion = int.parse(serverVersionString.split('.').first);
+      // Saved with the session: works offline, unlike getClient().
+      final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
       if (majorVersion >= 18) {
         final isHrManager = await OdooSessionManager.callKwWithCompany({

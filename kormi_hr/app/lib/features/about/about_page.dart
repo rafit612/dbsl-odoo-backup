@@ -107,57 +107,16 @@ class AboutContent extends StatelessWidget {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Kormi HR is built on Odoo ERP.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                if (snapshot.company.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  _heading(
-                    context,
-                    'Your workplace',
-                    'Company information from your connected Odoo database.',
-                  ),
-                  KormiCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          snapshot.company['name'] ?? 'Your company',
-                          style: theme.textTheme.titleLarge,
-                        ),
-                        if (snapshot.company['address'] != null) ...[
-                          const SizedBox(height: 8),
-                          SelectableText(snapshot.company['address']!),
-                        ],
-                        if (snapshot.company['email'] != null)
-                          _link(
-                            context,
-                            Icons.alternate_email_rounded,
-                            snapshot.company['email']!,
-                            'mailto:${snapshot.company['email']}',
-                          ),
-                        if (snapshot.company['phone'] != null)
-                          _link(
-                            context,
-                            Icons.phone_outlined,
-                            snapshot.company['phone']!,
-                            'tel:${snapshot.company['phone']}',
-                          ),
-                        if (snapshot.company['website'] != null)
-                          _link(
-                            context,
-                            Icons.language_rounded,
-                            snapshot.company['website']!,
-                            snapshot.company['website']!.startsWith(
-                                  RegExp(r'https?://'),
-                                )
-                                ? snapshot.company['website']!
-                                : 'https://${snapshot.company['website']}',
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 24),
                 _heading(
                   context,
@@ -210,10 +169,12 @@ class AboutContent extends StatelessWidget {
                                 ? 'Checking…'
                                 : snapshot.modules[module.id] == true
                                 ? 'Installed'
+                                : snapshot.includedViaCombined(module.id)
+                                ? 'Included in ZKTeco + Hikvision'
                                 : snapshot.modules[module.id] == false
                                 ? 'Not installed'
                                 : 'Not checked',
-                            tone: snapshot.modules[module.id] == true
+                            tone: snapshot.unlocked(module.id)
                                 ? KormiTone.success
                                 : KormiTone.neutral,
                           ),
@@ -224,7 +185,7 @@ class AboutContent extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            snapshot.modules[module.id] == true
+                            snapshot.unlocked(module.id)
                                 ? 'Unlocked in this app'
                                 : 'Install it to unlock in this app',
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -343,15 +304,13 @@ class AboutContent extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                TextButton.icon(
-                  icon: const Icon(Icons.description_outlined),
-                  onPressed: () => showLicensePage(
-                    context: context,
-                    applicationName: 'Kormi HR',
-                    applicationLegalese:
-                        'Based on Mobo Employee and Mobo Attendance by Cybrosys Technologies. Third-party components retain their original licenses and notices.',
+                // Owner's choice: one line at the end, no separate page.
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Built with open source from Cybrosys Technologies. Thank you.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  label: const Text('Open-source acknowledgements'),
                 ),
               ],
             ),

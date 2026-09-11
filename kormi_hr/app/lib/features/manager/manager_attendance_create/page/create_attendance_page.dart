@@ -181,9 +181,15 @@ class CreateAttendanceView extends StatelessWidget {
       final date = DateTime.parse(dateStr);
       final translationService = context.read<LanguageProvider>();
       final locale = translationService.currentCode.split('_').first;
-      final format = DateFormat('dd MMM yyyy, HH:mm', locale);
-
-      return localeNumber(format.format(date), translationService.currentCode);
+      // Fall back to the default format if this locale's date data is missing
+      // (it used to make the field read "N/A").
+      String text;
+      try {
+        text = DateFormat('dd MMM yyyy, h:mm a', locale).format(date);
+      } catch (_) {
+        text = DateFormat('dd MMM yyyy, h:mm a').format(date);
+      }
+      return localeNumber(text, translationService.currentCode);
     } catch (e) {
       return "N/A";
     }

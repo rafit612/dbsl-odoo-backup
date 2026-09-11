@@ -3,6 +3,7 @@ import 'suite_dashboard_page.dart';
 import 'review_page.dart';
 import 'attendance_map_page.dart';
 import '../../core/api/kormi_plane.dart';
+import '../../core/utils/kormi_time.dart';
 import 'dart:async';
 import '../../core/services/connectivity_service.dart';
 import 'suite_report_page.dart';
@@ -124,18 +125,7 @@ class _WorkspacesPageState extends State<WorkspacesPage> {
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => item['key'] == 'devices'
-                                ? DeviceManagerPage(entry: item)
-                                : item['key'] == 'suite_dashboard'
-                                ? const SuiteDashboardPage()
-                                : item['key'] == 'review'
-                                ? const ReviewPage()
-                                : item['key'] == 'suite_download'
-                                ? const SuiteReportPage()
-                                : item['internal'] == true &&
-                                      '${item['key']}'.startsWith('report_')
-                                ? OdooWorkspacePage(entry: item)
-                                : WorkspaceRecordsPage(entry: item),
+                            builder: (_) => workspaceDestination(item),
                           ),
                         ),
                       ),
@@ -216,7 +206,9 @@ class _WorkspaceRecordsPageState extends State<WorkspaceRecordsPage> {
       if (value.length == 2 && value.first is int) return '${value.last}';
       return value.map(_value).join('\n\n');
     }
-    return '$value';
+    // Odoo datetimes arrive as naive UTC ("2026-09-23 18:00:00"), which read
+    // as the wrong day and a 24-hour clock. Show them local, 12-hour.
+    return kormiOdooDateTime(value);
   }
 
   Future<void> _detail(Map<String, dynamic> row) async {
@@ -316,6 +308,23 @@ class _WorkspaceRecordsPageState extends State<WorkspaceRecordsPage> {
     ),
   );
 }
+
+/// Where a catalog entry opens. Shared with the Attendance and Approvals tab
+/// shortcut strips, so a tool opens the same way wherever it is tapped.
+Widget workspaceDestination(Map<String, dynamic> item) => item['key'] == 'devices'
+    ? DeviceManagerPage(entry: item)
+    : item['key'] == 'suite_dashboard'
+    ? const SuiteDashboardPage()
+    : item['key'] == 'review'
+    ? const ReviewPage()
+    : item['key'] == 'suite_download'
+    ? const SuiteReportPage()
+    : item['internal'] == true && '${item['key']}'.startsWith('report_')
+    ? OdooWorkspacePage(entry: item)
+    : WorkspaceRecordsPage(entry: item);
+
+/// The icon an entry uses in the workspace and in the tab strips.
+IconData workspaceIcon(Map<String, dynamic> item) => _meta(item).icon;
 
 const _sectionOrder = [
   'Insights',

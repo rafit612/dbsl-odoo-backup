@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import '../model/leaveMyCalender.dart';
 import '../model/model_time_off_type.dart';
@@ -117,7 +118,9 @@ class LeaveService {
         {
           'model': 'hr.employee',
           'method': 'get_time_off_dashboard_data',
-          'args': [DateTime.now().toIso8601String()],
+          // Today's date, not the current instant: the method only uses the
+          // day, and a stable argument lets the offline cache answer.
+          'args': [DateUtils.dateOnly(DateTime.now()).toIso8601String()],
           'kwargs': {},
         },
         allowedCompanyIds: [session!.companyId],

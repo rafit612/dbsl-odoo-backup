@@ -127,6 +127,28 @@ class KormiApi {
     if (checkOut != null) 'check_out': checkOut,
   });
 
+  /// Leave events for this user plus upcoming holiday / mandatory-day
+  /// reminders with the moments to fire (see KormiNotificationService).
+  static Future<KormiResult> notificationsFeed({int limit = 30}) =>
+      _call('/notifications/feed', {'limit': limit});
+
+  static Future<KormiResult> notificationsRead({
+    List<int> ids = const [],
+    bool all = false,
+  }) => _call('/notifications/read', {'ids': ids, 'all': all});
+
+  /// Approve or refuse the leave behind a notification. Internal users only;
+  /// the server uses the caller's own Odoo rights.
+  static Future<KormiResult> notificationsAct(int id, {bool refuse = false}) =>
+      _call('/notifications/act', {
+        'notification_id': id,
+        'action': refuse ? 'refuse' : 'approve',
+      });
+
+  /// Punches kept on the phone while offline (see OfflineQueue).
+  static Future<KormiResult> offlineSync(List<Map<String, Object?>> punches) =>
+      _call('/attendance/offline_sync', {'punches': punches});
+
   static Future<KormiResult> downloadSuiteReport(
     String from,
     String to,

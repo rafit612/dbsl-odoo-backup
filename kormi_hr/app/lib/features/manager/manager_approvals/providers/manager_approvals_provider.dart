@@ -1,3 +1,7 @@
+import 'package:kormi_hr/core/const/keys/global_keys.dart';
+import 'package:kormi_hr/core/services/offline_cache.dart';
+import 'package:kormi_hr/core/services/connectivity_service.dart';
+import 'package:kormi_hr/core/offline/offline_queue.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
@@ -327,9 +331,7 @@ class ManagerApprovalsProvider extends ChangeNotifier {
   /// Reads the active Odoo server version and caches the major component in
   /// [serverMajorVersion] for version-gated UI/RPC behavior.
   Future<void> loadServerVersion() async {
-    final client = await OdooSessionManager.getClient();
-    final version = client!.sessionId!.serverVersion;
-    serverMajorVersion = int.parse(version.split('.').first);
+    serverMajorVersion = await OdooSessionManager.serverMajorVersion();
     notifyListeners();
   }
 
@@ -352,6 +354,30 @@ class ManagerApprovalsProvider extends ChangeNotifier {
     }
   }
 
+  /// No connection: ask, then keep the decision on this phone; OfflineQueue
+  /// sends it when the app is back online.
+  Future<void> _queueDecision(int leaveId, String method, String action) async {
+    final verb = action == 'refuse' ? 'Refuse' : 'Approve';
+    final agreed = await OfflineQueue.confirm(
+      title: 'No internet connection',
+      body:
+          '$verb this request when you are back online? Your decision is kept '
+          'on this phone until then.',
+      action: '$verb later',
+    );
+    if (!agreed) return;
+    await OfflineQueue.instance.enqueue(
+      'leave_decision',
+      {'plane': 'internal', 'leave_id': leaveId, 'method': method, 'action': action},
+      label: '$verb time off #$leaveId',
+    );
+    scaffoldMessengerKey.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text('Saved on this phone — it will be sent when you are back online.'),
+      ),
+    );
+  }
+
   /// Approves the leave request [leaveId] and refreshes the list.
   ///
   /// Picks the right Odoo action based on [state]: `validate1` calls
@@ -370,7 +396,14 @@ class ManagerApprovalsProvider extends ChangeNotifier {
         await ManagerCalendarService.actionApprove(leaveId);
       }
       await fetchTimeOffDetails();
-    } catch (_) {
+    } catch (e) {
+      if (OfflineCache.isNetworkError(e)) {
+        await _queueDecision(
+          leaveId,
+          state == 'validate1' ? 'action_validate' : 'action_approve',
+          'approve',
+        );
+      }
     } finally {
       _validatingIds.remove(leaveId);
       notifyListeners();
@@ -386,7 +419,10 @@ class ManagerApprovalsProvider extends ChangeNotifier {
     try {
       await ManagerCalendarService.actionRefuse(leaveId);
       await fetchTimeOffDetails();
-    } catch (_) {
+    } catch (e) {
+      if (OfflineCache.isNetworkError(e)) {
+        await _queueDecision(leaveId, 'action_refuse', 'refuse');
+      }
     } finally {
       _refusingIds.remove(leaveId);
       notifyListeners();
@@ -471,6 +507,10 @@ class ManagerApprovalsProvider extends ChangeNotifier {
         return "Select valid dates";
       }
 
+      if (_attachedFile != null && !ConnectivityService.instance.online.value) {
+        return 'Attachments need an internet connection. Remove the file or '
+            'try again when you are online.';
+      }
       int? attachmentId;
       if (_attachedFile != null) {
         attachmentId = await _createAttachment();
@@ -489,6 +529,24 @@ class ManagerApprovalsProvider extends ChangeNotifier {
               ]
             : [],
       };
+
+      if (!ConnectivityService.instance.online.value) {
+        final agreed = await OfflineQueue.confirm(
+          title: 'No internet connection',
+          body:
+              'Send this time-off request when you are back online? It is '
+              'kept on this phone until then.',
+          action: 'Send later',
+        );
+        if (!agreed) return 'Not sent — you are offline.';
+        await OfflineQueue.instance.enqueue(
+          'leave_request',
+          {'plane': 'internal', 'values': values},
+          label: 'Time-off request for ${employeeController.text}',
+        );
+        clearForm();
+        return null;
+      }
 
       await OdooSessionManager.callKwWithCompany({
         'model': 'hr.leave',

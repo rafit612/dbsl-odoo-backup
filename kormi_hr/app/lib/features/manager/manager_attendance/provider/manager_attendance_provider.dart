@@ -97,9 +97,8 @@ class ManagerAttendanceProvider extends ChangeNotifier {
   Uint8List? getEmployeeImage(int userId) => _employeeImageCache[userId];
 
   Future<void> setInitialGroupByByVersion() async {
-    final client = await OdooSessionManager.getClient();
-    final String serverVersionString = client!.sessionId!.serverVersion;
-    final int majorVersion = int.parse(serverVersionString.split('.').first);
+    // Saved with the session: works offline, unlike getClient().
+    final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
     if (majorVersion <= 17) {
       /// Odoo 17 → Employee first

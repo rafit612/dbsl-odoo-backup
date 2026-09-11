@@ -47,6 +47,34 @@ class MobileAttendanceService {
   /// required GPS and must not start to; when the phone can say where it is,
   /// Odoo stores it on the attendance, as the attendance app did. Never
   /// throws: null means "check in without coordinates".
+  /// A fix plus why there is none: 'ok', 'off', 'denied' or 'unavailable'.
+  /// Used for offline punches, where the server records the reason.
+  static Future<({double? lat, double? lon, String gps, bool mocked})>
+  positionWithStatus() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return (lat: null, lon: null, gps: 'off', mocked: false);
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return (lat: null, lon: null, gps: 'denied', mocked: false);
+      }
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+      return (lat: p.latitude, lon: p.longitude, gps: 'ok', mocked: p.isMocked);
+    } catch (_) {
+      return (lat: null, lon: null, gps: 'unavailable', mocked: false);
+    }
+  }
+
   static Future<Position?> tryPosition() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;

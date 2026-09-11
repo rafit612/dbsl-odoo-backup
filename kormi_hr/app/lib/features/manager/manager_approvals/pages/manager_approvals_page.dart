@@ -1,3 +1,4 @@
+import 'package:kormi_hr/features/workforce/workspace_shortcuts.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/providers/manager_approvals_provider.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/widgets/widget_activity_tab_selection.dart';
@@ -33,6 +34,11 @@ class _ManagerApprovalsPageState extends State<ManagerApprovalsPage> {
               : const SizedBox.shrink(),
           body: Column(
             children: [
+              // Time off, accrual plans, public holidays, mandatory days.
+              const Padding(
+                padding: EdgeInsets.fromLTRB(15, 4, 15, 10),
+                child: WorkspaceShortcuts(group: ShortcutGroup.timeOff),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 15),
                 child: CommonActivityTabSelector(

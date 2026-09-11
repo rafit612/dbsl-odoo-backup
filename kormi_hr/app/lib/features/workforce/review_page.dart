@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api/kormi_api.dart';
+import '../../core/utils/kormi_time.dart';
 import '../../core/design/kormi_tokens.dart';
 import '../../core/design/kormi_widgets.dart';
 
@@ -163,9 +164,7 @@ String _utc(DateTime local) {
 
 String _show(Object? server) {
   final local = _local(server);
-  if (local == null) return '—';
-  String two(int v) => v.toString().padLeft(2, '0');
-  return '${local.day}/${local.month} ${two(local.hour)}:${two(local.minute)}';
+  return local == null ? '—' : kormiShortDateTime(local);
 }
 
 Future<DateTime?> _pick(BuildContext context, String title, DateTime initial) async {

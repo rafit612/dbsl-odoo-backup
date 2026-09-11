@@ -1,3 +1,5 @@
+import 'package:kormi_hr/core/services/connectivity_service.dart';
+import 'package:kormi_hr/core/offline/offline_queue.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
@@ -513,6 +515,10 @@ class LeavePageProvider extends ChangeNotifier {
 
       if (employeeId == null) return "Employee not found";
       if (leaveTypeId == null) return "Select leave type";
+      if (_attachedFile != null && !ConnectivityService.instance.online.value) {
+        return 'Attachments need an internet connection. Remove the file or '
+            'try again when you are online.';
+      }
 
       int? attachmentId;
       if (_attachedFile != null) {
@@ -554,6 +560,24 @@ class LeavePageProvider extends ChangeNotifier {
               [4, attachmentId],
             ],
         };
+      }
+
+      if (!ConnectivityService.instance.online.value) {
+        final agreed = await OfflineQueue.confirm(
+          title: 'No internet connection',
+          body:
+              'Send this time-off request when you are back online? It is '
+              'kept on this phone until then.',
+          action: 'Send later',
+        );
+        if (!agreed) return 'Not sent — you are offline.';
+        await OfflineQueue.instance.enqueue(
+          'leave_request',
+          {'plane': 'internal', 'values': payload},
+          label: 'Time-off request ${fromDateController.text} – ${toDateController.text}',
+        );
+        clearForm();
+        return null;
       }
 
       await OdooSessionManager.callKwWithCompany({

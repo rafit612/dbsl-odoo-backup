@@ -68,6 +68,17 @@ class AboutSnapshot {
   final Map<String, String> company;
   final String? notice;
 
+  static const combinedSuite = 'dotbd_hr_zkteco_hikvision';
+
+  /// The combined ZKTeco + Hikvision suite contains both standalone suites
+  /// (they refuse to install next to it), so with it installed they are
+  /// included, not missing.
+  bool includedViaCombined(String id) =>
+      id != combinedSuite && modules[id] != true && modules[combinedSuite] == true;
+
+  /// True when this module's features are available in the app.
+  bool unlocked(String id) => modules[id] == true || includedViaCombined(id);
+
   factory AboutSnapshot.fromCapabilities(KormiResult result) {
     if (!result.ok) {
       return AboutSnapshot(

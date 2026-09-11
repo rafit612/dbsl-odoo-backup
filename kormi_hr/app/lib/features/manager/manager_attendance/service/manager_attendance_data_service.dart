@@ -19,9 +19,8 @@ class ManagerAttendanceDataService {
     String search = '',
   }) async {
     final odooClient = await OdooSessionManager.callKwWithCompany;
-    final client = await OdooSessionManager.getClient();
-    final String serverVersionString = client!.sessionId!.serverVersion;
-    final int majorVersion = int.parse(serverVersionString.split('.').first);
+    // Saved with the session: works offline, unlike getClient().
+    final int majorVersion = await OdooSessionManager.serverMajorVersion();
     final result = await odooClient({
       'model': 'hr.attendance',
       'method': 'search_read',
@@ -68,9 +67,8 @@ class ManagerAttendanceDataService {
   }) async {
     final odooClient = await OdooSessionManager.callKwWithCompany;
 
-    final client = await OdooSessionManager.getClient();
-    final String serverVersionString = client!.sessionId!.serverVersion;
-    final int majorVersion = int.parse(serverVersionString.split('.').first);
+    // Saved with the session: works offline, unlike getClient().
+    final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
     final result = await odooClient({
       'model': 'hr.attendance',
@@ -105,10 +103,8 @@ class ManagerAttendanceDataService {
     List<dynamic>? domain,
   }) async {
     final odooClient = await OdooSessionManager.callKwWithCompany;
-    final client = await OdooSessionManager.getClient();
-
-    final String serverVersionString = client!.sessionId!.serverVersion;
-    final int majorVersion = int.parse(serverVersionString.split('.').first);
+    // Saved with the session: works offline, unlike getClient().
+    final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
     final result = await odooClient({
       'model': 'hr.attendance',

@@ -1,3 +1,4 @@
+import '../notifications/kormi_notification_service.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'offline_cache.dart';
 import 'dart:async';
@@ -524,6 +525,24 @@ class OdooSessionManager {
   }
 
   /// Get authenticated client (nullable version)
+  /// The server version ("19.0", "18.0+e"…) without touching the network.
+  ///
+  /// It is saved with the session, so screens can branch on it offline;
+  /// asking `getClient()` for it fails its reachability check without a
+  /// connection and used to stop those screens before the offline cache
+  /// could answer.
+  static Future<String> serverVersion() async {
+    final session = await getCurrentSession();
+    final saved = session?.odooSession.serverVersion;
+    if (saved != null && saved.isNotEmpty) return saved;
+    final client = await getClient();
+    return client?.sessionId?.serverVersion ?? '0';
+  }
+
+  /// Major version as a number (19 for "19.0"); 0 when unknown.
+  static Future<int> serverMajorVersion() async =>
+      int.tryParse((await serverVersion()).split(RegExp(r'[^0-9]')).first) ?? 0;
+
   static Future<OdooClient?> getClient() async {
     try {
       return await getClientEnsured();
@@ -752,6 +771,9 @@ class OdooSessionManager {
       '/refresh',
       '/revoke',
       '/act',
+      // Live state: an old copy would re-show pop-ups already answered.
+      '/notifications/',
+      '/offline_sync',
     ];
     return !changes.any(path.contains);
   }
@@ -1089,6 +1111,8 @@ class OdooSessionManager {
 
     // Cached HR data belongs to the person who just left.
     await OfflineCache.clearAll();
+    // No reminder of the previous person may keep firing on this phone.
+    await KormiNotificationService.instance.clearAll();
 
     _onSessionCleared?.call();
   }

@@ -1247,3 +1247,326 @@ Still open after G5/G6:
 - Suite issue to report to the owner (not fixed — suites are off-limits):
   ZKTeco `action_test_connection` returns nothing on failure, so the
   suite's own web button is silent when a device is unreachable.
+
+## Demo data + notifications request (user, 2026-09-11)
+
+Demo data (DONE — see "Demo database" below): 50 employees, fake
+attendance, devices, time off, public holidays in a COPY of the test DB.
+
+Next request (not started yet — record here so either agent can pick it up):
+1. Check every offline-cache path actually works (read cache, reconnect
+   refetch, never-cache writes).
+2. Notifications:
+   - Public holidays and mandatory days: in-app pop-up when the employee
+     logs in, and a phone notification-bar alert one day before AND on the
+     day during working hours. Timing configurable in the Odoo module.
+   - Time off: when someone requests, their managers (portal, internal and
+     light users) are notified. Only internal / light users can accept or
+     refuse from the app. The employee then gets a notification-bar alert
+     and an in-app pop-up with the decision.
+
+## Demo database (2026-09-11)
+- `kormi_demo_19` = copy of `kormi_p0_19` (tests keep using p0_19). Dev
+  server on :8169 serves ONLY the demo DB (`--db-filter='^kormi_demo_19$'`).
+- Seeded (seed script was in the session scratchpad, lost on reboot; data is
+  in the DB): 5 departments, 50 employees (Bangladeshi names, emails
+  demoNN@kormi.demo, device IDs 2001–2050, Sales = remote allowed), office
+  calendar Sun–Thu 09–18 Asia/Dhaka (40 people) + Operations 7-day 08–16
+  (10 people, so "today" is live on a Friday); 3 fake devices on TEST-NET
+  IPs; 14 public holidays 2026 (lunar dates marked "(demo)"); 50 PTO
+  allocations; 35 leaves (22 approved, 8 pending, 5 refused); 1,382
+  attendances Aug 1 – today (late/absent/mobile GPS+IP, 44 outside the
+  fence); 6 punches flagged for review; suite late penalties switched ON
+  (`enable_late_penalties`); admin tz Asia/Dhaka; mandatory day
+  "Quarter-end closing (demo)" 17 Sep; demo03's approver = admin with one
+  pending request (notification demo).
+- Checked over the API: suite grid Sep 11 = 47 W / 12 P / 2 leave; Aug grid
+  leave codes SL/UL/PA (17), H 149, LT 355 after enabling late; geo 178 GPS
+  points (134 inside / 44 outside); review 6; 8 pending leaves.
+- Suite quirk (NOT ours, not changed): the suite's "today" KPI counts people
+  on their weekend as absent (45) while its own grid shows them as W.
+
+## Notifications (implemented 2026-09-11, module 1.5.0)
+Backend (`dotbd_kormi_hr`):
+- `kormi.notification` (user, kind leave_request|leave_decision, title,
+  body, leave, can_act, popup, read_at). Leave events are raised from
+  `hr.leave` create/write(state) hooks (`models/hr_leave.py`) — covers Odoo
+  web, internal app users and portal managers. Hooks are wrapped: a
+  notification error is logged, never blocks the leave.
+- Request → approver (leave_manager_id), manager, department manager, and
+  portal managers whose grant covers the employee (can_approve_leave /
+  can_view_leave / is_manager). can_act only for internal users. Decision
+  (validate1 / validate / refuse) → the employee's user(s) (linked user +
+  grant users); a decided request loses everyone's buttons.
+- Holidays + mandatory days are computed per employee, not stored
+  (`_reminders_for`): company holidays (resource.calendar.leaves without
+  resource, time_type leave) and hr.leave.mandatory.day (company, calendar,
+  department, job — each only if the field exists). Two reminder moments in
+  the employee tz: N days before at HH:MM, and the last working day before
+  at HH:MM (a Sunday holiday is announced Thursday). All in Kormi Settings ›
+  App Notifications (+ popup window, look-ahead, on/off switches).
+- API: `/kormi/api/v1/notifications/feed|read|act`. act = internal only,
+  runs with the caller's own rights, audited.
+- Version traps found by the tests: 19.5 has no hr.leave.type (leave types
+  are hr.work.entry.type, field work_entry_type_id) — an unguarded hook
+  broke every leave creation there; 19.5 auto-approves leaves created by a
+  Time Off officer and needs `hr_holidays.group_hr_holidays_employee` to
+  create one; 18.0 mandatory days have no job_ids; 18.0 employee_requests is
+  'yes'/'no'; 18.0 approval posts chatter (approver needs an email).
+- Tests `test_notifications.py` (6). **78/78 on 18.0, 19.0 and 19.5.**
+
+App:
+- `flutter_local_notifications` 22.3.0 + `timezone` 0.11.1; Android
+  POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, plugin receivers, core-library
+  desugaring. Reminders use inexact scheduling (no exact-alarm permission).
+- `core/notifications/kormi_notification_service.dart` (init, permission,
+  show, schedule with stable ids, clear on logout) and
+  `kormi_notification_host.dart` (wraps every screen in main.dart; polls on
+  sign-in, resume and every minute; new events → notification bar; unread
+  events + upcoming days off → pop-ups; Approve / Refuse only when the server
+  says can_act; seen / dismissed markers per server|db|user).
+- flutter analyze: 0 errors; flutter test 112/112. Device check: see below.
+
+## Offline cache check on the device (2026-09-11, demo DB, admin)
+Method: visit screens online, switch Wi-Fi and data off, cold-start the app,
+revisit, then switch the network back on.
+- Worked: Overview ("No internet · showing data saved 3 min ago", 61 / 16),
+  Team (1–40 / 61 from the saved copy), Attendance dashboard (KPIs and
+  review count), back online → banner cleared after ~5 s and lists
+  refetched (Attendance 1–40 / 1403).
+- Broken, now fixed:
+  1. Attendance tab and Approvals counts were empty offline. Cause: 10
+     places read the server version through `getClient()`, which fails its
+     reachability check offline and returns null, so `client!.sessionId!`
+     threw BEFORE the request reached the cache. New
+     `OdooSessionManager.serverVersion()` / `serverMajorVersion()` read the
+     version saved with the session (falls back to the live client).
+  2. `get_time_off_dashboard_data` was called with `DateTime.now()` to the
+     microsecond (manager Approvals and employee Leave), so its cache key
+     never matched. Now today's date (`DateUtils.dateOnly`).
+- Also found: when the dev server stops, the app correctly shows the red
+  banner with saved data; it recovers by itself when the server returns.
+- Notifications device check: after sign-in the pop-up queue showed
+  "Time off approved", Rumana's request with Later / Refuse / Approve (Approve
+  → leave 47 validated, audit "approve (notification)", buttons gone,
+  unread 0) and both mandatory-day reminders; the phone's notification bar
+  had both leave events and 18 reminder alarms were scheduled. Bug found:
+  a minute's poll during an open pop-up queued it again (it appeared twice)
+  — fixed with a per-session handled set.
+
+## Final checks after the reboot (2026-09-11, evening)
+- Machine rebooted mid-session: PostgreSQL restarted (`bash pg-start.sh`),
+  emulator AVD `kormi_test`, demo server restarted. All DBs intact.
+- Demo server kept dying. Cause: the suite cron "Biometric: Download
+  Attendance" (20 min) polls devices with connection_mode direct/hybrid; the
+  fake devices on TEST-NET IPs never answer, the Hikvision ISAPI call hung
+  past Odoo's 120 s cron limit → "Initiating server reload" → the
+  self-reload fails under `python -m odoo` and the process ends. Fixed in
+  the demo DB only: the 4 demo devices now use adms (ZKTeco) / push
+  (Hikvision), so the cron polls 0 devices. Same hang would hit a real
+  customer with an unreachable direct device — suite issue, NOT changed.
+  The demo server now runs under a keep-alive loop (scratchpad
+  `demo_server.sh`, pid in `demo_server.pid`).
+- Offline cache, re-verified on the device after the fixes:
+  * Attendance tab offline → saved grouped list (Sep 401 / Aug 1002). ✓
+  * Approvals offline → saved calendar markers. ✓ (Balances 0 are real:
+    admin has no allocation.)
+  * Notifications are no longer cached (`/notifications/` added to the
+    never-cache list): an old cached feed re-showed a pop-up already
+    answered after an offline cold start. ✓ fixed.
+  * Check-in / check-out offline used to do NOTHING (silent return when the
+    employee record had not loaded). Now `_readyToRecord` says at once
+    "No internet connection. Check-in and check-out need the server —
+    nothing was recorded…", reloads a missing employee record once, and a
+    network error mid-request gets the same message. Nothing is queued;
+    0 attendance writes reached the server. ✓
+  * Reconnect: banner clears ~5 s after the network returns and screens
+    refetch (My day listens to onReconnected + 30 s refresh). ✓
+- Notifications: duplicate pop-up fix verified (a request pop-up left open
+  80 s across a minute's poll appeared once). "Later" marks read; if the
+  server is unreachable at that moment the pop-up returns next session
+  (better than losing an unanswered request).
+- Results: backend 78/78 on 18.0, 19.0, 19.5; flutter analyze 0 errors;
+  flutter test 112/112. Nothing committed yet.
+
+## Owner requests, 2026-09-11 night — offline actions + reorganisation
+Offline check-in / check-out (owner decision — overrides the earlier
+"never queue attendance" rule):
+- Backend 1.6.0: hr.attendance `kormi_in/out_offline`, `kormi_offline`
+  (stored, filter), `kormi_in/out_synced_at`, `kormi_in/out_gps`
+  (ok / unavailable / denied / off), `kormi_in/out_ref` (idempotency),
+  `kormi_offline_note`, kormi_source `mobile_offline`. Settings: Allow
+  offline check-in (on), max age 72 h, send to suite HR review (off).
+  `/kormi/api/v1/attendance/offline_sync` (internal users as their own
+  employee, portal via grant with can_checkin_mobile): oldest first; refuses
+  future (>5 min) / too old / already checked in / nothing open / Odoo
+  overlap / mocked location (when blocked); geofence is NOTED, not refused
+  (it already happened offline); audited `attendance.offline`. Odoo list and
+  form show Offline badges; search filter "Offline Punches". Tests
+  `test_offline_sync.py` (5). **83/83 on 18.0, 19.0, 19.5.**
+- App: `core/offline/offline_queue.dart` — per server|db|user queue in
+  SharedPreferences; syncs on reconnect, start/resume, every 45 s; reports
+  each result as phone notification + snackbar. Check-in/out offline (or a
+  network drop mid-request) → confirm dialog → phone time + GPS state →
+  queued; the card shows "Saved offline · waiting to sync". Time off:
+  employee / manager requests, manager approve / refuse, portal approve /
+  refuse and the notification pop-up's buttons queue the same way
+  (attachments need a connection and say so).
+Reorganisation (owner: "everything on the page it belongs to"):
+- `workforce/workspace_shortcuts.dart` strip (permission-filtered catalog,
+  same routing as the HR workspace via `workspaceDestination`):
+  Attendance tab = Working today, Attendance map, Attendance reports,
+  Attendance dashboard, review, report downloads, devices + logs;
+  Approvals tab = Time off, Allocations & accrual plans, Public holidays,
+  Mandatory days. More: Working today / Attendance reports entries removed
+  (now on the strip), HR workspace kept as the full list ("Payroll and
+  every HR tool"), new "My company" page (company card moved out of About).
+- Settings: Odoo Help Center / Odoo Support / Odoo Forum removed.
+- About: "Kormi HR is built on Odoo ERP."; open-source acknowledgement is one
+  line at the end (Mobo Employee / Mobo Attendance by Cybrosys), no page.
+- Attendance dashboard grid: names column fixed, days scroll; tap a day →
+  sheet (status, in/out, worked, late, leave) → "Open attendance" (the
+  record's correction form; picker when several).
+- Attendance Report: the chart box fills the remaining height (fixed 550 px
+  overflowed a 1080x1920 phone by 112 px), chart height follows it, curve
+  overshoot prevented.
+- Device VERIFIED (kormi_demo_19, admin, emulator):
+  * Attendance tab strip: Working today · Attendance map · Attendance
+    reports · … (scrolls); Approvals tab strip: Time off · Allocations &
+    accrual plans · Public holidays · Mandatory days. More: My company page
+    opens; Settings subtitle "Language and security"; About contains
+    "Kormi HR is built on Odoo ERP."
+  * Attendance Report: no overflow, employee names under the chart.
+  * Offline check-in: offline tap → "No internet connection — Record this
+    check-in now?…" → Record check-in → card "Saved offline · waiting to
+    sync", button flips to Check out → network on → phone notification
+    "Sent to Odoo: Check-in at 08:41 PM" → Odoo attendance 1462: check_in
+    = phone time, kormi_in_offline, gps "unavailable", synced 17 s later,
+    note "Check-in recorded offline at 11 Sep 20:41 (phone time), reached
+    the server at 11 Sep 20:41; no GPS fix". (Admin is left checked in on
+    the demo DB.)
+  * Note: on the emulator the high-accuracy GPS request triggers Google Play
+    services' own "Location Accuracy / Wi-Fi scanning" pop-up — system UI,
+    not Kormi.
+- Dashboard grid VERIFIED: Attendance tab strip › Attendance dashboard ›
+  tap Afsana Alam's LT on Wed 2 Sep → sheet "Present · late, 09:24 → 18:23,
+  8.98 h" → Open attendance → Attendance Details for that record.
+- Bug found there and fixed: Attendance Details showed Check In / Check Out
+  "N/A" for every record. `_formatDateTime` used
+  `DateFormat('dd MMM yyyy، HH:mm', locale)` and the app never loaded
+  locale date data, so DateFormat threw. main() now awaits
+  `initializeDateFormatting()`; that helper and the create-attendance page
+  also fall back to the default format. Device: "02 Sep 2026, 09:24" /
+  "02 Sep 2026, 18:23". (The map's "Correct this attendance" opens the
+  same page, so it had the same bug.)
+- Hours on that page: Worked 07:59 is Odoo's worked_hours (lunch
+  excluded); the suite grid shows 8.98 h gross. Extra Hours = Odoo's
+  overtime_hours — see the overtime note below.
+- Overtime note (OPEN, demo DB only, not Kormi code): Odoo stores
+  expected_hours ≈ −1 and overtime = worked + 1 (already "approved") on
+  1,374 of the 1,375 seeded demo attendances, so "Extra Hours" on
+  Attendance Details is wrong for demo staff. Employees on Odoo's standard
+  schedule are fine (expected = worked, overtime 0). Checked: the demo
+  schedules read correctly in Odoo 19 (employee + version calendar, work
+  intervals right) and use the same "Default Ruleset"; re-running
+  `hr.attendance._update_overtime()` changed nothing. Cause not found yet —
+  next step: compare the overtime lines (`hr.attendance.overtime.line`) of
+  a demo record with a standard one, or reseed attendances through the
+  normal check-in path. Seed quirk seen meanwhile: the Operations schedule
+  is 7 h/day (morning 08–13 overlaps nothing, lunch 13–14, then 14–16).
+- About › Connected modules: with the combined suite installed, the two
+  standalone suites show "Included in ZKTeco + Hikvision" (they cannot be
+  installed next to it) — `AboutSnapshot.includedViaCombined/unlocked`,
+  unit tests `test/features/about_snapshot_test.dart` (4). Device verified.
+- Standalone suites VERIFIED (fresh Odoo 19 DBs, Kormi tests incl. review +
+  suite dashboard, none skipped): `kormi_zk_19_test` (ZKTeco suite only)
+  83/83, `kormi_hik_19_test` (Hikvision suite only) 83/83. Until now every
+  suite test had run against the combined suite only.
+- About acknowledgement (owner's wording): "Built with open source from
+  Cybrosys Technologies. Thank you."
+- `kormi_hr/FEATURELIST.md`: the feature list (who sees what, which module).
+- FIXED (found during the screenshot tour, 2026-09-11): Attendance Details
+  showed a red "type 'bool' is not a subtype of type 'String'" screen for
+  attendances without a check-in/out mode (device and seeded punches, e.g.
+  Shahin Karim 1 Sep, opened from the dashboard grid). Odoo sends `false`
+  for an empty selection and the page used `?? "—"`, which only catches
+  null. `attendance_form_page.dart` now shows "—" unless the mode is a
+  String. Device verified. Same page: the GPS row and "View in Map" are now
+  hidden when the coordinates are 0.0, 0.0 (Odoo's "no location").
+- Screenshots: `kormi_hr/screenshots/` — every feature per permission level
+  (internal: administrator, HR officer, attendance officer, time off
+  officer, plain employee; portal: employee grant, read-only manager grant,
+  read/write manager grant, no grant). Demo DB accounts added for this:
+  portal.employee@kormi.test (Karim Mia, employee grant) and
+  portal.viewer@kormi.test (Rokeya Rahman, manager read-only, Operations);
+  e2e.granted widened to whole company with every capability. Password
+  Kormi2026test. Index: `kormi_hr/screenshots/README.md`.
+- Demo DB (not app code): "Attendance & Salary Statement" (and every other
+  Odoo-workspace WebView page) stayed blank because `kormi_demo_19` was copied
+  from `kormi_p0_19` without the asset-bundle files — the server logged
+  FileNotFoundError in `/web/assets/...`. Fixed by unlinking the 61 cached
+  `/web/assets/%` attachments (Odoo rebuilt them). Device: the statement
+  wizard now renders. Same fix applies to any copied test DB with a blank
+  web client.
+- FIXED: HR workspace / Approvals › "Public holidays" listed every
+  employee's time off for internal users ("Rumana Akter: Time Off …").
+  `resource.calendar.leaves` holds both company holidays (no resource) and
+  per-employee leave; the `resource_id = False` filter was only in
+  `portal_domain`. `workspaces.py` `records()` now always filters it for
+  `public_days`. Test `test_public_days_lists_holidays_not_personal_time_off`.
+  Demo DB: 14 holidays shown (was 24 personal entries). Backend
+  `--test-tags /dotbd_kormi_hr`: 84/84 on 18.0, 19.0 and 19.5.
+- OPEN (next, owner request): 12-hour clock everywhere (e.g. "17:49" →
+  "5:49 PM"), and the workspace record lists still show raw UTC datetimes
+  ("2026-09-23 18:00:00" for a 24 Sep holiday in Dhaka).
+- OPEN (next, owner request, after the screenshots): redesign the
+  "Filters and grouping" / "Group By" bottom sheet (Active filters chips +
+  Group By chips + Clear All / Apply — owner: "looks like source code") and
+  every related sheet using the same pattern (attendance, team, approvals,
+  reports), plus the page header (title + "My Company" switcher pill +
+  avatar button).
+- FIXED (security-relevant, found during the screenshot tour): the workspace
+  shortcut strips cached the catalog in a process-wide
+  `static Future<KormiResult>? _shared` (`workspace_shortcuts.dart`), which
+  survives a sign-out. After admin signed out and int.att signed in, the
+  Attendance strip still showed ADMIN's 14 tools (suite dashboard, devices,
+  device/ZK/Hikvision logs, suite reports); opening them hit Odoo's own
+  "Access Error" (dotbd.review.report, attendance.report.wizard,
+  dotbd.monthly.statement, biometric.device.details). No data leaked — the
+  server re-checks every call and the catalog endpoint itself returned the
+  correct 5 entries for int.att — but the UI offered tools the user cannot
+  use. The shared future is now keyed by server|database|user id and
+  refetched when that changes.
+- DONE (owner request): 12-hour clock for every on-screen time. New helper
+  `lib/core/utils/kormi_time.dart` (`kormiTime` "5:49 PM", `kormiDateTime`
+  "01 Sep 2026, 5:50 PM", `kormiShortDateTime`, `kormiParseOdoo` /
+  `kormiOdooDateTime` for Odoo's naive-UTC strings, locale fallback).
+  Changed: Attendance Details + create form, dashboard day sheet, map list,
+  review queue, worked-hours "(in-out)", device manager Last download /
+  online, workspace record lists (raw "2026-09-23 18:00:00" → local).
+  NOT changed on purpose: values sent to Odoo ('yyyy-MM-dd HH:mm:ss'), and
+  `manager_dashboard_data_service` `check_in_time`, which late detection
+  parses back as "HH:mm". Tests `test/core/kormi_time_test.dart` (6).
+- DONE (owner request "looks like source code"): shared sheet shell
+  `lib/core/design/kormi_sheet.dart` — `KormiSheet` (title + one-line
+  explanation, scrollable body, quiet + primary action; the theme draws the
+  grab handle), `KormiSheetLabel`, `KormiChoiceChip`, `KormiRemovableChip`.
+  Rebuilt on it: attendance "Group attendance" sheet (both variants), team
+  "Filter your team" sheet, report "Filter and group" sheet (one page, time
+  unit chips when grouping by check-in/out — same bloc events), and the
+  company switcher sheet. Header pill: company initial + short name.
+- FIXED (found while verifying): signing in as another account without
+  killing the app kept the previous account's plane and user type — after a
+  no-grant portal user, admin landed on the portal shell (2 tabs, "Team
+  access needed"). `KormiAccess.ensureDetectedFor(uid)` + reset in
+  `AppSessionData.save()`; `UserTypeRoleCheckProvider.fetchedUid` is compared
+  with the session uid in `AppEntry`. The No-Permission dialog's button now
+  really signs out ("Back to sign in") and is redesigned.
+- Flutter: 122/122 tests, 0 analyzer errors.
+- Ad kit (owner request, 2026-09-12): `kormi_hr/screenshots/ad_screenshots/` —
+  `selected/` 18 screenshots copied from the role folders (no new captures),
+  `posters/` 8 branded 1080×1350 posters (Pillow; brand colours, real
+  launcher icon, side-by-side phone frames), `kormi_logo.png`, and
+  `GEMINI_PROMPTS.md` (per-poster image prompts, a 5-slide carousel prompt,
+  LinkedIn/Facebook post-text prompt). Generator script lived in the session
+  scratchpad (`make_posters.py`); re-create from this description if needed.

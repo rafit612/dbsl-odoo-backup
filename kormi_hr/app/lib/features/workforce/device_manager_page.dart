@@ -4,6 +4,7 @@ import '../../core/design/kormi_tokens.dart';
 import '../../core/design/kormi_widgets.dart';
 import '../../core/exceptions/odoo_user_message.dart';
 import '../../core/services/odoo_session_manager.dart';
+import '../../core/utils/kormi_time.dart';
 import 'odoo_workspace_page.dart';
 
 const _model = 'biometric.device.details';
@@ -272,6 +273,9 @@ class _DeviceManagerPageState extends State<DeviceManagerPage> {
     String v(String key) {
       final value = d[key];
       if (value == null || value == false || '$value'.isEmpty) return '—';
+      // Odoo sends UTC ("2026-09-11 10:20:11"); show the phone's local time.
+      final when = kormiParseOdoo(value);
+      if (when != null) return kormiDateTime(when);
       final text = '$value';
       return value is String && RegExp(r'^[a-z_]+$').hasMatch(text)
           ? text[0].toUpperCase() + text.substring(1).replaceAll('_', ' ')

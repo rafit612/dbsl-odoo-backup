@@ -169,7 +169,9 @@ class KormiWorkspaces(http.Controller):
             return err('access_denied', 'This feature is unavailable or not permitted.')
         label, model_name, allowed_fields = WORKSPACES[key]
         model = env[model_name]
-        domain = []
+        # resource.calendar.leaves also holds every employee's time off
+        # (resource_id set); only rows without a resource are holidays.
+        domain = [('resource_id', '=', False)] if key == 'public_days' else []
         delegated_read = grant and ((key in {'leave', 'allocations', 'public_days', 'mandatory_days'} and grant.can_view_leave) or (key in PAYROLL and grant.can_view_payroll))
         if not env.user._is_internal() or delegated_read:
             model = model.sudo()

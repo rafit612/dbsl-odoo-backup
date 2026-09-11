@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/kormi_api.dart';
+import '../../core/utils/kormi_time.dart';
 import '../../core/api/kormi_plane.dart';
 import '../../core/design/kormi_tokens.dart';
 import '../../core/design/kormi_widgets.dart';
@@ -300,10 +301,7 @@ String _clock(Object? serverTime) {
   if (serverTime is! String || serverTime.isEmpty) return '—';
   final parsed = DateTime.tryParse('${serverTime.replaceFirst(' ', 'T')}Z');
   if (parsed == null) return serverTime;
-  final local = parsed.toLocal();
-  final hh = local.hour.toString().padLeft(2, '0');
-  final mm = local.minute.toString().padLeft(2, '0');
-  return '${local.day}/${local.month} $hh:$mm';
+  return kormiShortDateTime(parsed.toLocal());
 }
 
 String _where(Map? place) {

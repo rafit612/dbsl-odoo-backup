@@ -82,6 +82,13 @@ ACCESS_RULES = [
      'dotbd_kormi_hr.group_kormi_officer', 'r', None),
     ('kormi.audit.log', 'kormi.audit.log admin',
      'dotbd_kormi_hr.group_kormi_admin', 'r', None),
+
+    # ── kormi.notification — users reach their own through the API (sudo,
+    #    filtered by user); staff can read, admins can clean up ─────────────
+    ('kormi.notification', 'kormi.notification officer',
+     'dotbd_kormi_hr.group_kormi_officer', 'r', None),
+    ('kormi.notification', 'kormi.notification admin',
+     'dotbd_kormi_hr.group_kormi_admin', 'rud', None),
 ]
 
 _PERM_LETTERS = {'read': 'r', 'write': 'u', 'create': 'c', 'unlink': 'd'}

@@ -1,13 +1,18 @@
-import 'package:flutter/material.dart';
-import 'package:kormi_hr/core/const/all_design.dart';
-import 'package:kormi_hr/shared/widgets/toggles/mobo_checkbox.dart';
 import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/design/kormi_sheet.dart';
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/company_provider.dart';
 
-/// A comprehensive company selector widget with two modes:
-/// 1. Compact mode: Dropdown showing active company (for AppBar)
-/// 2. Expanded mode: Bottom sheet with multi-select for allowed companies
+/// The company this account is working in, in the page header.
+///
+/// Two parts: a compact pill in the AppBar, and a sheet (phone) or popover
+/// (wide screen) to switch. The pill shows the company's initial and short
+/// name; the sheet says which company is active and which ones this account
+/// may see, in words rather than bare checkboxes.
 class CompanySelectorWidget extends StatelessWidget {
   final bool showMultiSelect;
   final VoidCallback? onCompanyChanged;
@@ -23,211 +28,50 @@ class CompanySelectorWidget extends StatelessWidget {
     return Consumer<CompanyProvider>(
       builder: (context, provider, _) {
         if (provider.isLoading && provider.companies.isEmpty) {
-          return _buildLoadingState(context);
+          return _Pill(label: 'Loading…', busy: true);
         }
-
         if (provider.companies.isEmpty) {
-          return _buildEmptyState(context);
+          return const _Pill(label: 'No company');
         }
-
-        return _buildCompactDropdown(context, provider);
+        return _Pill(
+          label: formatCompanyName(
+            provider.selectedCompany?['name']?.toString() ?? 'Select company',
+          ),
+          busy: provider.isLoading || provider.isSwitching,
+          onTap: () => _open(context, provider),
+        );
       },
     );
   }
 
-  Widget _buildLoadingState(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.08)
-              : Colors.black.withOpacity(0.06),
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                isDark ? Colors.white70 : Colors.black54,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'Loading...',
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white70 : Colors.black87,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.08)
-              : Colors.black.withOpacity(0.06),
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.apartment_rounded,
-            size: 14,
-            color: isDark ? Colors.white70 : Colors.black54,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'No companies',
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white70 : Colors.black87,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCompactDropdown(BuildContext context, CompanyProvider provider) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white70 : Colors.black87;
-    final rawName =
-        provider.selectedCompany?['name']?.toString() ?? 'Select Company';
-    final displayName = formatCompanyName(rawName);
-
-    return InkWell(
-      onTap: () => _showDropdownMenu(context, provider),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withOpacity(0.08)
-                : Colors.black.withOpacity(0.06),
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.apartment_rounded, size: 16, color: textColor),
-            const SizedBox(width: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(
-                displayName,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: textColor,
-                  fontWeight: FontWeight.w600,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 4),
-
-            /// Show subtle loading spinner while provider is fetching from server
-            if (provider.isLoading || provider.isSwitching) ...[
-              SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    isDark ? Colors.white60 : Colors.black45,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-            ],
-            Icon(Icons.keyboard_arrow_down_rounded, color: textColor, size: 18),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showDropdownMenu(BuildContext context, CompanyProvider provider) async {
-    /// Always refetch on open to ensure we display up-to-date companies
-    /// Fire-and-forget so the UI opens immediately but shows a spinner while loading
-    /// This will set provider.isLoading = true and the compact button shows spinner
-    /// The dropdown content will rebuild via Provider/Consumer if used inside
-    /// broader widgets; here we keep it simple and rely on provider state
-    /// management to refresh the entries.
-    /// ignore: unawaited_futures
+  Future<void> _open(BuildContext context, CompanyProvider provider) async {
+    // Refetch while the sheet opens: the pill and the list show a spinner.
+    // ignore: unawaited_futures
     provider.initialize();
-    final screenSize = MediaQuery.of(context).size;
+    final screen = MediaQuery.of(context).size;
 
-    /// Use bottom sheet on very narrow screens
-    if (screenSize.width < 1000) {
+    if (screen.width < 1000) {
       await showModalBottomSheet(
         context: context,
         isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          return Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
-              ),
-            ),
-            padding: const EdgeInsets.only(top: 8, bottom: 16),
-            child: _CompanyDropdownContent(
-              provider: provider,
-              onCompanyChanged: onCompanyChanged,
-              width: screenSize.width,
-
-              /// take full width inside sheet
-            ),
-          );
-        },
+        builder: (_) => _CompanySwitcher(
+          provider: provider,
+          onCompanyChanged: onCompanyChanged,
+          asSheet: true,
+        ),
       );
       return;
     }
 
-    /// Popover for wider screens; clamp within viewport and set responsive width
-    final RenderBox button = context.findRenderObject() as RenderBox;
-    final RenderBox overlay =
+    final button = context.findRenderObject() as RenderBox;
+    final overlay =
         Navigator.of(context).overlay!.context.findRenderObject() as RenderBox;
-
-    final buttonPosition = button.localToGlobal(Offset.zero, ancestor: overlay);
-    final buttonSize = button.size;
-
-    final double popoverWidth = math.min(360, screenSize.width - 24);
-    final double left = math.max(
-      12,
-      math.min(buttonPosition.dx, screenSize.width - popoverWidth - 12),
-    );
-    final double top = math.min(
-      buttonPosition.dy + buttonSize.height + 4,
-      screenSize.height - 16 - 300,
-
-      /// leave room at bottom
+    final at = button.localToGlobal(Offset.zero, ancestor: overlay);
+    final width = math.min(380.0, screen.width - 24);
+    final left = math.max(12.0, math.min(at.dx, screen.width - width - 12));
+    final top = math.min(
+      at.dy + button.size.height + 6,
+      screen.height - 16 - 320,
     );
 
     await showGeneralDialog(
@@ -236,105 +80,178 @@ class CompanySelectorWidget extends StatelessWidget {
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black54,
       transitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        return Stack(
-          children: [
-            Positioned(
-              left: left,
-              top: top,
-              child: Material(
-                elevation: 10,
-                borderRadius: BorderRadius.circular(12),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: popoverWidth),
-                  child: _CompanyDropdownContent(
-                    provider: provider,
-                    onCompanyChanged: onCompanyChanged,
-                    width: popoverWidth,
-                  ),
+      pageBuilder: (_, _, _) => Stack(
+        children: [
+          Positioned(
+            left: left,
+            top: top,
+            child: Material(
+              elevation: 8,
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: KormiRadius.allXl,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: width),
+                child: _CompanySwitcher(
+                  provider: provider,
+                  onCompanyChanged: onCompanyChanged,
+                  asSheet: false,
                 ),
               ),
             ),
-          ],
-        );
-      },
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        return FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-          child: child,
-        );
-      },
+          ),
+        ],
+      ),
+      transitionBuilder: (_, animation, _, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+        child: child,
+      ),
     );
   }
 
+  /// Odoo names often carry the short name in brackets — "Dot BD (Kormi)".
   String formatCompanyName(String name) {
     final match = RegExp(r'\(([^)]+)\)').firstMatch(name);
     return match != null ? match.group(1)! : name;
   }
 }
 
-class _CompanyDropdownContent extends StatefulWidget {
-  final CompanyProvider provider;
-  final VoidCallback? onCompanyChanged;
-  final double? width;
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, this.onTap, this.busy = false});
 
-  const _CompanyDropdownContent({
-    required this.provider,
-    this.onCompanyChanged,
-    this.width,
-  });
+  final String label;
+  final VoidCallback? onTap;
+  final bool busy;
 
   @override
-  State<_CompanyDropdownContent> createState() =>
-      _CompanyDropdownContentState();
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final initial = label.trim().isEmpty ? '?' : label.trim()[0].toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.only(right: KormiSpace.xs),
+      child: Material(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        borderRadius: KormiRadius.allPill,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: KormiRadius.allPill,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(
+              KormiSpace.xxs,
+              KormiSpace.xxs,
+              KormiSpace.sm,
+              KormiSpace.xxs,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: KormiRadius.allPill,
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: busy
+                      ? SizedBox.square(
+                          dimension: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: scheme.primary,
+                          ),
+                        )
+                      : Text(
+                          initial,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                ),
+                const SizedBox(width: KormiSpace.xs),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (onTap != null)
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _CompanyDropdownContentState extends State<_CompanyDropdownContent> {
-  late int _tempSelectedCompanyId;
-  late Set<int> _tempAllowedCompanyIds;
+class _CompanySwitcher extends StatefulWidget {
+  const _CompanySwitcher({
+    required this.provider,
+    required this.asSheet,
+    this.onCompanyChanged,
+  });
+
+  final CompanyProvider provider;
+  final VoidCallback? onCompanyChanged;
+  final bool asSheet;
+
+  @override
+  State<_CompanySwitcher> createState() => _CompanySwitcherState();
+}
+
+class _CompanySwitcherState extends State<_CompanySwitcher> {
+  late int _activeId;
+  late Set<int> _allowedIds;
   bool _applying = false;
 
   @override
   void initState() {
     super.initState();
-    _tempSelectedCompanyId = widget.provider.selectedCompanyId ?? -1;
-    _tempAllowedCompanyIds = widget.provider.selectedAllowedCompanyIds.toSet();
+    _activeId = widget.provider.selectedCompanyId ?? -1;
+    _allowedIds = widget.provider.selectedAllowedCompanyIds.toSet();
   }
 
-  void _onConfirm() async {
-    /// If nothing changed, just close
-    final noActiveChange =
-        _tempSelectedCompanyId == widget.provider.selectedCompanyId;
-    final noAllowedChange = _setEquals(
-      _tempAllowedCompanyIds,
-      widget.provider.selectedAllowedCompanyIds.toSet(),
-    );
-    if (noActiveChange && noAllowedChange) {
-      if (mounted) Navigator.pop(context);
+  bool get _unchanged =>
+      _activeId == widget.provider.selectedCompanyId &&
+      _allowedIds.length == widget.provider.selectedAllowedCompanyIds.length &&
+      _allowedIds.containsAll(widget.provider.selectedAllowedCompanyIds);
+
+  Future<void> _apply() async {
+    if (_unchanged) {
+      Navigator.pop(context);
       return;
     }
-
     setState(() => _applying = true);
-    bool changed = false;
-
+    var changed = false;
     try {
-      /// 1. Switch active company if changed
-      if (!noActiveChange) {
-        await widget.provider.switchCompany(_tempSelectedCompanyId);
+      if (_activeId != widget.provider.selectedCompanyId) {
+        await widget.provider.switchCompany(_activeId);
         changed = true;
       }
-
-      /// 2. Update allowed companies if changed (do AFTER switching)
-      if (!noAllowedChange) {
-        await widget.provider.setAllowedCompanies(
-          _tempAllowedCompanyIds.toList(),
-        );
+      if (!(_allowedIds.length ==
+              widget.provider.selectedAllowedCompanyIds.length &&
+          _allowedIds.containsAll(
+            widget.provider.selectedAllowedCompanyIds,
+          ))) {
+        await widget.provider.setAllowedCompanies(_allowedIds.toList());
         changed = true;
       }
-
-      if (changed) {
-        widget.onCompanyChanged?.call();
-      }
+      if (changed) widget.onCompanyChanged?.call();
     } finally {
       if (mounted) {
         setState(() => _applying = false);
@@ -343,255 +260,224 @@ class _CompanyDropdownContentState extends State<_CompanyDropdownContent> {
     }
   }
 
-  bool _setEquals(Set<int> a, Set<int> b) {
-    if (a.length != b.length) return false;
-    return a.containsAll(b);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).primaryColor;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final provider = widget.provider;
+    final many = provider.companies.length > 1;
 
-    return Container(
-      width: widget.width ?? 280,
-      constraints: const BoxConstraints(maxHeight: 350),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2D2D2D) : Colors.white,
-        borderRadius: BorderRadius.circular(8),
-      ),
+    final body = <Widget>[
+      if (provider.error != null) ...[
+        Container(
+          padding: const EdgeInsets.all(KormiSpace.sm),
+          decoration: BoxDecoration(
+            color: KormiColors.dangerSoft,
+            borderRadius: KormiRadius.allMd,
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 18,
+                color: KormiColors.danger,
+              ),
+              const SizedBox(width: KormiSpace.xs),
+              Expanded(
+                child: Text(
+                  provider.error!,
+                  style: theme.textTheme.bodySmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: KormiSpace.md),
+      ],
+      for (final company in provider.companies)
+        _CompanyRow(
+          name: company['name']?.toString() ?? '-',
+          active: (company['id'] as int) == _activeId,
+          allowed: _allowedIds.contains(company['id'] as int),
+          showAllowed: many,
+          onSelect: _applying
+              ? null
+              : () => setState(() {
+                  _activeId = company['id'] as int;
+                  // Odoo requires the active company to be allowed.
+                  _allowedIds.add(_activeId);
+                }),
+          onAllowedChanged:
+              _applying || (company['id'] as int) == _activeId
+              ? null
+              : (value) => setState(() {
+                  value == true
+                      ? _allowedIds.add(company['id'] as int)
+                      : _allowedIds.remove(company['id'] as int);
+                }),
+        ),
+      if (many)
+        Padding(
+          padding: const EdgeInsets.only(top: KormiSpace.xs),
+          child: Text(
+            'Ticked companies stay visible together; the one you select becomes '
+            'the company new records belong to.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+    ];
+
+    if (widget.asSheet) {
+      return KormiSheet(
+        title: 'Your company',
+        subtitle: many
+            ? 'Choose the company you are working in.'
+            : 'The company this account belongs to.',
+        primaryLabel: _applying ? 'Switching…' : 'Use this company',
+        onPrimary: _applying ? null : _apply,
+        secondaryLabel: many ? 'Reset' : null,
+        onSecondary: _applying
+            ? null
+            : () => setState(() {
+                _activeId = provider.selectedCompanyId ?? -1;
+                _allowedIds = provider.selectedAllowedCompanyIds.toSet();
+              }),
+        children: body,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(KormiSpace.md),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          /// Error banner (if any)
-          if (widget.provider.error != null)
-            Container(
-              margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.red.withOpacity(0.25)),
+          Text('Your company', style: theme.textTheme.titleMedium),
+          const SizedBox(height: KormiSpace.sm),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 320),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: body,
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.error_outline, color: Colors.red, size: 16),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.provider.error!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white70 : Colors.black87,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-          /// Company list
-          Flexible(
-            child: ListView.builder(
-              shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: widget.provider.companies.length,
-              itemBuilder: (context, index) {
-                final company = widget.provider.companies[index];
-                final companyId = company['id'] as int;
-                final companyName = company['name']?.toString() ?? '-';
-
-                final isActive = companyId == _tempSelectedCompanyId;
-                final isAllowed = _tempAllowedCompanyIds.contains(companyId);
-
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Material(
-                    color: isActive
-                        ? (primaryColor.withOpacity(0.1))
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: _applying
-                          ? null
-                          : () {
-                              setState(() {
-                                _tempSelectedCompanyId = companyId;
-
-                                /// Odoo behavior: When you switch active company, it must be in allowed list
-                                _tempAllowedCompanyIds.add(companyId);
-                              });
-                            },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            /// Checkbox
-
-                            /// Company Name
-                            Expanded(
-                              child: Text(
-                                companyName,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: isActive
-                                      ? FontWeight.w600
-                                      : FontWeight.normal,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: MoboCheckbox(
-                                value: isAllowed,
-                                onChanged: _applying
-                                    ? null
-                                    : (companyId == _tempSelectedCompanyId)
-                                    ? null
-                                    /// active company cannot be unchecked
-                                    : (val) {
-                                        setState(() {
-                                          if (val == true) {
-                                            _tempAllowedCompanyIds.add(
-                                              companyId,
-                                            );
-                                          } else {
-                                            _tempAllowedCompanyIds.remove(
-                                              companyId,
-                                            );
-                                          }
-                                        });
-                                      },
-                                size: 18,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
             ),
           ),
+          const SizedBox(height: KormiSpace.sm),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: _applying ? null : () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              const SizedBox(width: KormiSpace.xs),
+              FilledButton(
+                onPressed: _applying ? null : _apply,
+                child: Text(_applying ? 'Switching…' : 'Use this company'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-          /// Action Buttons
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+class _CompanyRow extends StatelessWidget {
+  const _CompanyRow({
+    required this.name,
+    required this.active,
+    required this.allowed,
+    required this.showAllowed,
+    required this.onSelect,
+    required this.onAllowedChanged,
+  });
 
+  final String name;
+  final bool active;
+  final bool allowed;
+  final bool showAllowed;
+  final VoidCallback? onSelect;
+  final ValueChanged<bool?>? onAllowedChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: KormiSpace.xs),
+      child: Material(
+        color: active
+            ? scheme.primary.withValues(alpha: 0.08)
+            : scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: KormiRadius.allLg,
+        child: InkWell(
+          onTap: onSelect,
+          borderRadius: KormiRadius.allLg,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: KormiSpace.sm,
+              vertical: KormiSpace.sm,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: KormiRadius.allLg,
+              border: Border.all(
+                color: active ? scheme.primary : Colors.transparent,
+                width: 1.5,
+              ),
+            ),
             child: Row(
               children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _applying
-                        ? null
-                        : () {
-                            setState(() {
-                              _tempSelectedCompanyId =
-                                  widget.provider.selectedCompanyId ?? -1;
-                              _tempAllowedCompanyIds = widget
-                                  .provider
-                                  .selectedAllowedCompanyIds
-                                  .toSet();
-                            });
-                          },
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 45),
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      side: BorderSide(
-                        color: isDark ? Colors.white24 : AppColors.appColor,
-                        width: 1,
-                      ),
-                    ),
-                    child: Text(
-                      'Reset',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white70 : AppColors.appColor,
-                      ),
-                    ),
-                  ),
+                Icon(
+                  active
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 20,
+                  color: active ? scheme.primary : scheme.onSurfaceVariant,
                 ),
-
-                const SizedBox(width: 12),
+                const SizedBox(width: KormiSpace.sm),
                 Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      final noActiveChange =
-                          _tempSelectedCompanyId ==
-                          widget.provider.selectedCompanyId;
-                      final noAllowedChange = _setEquals(
-                        _tempAllowedCompanyIds,
-                        widget.provider.selectedAllowedCompanyIds.toSet(),
-                      );
-                      final disabled =
-                          _applying ||
-                          widget.provider.isSwitching ||
-                          (noActiveChange && noAllowedChange);
-                      if (!disabled) {
-                        _onConfirm();
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 45),
-                      backgroundColor: primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: active
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
                       ),
-                    ),
-                    child: _applying
-                        ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                'Applying...',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          )
-                        : const Text(
-                            'Confirm',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
+                      if (active)
+                        Text(
+                          'Working in this company',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.primary,
                           ),
+                        ),
+                    ],
                   ),
                 ),
+                if (showAllowed)
+                  Tooltip(
+                    message: active
+                        ? 'The active company is always visible'
+                        : 'Show this company’s data too',
+                    child: Checkbox(
+                      value: allowed,
+                      onChanged: onAllowedChanged,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -4,6 +4,9 @@ import 'package:kormi_hr/core/services/location_gate.dart';
 import '../../../../core/api/kormi_api.dart';
 import '../../../../core/api/kormi_plane.dart';
 import '../../../../core/services/mobile_attendance_service.dart';
+import '../../../../core/services/connectivity_service.dart';
+import '../../../../core/services/offline_cache.dart';
+import '../../../../core/offline/offline_queue.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -225,13 +228,107 @@ class DashboardProvider extends ChangeNotifier {
     } catch (e) {}
   }
 
+  /// Before recording attendance: say so when offline (attendance is never
+  /// queued — the server clock is the only one that counts) and reload the
+  /// employee record if the dashboard first opened without a connection.
+  /// Returns false, with a message shown, when it cannot go ahead.
+  Future<bool> _readyToRecord(BuildContext context, {required bool isOut}) async {
+    if (isCheckInOutLoading) return false;
+    if (!ConnectivityService.instance.online.value) {
+      await _recordOffline(context, isOut: isOut);
+      return false;
+    }
+    if (employeeId == null) {
+      try {
+        final session = await OdooSessionManager.getCurrentSession();
+        if (session != null) await fetchEmployeeIdFromUser(session.userId);
+      } catch (_) {}
+      if (employeeId == null) {
+        if (context.mounted) {
+          CustomSnackbar.showError(
+            context,
+            'Your employee record could not be loaded. Pull down to refresh '
+            'and try again.',
+          );
+        }
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// No connection: ask, then keep the punch on this phone with the phone
+  /// time and the GPS fix (or why there is none). [OfflineQueue] sends it when
+  /// the app is back online; the server stores it marked "Offline" with both
+  /// times, so managers can tell it from a live punch.
+  Future<void> _recordOffline(BuildContext context, {required bool isOut}) async {
+    final word = isOut ? 'check-out' : 'check-in';
+    final agreed = await OfflineQueue.confirm(
+      context: context,
+      title: 'No internet connection',
+      body:
+          'Record this $word now? It is saved on this phone with the current '
+          'time and your location (if it can be taken), and sent to Odoo as '
+          'soon as you are back online. Your manager will see it marked as an '
+          'offline $word.',
+      action: isOut ? 'Record check-out' : 'Record check-in',
+    );
+    if (!agreed || !context.mounted) return;
+    isCheckInOutLoading = true;
+    safeNotify();
+    try {
+      final at = DateTime.now();
+      final fix = await MobileAttendanceService.positionWithStatus();
+      final u = at.toUtc();
+      String two(int v) => v.toString().padLeft(2, '0');
+      final stamp =
+          '${u.year}-${two(u.month)}-${two(u.day)} ${two(u.hour)}:${two(u.minute)}:${two(u.second)}';
+      final shown = DateFormat('hh:mm a').format(at);
+      await OfflineQueue.instance.enqueue('attendance', {
+        'action': isOut ? 'check_out' : 'check_in',
+        'device_time': stamp,
+        'latitude': fix.lat,
+        'longitude': fix.lon,
+        'gps': fix.gps,
+        'is_mocked': fix.mocked,
+      }, label: '${isOut ? 'Check-out' : 'Check-in'} at $shown');
+      final prefs = await SharedPreferences.getInstance();
+      if (isOut) {
+        isAttendanceCheckedIn = false;
+        checkOut = shown;
+        currentTime = shown;
+        await prefs.setBool(_attendanceKey, false);
+        await prefs.setString(_checkOutTimeKey, at.toIso8601String());
+      } else {
+        isAttendanceCheckedIn = true;
+        checkInDateTime = at;
+        checkInn = shown;
+        currentTime = shown;
+        await prefs.setBool(_attendanceKey, true);
+        await prefs.setString(_checkInTimeKey, at.toIso8601String());
+        await prefs.remove(_checkOutTimeKey);
+      }
+      if (context.mounted) {
+        CustomSnackbar.showSuccess(
+          context,
+          '${isOut ? 'Check-out' : 'Check-in'} saved on this phone at $shown — '
+          'it will be sent when you are back online.'
+          '${fix.gps == 'ok' ? '' : ' No location could be taken.'}',
+        );
+      }
+    } finally {
+      isCheckInOutLoading = false;
+      safeNotify();
+    }
+  }
+
   /// Check In function
   Future<void> performCheckIn({required BuildContext context}) async {
     if (KormiAccess.usesPortalPlane || KormiAccess.hasGrant) {
       await _recordMobileAttendance(context, false);
       return;
     }
-    if (employeeId == null || isCheckInOutLoading) return;
+    if (!await _readyToRecord(context, isOut: false)) return;
     try {
       isCheckInOutLoading = true;
       safeNotify();
@@ -266,6 +363,11 @@ class DashboardProvider extends ChangeNotifier {
         WorkdayRefreshBus.notify();
       }
     } catch (e) {
+      if (OfflineCache.isNetworkError(e)) {
+        // The connection dropped mid-request: offer to keep it for later.
+        await _recordOffline(context, isOut: false);
+        return;
+      }
       String errorMessage = "Something went wrong";
       // The server's own sentence (e.g. a geofence refusal: "You are 2223 m
       // from Head Office (allowed 200 m)…") beats any generic text.
@@ -347,7 +449,7 @@ class DashboardProvider extends ChangeNotifier {
       await _recordMobileAttendance(context, true);
       return;
     }
-    if (employeeId == null || isCheckInOutLoading) return;
+    if (!await _readyToRecord(context, isOut: true)) return;
 
     try {
       isCheckInOutLoading = true;
@@ -385,6 +487,10 @@ class DashboardProvider extends ChangeNotifier {
         WorkdayRefreshBus.notify();
       }
     } catch (e) {
+      if (OfflineCache.isNetworkError(e)) {
+        await _recordOffline(context, isOut: true);
+        return;
+      }
       String errorMessage = "Something went wrong";
       // The server's own sentence (e.g. a geofence refusal: "You are 2223 m
       // from Head Office (allowed 200 m)…") beats any generic text.
@@ -645,6 +751,10 @@ class DashboardProvider extends ChangeNotifier {
     bool checkOut,
   ) async {
     if (isCheckInOutLoading) return;
+    if (!ConnectivityService.instance.online.value) {
+      await _recordOffline(context, isOut: checkOut);
+      return;
+    }
     // Ask to turn location on instead of failing with "location off".
     if (!await LocationGate.ensure(context)) return;
     isCheckInOutLoading = true;
@@ -658,6 +768,9 @@ class DashboardProvider extends ChangeNotifier {
             context,
             checkOut ? 'Checked out successfully' : 'Checked in successfully',
           );
+        } else if (result.error == 'network_error') {
+          isCheckInOutLoading = false;
+          await _recordOffline(context, isOut: checkOut);
         } else {
           CustomSnackbar.showError(context, result.displayMessage);
         }

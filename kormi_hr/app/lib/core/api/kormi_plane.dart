@@ -35,9 +35,22 @@ class KormiAccess {
   static Map<String, Object?> _config = const {};
   static Map<String, Object?> _access = const {};
   static bool _detected = false;
+  static int? _detectedUid;
 
   static KormiPlane get plane => _plane;
   static bool get detected => _detected;
+
+  /// Detect unless this exact user was already answered for.
+  ///
+  /// Signing in as someone else without killing the app used to keep the
+  /// previous answer: after a portal user with no grant, an administrator was
+  /// put on the portal shell ("Team access needed", 2 tabs). The plane now
+  /// belongs to a user id, not to the process.
+  static Future<void> ensureDetectedFor(int? uid) async {
+    if (_detected && _detectedUid == uid) return;
+    await detect();
+    _detectedUid = uid;
+  }
 
   /// True when data must go through the Kormi endpoints rather than call_kw.
   static bool get usesPortalPlane => _plane == KormiPlane.portal;
@@ -139,5 +152,6 @@ class KormiAccess {
     _config = const {};
     _access = const {};
     _detected = false;
+    _detectedUid = null;
   }
 }

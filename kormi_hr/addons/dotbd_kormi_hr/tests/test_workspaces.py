@@ -45,6 +45,25 @@ class TestWorkspaceSecurity(HttpCase):
         self.assertTrue(result['success'], result)
         self.assertEqual(result['data']['records'], [])
 
+    def test_public_days_lists_holidays_not_personal_time_off(self):
+        # resource.calendar.leaves holds company holidays (no resource) AND
+        # each employee's time off (resource set); only the first are holidays.
+        calendar = self.env.company.resource_calendar_id
+        Leaves = self.env['resource.calendar.leaves']
+        Leaves.create({'name': 'Workspace Holiday', 'calendar_id': calendar.id,
+                       'date_from': '2026-10-20 00:00:00', 'date_to': '2026-10-20 23:59:00'})
+        Leaves.create({'name': 'Workspace Personal Leave', 'calendar_id': calendar.id,
+                       'resource_id': self.employee.resource_id.id,
+                       'date_from': '2026-10-21 00:00:00', 'date_to': '2026-10-21 23:59:00'})
+        self.authenticate('admin', 'admin')
+        result = self.url_open('/kormi/api/v1/workspaces/records', data=json.dumps(
+            {'jsonrpc': '2.0', 'method': 'call', 'params': {'key': 'public_days'}}),
+            headers={'Content-Type': 'application/json'}).json()['result']
+        self.assertTrue(result['success'], result)
+        names = [r['name'] for r in result['data']['records']]
+        self.assertIn('Workspace Holiday', names)
+        self.assertNotIn('Workspace Personal Leave', names)
+
     def test_suite_report_requires_permission_and_scope(self):
         if 'attendance.report.wizard' not in self.env:
             self.skipTest('Optional attendance suite is not installed')

@@ -1,3 +1,4 @@
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:kormi_hr/core/design/kormi_connection_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
@@ -25,10 +26,16 @@ import 'package:kormi_hr/features/user_type_role_check/user_type_role_check_prov
 import 'package:provider/provider.dart';
 
 import 'core/const/keys/global_keys.dart';
+import 'core/notifications/kormi_notification_host.dart';
 import 'features/employee/leave/provider/leave_page_provider.dart';
 import 'features/review/services/review_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Date names and formats for every app language. Without this, a
+  // DateFormat created with a locale threw and screens showed "N/A" for
+  // valid check-in / check-out times.
+  await initializeDateFormatting();
   runApp(
     MultiProvider(
       providers: [
@@ -111,8 +118,10 @@ class _MyAppState extends State<MyApp> {
           navigatorKey: navigatorKey,
           scaffoldMessengerKey: scaffoldMessengerKey,
           // One connection strip above every screen (offline / back online).
-          builder: (context, child) =>
-              KormiConnectionBanner(child: child ?? const SizedBox()),
+          // Pop-ups and phone notifications for time off and holidays.
+          builder: (context, child) => KormiNotificationHost(
+            child: KormiConnectionBanner(child: child ?? const SizedBox()),
+          ),
           home: const SplashScreen(),
           routes: {
             '/server_setup': (_) => const ServerSetupScreen(),

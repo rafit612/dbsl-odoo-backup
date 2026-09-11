@@ -1,65 +1,84 @@
 import 'package:flutter/material.dart';
-import 'package:kormi_hr/core/const/app_colors.dart';
+import 'package:provider/provider.dart';
 
-class WidgetShowRoleTypeDialog extends StatelessWidget {
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
+import 'package:kormi_hr/core/design/kormi_widgets.dart';
+import 'package:kormi_hr/core/services/odoo_session_manager.dart';
+import 'user_type_role_check_provider.dart';
+
+/// Shown when the account that just signed in has nothing it may see: a
+/// portal user without a Mobile Access Grant.
+///
+/// The button really signs out. It used to only close the dialog, which left
+/// the app signed in as that account — and the next person to sign in was
+/// then judged by the previous account's permissions (an administrator landed
+/// on the portal shell).
+class WidgetShowRoleTypeDialog extends StatefulWidget {
   const WidgetShowRoleTypeDialog({super.key});
 
   @override
+  State<WidgetShowRoleTypeDialog> createState() =>
+      _WidgetShowRoleTypeDialogState();
+}
+
+class _WidgetShowRoleTypeDialogState extends State<WidgetShowRoleTypeDialog> {
+  bool _busy = false;
+
+  Future<void> _signOut() async {
+    setState(() => _busy = true);
+    final role = context.read<UserTypeRoleCheckProvider>();
+    try {
+      await OdooSessionManager.logout();
+    } catch (_) {
+      // Already signed out server-side: the local session still goes.
+    }
+    await role.clearOnLogout();
+    if (mounted) Navigator.of(context, rootNavigator: true).pop();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Dialog(
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: KormiSpace.lg),
+      shape: RoundedRectangleBorder(borderRadius: KormiRadius.allXl),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(KormiSpace.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: const [
-                Icon(Icons.error_outline, color: Colors.red, size: 26),
-                SizedBox(width: 10),
-                Text(
-                  "No Permission",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-
-            Text(
-              'This user does not have the access to this module\n',
-              style: const TextStyle(fontSize: 14, color: Colors.black87),
-            ),
-
-            const SizedBox(height: 24),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryColor,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                onPressed: () async {
-                  Navigator.of(context, rootNavigator: true).pop();
-                },
-                child: const Text(
-                  "Back to Login",
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.lock_outline_rounded,
+                color: scheme.primary,
+                size: 24,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: KormiSpace.md),
+            Text('No mobile access yet', style: theme.textTheme.titleLarge),
+            const SizedBox(height: KormiSpace.xs),
+            Text(
+              'This account has no Mobile Access Grant, so there is nothing '
+              'for it to open here. Ask HR to set one up, then sign in again.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: KormiSpace.lg),
+            KormiButton(
+              label: 'Back to sign in',
+              busy: _busy,
+              onPressed: _busy ? null : _signOut,
+            ),
           ],
         ),
       ),

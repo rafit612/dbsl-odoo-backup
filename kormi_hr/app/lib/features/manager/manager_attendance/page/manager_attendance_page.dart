@@ -1,3 +1,4 @@
+import '../../../workforce/workspace_shortcuts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/api/kormi_plane.dart';
 import '../../manager_attendance_form/page/attendance_form_page.dart';
@@ -89,7 +90,7 @@ class _ManagerAttendancePageState extends State<ManagerAttendancePage> {
                     return Consumer<ManagerAttendanceProvider>(
                       builder: (_, provider, __) {
                         return CommonFilterBottomSheet(
-                          title: "Group By",
+                          title: "Group attendance",
                           isDarkTheme:
                               Theme.of(context).brightness == Brightness.dark,
                           primaryColor: AppColors.colorE53E5A,
@@ -108,7 +109,7 @@ class _ManagerAttendancePageState extends State<ManagerAttendancePage> {
                           onApply: provider.applyDraftFilters,
                           sections: [
                             CommonFilterSection(
-                              title: "Group By",
+                              title: "Group by",
                               items: ["Month", "Employee"],
                             ),
                           ],
@@ -130,7 +131,10 @@ class _ManagerAttendancePageState extends State<ManagerAttendancePage> {
               hintText: 'Search by name',
             ),
 
-            const SizedBox(height: 15),
+            // Dashboard, reports, review, devices… right where attendance is.
+            const SizedBox(height: 12),
+            const WorkspaceShortcuts(group: ShortcutGroup.attendance),
+            const SizedBox(height: 12),
 
             ///  ONLY THIS PART REBUILDS
             Expanded(

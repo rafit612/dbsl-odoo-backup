@@ -68,8 +68,9 @@ class _AppEntryState extends State<AppEntry> {
     // read HR data. One login screen serves internal and portal users alike;
     // this is what tells the data layer which source to read from, so it has
     // to be answered before the first screen builds.
-    if (isLoggedIn && !KormiAccess.detected) {
-      await KormiAccess.detect();
+    if (isLoggedIn) {
+      final session = await OdooSessionManager.getCurrentSession();
+      await KormiAccess.ensureDetectedFor(session?.userId);
     }
 
     if (isLoggedIn) {
@@ -187,6 +188,9 @@ class _AppEntryState extends State<AppEntry> {
 
     return {
       'isLoggedIn': isLoggedIn,
+      'sessionUid': isLoggedIn
+          ? (await OdooSessionManager.getCurrentSession())?.userId
+          : null,
       'biometricEnabled': biometricEnabled,
       'inventoryInstalled': inventoryInstalled,
       'missingModules': missingModule,
@@ -236,7 +240,9 @@ class _AppEntryState extends State<AppEntry> {
           );
         } else if (isLoggedIn) {
           final userRoleProvider = context.watch<UserTypeRoleCheckProvider>();
-          if (userRoleProvider.groupIds.isEmpty) {
+          final sessionUid = snapshot.data!['sessionUid'] as int?;
+          if (userRoleProvider.groupIds.isEmpty ||
+              userRoleProvider.fetchedUid != sessionUid) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               context.read<UserTypeRoleCheckProvider>().fetchAndSetUserRole();
             });

@@ -8,6 +8,8 @@ import 'package:lottie/lottie.dart';
 import 'package:kormi_hr/shared/widgets/i18n/translate_text.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
 import 'package:kormi_hr/core/const/app_colors.dart';
+import 'package:kormi_hr/core/design/kormi_sheet.dart';
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import '../bloc/report_bloc.dart';
 import '../bloc/report_event.dart';
 import '../bloc/report_state.dart';
@@ -163,7 +165,8 @@ class _ReportViewState extends State<ReportView> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      // The theme's sheet surface carries the grab handle; a transparent one
+      // left the handle floating above KormiSheet.
       isDismissible: true,
       enableDrag: true,
       builder: (context) => FilterGroupBySheet(reportBloc: reportBloc),
@@ -552,145 +555,152 @@ class _ReportViewState extends State<ReportView> {
             ),
           ),
 
-          // Main chart area
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 0.0,
-            ),
-            child: SizedBox(
-              height: 550,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark
-                          ? Colors.black26
-                          : Colors.black.withOpacity(0.08),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: BlocBuilder<ReportBloc, ReportState>(
-                  builder: (context, state) {
-                    if (!state.isLoading && state.graphData.isNotEmpty) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        _scrollToBottom();
-                      });
-                    }
-                    if (state.isLoading) {
-                      return Center(
-                        child: LoadingAnimationWidget.staggeredDotsWave(
-                          color: isDark ? Colors.white : primaryColor,
-                          size: 50,
-                        ),
-                      );
-                    }
-                    if (state.graphData.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Lottie.asset(
-                              'assets/empty_ghost.json',
-                              width: 300,
-                              height: 300,
-                              fit: BoxFit.contain,
-                              repeat: true,
-                              animate: true,
-                            ),
-                            TranslateText(
-                              'No records found',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF1A1A1A),
-                              ),
-                            ),
-                            if (state.selectedFilters.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              TranslateText(
-                                'Try adjusting your filter',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.normal,
-                                  color: isDark
-                                      ? Colors.white60
-                                      : Colors.black54,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              OutlinedButton(
-                                onPressed: () {
-                                  context.read<ReportBloc>().add(
-                                    ClearAllFiltersAndGroupBy(),
-                                  );
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: isDark
-                                      ? Colors.white
-                                      : primaryColor,
-                                  side: BorderSide(
-                                    color: isDark
-                                        ? Colors.grey[600]!
-                                        : primaryColor.withOpacity(0.3),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                child: TranslateText(
-                                  'Clear All Filters',
-                                  style: TextStyle(
-                                    color: isDark ? Colors.white : primaryColor,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      );
-                    }
-                    return LayoutBuilder(
-                      builder: (context, constraints) {
-                        return SingleChildScrollView(
-                          controller: _verticalScrollController,
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight: constraints.maxHeight,
-                            ),
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minWidth: constraints.maxWidth,
-                                ),
-                                child: Align(
-                                  alignment: Alignment.center,
-                                  child: Column(
-                                    children: [
-                                      SizedBox(height: 10),
-                                      ReportChart(state: state),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+          // Main chart area: takes the height that is left. A fixed 550 px
+          // box overflowed a 1080x1920 phone by 112 px.
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark
+                            ? Colors.black26
+                            : Colors.black.withOpacity(0.08),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: BlocBuilder<ReportBloc, ReportState>(
+                    builder: (context, state) {
+                      if (!state.isLoading && state.graphData.isNotEmpty) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _scrollToBottom();
+                        });
+                      }
+                      if (state.isLoading) {
+                        return Center(
+                          child: LoadingAnimationWidget.staggeredDotsWave(
+                            color: isDark ? Colors.white : primaryColor,
+                            size: 50,
                           ),
                         );
-                      },
-                    );
-                  },
+                      }
+                      if (state.graphData.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Lottie.asset(
+                                'assets/empty_ghost.json',
+                                width: 300,
+                                height: 300,
+                                fit: BoxFit.contain,
+                                repeat: true,
+                                animate: true,
+                              ),
+                              TranslateText(
+                                'No records found',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF1A1A1A),
+                                ),
+                              ),
+                              if (state.selectedFilters.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                TranslateText(
+                                  'Try adjusting your filter',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.normal,
+                                    color: isDark
+                                        ? Colors.white60
+                                        : Colors.black54,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                OutlinedButton(
+                                  onPressed: () {
+                                    context.read<ReportBloc>().add(
+                                      ClearAllFiltersAndGroupBy(),
+                                    );
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: isDark
+                                        ? Colors.white
+                                        : primaryColor,
+                                    side: BorderSide(
+                                      color: isDark
+                                          ? Colors.grey[600]!
+                                          : primaryColor.withOpacity(0.3),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  child: TranslateText(
+                                    'Clear All Filters',
+                                    style: TextStyle(
+                                      color: isDark
+                                          ? Colors.white
+                                          : primaryColor,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      }
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            controller: _verticalScrollController,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
+                              ),
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minWidth: constraints.maxWidth,
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.center,
+                                    child: Column(
+                                      children: [
+                                        SizedBox(height: 10),
+                                        ReportChart(
+                                          state: state,
+                                          // Fit the box: the x-axis labels were
+                                          // in the clipped strip at the bottom.
+                                          height: constraints.maxHeight - 20,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -749,7 +759,10 @@ class _ReportViewState extends State<ReportView> {
 class ReportChart extends StatelessWidget {
   final ReportState state;
 
-  const ReportChart({super.key, required this.state});
+  /// Height of the chart itself (never below 280).
+  final double height;
+
+  const ReportChart({super.key, required this.state, this.height = 500});
 
   /// Safely converts any value to double (handles null, bool, int, String, etc.)
   double _toDouble(dynamic value) {
@@ -910,13 +923,13 @@ class ReportChart extends StatelessWidget {
       case 'bar':
         return SizedBox(
           width: chartWidth,
-          height: 500,
+          height: height < 280 ? 280 : height,
           child: BarChart(_buildBarChartData(isDark)),
         );
       case 'line':
         return SizedBox(
           width: chartWidth + 50,
-          height: 500,
+          height: height < 280 ? 280 : height,
           child: Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: LineChart(_buildLineChartData(isDark)),
@@ -1054,6 +1067,8 @@ class ReportChart extends StatelessWidget {
       spots: spots,
       isCurved: true,
       curveSmoothness: 0.35,
+      // Keep the curve from bending past the first/last point.
+      preventCurveOverShooting: true,
       color: isDark
           ? Colors.white.withOpacity(0.6)
           : primaryColor.withOpacity(0.6),
@@ -1169,7 +1184,10 @@ class ReportChart extends StatelessWidget {
 
 /// Bottom sheet for selecting filters & grouping options in the report screen.
 ///
-/// Uses temporary states in the bloc for preview-before-apply behavior.
+/// Uses temporary states in the bloc for preview-before-apply behavior. Built
+/// on the shared KormiSheet: one scrollable page ("Show only", "Group by" and,
+/// for check-in / check-out, the time unit) instead of two tabs of bare radio
+/// rows with "Clear All / Apply".
 class FilterGroupBySheet extends StatelessWidget {
   final ReportBloc reportBloc;
 
@@ -1199,459 +1217,105 @@ class FilterGroupBySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final translationService = context.read<LanguageProvider>();
+    String t(String text) => translationService.getCached(text);
 
-    return DefaultTabController(
-      length: 2,
-      child: BlocProvider.value(
-        value: reportBloc,
-        child: BlocBuilder<ReportBloc, ReportState>(
-          builder: (context, state) {
-            return StatefulBuilder(
-              builder: (context, setDialogState) {
-                return Container(
-                  height: MediaQuery.of(context).size.height * 0.8,
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF232323) : Colors.white,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(16),
+    return BlocProvider.value(
+      value: reportBloc,
+      child: BlocBuilder<ReportBloc, ReportState>(
+        builder: (context, state) {
+          final primary = Theme.of(context).colorScheme.primary;
+          Widget chips(List<Widget> children) => Wrap(
+            spacing: KormiSpace.xs,
+            runSpacing: KormiSpace.xs,
+            children: children,
+          );
+
+          return Stack(
+            children: [
+              KormiSheet(
+                title: t('Filter and group'),
+                subtitle: t(
+                  'Choose which attendance the report counts and how the '
+                  'chart is split.',
+                ),
+                primaryLabel: t('Show results'),
+                onPrimary: () {
+                  reportBloc.add(const LoadGraphData(page: 0));
+                  Navigator.pop(context);
+                },
+                secondaryLabel: t('Clear all'),
+                onSecondary: () {
+                  reportBloc.add(ClearAllFiltersAndGroupBy());
+                  Navigator.pop(context);
+                },
+                children: [
+                  KormiSheetLabel(t('Show only')),
+                  chips([
+                    for (final entry in filterTechnicalNames.entries)
+                      KormiChoiceChip(
+                        label: t(entry.key),
+                        selected: state.selectedFilters.contains(entry.value),
+                        onTap: () {
+                          final next = List<String>.from(state.selectedFilters);
+                          next.contains(entry.value)
+                              ? next.remove(entry.value)
+                              : next.add(entry.value);
+                          reportBloc.add(UpdateFilters(next));
+                        },
+                      ),
+                  ]),
+                  const SizedBox(height: KormiSpace.lg),
+                  KormiSheetLabel(t('Group by')),
+                  chips([
+                    for (final entry in groupTechnicalNames.entries)
+                      KormiChoiceChip(
+                        label: t(entry.key),
+                        selected: state.selectedGroupByOptions.contains(
+                          entry.value,
+                        ),
+                        onTap: () => reportBloc.add(
+                          entry.value == 'employee'
+                              ? const UpdateGroupBy(groupBy: 'employee')
+                              : UpdateGroupBy(groupBy: entry.value, unit: 'day'),
+                        ),
+                      ),
+                  ]),
+                  // A date grouping needs its unit: day, week, month…
+                  for (final entry in groupTechnicalNames.entries)
+                    if (entry.value != 'employee' &&
+                        state.selectedGroupByOptions.contains(entry.value)) ...[
+                      const SizedBox(height: KormiSpace.lg),
+                      KormiSheetLabel('${t(entry.key)} · ${t('by')}'),
+                      chips([
+                        for (final unit in dateUnits.entries)
+                          KormiChoiceChip(
+                            label: t(unit.key),
+                            selected: (entry.value == 'check_in'
+                                    ? state.selectedCheckInUnits
+                                    : state.selectedCheckOutUnits)
+                                .contains(unit.value),
+                            onTap: () => reportBloc.add(
+                              UpdateGroupBy(groupBy: entry.value, unit: unit.value),
+                            ),
+                          ),
+                      ]),
+                    ],
+                  const SizedBox(height: KormiSpace.xs),
+                ],
+              ),
+              if (state.filterLoading)
+                Positioned.fill(
+                  child: Center(
+                    child: LoadingAnimationWidget.staggeredDotsWave(
+                      color: primary,
+                      size: 44,
                     ),
                   ),
-                  child: Stack(
-                    children: [
-                      Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 16,
-                            ),
-                            child: Row(
-                              children: [
-                                TranslateText(
-                                  'Filter & Group By',
-                                  style: TextStyle(
-                                    color: isDark
-                                        ? Colors.white
-                                        : Colors.black87,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const Spacer(),
-                                IconButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  icon: Icon(
-                                    Icons.close,
-                                    color: isDark
-                                        ? Colors.white
-                                        : Colors.black54,
-                                  ),
-                                  splashRadius: 20,
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 16),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.grey[800]
-                                  : Colors.grey[100],
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: TabBar(
-                              indicator: BoxDecoration(
-                                color: isDark
-                                    ? Color(0xFF2A2A2A)
-                                    : primaryColor,
-                                borderRadius: BorderRadius.circular(10),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: isDark
-                                        ? Color(0xFF2A2A2A).withOpacity(0.3)
-                                        : primaryColor.withOpacity(0.3),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              indicatorPadding: const EdgeInsets.all(4),
-                              indicatorSize: TabBarIndicatorSize.tab,
-                              dividerColor: Colors.transparent,
-                              labelColor: Colors.white,
-                              unselectedLabelColor: isDark
-                                  ? Colors.grey[400]
-                                  : Colors.grey[600],
-                              labelStyle: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                              unselectedLabelStyle: TextStyle(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 14,
-                              ),
-                              tabs: [
-                                Tab(
-                                  height: 48,
-                                  text: translationService.getCached('Filter'),
-                                ),
-                                Tab(
-                                  height: 48,
-                                  text: translationService.getCached(
-                                    'Group By',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Expanded(
-                            child: TabBarView(
-                              children: [
-                                SingleChildScrollView(
-                                  padding: const EdgeInsets.all(20),
-                                  child: Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: filterTechnicalNames.keys.map((
-                                      label,
-                                    ) {
-                                      final tech = filterTechnicalNames[label]!;
-                                      final selected = state.selectedFilters
-                                          .contains(tech);
-                                      return FilterChip(
-                                        label: TranslateText(
-                                          label,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: selected
-                                                ? Colors.white
-                                                : (isDark
-                                                      ? Colors.white70
-                                                      : Colors.black87),
-                                          ),
-                                        ),
-                                        selected: selected,
-                                        selectedColor: isDark
-                                            ? Color(0xFF131313)
-                                            : primaryColor,
-                                        backgroundColor: Theme.of(
-                                          context,
-                                        ).colorScheme.surface,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                        ),
-                                        checkmarkColor: Colors.white,
-                                        onSelected: (val) {
-                                          final newFilters = List<String>.from(
-                                            state.selectedFilters,
-                                          );
-                                          if (val) {
-                                            newFilters.add(tech);
-                                          } else {
-                                            newFilters.remove(tech);
-                                          }
-                                          reportBloc.add(
-                                            UpdateFilters(newFilters),
-                                          );
-                                        },
-                                      );
-                                    }).toList(),
-                                  ),
-                                ),
-
-                                ListView(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                  ),
-                                  children: groupTechnicalNames.keys.map((
-                                    label,
-                                  ) {
-                                    final tech = groupTechnicalNames[label]!;
-                                    final isSelected = state
-                                        .selectedGroupByOptions
-                                        .contains(tech);
-
-                                    if (label == "Check In" ||
-                                        label == "Check Out") {
-                                      final isCheckIn = label == "Check In";
-                                      final currentUnits = isCheckIn
-                                          ? state.selectedCheckInUnits
-                                          : state.selectedCheckOutUnits;
-
-                                      return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          GestureDetector(
-                                            onTap: () {
-                                              reportBloc.add(
-                                                UpdateGroupBy(
-                                                  groupBy: tech,
-                                                  unit: 'day',
-                                                ),
-                                              );
-                                            },
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 12,
-                                                  ),
-                                              margin: const EdgeInsets.only(
-                                                bottom: 6,
-                                                left: 12,
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  Icon(
-                                                    isSelected
-                                                        ? Icons
-                                                              .radio_button_checked
-                                                        : Icons
-                                                              .radio_button_unchecked,
-                                                    color: isSelected
-                                                        ? (isDark
-                                                              ? Colors.white
-                                                              : primaryColor)
-                                                        : Colors.grey,
-                                                    size: 22,
-                                                  ),
-                                                  const SizedBox(width: 10),
-                                                  TranslateText(
-                                                    label,
-                                                    style: TextStyle(
-                                                      color: isDark
-                                                          ? Colors.white70
-                                                          : Colors.black87,
-                                                      fontSize: 15,
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                          if (isSelected)
-                                            ...dateUnits.keys.map((unitLabel) {
-                                              final unitTech =
-                                                  dateUnits[unitLabel]!;
-                                              final unitSelected = currentUnits
-                                                  .contains(unitTech);
-                                              return GestureDetector(
-                                                onTap: () {
-                                                  reportBloc.add(
-                                                    UpdateGroupBy(
-                                                      groupBy: tech,
-                                                      unit: unitTech,
-                                                    ),
-                                                  );
-                                                },
-                                                child: Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        vertical: 12,
-                                                        horizontal: 18,
-                                                      ),
-                                                  margin: const EdgeInsets.only(
-                                                    bottom: 6,
-                                                    left: 40,
-                                                  ),
-
-                                                  child: Row(
-                                                    children: [
-                                                      Icon(
-                                                        unitSelected
-                                                            ? Icons
-                                                                  .radio_button_checked
-                                                            : Icons
-                                                                  .radio_button_unchecked,
-                                                        color: unitSelected
-                                                            ? (isDark
-                                                                  ? Colors.white
-                                                                  : primaryColor)
-                                                            : Colors.grey,
-                                                        size: 20,
-                                                      ),
-                                                      const SizedBox(width: 10),
-                                                      TranslateText(
-                                                        unitLabel,
-                                                        style: TextStyle(
-                                                          color: isDark
-                                                              ? Colors.white70
-                                                              : Colors.black87,
-                                                          fontSize: 14,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              );
-                                            }).toList(),
-                                        ],
-                                      );
-                                    }
-
-                                    return GestureDetector(
-                                      onTap: () {
-                                        reportBloc.add(
-                                          const UpdateGroupBy(
-                                            groupBy: 'employee',
-                                          ),
-                                        );
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 12,
-                                        ),
-                                        margin: const EdgeInsets.only(
-                                          bottom: 6,
-                                          left: 12,
-                                        ),
-
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              isSelected
-                                                  ? Icons.radio_button_checked
-                                                  : Icons
-                                                        .radio_button_unchecked,
-                                              color: isSelected
-                                                  ? (isDark
-                                                        ? Colors.white
-                                                        : primaryColor)
-                                                  : Colors.grey,
-                                              size: 22,
-                                            ),
-                                            const SizedBox(width: 10),
-                                            TranslateText(
-                                              label,
-                                              style: TextStyle(
-                                                color: isDark
-                                                    ? Colors.white70
-                                                    : Colors.black87,
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.grey[850]
-                                  : Colors.grey[50],
-                              border: Border(
-                                top: BorderSide(
-                                  color: isDark
-                                      ? Colors.grey[700]!
-                                      : Colors.grey[200]!,
-                                ),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: () {
-                                      reportBloc.add(
-                                        ClearAllFiltersAndGroupBy(),
-                                      );
-                                      Navigator.pop(context);
-                                    },
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: isDark
-                                          ? Colors.white
-                                          : Colors.black87,
-                                      side: BorderSide(
-                                        color: isDark
-                                            ? Colors.grey[600]!
-                                            : Colors.grey[300]!,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                    child: TranslateText(
-                                      'Clear All',
-                                      style: TextStyle(
-                                        color: isDark
-                                            ? Colors.white
-                                            : Colors.black,
-                                        fontWeight: FontWeight.normal,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  flex: 2,
-                                  child: ElevatedButton(
-                                    onPressed: () {
-                                      reportBloc.add(
-                                        const LoadGraphData(page: 0),
-                                      );
-                                      Navigator.pop(context);
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: isDark
-                                          ? Colors.white
-                                          : primaryColor,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                    child: TranslateText(
-                                      'Apply',
-                                      style: TextStyle(
-                                        color: isDark
-                                            ? Colors.black
-                                            : Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (state.filterLoading)
-                        Center(
-                          child: LoadingAnimationWidget.staggeredDotsWave(
-                            color: isDark ? Colors.white : primaryColor,
-                            size: 50,
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

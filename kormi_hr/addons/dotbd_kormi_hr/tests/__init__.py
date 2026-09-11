@@ -16,3 +16,5 @@ from . import test_geofence_employee
 from . import test_geo_overview
 from . import test_review
 from . import test_suite_dashboard
+from . import test_notifications
+from . import test_offline_sync

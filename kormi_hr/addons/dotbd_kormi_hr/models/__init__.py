@@ -5,3 +5,5 @@ from . import kormi_device
 from . import kormi_audit_log
 from . import hr_employee
 from . import hr_attendance
+from . import kormi_notification
+from . import hr_leave

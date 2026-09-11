@@ -29,6 +29,29 @@
                             <field name="block_rooted_devices"/>
                         </group>
                     </group>
+                    <group string="App Notifications">
+                        <group string="Time Off">
+                            <field name="notify_leave_requests"/>
+                            <field name="notify_leave_decisions"/>
+                        </group>
+                        <group string="Public Holidays &amp; Mandatory Days">
+                            <field name="notify_holidays"/>
+                            <field name="notify_mandatory_days"/>
+                            <field name="holiday_notify_days_before"/>
+                            <field name="holiday_notify_hour" widget="float_time"/>
+                            <field name="holiday_notify_last_workday"/>
+                            <field name="holiday_last_workday_hour" widget="float_time"
+                                   invisible="not holiday_notify_last_workday"/>
+                            <field name="holiday_popup_days"/>
+                            <field name="holiday_lookahead_days"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        Managers (internal and portal) are told about new time-off requests; only
+                        internal users can approve or refuse from the app. Holiday reminders are
+                        scheduled on the phone in the employee's time zone, so they arrive even when
+                        the app is closed.
+                    </div>
                     <group string="Mobile Tokens">
                         <field name="token_lifetime_days"/>
                         <field name="max_devices_per_user"/>

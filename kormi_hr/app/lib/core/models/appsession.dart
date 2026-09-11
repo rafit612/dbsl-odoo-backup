@@ -1,6 +1,7 @@
 import 'package:odoo_rpc/odoo_rpc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../api/kormi_plane.dart';
 import '../services/secure_storage_service.dart';
 
 /// Extended session model with app-specific metadata
@@ -82,6 +83,10 @@ class AppSessionData {
       allowedCompanyIds.map((e) => e.toString()).toList(),
     );
     await prefs.setBool('isLoggedIn', true);
+
+    // A new session means a possibly different person: forget the plane and
+    // permissions detected for whoever was signed in before.
+    KormiAccess.reset();
 
     /// Store password in secure storage
     await SecureStorageService.instance.storePassword(

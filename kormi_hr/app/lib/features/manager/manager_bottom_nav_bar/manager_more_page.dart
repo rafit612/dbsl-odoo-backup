@@ -1,13 +1,9 @@
+import '../../about/my_company_page.dart';
 import '../../workforce/workspaces_page.dart';
-import '../../workforce/live_workdays.dart';
 import '../../about/about_page.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../profile/pages/profile_screen.dart';
 import '../../settings/pages/settings_screen.dart';
-import '../manager_report/bloc/report_bloc.dart';
-import '../manager_report/bloc/report_event.dart';
-import '../manager_report/page/report_page.dart';
 import '../../../core/api/kormi_plane.dart';
 import '../../../core/design/kormi_brand.dart';
 import '../../employee/attendance/page/attendance_page.dart';
@@ -32,27 +28,13 @@ class ManagerMorePage extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.work_outline),
           title: const Text('HR workspace'),
-          subtitle: const Text('Time off, payroll, devices and reports'),
+          subtitle: const Text('Payroll and every HR tool in one list'),
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const WorkspacesPage()),
           ),
         ),
       ),
-      if (KormiAccess.canViewTeamAttendance)
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.timer_outlined),
-            title: const Text('Working today'),
-            subtitle: const Text(
-              'Live timers, overtime, present, absent and late',
-            ),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const LiveWorkdaysPage()),
-            ),
-          ),
-        ),
       // A manager is an employee too. The manager shell only had team
       // screens, so an HR or attendance officer could not check themselves
       // in or ask for their own time off.
@@ -60,26 +42,6 @@ class ManagerMorePage extends StatelessWidget {
         Card(child: Column(children: _divided(_selfService(context)))),
         const SizedBox(height: 12),
       ],
-      // Reports read everyone's attendance; without team-attendance rights
-      // Odoo would narrow them to the user's own records.
-      if (!KormiAccess.usesPortalPlane && KormiAccess.canViewTeamAttendance)
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.bar_chart_rounded),
-            title: const Text('Attendance reports'),
-            subtitle: const Text('Explore working hours and trends'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => BlocProvider(
-                  create: (_) => ReportBloc()..add(InitializeReport()),
-                  child: const ReportPage(),
-                ),
-              ),
-            ),
-          ),
-        ),
       const SizedBox(height: 12),
       Card(
         child: Column(
@@ -98,7 +60,7 @@ class ManagerMorePage extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.tune_rounded),
               title: const Text('Settings'),
-              subtitle: const Text('Language, security and support'),
+              subtitle: const Text('Language and security'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.push(
                 context,
@@ -106,6 +68,19 @@ class ManagerMorePage extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.apartment_rounded),
+          title: const Text('My company'),
+          subtitle: const Text('Your company details from Odoo'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const MyCompanyPage()),
+          ),
         ),
       ),
       const SizedBox(height: 12),

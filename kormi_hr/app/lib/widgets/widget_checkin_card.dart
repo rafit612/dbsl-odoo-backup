@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/offline/offline_queue.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/api/kormi_plane.dart';
@@ -83,7 +84,31 @@ class WidgetCheckInCard extends StatelessWidget {
                   letterSpacing: 1.5,
                 ),
               ),
-              const SizedBox(height: 22),
+              // Punches recorded without internet, not yet in Odoo.
+              ValueListenableBuilder(
+                valueListenable: OfflineQueue.instance.pending,
+                builder: (context, _, __) {
+                  final waiting = OfflineQueue.instance.pendingPunches;
+                  if (waiting == 0) return const SizedBox(height: 22);
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.cloud_upload_outlined, size: 18, color: KormiColors.warning),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            waiting == 1
+                                ? 'Saved offline · waiting to sync'
+                                : '$waiting punches saved offline · waiting to sync',
+                            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
               if (!permitted)
                 const Text(
                   'Mobile check-in is not enabled for your account. Contact HR for access.',

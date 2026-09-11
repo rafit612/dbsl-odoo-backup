@@ -5,7 +5,7 @@
     # role / is_manager, kormi.config require_login_with_token). A new stored
     # field with an unchanged manifest version is the classic Odoo.sh
     # UndefinedColumn crash — the registry skips the schema update.
-    'version': '1.4.0',
+    'version': '1.6.0',
     'category': 'Human Resources/Attendance',
     'summary': 'Backend for the Kormi HR mobile app. Serves internal users and '
                'portal users, on Odoo 18.0, 19.0 and 19.5.',
@@ -58,8 +58,10 @@ Support
         'views/kormi_access_grant_views.xml',
         'views/kormi_site_views.xml',
         'views/hr_employee_views.xml',
+        'views/hr_attendance_views.xml',
         'views/kormi_device_views.xml',
         'views/kormi_audit_log_views.xml',
+        'views/kormi_notification_views.xml',
         'views/kormi_menus.xml',
     ],
     'installable': True,

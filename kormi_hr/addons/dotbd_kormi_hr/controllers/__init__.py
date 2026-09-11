@@ -7,3 +7,5 @@ from . import workspaces
 from . import attendance_geofence
 from . import geo
 from . import review
+from . import notifications
+from . import offline

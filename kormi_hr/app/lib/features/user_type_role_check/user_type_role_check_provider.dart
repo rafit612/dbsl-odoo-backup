@@ -3,8 +3,14 @@ import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 
 class UserTypeRoleCheckProvider extends ChangeNotifier {
   List<int> _groupIds = [];
+  int? _uid;
 
   List<int> get groupIds => _groupIds;
+
+  /// Which user the groups above belong to. Signing in as someone else
+  /// without killing the app must not reuse the previous person's type — a
+  /// portal user's groups once sent an administrator to the portal shell.
+  int? get fetchedUid => _uid;
 
   bool get isUser => _groupIds.contains(1);
   bool get isPortal => _groupIds.contains(10);
@@ -21,9 +27,10 @@ class UserTypeRoleCheckProvider extends ChangeNotifier {
 
   Future<void> fetchAndSetUserRole() async {
     try {
+      // Saved with the session: works offline, unlike getClient().
+      final int majorVersion = await OdooSessionManager.serverMajorVersion();
+      // Still needed for the role query below (not for the version).
       final client = await OdooSessionManager.getClientEnsured();
-      final String versionString = client!.sessionId!.serverVersion;
-      final int majorVersion = int.parse(versionString.split('.').first);
 
       // Through safeCallRPC so an offline start answers from the 7-day cache
       // instead of defaulting a portal user to "internal".
@@ -84,6 +91,7 @@ class UserTypeRoleCheckProvider extends ChangeNotifier {
 
       ///  Assign and notify
       _groupIds = fetchedGroups;
+      _uid = userId is int ? userId : null;
 
       if (isPortal) {}
 
@@ -98,6 +106,7 @@ class UserTypeRoleCheckProvider extends ChangeNotifier {
 
   Future<void> clearOnLogout() async {
     _groupIds = [];
+    _uid = null;
     notifyListeners();
   }
 }

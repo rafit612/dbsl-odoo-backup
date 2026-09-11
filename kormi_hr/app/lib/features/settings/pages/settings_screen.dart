@@ -519,40 +519,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 16),
               SectionCard(
-                title: 'Help & Support',
-                icon: HugeIcons.strokeRoundedCustomerSupport,
-                children: [
-                  ActionTile(
-                    title: 'Odoo Help Center',
-                    subtitle: 'Documentation, guides and resources',
-                    icon: HugeIcons.strokeRoundedHelpCircle,
-                    onTap: () => _launchUrlSmart(
-                      'https://www.odoo.com/documentation',
-                      title: 'Odoo Help Center',
-                    ),
-                  ),
-                  ActionTile(
-                    title: 'Odoo Support',
-                    subtitle: 'Create a ticket with Odoo Support',
-                    icon: HugeIcons.strokeRoundedCustomerSupport,
-                    onTap: () => _launchUrlSmart(
-                      'https://www.odoo.com/help',
-                      title: 'Odoo Support',
-                    ),
-                  ),
-                  ActionTile(
-                    title: 'Odoo Community Forum',
-                    subtitle: 'Ask the community for help',
-                    icon: HugeIcons.strokeRoundedUserGroup,
-                    onTap: () => _launchUrlSmart(
-                      'https://www.odoo.com/forum/help-1',
-                      title: 'Odoo Forum',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SectionCard(
                 title: 'About',
                 icon: HugeIcons.strokeRoundedBuilding06,
                 children: [_buildAboutContent(context)],

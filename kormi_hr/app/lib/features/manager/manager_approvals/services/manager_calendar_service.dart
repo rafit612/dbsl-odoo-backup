@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show DateUtils;
 import 'dart:convert';
 
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
@@ -23,7 +24,9 @@ class ManagerCalendarService {
         {
           'model': 'hr.employee',
           'method': 'get_time_off_dashboard_data',
-          'args': [DateTime.now().toIso8601String()],
+          // Today's date, not the current instant: the method only uses the
+          // day, and a stable argument lets the offline cache answer.
+          'args': [DateUtils.dateOnly(DateTime.now()).toIso8601String()],
           'kwargs': {},
         },
         allowedCompanyIds: [session!.companyId],
@@ -40,9 +43,8 @@ class ManagerCalendarService {
   /// 'max_leaves', 'pending_leaves', etc.
   static Future<Map<String, double>> fetchTimeOffSummary() async {
     final session = await OdooSessionManager.getCurrentSession();
-    final client = await OdooSessionManager.getClient();
-    final String serverVersionString = client!.sessionId!.serverVersion;
-    final int majorVersion = int.parse(serverVersionString.split('.').first);
+    // Saved with the session: works offline, unlike getClient().
+    final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
     /// ---------------- ODOO 19 ----------------
     if (majorVersion >= 19) {
@@ -348,9 +350,8 @@ class ManagerCalendarService {
     try {
       final odooClient = await OdooSessionManager.callKwWithCompany;
       final session = await OdooSessionManager.getCurrentSession();
-      final client = await OdooSessionManager.getClient();
-      final String serverVersionString = client!.sessionId!.serverVersion;
-      final int majorVersion = int.parse(serverVersionString.split('.').first);
+      // Saved with the session: works offline, unlike getClient().
+      final int majorVersion = await OdooSessionManager.serverMajorVersion();
       final userId = session?.userId.toInt();
 
       final response = await odooClient({
@@ -401,9 +402,8 @@ class ManagerCalendarService {
     try {
       final odooClient = await OdooSessionManager.callKwWithCompany;
       final session = await OdooSessionManager.getCurrentSession();
-      final client = await OdooSessionManager.getClient();
-      final String serverVersionString = client!.sessionId!.serverVersion;
-      final int majorVersion = int.parse(serverVersionString.split('.').first);
+      // Saved with the session: works offline, unlike getClient().
+      final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
       final userId = session?.userId.toInt();
 

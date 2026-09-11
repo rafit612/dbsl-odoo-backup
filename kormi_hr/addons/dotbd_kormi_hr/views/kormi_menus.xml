@@ -13,6 +13,8 @@
     <menuitem id="menu_kormi_reporting" name="Reporting" parent="menu_kormi_root" sequence="20"/>
     <menuitem id="menu_kormi_audit" name="Audit Log"
               parent="menu_kormi_reporting" action="action_kormi_audit" sequence="10"/>
+    <menuitem id="menu_kormi_notification" name="App Notifications"
+              parent="menu_kormi_reporting" action="action_kormi_notification" sequence="20"/>
 
     <!-- Also surfaced inside the Employees app. Whoever administers people is
          the person who decides who gets the app and what they may do, and they

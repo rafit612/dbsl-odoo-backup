@@ -631,9 +631,12 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         ),
                                       ),
                                       Text(
+                                        // Odoo sends false for an empty
+                                        // selection (e.g. device punches).
                                         reverseInAndOut[record['in_mode']] ??
-                                            record['in_mode'] ??
-                                            "—",
+                                            (record['in_mode'] is String
+                                                ? record['in_mode'] as String
+                                                : "—"),
                                         style: TextStyle(
                                           color: isDark
                                               ? Colors.white
@@ -726,8 +729,11 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                       ),
                                     ],
                                   ),
-                                  if (record['in_latitude'] != null &&
-                                      record['in_longitude'] != null) ...[
+                                  // 0.0, 0.0 is Odoo's "no location".
+                                  if (record['in_latitude'] is num &&
+                                      record['in_longitude'] is num &&
+                                      (record['in_latitude'] != 0 ||
+                                          record['in_longitude'] != 0)) ...[
                                     SizedBox(height: 12),
                                     Row(
                                       mainAxisAlignment:
@@ -855,8 +861,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         ),
                                         Text(
                                           reverseInAndOut[record['out_mode']] ??
-                                              record['out_mode'] ??
-                                              "—",
+                                              (record['out_mode'] is String
+                                                  ? record['out_mode'] as String
+                                                  : "—"),
                                           style: TextStyle(
                                             color: isDark
                                                 ? Colors.white
@@ -949,8 +956,10 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         ),
                                       ],
                                     ),
-                                    if (record['out_latitude'] != null &&
-                                        record['out_longitude'] != null) ...[
+                                    if (record['out_latitude'] is num &&
+                                        record['out_longitude'] is num &&
+                                        (record['out_latitude'] != 0 ||
+                                            record['out_longitude'] != 0)) ...[
                                       SizedBox(height: 12),
                                       Row(
                                         mainAxisAlignment:
@@ -1148,8 +1157,16 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
           .currentCode
           .split('_')
           .first;
-      final format = DateFormat('dd MMM yyyy، HH:mm', locale);
-      return localeNumber(format.format(date), locale);
+      // A locale whose date data was never loaded makes DateFormat throw,
+      // which showed "N/A" for every check-in / check-out here. Fall back to
+      // the default format rather than hide a valid time.
+      String text;
+      try {
+        text = DateFormat('dd MMM yyyy, h:mm a', locale).format(date);
+      } catch (_) {
+        text = DateFormat('dd MMM yyyy, h:mm a').format(date);
+      }
+      return localeNumber(text, locale);
     } catch (e) {
       return "N/A";
     }
