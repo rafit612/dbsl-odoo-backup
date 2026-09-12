@@ -525,7 +525,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
 
                 if (state.employeeDetails == null) {
                   return _buildCenteredLottie(
-                    lottie: 'assets/empty_ghost.json',
+                    lottie: 'assets/lotties/kormi/kormi_empty.json',
                     title: 'No Employee found',
                     subtitle: 'Click retry to restart',
                     isDark: isDark,

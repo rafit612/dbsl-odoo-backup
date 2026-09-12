@@ -9,6 +9,7 @@ import '../../core/utils/kormi_time.dart';
 import '../../core/api/kormi_plane.dart';
 import '../../core/design/kormi_tokens.dart';
 import '../../core/design/kormi_widgets.dart';
+import '../../core/services/mobile_attendance_service.dart';
 import '../manager/manager_attendance_form/bloc/attendance_form_bloc.dart';
 import '../manager/manager_attendance_form/page/attendance_form_page.dart';
 
@@ -29,7 +30,89 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
   bool _loading = true;
   KormiResult? _result;
 
+  final MapController _mapController = MapController();
+  LatLng? _me;
+  bool _locating = false;
+
   bool get _canSeeTeam => KormiAccess.canViewTeamAttendance;
+
+  /// One colour per employee, so a team map reads at a glance. Stable for an
+  /// employee id, so the same person keeps their colour between loads.
+  static const List<Color> _palette = [
+    Color(0xFFD71920), Color(0xFF1E88E5), Color(0xFF2E7D32), Color(0xFF8E24AA),
+    Color(0xFFEF6C00), Color(0xFF00897B), Color(0xFF5E35B1), Color(0xFFC2185B),
+    Color(0xFF3949AB), Color(0xFF7CB342),
+  ];
+
+  Color _employeeColor(Object? id) {
+    final n = id is num ? id.toInt() : '$id'.hashCode;
+    return _palette[n.abs() % _palette.length];
+  }
+
+  static LatLng? _at(Map? place) {
+    final lat = place?['lat'], lon = place?['lon'];
+    return lat is num && lon is num
+        ? LatLng(lat.toDouble(), lon.toDouble())
+        : null;
+  }
+
+  /// Every place the map has to show: fences, check-ins, check-outs and me.
+  List<LatLng> _coordinates() {
+    final data = _result?.data ?? const {};
+    final fences = (data['fences'] as List? ?? const []).cast<Map>();
+    final points = (data['points'] as List? ?? const []).cast<Map>();
+    return <LatLng>[
+      for (final f in fences) ?_at(f),
+      for (final p in points) ...[?_at(p['in'] as Map?), ?_at(p['out'] as Map?)],
+      // Not the phone's own position: standing far from the office would
+      // zoom the map out to fit both.
+    ];
+  }
+
+  /// Put the camera where the data is. Without this the map kept whatever
+  /// view it had (a "random" place) after a reload or a filter change, and
+  /// people had to scroll to find their own check-ins.
+  void _fitToData() {
+    final coordinates = _coordinates();
+    if (coordinates.isEmpty) return;
+    if (coordinates.length == 1) {
+      _mapController.move(coordinates.first, 16);
+      return;
+    }
+    _mapController.fitCamera(
+      CameraFit.coordinates(
+        coordinates: coordinates,
+        padding: const EdgeInsets.all(48),
+        maxZoom: 17,
+      ),
+    );
+  }
+
+  /// Where the phone is now, with the camera moved to it.
+  Future<void> _locate() async {
+    setState(() => _locating = true);
+    final fix = await MobileAttendanceService.positionWithStatus();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      _me = fix.lat != null && fix.lon != null
+          ? LatLng(fix.lat!, fix.lon!)
+          : null;
+    });
+    if (_me != null) {
+      _mapController.move(_me!, 16);
+      return;
+    }
+    const reason = {
+      'off': 'Turn on location to show where you are.',
+      'denied': 'Allow location for Kormi HR to show where you are.',
+    };
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(reason[fix.gps] ?? 'Your location is not available right now.'),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -54,6 +137,11 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
     setState(() {
       _result = result;
       _loading = false;
+    });
+    // The camera only follows `initialCameraFit` on the first build, so a
+    // reload or a filter change has to move it explicitly.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fitToData();
     });
   }
 
@@ -141,6 +229,7 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
                   itemBuilder: (context, i) => _PointTile(
                     point: Map<String, dynamic>.from(points[i]),
                     showName: _team,
+                    dotColor: _employeeColor(points[i]['employee_id']),
                     onTap: () => _details(
                       Map<String, dynamic>.from(points[i]),
                       canEdit,
@@ -153,16 +242,10 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
   }
 
   Widget _map(List<Map> fences, List<Map> points) {
-    LatLng? at(Map? place) {
-      final lat = place?['lat'], lon = place?['lon'];
-      return lat is num && lon is num ? LatLng(lat.toDouble(), lon.toDouble()) : null;
-    }
-
-    final coordinates = <LatLng>[
-      for (final f in fences) ?at(f),
-      for (final p in points) ...[?at(p['in'] as Map?), ?at(p['out'] as Map?)],
-    ];
-    return FlutterMap(
+    LatLng? at(Map? place) => _at(place);
+    final coordinates = _coordinates();
+    final map = FlutterMap(
+      mapController: _mapController,
       options: MapOptions(
         initialCenter: coordinates.isNotEmpty
             ? coordinates.first
@@ -197,22 +280,36 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
         ),
         MarkerLayer(
           markers: [
+            // Colour says WHO, the icon says in or out.
             for (final p in points) ...[
               if (at(p['in'] as Map?) != null)
                 Marker(
                   point: at(p['in'] as Map?)!,
                   width: 30,
                   height: 30,
-                  child: const _Pin(color: KormiColors.success, icon: Icons.login_rounded),
+                  child: _Pin(
+                    color: _employeeColor(p['employee_id']),
+                    icon: Icons.login_rounded,
+                  ),
                 ),
               if (at(p['out'] as Map?) != null)
                 Marker(
                   point: at(p['out'] as Map?)!,
                   width: 30,
                   height: 30,
-                  child: const _Pin(color: KormiColors.brand, icon: Icons.logout_rounded),
+                  child: _Pin(
+                    color: _employeeColor(p['employee_id']),
+                    icon: Icons.logout_rounded,
+                  ),
                 ),
             ],
+            if (_me != null)
+              Marker(
+                point: _me!,
+                width: 26,
+                height: 26,
+                child: const _MeDot(),
+              ),
           ],
         ),
         // OpenStreetMap's tile policy requires visible attribution.
@@ -227,6 +324,32 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
                 child: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 10)),
               ),
             ),
+          ),
+        ),
+      ],
+    );
+
+    return Stack(
+      children: [
+        Positioned.fill(child: map),
+        Positioned(
+          right: 8,
+          top: 8,
+          child: Column(
+            children: [
+              _MapButton(
+                tooltip: 'Show where I am',
+                icon: Icons.my_location_rounded,
+                busy: _locating,
+                onPressed: _locating ? null : _locate,
+              ),
+              const SizedBox(height: 8),
+              _MapButton(
+                tooltip: 'Fit all check-ins',
+                icon: Icons.center_focus_strong_rounded,
+                onPressed: coordinates.isEmpty ? null : _fitToData,
+              ),
+            ],
           ),
         ),
       ],
@@ -317,11 +440,19 @@ String _where(Map? place) {
 }
 
 class _PointTile extends StatelessWidget {
-  const _PointTile({required this.point, required this.showName, required this.onTap});
+  const _PointTile({
+    required this.point,
+    required this.showName,
+    required this.onTap,
+    required this.dotColor,
+  });
 
   final Map<String, dynamic> point;
   final bool showName;
   final VoidCallback onTap;
+
+  /// The colour this employee's pins use on the map above.
+  final Color dotColor;
 
   @override
   Widget build(BuildContext context) {
@@ -340,9 +471,26 @@ class _PointTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  showName ? '${point['employee_name']}' : _clock(point['check_in']),
-                  style: Theme.of(context).textTheme.titleSmall,
+                Row(
+                  children: [
+                    if (showName) ...[
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        showName
+                            ? '${point['employee_name']}'
+                            : _clock(point['check_in']),
+                        style: Theme.of(context).textTheme.titleSmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -394,4 +542,54 @@ class _Pin extends StatelessWidget {
     ),
     child: Icon(icon, size: 16, color: Colors.white),
   );
+}
+
+
+/// The phone's own position: a blue dot, the convention people expect.
+class _MeDot extends StatelessWidget {
+  const _MeDot();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0xFF1E88E5),
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 3),
+      boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6)],
+    ),
+  );
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.busy = false,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      shape: const CircleBorder(),
+      elevation: 3,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: busy
+            ? SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary),
+              )
+            : Icon(icon, size: 20, color: scheme.onSurface),
+      ),
+    );
+  }
 }

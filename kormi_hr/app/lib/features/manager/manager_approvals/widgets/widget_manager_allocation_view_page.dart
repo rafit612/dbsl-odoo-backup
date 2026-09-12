@@ -34,7 +34,7 @@ class WidgetManagerAllocationViewPage extends StatelessWidget {
                   SizedBox(
                     height: 120,
                     width: 120,
-                    child: Lottie.asset('assets/lotties/empty ghost.json'),
+                    child: Lottie.asset('assets/lotties/kormi/kormi_empty.json'),
                   ),
                   const SizedBox(height: 10),
                   Text(

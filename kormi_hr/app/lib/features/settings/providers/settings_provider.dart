@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:kormi_hr/core/services/odoo_metadata_service.dart';
+import 'package:kormi_hr/core/services/offline_cache.dart';
 
 class SettingsProvider extends ChangeNotifier {
   bool _isLoading = false;
@@ -440,10 +442,32 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   Future<void> calculateCacheSize() async {
-    /// Placeholder for cache size calculation
-    _cacheSize = 0.0;
+    /// Real size of the offline data cache (was a 0.0 placeholder, which made
+    /// "Clear Cache" always say there was nothing to clear).
+    final bytes = await OfflineCache.sizeInBytes();
+    _cacheSize = bytes / (1024 * 1024);
     notifyListeners();
   }
+
+  /// Throw away cached copies only.
+  ///
+  /// It must NOT touch the session (that would sign the person out), the
+  /// queue of offline check-ins waiting to reach Odoo, or their settings —
+  /// the old version deleted every preference except six, which did all
+  /// three.
+  static const List<String> _cachePrefixes = [
+    'translation_cache_',
+    'module_validation_',
+    'user_profile',
+  ];
+  static const List<String> _cacheKeys = [
+    'available_languages',
+    'available_currencies',
+    'available_timezones',
+    'langs_updated_at',
+    'currs_updated_at',
+    'tz_updated_at',
+  ];
 
   Future<void> clearCache({Function? onClearProviderCaches}) async {
     try {
@@ -454,23 +478,21 @@ class SettingsProvider extends ChangeNotifier {
         await onClearProviderCaches();
       }
 
-      final prefs = await SharedPreferences.getInstance();
-      final keysToKeep = [
-        'dark_mode',
-        'enable_notifications',
-        'reduce_motion',
-        'selected_language',
-        'selected_currency',
-        'selected_timezone',
-      ];
-      final allKeys = prefs.getKeys();
+      // The 7-day copies of HR data on disk.
+      await OfflineCache.clearAll();
+      // "Does this model exist" answers from the previous server.
+      OdooMetadataService.reset();
 
-      for (final key in allKeys) {
-        if (!keysToKeep.contains(key)) {
-          await prefs.remove(key);
-        }
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in prefs.getKeys().toList()) {
+        final isCache = _cacheKeys.contains(key) ||
+            _cachePrefixes.any(key.startsWith);
+        if (isCache) await prefs.remove(key);
       }
 
+      _availableLanguages = [];
+      _availableCurrencies = [];
+      _availableTimezones = [];
       _cacheSize = 0.0;
       _isLoading = false;
       notifyListeners();

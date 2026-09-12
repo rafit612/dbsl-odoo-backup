@@ -6,6 +6,7 @@ import 'package:kormi_hr/features/manager/manager_employees/provider/manager_emp
 import 'package:kormi_hr/features/manager/manager_approvals/providers/manager_approvals_provider.dart';
 import '../../leave_workspace/portal_workspace.dart';
 import '../../leave_workspace/portal_leave_page.dart';
+import '../../employee/dashboard/page/dashboard_page.dart';
 import 'manager_more_page.dart';
 import '../../../core/api/kormi_plane.dart';
 import '../../../core/design/kormi_navigation.dart';
@@ -177,6 +178,19 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
           child: _tabs[_currentIndex].page,
         ),
       ),
+      // Internal users had no check-in button outside More > My day; put it
+      // on Overview, where people look first. My day owns the real check-in
+      // (GPS, geofence, offline), so this only opens it.
+      floatingActionButton: (_currentIndex == 0 && KormiAccess.canCheckIn)
+          ? FloatingActionButton.extended(
+              onPressed: () => Navigator.push(
+                context,
+                dynamicRoute(context, const DashboardPage()),
+              ),
+              icon: const Icon(Icons.schedule_rounded),
+              label: const Text('Check in / out'),
+            )
+          : null,
       bottomNavigationBar: KormiNavigation(
         index: _currentIndex,
         onChanged: _onItemTapped,

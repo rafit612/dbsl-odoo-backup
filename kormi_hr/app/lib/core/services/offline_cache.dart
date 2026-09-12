@@ -139,6 +139,21 @@ class OfflineCache {
 
   /// Forget everything — on logout, so the next person on this phone never
   /// sees the previous person's data.
+  /// Bytes currently held by the offline cache (all users on this device).
+  static Future<int> sizeInBytes() async {
+    try {
+      final root = await _rootDir();
+      if (!await root.exists()) return 0;
+      var total = 0;
+      await for (final entity in root.list(recursive: true, followLinks: false)) {
+        if (entity is File) total += await entity.length();
+      }
+      return total;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   static Future<void> clearAll() async {
     _generation++;
     try {

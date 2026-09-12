@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:kormi_hr/core/routing/page_transition.dart';
 import 'package:provider/provider.dart';
 import '../providers/login_provider.dart';
@@ -70,7 +71,9 @@ class _ServerSetupScreenState extends State<ServerSetupScreen>
 
   /// Handle database field animation when databases are fetched
   void _handleDatabaseFetch(LoginProvider provider) {
-    if (provider.urlCheck && provider.dropdownItems.isNotEmpty) {
+    if (provider.typingDatabase) {
+      _databaseFadeController.reverse();
+    } else if (provider.urlCheck && provider.dropdownItems.isNotEmpty) {
       _databaseFadeController.forward();
     } else if (!provider.urlCheck || provider.dropdownItems.isEmpty) {
       _databaseFadeController.reverse();
@@ -94,11 +97,13 @@ class _ServerSetupScreenState extends State<ServerSetupScreen>
 
   /// Check if user can proceed to credentials
   bool _canProceedToCredentials(LoginProvider provider) {
+    // A typed name is checked by the sign-in itself (a wrong name fails
+    // there with Odoo's message), so the list does not have to confirm it.
     return provider.urlController.text.trim().isNotEmpty &&
         provider.database != null &&
         provider.database!.isNotEmpty &&
         !provider.isLoadingDatabases &&
-        provider.urlCheck;
+        (provider.urlCheck || provider.typingDatabase);
   }
 
   @override
@@ -302,6 +307,7 @@ class _ServerSetupScreenState extends State<ServerSetupScreen>
                     const SizedBox(height: 16),
 
                     /// Animated Database dropdown
+                    if (!provider.typingDatabase)
                     AnimatedBuilder(
                       animation: _databaseFadeAnimation,
                       builder: (context, child) {
@@ -366,6 +372,59 @@ class _ServerSetupScreenState extends State<ServerSetupScreen>
                         );
                       },
                     ),
+
+                    /// Typed database name: servers that hide their list
+                    /// (list_db = False, Odoo.sh) or the user's own choice.
+                    if (provider.typingDatabase) ...[
+                      LoginTextField(
+                        controller: provider.databaseController,
+                        hint: 'Database name',
+                        prefixIcon: HugeIcons.strokeRoundedDatabase,
+                        enabled: !provider.disableFields,
+                        hasError: dbHasError,
+                        textInputAction: TextInputAction.done,
+                        onChanged: (val) {
+                          provider.setTypedDatabase(val);
+                          if (dbHasError || inlineError != null) {
+                            setState(() {
+                              dbHasError = false;
+                              inlineError = null;
+                            });
+                          }
+                        },
+                      ),
+                      if (provider.dbListHidden)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            'This server keeps its database list private. '
+                            'Type the database name — ask your HR team if you '
+                            'are not sure.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    /// Switch between picking from the list and typing
+                    if (provider.urlCheck &&
+                        !provider.dbListHidden &&
+                        !provider.isLoadingDatabases)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: provider.disableFields
+                              ? null
+                              : () => provider.setManualDatabase(
+                                  !provider.manualDatabase,
+                                ),
+                          child: Text(
+                            provider.manualDatabase
+                                ? 'Choose from the list'
+                                : 'Type the database name instead',
+                          ),
+                        ),
+                      ),
 
                     /// Error display
                     LoginErrorDisplay(error: inlineError),

@@ -125,21 +125,14 @@ class UniversalErrorWidget extends StatelessWidget {
   }
 
   Widget _buildAnimation(ErrorInfo errorInfo) {
-    // Try to load Lottie animation, fallback to icon
-    String? animationUrl = _getAnimationUrl(errorInfo.type);
-
-    if (animationUrl != null) {
-      return Lottie.network(
-        animationUrl,
-        fit: BoxFit.contain,
-        repeat: true,
-        errorBuilder: (context, error, stackTrace) {
-          return _buildFallbackIcon(errorInfo);
-        },
-      );
-    }
-
-    return _buildFallbackIcon(errorInfo);
+    // Kormi's own bundled animation; the icon stays as the fallback.
+    return Lottie.asset(
+      _getAnimationAsset(errorInfo.type),
+      fit: BoxFit.contain,
+      repeat: true,
+      errorBuilder: (context, error, stackTrace) =>
+          _buildFallbackIcon(errorInfo),
+    );
   }
 
   Widget _buildFallbackIcon(ErrorInfo errorInfo) {
@@ -163,9 +156,15 @@ class UniversalErrorWidget extends StatelessWidget {
     );
   }
 
-  String? _getAnimationUrl(ErrorType type) {
-    // Return null to use fallback icons for now
-    // You can add Lottie URLs later
-    return null;
-  }
-}
+  String _getAnimationAsset(ErrorType type) {
+    switch (type) {
+      case ErrorType.moduleNotInstalled:
+        return 'assets/lotties/kormi/kormi_missing_module.json';
+      case ErrorType.network:
+        return 'assets/lotties/kormi/kormi_offline.json';
+      case ErrorType.noData:
+        return 'assets/lotties/kormi/kormi_empty.json';
+      default:
+        return 'assets/lotties/kormi/kormi_error.json';
+    }
+  }}

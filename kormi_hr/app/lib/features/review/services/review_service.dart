@@ -169,9 +169,8 @@ class ReviewService {
     try {
       final Uri emailLaunchUri = Uri(
         scheme: 'mailto',
-        path: 'cybroplay@gmail.com',
-
-        /// Updated support email
+        // Dot BD support, not the open-source base's address.
+        path: 'info@dotbdsolutions.com',
         query: encodeQueryParameters(<String, String>{
           'subject': 'Feedback for Kormi HR (${rating.toInt()} Stars)',
           'body':

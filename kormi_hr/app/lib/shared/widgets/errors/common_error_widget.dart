@@ -88,7 +88,7 @@ class CommonErrorWidget extends StatelessWidget {
       return EmptyState(
         title: title,
         subtitle: message,
-        lottieAsset: _getAnimationUrl(),
+        lottieAsset: _getAnimationAsset(),
       );
     }
 
@@ -213,11 +213,12 @@ class CommonErrorWidget extends StatelessWidget {
   }
 
   Widget _buildAnimation() {
-    /// Use online Lottie animations from LottieFiles
-    final animationUrl = _getAnimationUrl();
+    /// Kormi's own animations, bundled with the app: no call to an outside
+    /// animation host, and they still show with no internet.
+    final animationAsset = _getAnimationAsset();
 
-    return Lottie.network(
-      animationUrl,
+    return Lottie.asset(
+      animationAsset,
       fit: BoxFit.contain,
       repeat: true,
       errorBuilder: (context, error, stackTrace) {
@@ -228,19 +229,18 @@ class CommonErrorWidget extends StatelessWidget {
     );
   }
 
-  String _getAnimationUrl() {
+  String _getAnimationAsset() {
     switch (errorType) {
       case ErrorType.moduleNotInstalled:
-        return 'https://lottie.host/b8c0e0c5-9a5a-4f3e-8b5e-5c5e5e5e5e5e/5e5e5e5e5e.json'; // Plugin/Extension animation
+        return 'assets/lotties/kormi/kormi_missing_module.json';
       case ErrorType.network:
-        return 'https://lottie.host/647eb023-6040-4b60-a275-e09b8f6f4c1f/kGzWWLWD0J.json'; // No connection animation
-      case ErrorType.server:
-        return 'https://lottie.host/4b3b3b3b-3b3b-3b3b-3b3b-3b3b3b3b3b3b/3b3b3b3b3b.json'; // Server error animation
+        return 'assets/lotties/kormi/kormi_offline.json';
       case ErrorType.noData:
-        return 'https://lottie.host/2c2c2c2c-2c2c-2c2c-2c2c-2c2c2c2c2c2c/2c2c2c2c2c.json'; // Empty state animation
+        return 'assets/lotties/kormi/kormi_empty.json';
+      case ErrorType.server:
       case ErrorType.general:
       default:
-        return 'https://lottie.host/1a1a1a1a-1a1a-1a1a-1a1a-1a1a1a1a1a1a/1a1a1a1a1a.json'; // General error animation
+        return 'assets/lotties/kormi/kormi_error.json';
     }
   }
 

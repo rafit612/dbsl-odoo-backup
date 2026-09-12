@@ -5,6 +5,7 @@ import '../../core/api/kormi_api.dart';
 import '../../core/api/kormi_plane.dart';
 import '../../core/design/kormi_brand.dart';
 import '../../core/design/kormi_widgets.dart';
+import '../workforce/workspace_shortcuts.dart';
 import '../manager/manager_attendance_form/bloc/attendance_form_bloc.dart';
 import '../manager/manager_attendance_form/page/attendance_form_page.dart';
 
@@ -51,6 +52,12 @@ class _PortalAttendancePageState extends State<PortalAttendancePage> {
       );
     return Column(
       children: [
+        // Same shortcut strip internal managers get: the server's catalog
+        // already limits it to what this grant may open.
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: WorkspaceShortcuts(group: ShortcutGroup.attendance),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: Row(

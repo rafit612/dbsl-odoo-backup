@@ -3,7 +3,6 @@
 - `selected/` — 18 app screenshots picked from the screenshot folders (real app, demo data).
 - `posters/` — 8 ready-made posters (1080 × 1350, 4:5 — fits LinkedIn and Facebook feeds).
 - The prompts below are for Gemini: attach the listed screenshots, paste the prompt.
-
 - `kormi_logo.png` — the Kormi HR app icon. Attach it to every Gemini request.
 
 **Brand to keep in every image:** Kormi HR (logo: `kormi_logo.png`, a dark rounded square with a
@@ -17,6 +16,47 @@ Clean, modern SaaS look, lots of white space, no clutter. Footer line:
 > Do not redraw, invent or change any text, number, name or button inside the screenshots.
 > Do not add any logo other than the Kormi HR logo I give you, and do not use Odoo's logo.
 > Keep all text on the poster in English, short and readable on a phone.
+
+---
+
+## About Kormi HR (paste this to Gemini first, as background)
+
+> **Kormi HR** is a mobile HR app for Android and iOS by **Dot BD Solutions Limited**
+> (dotbdsolutions.com). It connects to a company's own **Odoo ERP** (versions 18, 19 and 19.5)
+> through a free companion Odoo module, so everything stays in the company's Odoo — no separate
+> HR system, no data copied elsewhere. One app serves employees, team managers and HR.
+>
+> **For employees**
+> - Check in and check out from the phone, with GPS location and geofenced work sites.
+> - A live "My day" view: working time, leave balance, next leave, requests.
+> - **Works offline:** no internet? The check-in is saved on the phone with the time and location
+>   and sent to Odoo automatically when the connection returns, marked "offline" for the manager.
+> - Request time off (with attachments), see balances and a personal calendar.
+> - Reminders before public holidays and mandatory working days, as pop-ups and phone
+>   notifications.
+>
+> **For managers and HR**
+> - Team overview: who is present, absent, late or on leave today.
+> - Attendance dashboard with KPIs, charts and a monthly grid (Present / Late / Leave / Holiday /
+>   Weekend); tap any day to see check-in, check-out and hours worked.
+> - Attendance map, live "working today" board, reports and charts, Excel downloads.
+> - Approve or refuse time off in one tap — right from the notification — plus allocations,
+>   accrual plans, public holidays and mandatory days.
+> - Review flagged punches (missing check-out, duplicates, late beyond limit) and correct them.
+> - **ZKTeco and Hikvision attendance devices** managed from the phone: status, enrolled users,
+>   records, download punches, sync time and users, live capture, restart (with Dot BD's attendance
+>   suite for Odoo).
+> - Create and correct attendance, manage employees, payroll views when Odoo Payroll is installed.
+>
+> **Access and security**
+> - Everyone sees only what their Odoo rights allow; nothing is widened by the app.
+> - Staff on Odoo **portal accounts** (not internal users) can use it too: HR gives each person a
+>   Mobile Access Grant that says exactly what they may see and do (own attendance, team, approve
+>   leave, reports, payroll) and for whom (self, team, department, company).
+> - Biometric app lock, two-factor sign-in, multi-company switch, audit log of portal actions.
+>
+> **Tone for ads:** practical and trustworthy, for business owners, HR managers and Odoo users in
+> growing companies. Key message: *"Your people. Your time. One place."*
 
 ---
 

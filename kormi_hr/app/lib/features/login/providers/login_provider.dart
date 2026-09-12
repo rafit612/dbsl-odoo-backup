@@ -22,6 +22,17 @@ class LoginProvider with ChangeNotifier {
   bool isLoading = false;
   bool isLoadingDatabases = false;
   List<String> dropdownItems = [];
+
+  /// The server answered like Odoo but will not list its databases
+  /// (`list_db = False`, Odoo.sh, a strict dbfilter): the name is typed.
+  bool dbListHidden = false;
+
+  /// The user chose to type the database name instead of picking it.
+  bool manualDatabase = false;
+  final TextEditingController databaseController = TextEditingController();
+
+  /// A text field replaces the dropdown.
+  bool get typingDatabase => dbListHidden || manualDatabase;
   OdooClient? client;
   bool obscurePassword = true;
   List<String> _previousUrls = [];
@@ -105,6 +116,7 @@ class LoginProvider with ChangeNotifier {
     urlController.dispose();
     emailController.dispose();
     passwordController.dispose();
+    databaseController.dispose();
     super.dispose();
   }
 
@@ -443,6 +455,7 @@ class LoginProvider with ChangeNotifier {
 
     isLoadingDatabases = true;
     urlCheck = false;
+    dbListHidden = false;
     errorMessage = null;
 
     /// Do not nullify the current database here; keep it until new list arrives
@@ -471,6 +484,13 @@ class LoginProvider with ChangeNotifier {
       httpClient.close();
 
       final jsonResponse = jsonDecode(responseBody);
+
+      // Odoo answered but will not list its databases (`list_db = False`,
+      // Odoo.sh…): the reply is a JSON-RPC error. Let the user type it.
+      if (jsonResponse is Map && jsonResponse['error'] != null) {
+        _markDatabaseListHidden();
+        return;
+      }
 
       if (jsonResponse['result'] is! List) {
         throw Exception('Invalid database list response');
@@ -557,6 +577,11 @@ class LoginProvider with ChangeNotifier {
           }
         }
       }
+      // A name the user typed wins over the list's automatic pick.
+      if (manualDatabase) {
+        final typed = databaseController.text.trim();
+        database = typed.isEmpty ? null : typed;
+      }
     } on SocketException catch (e) {
       if (e.toString().contains('Network is unreachable')) {
         errorMessage =
@@ -578,8 +603,10 @@ class LoginProvider with ChangeNotifier {
       _resetDatabaseState();
     } on FormatException catch (e) {
       if (e.toString().toLowerCase().contains('html')) {
+        // A web page came back (e.g. the company website), not Odoo.
         errorMessage =
-            'Invalid server response. This may not be an Odoo server or the URL path is incorrect.';
+            'This address opens a website, not Odoo. Use the Odoo address '
+            'from your HR team (on Odoo.sh it ends in .odoo.com).';
       } else {
         errorMessage =
             'Server sent invalid data format. Please verify this is an Odoo server.';
@@ -597,7 +624,45 @@ class LoginProvider with ChangeNotifier {
   void _resetDatabaseState() {
     database = null;
     urlCheck = false;
+    dbListHidden = false;
     dropdownItems.clear();
+  }
+
+  /// Reachable Odoo, private database list: switch to typing the name,
+  /// pre-filled with the one used last time for this address.
+  void _markDatabaseListHidden() {
+    dbListHidden = true;
+    urlCheck = true;
+    dropdownItems.clear();
+    errorMessage = null;
+    final saved = _resolveSavedDatabaseForUrl(getFullUrl());
+    if (databaseController.text.trim().isEmpty && saved != null) {
+      databaseController.text = saved;
+    }
+    final typed = databaseController.text.trim();
+    database = typed.isEmpty ? null : typed;
+  }
+
+  /// Type the database name instead of picking it (or go back to the list).
+  void setManualDatabase(bool on) {
+    manualDatabase = on;
+    if (on) {
+      if (databaseController.text.trim().isEmpty && database != null) {
+        databaseController.text = database!;
+      }
+      final typed = databaseController.text.trim();
+      database = typed.isEmpty ? null : typed;
+    } else if (!dropdownItems.contains(database)) {
+      database = dropdownItems.isNotEmpty ? dropdownItems.first : null;
+    }
+    errorMessage = null;
+    _safeNotifyListeners();
+  }
+
+  void setTypedDatabase(String value) {
+    final typed = value.trim();
+    database = typed.isEmpty ? null : typed;
+    _safeNotifyListeners();
   }
 
   String _formatOdooError(OdooException e) {

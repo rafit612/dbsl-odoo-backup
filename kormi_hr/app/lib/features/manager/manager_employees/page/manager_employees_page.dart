@@ -145,7 +145,7 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                             height: 120,
                             width: 120,
                             child: Lottie.asset(
-                              'assets/lotties/empty ghost.json',
+                              'assets/lotties/kormi/kormi_empty.json',
                               repeat: true,
                               animate: true,
                             ),

@@ -129,6 +129,7 @@ flutter:
     - assets/images/social/
     - assets/images/app-logo/
     - assets/lotties/
+    - assets/lotties/kormi/
     - assets/splashVideo/
     - assets/getstarted/
 

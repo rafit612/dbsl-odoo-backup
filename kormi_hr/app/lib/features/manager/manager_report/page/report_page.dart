@@ -597,7 +597,7 @@ class _ReportViewState extends State<ReportView> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Lottie.asset(
-                                'assets/empty_ghost.json',
+                                'assets/lotties/kormi/kormi_empty.json',
                                 width: 300,
                                 height: 300,
                                 fit: BoxFit.contain,

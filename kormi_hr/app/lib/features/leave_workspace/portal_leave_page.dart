@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/api/kormi_api.dart';
 import '../../core/api/kormi_plane.dart';
 import '../../core/design/kormi_widgets.dart';
+import '../workforce/workspace_shortcuts.dart';
 
 /// Portal users use the same Kormi controls, with only the operations the
 /// grant-checked backend can serve. No direct hr.leave ACLs are required.
@@ -144,6 +145,13 @@ class _PortalLeavePageState extends State<PortalLeavePage> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
+            // Time-off tools (allocations, public holidays, mandatory days),
+            // the same strip internal managers see. Hides itself when the
+            // grant allows none of them.
+            if (widget.manager) ...[
+              const WorkspaceShortcuts(group: ShortcutGroup.timeOff),
+              const SizedBox(height: 12),
+            ],
             if (!widget.manager && _balance.isNotEmpty) ...[
               KormiCard(
                 child: Column(
