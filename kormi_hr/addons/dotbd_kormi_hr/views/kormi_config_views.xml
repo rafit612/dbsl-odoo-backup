@@ -34,6 +34,9 @@
                             <field name="notify_leave_requests"/>
                             <field name="notify_leave_decisions"/>
                         </group>
+                        <group string="Recruitment">
+                            <field name="notify_new_applicants"/>
+                        </group>
                         <group string="Public Holidays &amp; Mandatory Days">
                             <field name="notify_holidays"/>
                             <field name="notify_mandatory_days"/>

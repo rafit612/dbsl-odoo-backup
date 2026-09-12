@@ -774,6 +774,12 @@ class OdooSessionManager {
       // Live state: an old copy would re-show pop-ups already answered.
       '/notifications/',
       '/offline_sync',
+      // Recruitment writes must reach Odoo (a cached "moved" reply offline
+      // would lie), and CVs are personal data that stays off the disk cache.
+      '/recruitment/move',
+      '/recruitment/priority',
+      '/recruitment/note',
+      '/recruitment/attachment',
     ];
     return !changes.any(path.contains);
   }

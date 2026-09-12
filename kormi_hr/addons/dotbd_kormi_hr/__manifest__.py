@@ -2,10 +2,11 @@
 {
     'name': 'Kormi HR — Mobile Backend',
     # Bumped for the stored fields added in this release (kormi.access.grant
-    # role / is_manager, kormi.config require_login_with_token). A new stored
-    # field with an unchanged manifest version is the classic Odoo.sh
-    # UndefinedColumn crash — the registry skips the schema update.
-    'version': '1.6.0',
+    # role / is_manager, kormi.config require_login_with_token; 1.7.0:
+    # kormi.notification applicant_* and kormi.config notify_new_applicants).
+    # A new stored field with an unchanged manifest version is the classic
+    # Odoo.sh UndefinedColumn crash — the registry skips the schema update.
+    'version': '1.7.0',
     'category': 'Human Resources/Attendance',
     'summary': 'Backend for the Kormi HR mobile app. Serves internal users and '
                'portal users, on Odoo 18.0, 19.0 and 19.5.',

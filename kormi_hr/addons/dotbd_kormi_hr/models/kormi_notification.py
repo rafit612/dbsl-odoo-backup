@@ -33,6 +33,7 @@ class KormiNotification(models.Model):
     kind = fields.Selection([
         ('leave_request', 'Time-off request'),
         ('leave_decision', 'Time-off decision'),
+        ('new_applicants', 'New job applications'),
     ], required=True, index=True)
     title = fields.Char(required=True)
     body = fields.Text()
@@ -44,6 +45,12 @@ class KormiNotification(models.Model):
     popup = fields.Boolean(default=True,
                            help='Show as a pop-up inside the app, not only in the list.')
     read_at = fields.Datetime(index=True)
+    # new_applicants: one row per unread batch. Applicants with
+    # applicant_from_id < id <= last_applicant_id are in it; a row with
+    # applicant_count 0 is only this user's watermark and never listed.
+    applicant_count = fields.Integer()
+    applicant_from_id = fields.Integer()
+    last_applicant_id = fields.Integer()
 
     # ── Creation ────────────────────────────────────────────────────────────
 
@@ -145,6 +152,81 @@ class KormiNotification(models.Model):
             # Someone decided: nobody else should still be offered the buttons.
             self.sudo().search([('leave_id', '=', leave.id), ('kind', '=', 'leave_request'),
                                 ('can_act', '=', True)]).write({'can_act': False})
+
+    # ── New job applications (grouped) ──────────────────────────────────────
+    # hr_recruitment is optional, so hr.applicant cannot be inherited here.
+    # Instead the feed asks, per user and with that user's own rights, which
+    # applications arrived since last time, and folds them into ONE row:
+    # twelve CVs by e-mail or from the website are "12 people applied", and
+    # more arriving before it is read update that same row.
+
+    @api.model
+    def _applicants_text(self, applicants):
+        applicants = applicants.sudo()
+        if len(applicants) == 1:
+            name = applicants.partner_name or applicants.display_name
+            return ('New application: %s' % name,
+                    'Applied for %s' % (applicants.job_id.name or 'a job position'))
+        counts = {}
+        for applicant in applicants:
+            job = applicant.job_id.name or 'No job position'
+            counts[job] = counts.get(job, 0) + 1
+        body = ' · '.join('%s: %d' % item for item in
+                          sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+        return '%d people applied' % len(applicants), body
+
+    @api.model
+    def _sync_applicants(self, user):
+        """Bring this user's new-applications row up to date. Never raises."""
+        if 'hr.applicant' not in self.env or user.share:
+            return
+        if not self.env['kormi.config'].get_singleton().notify_new_applicants:
+            return
+        from odoo.addons.dotbd_kormi_hr.controllers.recruitment import recruitment_access
+        if not recruitment_access(user)['can_view_recruitment']:
+            return
+        try:
+            with self.env.cr.savepoint():
+                self._sync_applicants_for(user)
+        except Exception:  # pragma: no cover - defensive
+            _logger.exception('kormi: could not update new-applicant notifications')
+
+    @api.model
+    def _sync_applicants_for(self, user):
+        Rows = self.sudo()
+        Applicant = self.env['hr.applicant']
+        top = Applicant.sudo().with_context(active_test=False).search(
+            [], order='id desc', limit=1).id or 0
+        last = Rows.search([('user_id', '=', user.id), ('kind', '=', 'new_applicants')],
+                           order='id desc', limit=1)
+        if not last:
+            # First look: start from now, never announce the whole history.
+            Rows.create({
+                'user_id': user.id, 'company_id': user.company_id.id,
+                'kind': 'new_applicants', 'title': 'New job applications',
+                'popup': False, 'read_at': fields.Datetime.now(),
+                'applicant_from_id': top, 'last_applicant_id': top,
+            })
+            return
+        if top <= last.last_applicant_id:
+            return
+        open_row = last if (not last.read_at and last.applicant_count) else None
+        start = open_row.applicant_from_id if open_row else last.last_applicant_id
+        # The user's own rights: an interviewer hears only about their jobs.
+        visible = Applicant.with_user(user).with_company(user.company_id).with_context(
+            allowed_company_ids=user.company_ids.ids,
+        ).search([('id', '>', start), ('id', '<=', top), ('create_uid', '!=', user.id)])
+        if not visible:
+            last.write({'last_applicant_id': top})
+            return
+        title, body = self._applicants_text(visible)
+        vals = {'title': title, 'body': body, 'applicant_count': len(visible),
+                'last_applicant_id': top, 'popup': True}
+        if open_row:
+            open_row.write(vals)
+        else:
+            Rows.create(dict(vals, user_id=user.id, company_id=user.company_id.id,
+                             kind='new_applicants', applicant_from_id=start))
 
     # ── Holiday / mandatory-day reminders (computed, not stored) ────────────
 

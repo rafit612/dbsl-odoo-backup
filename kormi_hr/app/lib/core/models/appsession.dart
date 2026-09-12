@@ -58,6 +58,11 @@ class AppSessionData {
 
   Future<void> saveToPrefs() async {
     final prefs = await SharedPreferences.getInstance();
+    final samePerson =
+        prefs.getBool('isLoggedIn') == true &&
+        prefs.getString('serverUrl') == serverUrl &&
+        prefs.getString('database') == database &&
+        prefs.getInt('userId') == odooSession.userId;
     await prefs.setString('sessionId', odooSession.id);
     await prefs.setString('userLogin', odooSession.userLogin);
     await prefs.setString('database', database);
@@ -84,9 +89,11 @@ class AppSessionData {
     );
     await prefs.setBool('isLoggedIn', true);
 
-    // A new session means a possibly different person: forget the plane and
-    // permissions detected for whoever was signed in before.
-    KormiAccess.reset();
+    // A different person (server, database or user): forget the plane and
+    // permissions detected for whoever was signed in before. A session
+    // refresh for the same person keeps them — resetting there left the app
+    // with no detected access until restart, which hid Recruitment.
+    if (!samePerson) KormiAccess.reset();
 
     /// Store password in secure storage
     await SecureStorageService.instance.storePassword(

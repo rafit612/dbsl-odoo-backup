@@ -9,6 +9,7 @@ from odoo.exceptions import AccessError, UserError
 from ._compat import JSON, ok, err
 from .auth import SUITE_PREFIXES
 from .review import review_available
+from .recruitment import recruitment_access
 
 WORKSPACES = {
     'leave': ('Time off', 'hr.leave', ['display_name', 'employee_id', 'holiday_status_id', 'work_entry_type_id', 'date_from', 'date_to', 'number_of_days', 'state', 'first_approver_id', 'second_approver_id']),
@@ -145,6 +146,8 @@ class KormiWorkspaces(http.Controller):
                 entries.append({'key': 'review', 'label': 'Attendance review',
                                 'internal': internal,
                                 'can_edit': internal or bool(grant and grant.can_fix_review)})
+        if internal and 'hr.applicant' in env and recruitment_access(env.user)['can_view_recruitment']:
+            entries.append({'key': 'recruitment', 'label': 'Recruitment', 'internal': True})
         if internal and modules.intersection(SUITE_PREFIXES):
             # Only installed-suite actions; their wizard/model ACLs still apply.
             data = env['ir.model.data'].sudo().search([('module', 'in', list(modules.intersection(SUITE_PREFIXES))), ('model', '=', 'ir.actions.act_window')])

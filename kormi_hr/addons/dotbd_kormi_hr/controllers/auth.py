@@ -9,6 +9,7 @@ from odoo.http import request
 from ._compat import (
     JSON, authenticate_session, finalize_session, ok, err, session_is_logged_in,
 )
+from .recruitment import recruitment_access as _recruitment_access
 
 _logger = logging.getLogger(__name__)
 
@@ -91,6 +92,8 @@ def _internal_access(user, has_suite_group, grant=None):
         'can_view_team': hr_user,
         'can_manage_employees': hr_user,
         'can_view_payroll': has_suite_group('group_dotbd_payroll_visible'),
+        # Recruitment (optional app): Interviewer / Officer / Manager groups.
+        **_recruitment_access(user),
         'is_manager': hr_user or team_attendance or approve_leave or delegated,
     }
 

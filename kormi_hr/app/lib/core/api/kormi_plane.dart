@@ -77,6 +77,14 @@ class KormiAccess {
   static bool get canManageEmployees =>
       _plane != KormiPlane.portal && _flag('can_manage_employees');
 
+  /// Recruitment (optional Odoo app): internal users in Odoo's Interviewer,
+  /// Officer or Manager groups. Needs the Kormi module — without it there are
+  /// no endpoints, so unlike other flags this is false when nothing answered.
+  static bool get canViewRecruitment =>
+      _plane != KormiPlane.portal && _access['can_view_recruitment'] == true;
+  static bool get canManageRecruitment =>
+      _plane != KormiPlane.portal && _access['can_manage_recruitment'] == true;
+
   /// True when the server reported what this internal user's groups allow.
   /// False on a plain Odoo without the Kormi module.
   static bool get hasInternalAccess => _access.isNotEmpty;

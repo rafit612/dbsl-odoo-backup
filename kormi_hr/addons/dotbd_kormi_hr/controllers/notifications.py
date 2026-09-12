@@ -43,19 +43,22 @@ class KormiNotificationController(http.Controller):
             'leave_state': leave.state or False,
             'employee_name': rec.employee_id.name or '',
             'can_act': bool(rec.can_act and pending and not request.env.user.share),
+            'count': rec.applicant_count,
         }
 
     @http.route('/kormi/api/v1/notifications/feed', type=JSON, auth='user')
     def feed(self, limit=30, **kw):
         user = request.env.user
         Notification = request.env['kormi.notification'].sudo()
-        records = Notification.search([('user_id', '=', user.id)],
-                                       limit=max(1, min(int(limit or 30), 100)))
+        Notification._sync_applicants(user)
+        # A new_applicants row with no applicants is only a watermark.
+        mine = [('user_id', '=', user.id),
+                '|', ('kind', '!=', 'new_applicants'), ('applicant_count', '>', 0)]
+        records = Notification.search(mine, limit=max(1, min(int(limit or 30), 100)))
         emp = self._employee()
         return ok({
             'notifications': [self._payload(r) for r in records],
-            'unread': Notification.search_count([('user_id', '=', user.id),
-                                                 ('read_at', '=', False)]),
+            'unread': Notification.search_count(mine + [('read_at', '=', False)]),
             'reminders': Notification._reminders_for(emp) if emp else [],
             'server_time': fields.Datetime.to_string(fields.Datetime.now()),
         })

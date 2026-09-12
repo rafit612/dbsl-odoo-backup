@@ -9,3 +9,4 @@ from . import geo
 from . import review
 from . import notifications
 from . import offline
+from . import recruitment

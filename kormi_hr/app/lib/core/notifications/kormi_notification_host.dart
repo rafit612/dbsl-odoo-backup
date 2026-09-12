@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/recruitment/recruitment_pages.dart';
 import '../api/kormi_api.dart';
+import '../api/kormi_plane.dart';
 import '../const/keys/global_keys.dart';
 import '../services/session_service.dart';
 import '../offline/offline_queue.dart';
@@ -103,6 +105,9 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       final dismissedKey = 'kormi_reminder_dismissed|$scope';
       final lastSeen = prefs.getInt(seenKey) ?? 0;
       final dismissed = (prefs.getStringList(dismissedKey) ?? const []).toSet();
+      final batchesKey = 'kormi_applicants_seen|$scope';
+      final batchesSeen = (prefs.getStringList(batchesKey) ?? const []).toSet();
+      final batchesNow = <String>{};
 
       final items = (result.data['notifications'] as List? ?? const [])
           .whereType<Map>()
@@ -113,6 +118,27 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
         final id = (n['id'] as num?)?.toInt() ?? 0;
         if (id > newest) newest = id;
         if (n['read'] == true) continue;
+        if (n['kind'] == 'new_applicants') {
+          // One notification per batch of CVs: when more arrive before it is
+          // read, the server updates the same row with a higher count. The
+          // bar entry is replaced (same key) and the pop-up shows once with
+          // the latest count, never one per applicant.
+          final batch = '$id:${n['count']}';
+          batchesNow.add(batch);
+          if (!batchesSeen.contains(batch)) {
+            await _service.showNow(
+              key: 'kormi-notification-$id',
+              title: '${n['title']}',
+              body: '${n['body']}',
+              payload: 'recruitment',
+            );
+          }
+          if (n['popup'] == true && _handled.add('n:$batch')) {
+            _queue.removeWhere((p) => p.notificationId == id);
+            _queue.add(_Popup.notification(n));
+          }
+          continue;
+        }
         if (id > lastSeen) {
           await _service.showNow(
             key: 'kormi-notification-$id',
@@ -126,6 +152,7 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
         }
       }
       if (newest != lastSeen) await prefs.setInt(seenKey, newest);
+      await prefs.setStringList(batchesKey, batchesNow.toList());
 
       final reminders = (result.data['reminders'] as List? ?? const [])
           .whereType<Map>()
@@ -190,7 +217,16 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
           ),
         );
       } else {
+        // Answered: a newer copy of the same batch still queued is stale.
+        _queue.removeWhere((p) => p.notificationId == id);
         await KormiApi.notificationsRead(ids: [id]);
+        if (action == 'view') {
+          navigatorKey.currentState?.push(
+            MaterialPageRoute(
+              builder: (_) => const RecruitmentApplicationsPage(title: 'All applications'),
+            ),
+          );
+        }
       }
     }
     _showing = false;
@@ -239,6 +275,7 @@ class _Popup {
     'holiday' => Icons.celebration_outlined,
     'mandatory_day' => Icons.event_busy_outlined,
     'leave_request' => Icons.pending_actions_outlined,
+    'new_applicants' => Icons.person_search_outlined,
     _ => Icons.event_available_outlined,
   };
 }
@@ -272,6 +309,17 @@ class _PopupDialog extends StatelessWidget {
               FilledButton(
                 onPressed: () => Navigator.pop(context, 'approve'),
                 child: const Text('Approve'),
+              ),
+            ]
+          : popup.kind == 'new_applicants' && KormiAccess.canViewRecruitment
+          ? [
+              TextButton(
+                onPressed: () => Navigator.pop(context, 'ok'),
+                child: const Text('Later'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, 'view'),
+                child: const Text('View applications'),
               ),
             ]
           : [

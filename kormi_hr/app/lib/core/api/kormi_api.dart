@@ -159,6 +159,37 @@ class KormiApi {
     'report_type': type,
   });
 
+  // ── Recruitment (internal users; the caller's own Odoo rights) ─────────
+  static Future<KormiResult> recruitmentJobs() => _call('/recruitment/jobs');
+
+  static Future<KormiResult> recruitmentApplications({
+    int? jobId,
+    int? stageId,
+    String? search,
+    int offset = 0,
+  }) => _call('/recruitment/applications', {
+    if (jobId != null) 'job_id': jobId,
+    if (stageId != null) 'stage_id': stageId,
+    if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+    'offset': offset,
+  });
+
+  static Future<KormiResult> recruitmentApplicant(int applicantId) =>
+      _call('/recruitment/applicant', {'applicant_id': applicantId});
+
+  static Future<KormiResult> recruitmentMove(int applicantId, int stageId) =>
+      _call('/recruitment/move', {'applicant_id': applicantId, 'stage_id': stageId});
+
+  static Future<KormiResult> recruitmentPriority(int applicantId, int priority) =>
+      _call('/recruitment/priority', {'applicant_id': applicantId, 'priority': priority});
+
+  static Future<KormiResult> recruitmentNote(int applicantId, String body) =>
+      _call('/recruitment/note', {'applicant_id': applicantId, 'body': body});
+
+  /// A CV or other file on an application, base64 in `content`.
+  static Future<KormiResult> recruitmentAttachment(int attachmentId) =>
+      _call('/recruitment/attachment', {'attachment_id': attachmentId});
+
   static Future<KormiResult> workspaceCatalog() => _call('/workspaces/catalog');
   static Future<KormiResult> workspaceRecords(
     String key, {

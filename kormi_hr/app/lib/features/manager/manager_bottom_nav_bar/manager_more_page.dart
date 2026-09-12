@@ -1,4 +1,5 @@
 import '../../about/my_company_page.dart';
+import '../../recruitment/recruitment_pages.dart';
 import '../../workforce/workspaces_page.dart';
 import '../../about/about_page.dart';
 import 'package:flutter/material.dart';
@@ -71,6 +72,21 @@ class ManagerMorePage extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
+      if (KormiAccess.canViewRecruitment) ...[
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.person_search_outlined),
+            title: const Text('Recruitment'),
+            subtitle: const Text('Job positions, applications and CVs'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const RecruitmentJobsPage()),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       Card(
         child: ListTile(
           leading: const Icon(Icons.apartment_rounded),

@@ -1,4 +1,5 @@
 import 'device_manager_page.dart';
+import '../recruitment/recruitment_pages.dart';
 import 'suite_dashboard_page.dart';
 import 'review_page.dart';
 import 'attendance_map_page.dart';
@@ -317,6 +318,8 @@ Widget workspaceDestination(Map<String, dynamic> item) => item['key'] == 'device
     ? const SuiteDashboardPage()
     : item['key'] == 'review'
     ? const ReviewPage()
+    : item['key'] == 'recruitment'
+    ? const RecruitmentJobsPage()
     : item['key'] == 'suite_download'
     ? const SuiteReportPage()
     : item['internal'] == true && '${item['key']}'.startsWith('report_')
@@ -329,6 +332,7 @@ IconData workspaceIcon(Map<String, dynamic> item) => _meta(item).icon;
 const _sectionOrder = [
   'Insights',
   'Time off',
+  'Recruitment',
   'Attendance & devices',
   'Reports',
   'Payroll',
@@ -367,6 +371,11 @@ _EntryMeta _meta(Map<String, dynamic> item) {
       section: 'Time off',
       icon: Icons.event_busy_outlined,
       description: 'Days when time off is not allowed',
+    ),
+    'recruitment' => (
+      section: 'Recruitment',
+      icon: Icons.person_search_outlined,
+      description: 'Job positions, applications, stages and CVs',
     ),
     'devices' => (
       section: 'Attendance & devices',

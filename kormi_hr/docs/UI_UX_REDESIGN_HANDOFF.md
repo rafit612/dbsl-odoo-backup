@@ -1674,3 +1674,52 @@ Reorganisation (owner: "everything on the page it belongs to"):
   memory, `translation_cache_*`, `module_validation_*`, `user_profile*`,
   language/currency/timezone lists). Session, offline queue and settings are
   left alone.
+- ADDED (owner request): Recruitment for internal users, Odoo 18 / 19 / 19.5.
+  Backend `controllers/recruitment.py` (hr_recruitment stays optional, no
+  manifest dependency): `/kormi/api/v1/recruitment/` jobs, applications
+  (job / stage / search, per-stage counts), applicant (detail, CV list,
+  last 20 chatter messages, stages), move, priority, note, attachment
+  (base64 from `raw`, 15 MB cap). Runs with the caller's OWN rights — no
+  sudo; portal users get `internal_only`. `/capabilities` access gains
+  `can_view_recruitment` (Interviewer/Officer/Manager) and
+  `can_manage_recruitment` (Officer/Manager); the HR workspace catalog lists
+  a `recruitment` entry for viewers. Version traps handled: Odoo 18 keeps
+  name/email/phone and possibly the CV on `hr.candidate`
+  (`applicant.candidate_id`, required); 19.5 renamed the recruiter to
+  `recruiter_id` (hr.employee) on applicant and job, dropped
+  `ir.attachment.datas` (use `raw`) and `mail.message.tracking_value_ids`;
+  Odoo 18 refuses `message_post` for a user without e-mail (mapped to a
+  plain `no_email` error). Tests `tests/test_recruitment.py` (5; skipped
+  where hr_recruitment is absent). hr_recruitment was installed on
+  kormi_p0_18, kormi_p0_19, kormi_about_195_20260911 and kormi_demo_19.
+  Backend 89/89 on 18.0, 19.0 and 19.5.
+- App: `lib/features/recruitment/recruitment_pages.dart` — job positions
+  (new / applications / to recruit / hired, published), applications with
+  stage chips + counts and search, application detail (stars, move stage
+  with confirmation, contact links, details, notes, CV & files opened with
+  the phone's viewer via `open_filex`, activity, Add note). Reached from
+  More › Recruitment and HR workspace › Recruitment, shown only with
+  `KormiAccess.canViewRecruitment` (false without the Kormi module).
+  Recruitment writes and CV downloads are excluded from the offline cache.
+  Demo DB seeded: 3 jobs, 8 applicants across stages, one PDF CV each.
+- Verified on the emulator (demo :8169, admin): More › Recruitment → jobs →
+  Flutter Developer → Sadia Rahman; stage move (confirm dialog), note and
+  CV open (Drive PDF viewer) all work; server shows the new stage and note.
+- Fixed while testing: `AppSessionData.saveToPrefs` called
+  `KormiAccess.reset()` on every save, including silent session refreshes,
+  so detected access was wiped after startup (Recruitment card hidden,
+  "Only recruitment officers can move" for admin). It now resets only when
+  server, database or user id changes. The Add note dialog is now its own
+  StatefulWidget that owns its controller (disposing it right after
+  `showDialog` returned crashed with `_dependents.isEmpty`).
+- New-application notifications (module 1.7.0): hr_recruitment is optional,
+  so nothing inherits hr.applicant. The feed calls
+  `kormi.notification._sync_applicants(user)`, which searches applications
+  newer than the user's watermark WITH THE USER'S OWN RIGHTS and folds them
+  into one `new_applicants` row ("12 people applied", body per job). More
+  arriving before it is read update the same row; after it is read the next
+  batch starts a new row. The first look only records a watermark (count 0,
+  never listed). Switch: Kormi HR › Settings › Recruitment
+  (`notify_new_applicants`). App: `kormi_notification_host.dart` keys the
+  bar notification and pop-up on `id:count`, replaces rather than stacks,
+  and the pop-up offers Later / View applications.

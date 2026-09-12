@@ -109,6 +109,24 @@ Everything that needs a suite is **hidden** when no suite is installed.
   reminders a set number of days before and on the last working day before (during working
   hours), even with the app closed. Timing and switches in Kormi settings.
 
+## Recruitment *(internal users, when Odoo Recruitment is installed)*
+
+- Shown to Odoo's Recruitment Interviewer, Officer and Manager groups (More › Recruitment and
+  HR workspace).
+- Job positions with new applications, applications, to recruit, hired and published state.
+- Applications by stage with counts and search; stars, status (in progress / hired / refused).
+- Application detail: contact (e-mail, phone, LinkedIn), recruiter, interviewers, degree,
+  availability, tags, salaries, hire date, notes, activity history.
+- Open the CV and other files in the phone's own viewer.
+- Officers and managers move applications between stages and set the evaluation stars;
+  anyone with access adds notes. Odoo's own rights decide every change.
+- New applications notify recruiters with ONE notification and pop-up per batch, however the
+  CVs arrived (e-mail, website, entered in Odoo): "12 people applied" with a count per job, or
+  "New application: name" for one. More arriving before it is read update the same
+  notification; "View applications" opens the list. Interviewers hear only about their jobs.
+  Switch in Kormi HR › Settings › Recruitment.
+- Works on Odoo 18, 19 and 19.5.
+
 ## Payroll *(when installed)*
 
 - Own payslips, and for HR: batches, structures, rules, contracts (per rights / grant).

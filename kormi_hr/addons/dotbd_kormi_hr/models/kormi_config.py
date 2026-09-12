@@ -102,6 +102,11 @@ class KormiConfig(models.Model):
     notify_leave_decisions = fields.Boolean(
         'Notify Employees of Decisions', default=True,
         help='Pop-up and notification when a request is approved or refused.')
+    notify_new_applicants = fields.Boolean(
+        'Notify Recruiters of New Applications', default=True,
+        help='Internal users with Recruitment access get one notification and '
+             'pop-up per batch ("12 people applied"), however the CVs came in: '
+             'e-mail, website or entered in Odoo. Needs the Recruitment app.')
     notify_holidays = fields.Boolean('Remind About Public Holidays', default=True)
     notify_mandatory_days = fields.Boolean('Remind About Mandatory Days', default=True)
     holiday_notify_days_before = fields.Integer(
