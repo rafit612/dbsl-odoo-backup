@@ -50,8 +50,11 @@ Support
 * Website: https://dotbdsolutions.com
     """,
     'author': 'Dot BD Solutions Limited',
+    'maintainer': 'Rafiur Rahman Rafit',
     'website': 'https://www.dotbdsolutions.com',
     'license': 'OPL-1',
+    'support': 'info@dotbdsolutions.com',
+    'images': ['static/description/banner.png'],
     'depends': ['base', 'web', 'mail', 'hr', 'hr_attendance', 'hr_holidays'],
     'data': [
         'security/kormi_security.xml',

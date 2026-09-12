@@ -3,7 +3,7 @@
 Kormi HR is a mobile HR app built on **Odoo ERP**. It is two parts:
 
 - **App** (`kormi_hr/app`, Flutter, Android/iOS) — one app for employees, managers and HR.
-- **Backend module** (`kormi_hr/addons/dotbd_kormi_hr`, version 1.6.0) — installed in Odoo 18.0, 19.0 or 19.5.
+- **Backend module** (`kormi_hr/addons/dotbd_kormi_hr`, version 1.7.0) — installed in Odoo 18.0, 19.0 or 19.5.
 
 It works with plain Odoo (Employees, Attendances, Time Off). It unlocks more when one of the
 Dot BD attendance suites is installed:
