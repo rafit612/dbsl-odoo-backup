@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="employee_information_a2z.A2zFetchAgents">
+        <div class="o_a2z_fetch_agents">
+            <button type="button"
+                    class="btn btn-link btn-sm px-0"
+                    t-att-disabled="state.busy"
+                    t-on-click="onClick"
+                    title="Bring in agents registered in the A2Z software since the last sync, so they can be selected here.">
+                <i t-attf-class="fa {{ state.busy ? 'fa-spinner fa-spin' : 'fa-cloud-download' }} me-1"/>
+                <t t-if="state.busy">Fetching new agents…</t>
+                <t t-else="">Fetch new agents from A2Z</t>
+            </button>
+        </div>
+    </t>
+</templates>

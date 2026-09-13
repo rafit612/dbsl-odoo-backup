@@ -1,3 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_a2z_agent_import_wizard,a2z.agent.import.wizard,model_a2z_agent_import_wizard,hr.group_hr_manager,1,1,1,1
 access_a2z_agent_import_line,a2z.agent.import.line,model_a2z_agent_import_line,hr.group_hr_manager,1,1,1,1
+access_a2z_agent_sync_log_user,a2z.agent.sync.log user,model_a2z_agent_sync_log,hr.group_hr_user,1,0,0,0
+access_a2z_agent_sync_log_manager,a2z.agent.sync.log manager,model_a2z_agent_sync_log,hr.group_hr_manager,1,0,0,1

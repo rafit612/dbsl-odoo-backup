@@ -10,16 +10,28 @@
 
                 <!-- Step 1: Upload -->
                 <group invisible="state != 'upload'">
-                    <group string="Legacy CSV Files">
-                        <field name="agent_file" filename="agent_filename"/>
+                    <group string="Source">
+                        <field name="source" widget="radio"/>
+                        <field name="agent_file" filename="agent_filename"
+                               invisible="source != 'csv'"/>
                         <field name="agent_filename" invisible="1"/>
-                        <field name="designation_file" filename="designation_filename"/>
+                        <field name="designation_file" filename="designation_filename"
+                               invisible="source != 'csv'"/>
                         <field name="designation_filename" invisible="1"/>
                         <field name="only_new"/>
                         <field name="bizid_filter"/>
                     </group>
                     <group>
-                        <div class="text-muted" colspan="2">
+                        <div class="text-muted" colspan="2" invisible="source != 'api'">
+                            Reads the current agent list directly from the A2Z
+                            software and shows a preview before anything is
+                            written. With "Add new employees only" ticked, only
+                            agents that are not yet in Odoo are created —
+                            existing employees, including any correction made
+                            here, are left exactly as they are. The same fetch
+                            also runs automatically every 12 hours.
+                        </div>
+                        <div class="text-muted" colspan="2" invisible="source != 'csv'">
                             Upload the raw legacy export (agent_a2z CSV) as-is —
                             no editing needed. The wizard reads the agent code,
                             name, designation (xdoctype), upline (xrefid),
@@ -95,12 +107,17 @@
         <field name="target">new</field>
     </record>
 
-    <!-- Employees app > A2Z Legacy Import -->
-    <menuitem id="menu_a2z_agent_import"
-              name="A2Z Legacy Import"
+    <!-- Employees app > A2Z Agents -->
+    <menuitem id="menu_a2z_agents_root"
+              name="A2Z Agents"
               parent="hr.menu_hr_root"
-              action="action_a2z_agent_import_wizard"
               sequence="90"
+              groups="hr.group_hr_user"/>
+    <menuitem id="menu_a2z_agent_import"
+              name="Import from CSV"
+              parent="menu_a2z_agents_root"
+              action="action_a2z_agent_import_wizard"
+              sequence="20"
               groups="hr.group_hr_manager"/>
 
 </odoo>

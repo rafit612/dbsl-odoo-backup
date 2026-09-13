@@ -3,7 +3,9 @@
 import base64
 import csv
 import io
+import json
 import re
+import time
 from datetime import date
 
 from odoo import api, fields, models, _
@@ -57,6 +59,15 @@ class A2zAgentImportWizard(models.TransientModel):
         ('preview', 'Preview'),
         ('done', 'Done'),
     ], default='upload', required=True)
+    source = fields.Selection([
+        ('csv', 'CSV File'),
+        ('api', 'A2Z Server (live)'),
+    ], string='Source', default='csv', required=True,
+        help='CSV File: upload a legacy export. A2Z Server: read the current '
+             'agent list straight from the A2Z software.')
+    # The live payload is cached at Preview so Import creates exactly what was
+    # previewed, even if someone registers another agent in between.
+    api_payload = fields.Text(readonly=True)
 
     agent_file = fields.Binary(
         string='Agent CSV (agent_a2z)', attachment=False,
@@ -91,6 +102,12 @@ class A2zAgentImportWizard(models.TransientModel):
     count_update = fields.Integer(string='To Update', readonly=True)
     count_archived = fields.Integer(string='Archived (Deleted)', readonly=True)
     count_invalid = fields.Integer(string='Invalid', readonly=True)
+    count_created = fields.Integer(readonly=True)
+    count_untouched = fields.Integer(readonly=True)
+    count_skipped = fields.Integer(readonly=True)
+    created_employee_ids = fields.Many2many(
+        'hr.employee', 'a2z_agent_import_wizard_employee_rel', 'wizard_id',
+        'employee_id', readonly=True)
     result_summary = fields.Html(readonly=True)
 
     # ------------------------------------------------------------------
@@ -108,12 +125,22 @@ class A2zAgentImportWizard(models.TransientModel):
                 '(missing "%s" column).', expected_column))
         return rows
 
+    def _load_raw_rows(self):
+        """Raw agent rows from the chosen source, as ``{column: str}`` dicts."""
+        self.ensure_one()
+        if self.source == 'api':
+            if not self.api_payload:
+                rows = self.env['a2z.agent.sync.log']._fetch_agent_rows()
+                self.api_payload = json.dumps(rows)
+            return json.loads(self.api_payload)
+        if not self.agent_file:
+            raise UserError(_('Please upload the agent CSV file first.'))
+        return self._read_csv(self.agent_file, 'xagsl')
+
     def _parse_agents(self):
         """Return legacy rows as dicts, sorted parents-first (by xparent depth)."""
         self.ensure_one()
-        if not self.agent_file:
-            raise UserError(_('Please upload the agent CSV file first.'))
-        raw_rows = self._read_csv(self.agent_file, 'xagsl')
+        raw_rows = self._load_raw_rows()
 
         # Several companies share one export and reuse agent codes, so importing
         # every row would collide AG-000001 six times over and corrupt the MLM
@@ -243,6 +270,7 @@ class A2zAgentImportWizard(models.TransientModel):
     # ------------------------------------------------------------------
     def action_import(self):
         self.ensure_one()
+        started = time.monotonic()
         parsed = self._parse_agents()
 
         # 1) Designations -> hr.job
@@ -266,6 +294,7 @@ class A2zAgentImportWizard(models.TransientModel):
             for emp in Employee.search([('legacy_agent_code', '!=', False)])
         }
         by_agsl, created, updated, skipped, untouched = {}, 0, 0, 0, 0
+        created_ids = []
 
         # Uplines must resolve against employees ALREADY in Odoo too, not only
         # against rows in this file. On a top-up import the referrer of a new
@@ -322,11 +351,17 @@ class A2zAgentImportWizard(models.TransientModel):
             else:
                 employee = Employee.create(values)
                 created += 1
+                created_ids.append(employee.id)
             by_agsl[row['agsl']] = employee
             by_code[row['code']] = employee
 
         self.write({
             'state': 'done',
+            'count_total': len(parsed),
+            'count_created': created,
+            'count_untouched': untouched,
+            'count_skipped': skipped,
+            'created_employee_ids': [(6, 0, created_ids)],
             'result_summary': _(
                 '<b>Import finished.</b><br/>'
                 'Designations ensured: %(jobs)s<br/>'
@@ -337,10 +372,13 @@ class A2zAgentImportWizard(models.TransientModel):
                 jobs=len(jobs), created=created, updated=updated,
                 untouched=untouched, skipped=skipped),
         })
+        if self.source == 'api' and not self.env.context.get('a2z_sync_no_log'):
+            self.env['a2z.agent.sync.log']._log_wizard_import(self, started)
         return self._reopen()
 
     def action_back(self):
-        self.write({'state': 'upload'})
+        # Going back and previewing again should read the A2Z side afresh.
+        self.write({'state': 'upload', 'api_payload': False})
         return self._reopen()
 
     def action_open_employees(self):

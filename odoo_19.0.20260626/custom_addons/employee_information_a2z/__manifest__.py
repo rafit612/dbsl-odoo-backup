@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'A2Z Employee Information (Client Edition)',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.3.0',
     'category': 'Human Resources/Employees',
     'summary': 'A2Z Employee Information Form | Legacy Agent Code | MLM Designation & Commission on PDF | Installment Integration',
     'description': """
@@ -37,16 +37,26 @@
         # Security
         'security/ir.model.access.csv',
 
+        # Data (A2Z endpoint config + 12-hourly fetch)
+        'data/a2z_agent_sync_data.xml',
+
         # Wizards
         'wizard/a2z_agent_import_views.xml',
 
         # Views
         'views/hr_employee_views.xml',
+        'views/a2z_agent_sync_views.xml',
 
         # Reports
         'report/employee_info_a2z_report.xml',
         'report/employee_info_a2z_report_template.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'employee_information_a2z/static/src/a2z_fetch_agents/a2z_fetch_agents.js',
+            'employee_information_a2z/static/src/a2z_fetch_agents/a2z_fetch_agents.xml',
+        ],
+    },
     'demo': [],
     'images': ['static/description/banner.png'],
     'tags': [
