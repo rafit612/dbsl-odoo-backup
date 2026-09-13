@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kormi_grant_list" model="ir.ui.view">
+        <field name="name">kormi.access.grant.list</field>
+        <field name="model">kormi.access.grant</field>
+        <field name="arch" type="xml">
+            <list string="Mobile Access Grants" decoration-muted="is_expired"
+                  decoration-info="is_manager">
+                <field name="user_id"/>
+                <field name="employee_id"/>
+                <field name="role"/>
+                <field name="is_manager" column_invisible="1"/>
+                <field name="scope_type"/>
+                <field name="can_view_attendance" string="View"/>
+                <field name="can_edit_attendance" string="Edit"/>
+                <field name="can_checkin_mobile" string="Check-in"/>
+                <field name="device_count" string="Devices"/>
+                <field name="expires_on"/>
+                <field name="is_expired" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kormi_grant_form" model="ir.ui.view">
+        <field name="name">kormi.access.grant.form</field>
+        <field name="model">kormi.access.grant</field>
+        <field name="arch" type="xml">
+            <form string="Mobile Access Grant">
+                <header>
+                    <button name="action_generate_token" type="object"
+                            string="Generate Mobile Token" class="btn-primary"
+                            confirm="This issues a new token for that user's device. The token is shown once and cannot be recovered afterwards. Continue?"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_devices" type="object"
+                                class="oe_stat_button" icon="fa-mobile">
+                            <field name="device_count" widget="statinfo" string="Devices"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Expired" bg_color="text-bg-danger"
+                            invisible="not is_expired"/>
+                    <field name="is_expired" invisible="1"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="user_id" options="{'no_create': True}"/>
+                            <field name="employee_id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="role"/>
+                            <field name="is_manager" invisible="1"/>
+                            <field name="expires_on"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert"
+                         invisible="not is_manager">
+                        <strong>Manager role.</strong>
+                        This portal user can see their whole team without becoming an
+                        internal (billable) user. <em>Read only</em> can view team attendance
+                        but change nothing; <em>read and write</em> can also correct attendance
+                        and approve leave. Either way every change is written to the
+                        <strong>Mobile Audit Log</strong> against their name.
+                    </div>
+                    <div class="alert alert-warning" role="alert">
+                        This grant is how a <strong>portal</strong> user reaches HR data. Portal users have
+                        no access rights of their own, and they must not be added to the attendance groups —
+                        those imply Internal User, which converts them into billable users.
+                    </div>
+                    <notebook>
+                        <page string="Data Scope" name="scope">
+                            <group>
+                                <field name="scope_type" widget="radio"/>
+                                <field name="include_descendants" invisible="scope_type != 'team'"/>
+                                <field name="department_ids" widget="many2many_tags"
+                                       invisible="scope_type != 'department'"
+                                       required="scope_type == 'department'"/>
+                                <field name="employee_ids" widget="many2many_tags"
+                                       invisible="scope_type != 'custom'"
+                                       required="scope_type == 'custom'"/>
+                            </group>
+                        </page>
+                        <page string="Capabilities" name="capabilities">
+                            <group>
+                                <group string="Attendance">
+                                    <field name="can_view_attendance"/>
+                                    <field name="can_edit_attendance"/>
+                                    <field name="can_checkin_mobile"/>
+                                </group>
+                                <group string="Other">
+                                    <field name="can_view_team"/>
+                                    <field name="can_request_leave"/>
+                                    <field name="can_approve_leave"/>
+                                    <field name="can_view_payroll"/>
+                                    <field name="can_view_payroll_setup" invisible="not can_view_payroll"/>
+                                    <field name="payroll_scope" invisible="not can_view_payroll"/>
+                                    <field name="can_view_leave"/>
+                                    <field name="can_download_reports"/>
+                                    <field name="can_view_review"/>
+                                    <field name="can_fix_review"/>
+                                </group>
+                            </group>
+                            <div class="text-muted">
+                                Capabilities are additive and independent — none of them implies another.
+                                Everything off means the grant does nothing.
+                            </div>
+                        </page>
+                        <page string="Geofence" name="geofence">
+                            <group>
+                                <field name="require_geofence"/>
+                                <field name="site_ids" widget="many2many_tags"
+                                       invisible="not require_geofence"
+                                       required="require_geofence"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_kormi_grant_search" model="ir.ui.view">
+        <field name="name">kormi.access.grant.search</field>
+        <field name="model">kormi.access.grant</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="employee_id"/>
+                <filter name="managers" string="Managers"
+                        domain="[('is_manager','=',True)]"/>
+                <filter name="can_edit" string="Can Edit Attendance"
+                        domain="[('can_edit_attendance','=',True)]"/>
+                <filter name="expired" string="Expired"
+                        domain="[('is_expired','=',True)]"/>
+                <filter name="archived" string="Archived"
+                        domain="[('active','=',False)]"/>
+                <group>
+                    <filter name="by_role" string="Role" context="{'group_by':'role'}"/>
+                    <filter name="by_scope" string="Data Scope" context="{'group_by':'scope_type'}"/>
+                    <filter name="by_user" string="User" context="{'group_by':'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kormi_grant" model="ir.actions.act_window">
+        <field name="name">Mobile Access Grants</field>
+        <field name="res_model">kormi.access.grant</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Give a portal user access to the mobile app</p>
+            <p>
+                A grant links a portal user to an employee and says exactly what they may do.
+                Without one, a portal user can log in and see nothing.
+            </p>
+        </field>
+    </record>
+</odoo>

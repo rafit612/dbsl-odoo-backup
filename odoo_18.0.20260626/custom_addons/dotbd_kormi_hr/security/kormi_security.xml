@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--
+            NOTE — the rule that must never be broken:
+
+            No group defined here may carry implied_ids = base.group_user.
+
+            Portal users are the whole point of this module. A group that
+            implies base.group_user silently promotes them to internal users,
+            which costs the customer a licence each and defeats the design.
+            test_security.py asserts this on every run.
+
+            Access for portal users is expressed as kormi.access.grant records,
+            not as groups. These two groups are for the *staff* who administer
+            the mobile backend.
+
+            ACLs and record rules are declared in models/_access_setup.py, not
+            here, and not as ir.model.access.csv: Odoo 19.5 replaced both
+            ir.model.access and ir.rule with a single unified ir.access model
+            (see PROTOCOL_NOTES.md — this is a from-scratch discovery, not
+            documented anywhere at the time this was written), and the
+            manifest's `data` list is parsed with ast.literal_eval, so it
+            cannot branch on server version. Groups themselves are unaffected
+            by that change, so they stay here as ordinary declarative XML.
+        -->
+
+        <record id="group_kormi_officer" model="res.groups">
+            <field name="name">Kormi HR: Officer</field>
+            <field name="comment">Can see mobile access grants, enrolled devices and the audit log. Cannot change configuration.</field>
+        </record>
+
+        <record id="group_kormi_admin" model="res.groups">
+            <field name="name">Kormi HR: Administrator</field>
+            <field name="implied_ids" eval="[(4, ref('group_kormi_officer'))]"/>
+            <field name="comment">Full control of the mobile backend: configuration, grants, sites, devices.</field>
+        </record>
+    </data>
+</odoo>

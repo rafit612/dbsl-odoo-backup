@@ -66,6 +66,13 @@ class KormiAccess {
   static bool get canApproveLeave => _flag('can_approve_leave');
   static bool get canViewPayroll => _flag('can_view_payroll');
 
+  /// Time-off statistics on Approvals: a portal manager grant, or an internal
+  /// Time Off Officer / Responsible. Needs the Kormi module, so unlike other
+  /// flags this is false when nothing answered.
+  static bool get canViewLeaveStats => _plane == KormiPlane.portal
+      ? _grant['can_view_leave_stats'] == true
+      : _access['can_view_leave_stats'] == true;
+
   /// Other people's attendance. Portal: a manager grant's attendance right,
   /// within its scope. Internal: an attendance officer/manager group.
   static bool get canViewTeamAttendance => _plane == KormiPlane.portal

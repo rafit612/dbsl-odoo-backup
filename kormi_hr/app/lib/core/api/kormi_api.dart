@@ -295,6 +295,21 @@ class KormiApi {
         'action': refuse ? 'refuse' : 'approve',
       });
 
+  /// Time-off statistics for Approvals, scoped by the server to the caller's
+  /// grant or Time Off rights. [sort]: approved_days, requests, pending or
+  /// refused.
+  static Future<KormiResult> leaveStats({
+    required String from,
+    required String to,
+    String sort = 'approved_days',
+    int limit = 10,
+  }) => _call('/leave/stats', {
+    'date_from': from,
+    'date_to': to,
+    'sort': sort,
+    'limit': limit,
+  });
+
   static Future<KormiResult> team() => _call('/portal/team');
 
   /// Change the caller's OWN contact details (phone, address, email). The

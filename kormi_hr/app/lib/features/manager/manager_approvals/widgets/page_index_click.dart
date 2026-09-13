@@ -17,7 +17,9 @@ class CommonActivityTabSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Sideways: four tabs (with Statistics) are wider than a small phone.
     return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.start,

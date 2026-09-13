@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/api/kormi_plane.dart';
 import 'package:kormi_hr/features/workforce/workspace_shortcuts.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/providers/manager_approvals_provider.dart';
@@ -42,7 +43,12 @@ class _ManagerApprovalsPageState extends State<ManagerApprovalsPage> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 15),
                 child: CommonActivityTabSelector(
-                  tabs: const ["Calendar", "Time Off", "Allocation"],
+                  tabs: [
+                    "Calendar",
+                    "Time Off",
+                    "Allocation",
+                    if (KormiAccess.canViewLeaveStats) "Statistics",
+                  ],
                   selectedIndex: provider.selectedTabIndex,
                   isDarkTheme: isDarkTheme,
                   onChanged: provider.setTab,

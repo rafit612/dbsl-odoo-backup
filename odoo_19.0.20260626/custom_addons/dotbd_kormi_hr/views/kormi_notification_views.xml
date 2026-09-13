@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kormi_notification_list" model="ir.ui.view">
+        <field name="name">kormi.notification.list</field>
+        <field name="model">kormi.notification</field>
+        <field name="arch" type="xml">
+            <list string="App Notifications" create="false" edit="false">
+                <field name="create_date" string="Sent"/>
+                <field name="user_id"/>
+                <field name="kind"/>
+                <field name="title"/>
+                <field name="body"/>
+                <field name="can_act" optional="show"/>
+                <field name="read_at" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kormi_notification_search" model="ir.ui.view">
+        <field name="name">kormi.notification.search</field>
+        <field name="model">kormi.notification</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="title"/>
+                <filter name="unread" string="Unread" domain="[('read_at', '=', False)]"/>
+                <filter name="requests" string="Requests" domain="[('kind', '=', 'leave_request')]"/>
+                <filter name="decisions" string="Decisions" domain="[('kind', '=', 'leave_decision')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kormi_notification" model="ir.actions.act_window">
+        <field name="name">App Notifications</field>
+        <field name="res_model">kormi.notification</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

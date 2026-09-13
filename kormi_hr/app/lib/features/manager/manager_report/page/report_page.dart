@@ -36,7 +36,7 @@ class ReportPage extends StatelessWidget {
 /// - Horizontal-scrollable chart with dynamic sizing
 /// - Pagination controls (prev/next + range display)
 /// - Loading shimmer + empty state with animation
-/// - Scroll-to-bottom on new data load
+/// - The whole page scrolls; the chart has a fixed height
 class ReportView extends StatefulWidget {
   const ReportView({super.key});
 
@@ -45,8 +45,6 @@ class ReportView extends StatefulWidget {
 }
 
 class _ReportViewState extends State<ReportView> {
-  final ScrollController _verticalScrollController = ScrollController();
-
   /// Maps user-friendly group labels → technical group keys used in bloc
   static const Map<String, String> groupTechnicalNames = {
     "Check In": "check_in",
@@ -141,24 +139,6 @@ class _ReportViewState extends State<ReportView> {
     return input;
   }
 
-  @override
-  void dispose() {
-    _verticalScrollController.dispose();
-    super.dispose();
-  }
-
-  /// Smoothly scrolls to the bottom of the vertical scroll view
-  /// (used after new chart data loads)
-  void _scrollToBottom() {
-    if (_verticalScrollController.hasClients) {
-      _verticalScrollController.animateTo(
-        _verticalScrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 800),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
-
   /// Opens bottom sheet for filter & group-by selection
   void _openFilterSheet(BuildContext context) {
     final reportBloc = context.read<ReportBloc>();
@@ -178,6 +158,13 @@ class _ReportViewState extends State<ReportView> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final translationService = context.read<LanguageProvider>();
     final locale = translationService.currentCode;
+    // The page scrolls as one list. The chart used to take only the height
+    // left under the header, so on a short screen (or with the keyboard up)
+    // nothing could be scrolled into view.
+    final chartHeight = (MediaQuery.of(context).size.height * 0.6).clamp(
+      360.0,
+      640.0,
+    );
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -200,7 +187,8 @@ class _ReportViewState extends State<ReportView> {
           ),
         ),
       ),
-      body: Column(
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
@@ -555,9 +543,10 @@ class _ReportViewState extends State<ReportView> {
             ),
           ),
 
-          // Main chart area: takes the height that is left. A fixed 550 px
-          // box overflowed a 1080x1920 phone by 112 px.
-          Expanded(
+          // Main chart area: a fixed share of the screen inside the scrolling
+          // page, scrolled sideways when there are many bars.
+          SizedBox(
+            height: chartHeight,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: SizedBox(
@@ -578,11 +567,6 @@ class _ReportViewState extends State<ReportView> {
                   ),
                   child: BlocBuilder<ReportBloc, ReportState>(
                     builder: (context, state) {
-                      if (!state.isLoading && state.graphData.isNotEmpty) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          _scrollToBottom();
-                        });
-                      }
                       if (state.isLoading) {
                         return Center(
                           child: LoadingAnimationWidget.staggeredDotsWave(
@@ -592,7 +576,7 @@ class _ReportViewState extends State<ReportView> {
                         );
                       }
                       if (state.graphData.isEmpty) {
-                        return Center(
+                        return SingleChildScrollView(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -667,32 +651,21 @@ class _ReportViewState extends State<ReportView> {
                       }
                       return LayoutBuilder(
                         builder: (context, constraints) {
+                          // Sideways only: a vertical scroller here swallowed
+                          // the drag that should scroll the page.
                           return SingleChildScrollView(
-                            controller: _verticalScrollController,
+                            scrollDirection: Axis.horizontal,
                             child: ConstrainedBox(
                               constraints: BoxConstraints(
-                                minHeight: constraints.maxHeight,
+                                minWidth: constraints.maxWidth,
                               ),
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    minWidth: constraints.maxWidth,
-                                  ),
-                                  child: Align(
-                                    alignment: Alignment.center,
-                                    child: Column(
-                                      children: [
-                                        SizedBox(height: 10),
-                                        ReportChart(
-                                          state: state,
-                                          // Fit the box: the x-axis labels were
-                                          // in the clipped strip at the bottom.
-                                          height: constraints.maxHeight - 20,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: ReportChart(
+                                  state: state,
+                                  // Fit the box: the x-axis labels were in
+                                  // the clipped strip at the bottom.
+                                  height: constraints.maxHeight - 20,
                                 ),
                               ),
                             ),

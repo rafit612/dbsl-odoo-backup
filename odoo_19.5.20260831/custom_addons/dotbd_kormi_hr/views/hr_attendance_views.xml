@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Offline punches (tapped in the app without internet, sent later) are
+         stored at the phone time of the tap and marked here so managers can
+         tell them from live punches. Same view ids on 18.0, 19.0 and 19.5. -->
+    <record id="view_attendance_tree_kormi_offline" model="ir.ui.view">
+        <field name="name">hr.attendance.list.kormi.offline</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.view_attendance_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='check_out']" position="after">
+                <field name="kormi_offline" string="Offline" optional="show"/>
+                <field name="kormi_offline_note" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_attendance_view_form_kormi_offline" model="ir.ui.view">
+        <field name="name">hr.attendance.form.kormi.offline</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.hr_attendance_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='check_out']" position="after">
+                <field name="kormi_offline" invisible="not kormi_offline"/>
+                <field name="kormi_offline_note" invisible="not kormi_offline"/>
+                <field name="kormi_in_synced_at" invisible="not kormi_in_offline"/>
+                <field name="kormi_in_gps" invisible="not kormi_in_offline"/>
+                <field name="kormi_out_synced_at" invisible="not kormi_out_offline"/>
+                <field name="kormi_out_gps" invisible="not kormi_out_offline"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_attendance_view_filter_kormi_offline" model="ir.ui.view">
+        <field name="name">hr.attendance.search.kormi.offline</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.hr_attendance_view_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="kormi_offline" string="Offline Punches"
+                        domain="[('kormi_offline', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

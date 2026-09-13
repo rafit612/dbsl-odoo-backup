@@ -9,6 +9,7 @@ from odoo.http import request
 from ._compat import (
     JSON, authenticate_session, finalize_session, ok, err, session_is_logged_in,
 )
+from .leave_stats import internal_leave_stats_scope, portal_may_view_leave_stats
 from .recruitment import recruitment_access as _recruitment_access
 
 _logger = logging.getLogger(__name__)
@@ -88,6 +89,9 @@ def _internal_access(user, has_suite_group, grant=None):
         'can_view_team_attendance': team_attendance or delegated,
         'can_edit_attendance': team_attendance,
         'can_approve_leave': approve_leave,
+        # Time-off statistics on Approvals: Officers see the company, a
+        # Responsible the employees they approve for (leave_stats.py).
+        'can_view_leave_stats': bool(internal_leave_stats_scope(env)),
         # The directory reads hr.employee, which Odoo opens to HR Officers only.
         'can_view_team': hr_user,
         'can_manage_employees': hr_user,
@@ -469,6 +473,8 @@ class KormiAuthController(http.Controller):
                 'can_view_team': bool(grant and grant.can_view_team),
                 'can_request_leave': bool(grant and grant.can_request_leave),
                 'can_approve_leave': bool(grant and grant.can_approve_leave),
+                'can_view_leave_stats': bool(models_present['leave']
+                                             and portal_may_view_leave_stats(grant)),
                 'can_view_payroll': bool(grant and grant.can_view_payroll),
             } if plane == 'portal' else None,
             # Internal users: what their own Odoo groups allow (see

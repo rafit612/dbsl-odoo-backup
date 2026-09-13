@@ -5,6 +5,7 @@ import '../../core/api/kormi_api.dart';
 import '../../core/api/kormi_plane.dart';
 import '../../core/design/kormi_widgets.dart';
 import '../workforce/workspace_shortcuts.dart';
+import 'leave_stats_page.dart';
 
 /// Portal users use the same Kormi controls, with only the operations the
 /// grant-checked backend can serve. No direct hr.leave ACLs are required.
@@ -151,6 +152,42 @@ class _PortalLeavePageState extends State<PortalLeavePage> {
             if (widget.manager) ...[
               const WorkspaceShortcuts(group: ShortcutGroup.timeOff),
               const SizedBox(height: 12),
+            ],
+            if (widget.manager && KormiAccess.canViewLeaveStats) ...[
+              KormiCard(
+                padding: const EdgeInsets.all(18),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LeaveStatsPage()),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.insights_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Time-off statistics',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Approved days, pending requests and employee ranking',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
             ],
             if (!widget.manager && _balance.isNotEmpty) ...[
               KormiCard(

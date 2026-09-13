@@ -6,7 +6,8 @@
     # kormi.notification applicant_* and kormi.config notify_new_applicants).
     # A new stored field with an unchanged manifest version is the classic
     # Odoo.sh UndefinedColumn crash — the registry skips the schema update.
-    'version': '1.7.0',
+    # 1.8.0: /kormi/api/v1/leave/stats (time-off statistics on Approvals).
+    'version': '1.8.0',
     'category': 'Human Resources/Attendance',
     'summary': 'Backend for the Kormi HR mobile app. Serves internal users and '
                'portal users, on Odoo 18.0, 19.0 and 19.5.',

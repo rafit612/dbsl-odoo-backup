@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kormi_site_list" model="ir.ui.view">
+        <field name="name">kormi.site.list</field>
+        <field name="model">kormi.site</field>
+        <field name="arch" type="xml">
+            <list string="Geofences">
+                <field name="name"/>
+                <field name="latitude"/>
+                <field name="longitude"/>
+                <field name="radius"/>
+                <field name="is_global"/>
+                <field name="ip_cidrs" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kormi_site_form" model="ir.ui.view">
+        <field name="name">kormi.site.form</field>
+        <field name="model">kormi.site</field>
+        <field name="arch" type="xml">
+            <form string="Site">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Head Office"/></h1>
+                    </div>
+                    <field name="active" invisible="1"/>
+                    <field name="has_location" invisible="1"/>
+                    <group>
+                        <group string="Location">
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                            <field name="radius"/>
+                            <field name="is_global"/>
+                            <field name="maps_url" widget="url" string="Open in Maps"
+                                   invisible="not has_location"/>
+                        </group>
+                        <group string="Network">
+                            <field name="ip_cidrs" placeholder="203.0.113.0/24, 10.0.0.0/8"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        A <strong>global</strong> geofence counts for every employee who uses global
+                        geofences. Untick <em>Global Geofence</em> for an area meant only for the employees
+                        it is assigned to (Employee &#8250; Mobile Attendance). With <em>Enforce Geofence</em>
+                        on (Kormi settings), check-in and check-out from the app or the web check-in button
+                        are refused outside every allowed area — unless the employee may check in remotely.
+                        Biometric device punches are not affected.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kormi_site" model="ir.actions.act_window">
+        <field name="name">Geofences</field>
+        <field name="res_model">kormi.site</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

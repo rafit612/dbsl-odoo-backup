@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kormi_config_form" model="ir.ui.view">
+        <field name="name">kormi.config.form</field>
+        <field name="model">kormi.config</field>
+        <field name="arch" type="xml">
+            <form string="Kormi HR Configuration">
+                <sheet>
+                    <group>
+                        <group string="Mobile Check-in">
+                            <field name="mobile_checkin_enabled"/>
+                        </group>
+                        <group string="Location">
+                            <field name="geofence_enabled"/>
+                            <field name="office_fence_enabled"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        <strong>Enforce Geofence</strong> refuses a check-in outside a site.
+                        <strong>Show Sites on Map</strong> only marks records inside or outside on the map —
+                        it never refuses anything. They are independent on purpose.
+                    </div>
+                    <group>
+                        <group string="Portal Edits">
+                            <field name="portal_edit_requires_approval"/>
+                        </group>
+                        <group string="Anti-Spoofing">
+                            <field name="block_mock_location"/>
+                            <field name="block_rooted_devices"/>
+                        </group>
+                    </group>
+                    <group string="App Notifications">
+                        <group string="Time Off">
+                            <field name="notify_leave_requests"/>
+                            <field name="notify_leave_decisions"/>
+                        </group>
+                        <group string="Recruitment">
+                            <field name="notify_new_applicants"/>
+                        </group>
+                        <group string="Public Holidays &amp; Mandatory Days">
+                            <field name="notify_holidays"/>
+                            <field name="notify_mandatory_days"/>
+                            <field name="holiday_notify_days_before"/>
+                            <field name="holiday_notify_hour" widget="float_time"/>
+                            <field name="holiday_notify_last_workday"/>
+                            <field name="holiday_last_workday_hour" widget="float_time"
+                                   invisible="not holiday_notify_last_workday"/>
+                            <field name="holiday_popup_days"/>
+                            <field name="holiday_lookahead_days"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        Managers (internal and portal) are told about new time-off requests; only
+                        internal users can approve or refuse from the app. Holiday reminders are
+                        scheduled on the phone in the employee's time zone, so they arrive even when
+                        the app is closed.
+                    </div>
+                    <group string="Mobile Tokens">
+                        <field name="token_lifetime_days"/>
+                        <field name="max_devices_per_user"/>
+                        <field name="require_login_with_token"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kormi_config" model="ir.actions.act_window">
+        <field name="name">Configuration</field>
+        <field name="res_model">kormi.config</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'create': False}</field>
+    </record>
+</odoo>
