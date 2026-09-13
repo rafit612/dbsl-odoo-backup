@@ -7,7 +7,9 @@
     # A new stored field with an unchanged manifest version is the classic
     # Odoo.sh UndefinedColumn crash — the registry skips the schema update.
     # 1.8.0: /kormi/api/v1/leave/stats (time-off statistics on Approvals).
-    'version': '1.8.0',
+    # 1.9.0: statistics filters and group by; hr.attendance check-in/out
+    # source labels (computed, not stored).
+    'version': '1.9.0',
     'category': 'Human Resources/Attendance',
     'summary': 'Backend for the Kormi HR mobile app. Serves internal users and '
                'portal users, on Odoo 18.0, 19.0 and 19.5.',

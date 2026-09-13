@@ -42,6 +42,8 @@ def _att_payload(rec):
         'check_in_lat': in_lat, 'check_in_lng': in_lon,
         'check_out_lat': out_lat, 'check_out_lng': out_lon,
         'source': rec.kormi_source or None,
+        'in_source': rec.kormi_in_source or None,
+        'out_source': rec.kormi_out_source or None,
         'offline': bool(rec.kormi_offline),
         'offline_note': rec.kormi_offline_note or None,
     }

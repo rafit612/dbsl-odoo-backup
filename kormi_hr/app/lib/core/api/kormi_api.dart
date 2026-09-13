@@ -296,18 +296,30 @@ class KormiApi {
       });
 
   /// Time-off statistics for Approvals, scoped by the server to the caller's
-  /// grant or Time Off rights. [sort]: approved_days, requests, pending or
-  /// refused.
+  /// grant or Time Off rights; the id filters only narrow that scope.
+  /// [sort]: approved_days, requests, pending or refused. [groupBy]:
+  /// leave_type, department, employee, month or state. [withOptions] also
+  /// returns the leave types, departments and employees that may be picked.
   static Future<KormiResult> leaveStats({
     required String from,
     required String to,
     String sort = 'approved_days',
     int limit = 10,
+    String groupBy = 'leave_type',
+    List<int> leaveTypeIds = const [],
+    List<int> departmentIds = const [],
+    List<int> employeeIds = const [],
+    bool withOptions = false,
   }) => _call('/leave/stats', {
     'date_from': from,
     'date_to': to,
     'sort': sort,
     'limit': limit,
+    'group_by': groupBy,
+    if (leaveTypeIds.isNotEmpty) 'leave_type_ids': leaveTypeIds,
+    if (departmentIds.isNotEmpty) 'department_ids': departmentIds,
+    if (employeeIds.isNotEmpty) 'employee_ids': employeeIds,
+    'with_options': withOptions,
   });
 
   static Future<KormiResult> team() => _call('/portal/team');

@@ -132,6 +132,36 @@ class TestLeaveStats(HttpCase):
             self.assertFalse(result.get('success'), (login, result))
             self.assertEqual(result.get('error'), 'access_denied')
 
+    def test_filters_narrow_the_scope(self):
+        _, ranked = self._ranked(self.officer.login, employee_ids=[self.staff.id])
+        self.assertEqual(set(ranked), {self.staff.id})
+        _, ranked = self._ranked(self.officer.login, department_ids=[self.dept.id])
+        self.assertIn(self.staff.id, ranked)
+        self.assertNotIn(self.stranger.id, ranked)
+        data, ranked = self._ranked(self.officer.login, leave_type_ids=[0])
+        self.assertFalse(ranked)
+        self.assertEqual(data['totals']['requests'], 0)
+
+    def test_group_by(self):
+        data, _ = self._ranked(self.officer.login, group_by='employee')
+        self.assertEqual(data['group_by'], 'employee')
+        keys = {g['key'] for g in data['groups']}
+        self.assertIn(self.staff.id, keys)
+        data, _ = self._ranked(self.officer.login, group_by='month')
+        self.assertIn(self.monday.strftime('%Y-%m'), {g['key'] for g in data['groups']})
+        data, _ = self._ranked(self.officer.login, group_by='nonsense')
+        self.assertEqual(data['group_by'], 'leave_type')
+
+    def test_portal_options_and_filters_stay_in_scope(self):
+        data, ranked = self._ranked(self.portal_manager.login, with_options=True)
+        people = {e['id'] for e in data['options']['employees']}
+        self.assertIn(self.staff.id, people)
+        self.assertNotIn(self.stranger.id, people)
+        # Asking for someone outside the grant yields nothing, not their data.
+        data, ranked = self._ranked(self.portal_manager.login, employee_ids=[self.stranger.id])
+        self.assertFalse(ranked)
+        self.assertEqual(data['totals']['employees_in_scope'], 0)
+
     def test_bad_period(self):
         result = self._call(self.officer.login, params={
             'date_from': self.period['date_to'], 'date_to': self.period['date_from']})

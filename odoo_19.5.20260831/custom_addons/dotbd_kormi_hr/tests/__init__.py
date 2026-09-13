@@ -20,3 +20,4 @@ from . import test_notifications
 from . import test_offline_sync
 from . import test_recruitment
 from . import test_leave_stats
+from . import test_attendance_source

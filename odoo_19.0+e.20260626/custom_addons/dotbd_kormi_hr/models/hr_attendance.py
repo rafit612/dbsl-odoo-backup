@@ -5,6 +5,7 @@ GPS field names vary by what else is installed, so nothing here hardcodes them
 outside of `_kormi_gps_fields`, which probes the registry once.
 """
 import logging
+from collections import defaultdict
 
 from odoo import api, fields, models
 
@@ -16,6 +17,22 @@ _GPS_IN_LAT = ('in_latitude', 'check_in_latitude', 'checkin_latitude', 'latitude
 _GPS_IN_LON = ('in_longitude', 'check_in_longitude', 'checkin_longitude', 'longitude')
 _GPS_OUT_LAT = ('out_latitude', 'check_out_latitude', 'checkout_latitude')
 _GPS_OUT_LON = ('out_longitude', 'check_out_longitude', 'checkout_longitude')
+
+# Punch logs of the biometric suites (detected at runtime, never depended on).
+_PUNCH_MODELS = (
+    ('zk.machine.attendance', 'ZKTeco'),
+    ('hikvision.machine.attendance', 'Hikvision'),
+)
+# A device punch belongs to the check-in or check-out it is this close to.
+_PUNCH_MATCH_SECONDS = 300
+# Odoo's in_mode / out_mode values (the suites store the same words as text).
+_MODE_LABELS = {
+    'kiosk': 'Kiosk',
+    'systray': 'Web browser',
+    'manual': 'Manual entry',
+    'technical': 'Automatic check-out',
+    'auto_check_out': 'Automatic check-out',
+}
 
 _GPS_STATES = [
     ('ok', 'Recorded'),
@@ -54,6 +71,14 @@ class HrAttendance(models.Model):
     kormi_offline_note = fields.Char('Offline Note', readonly=True, copy=False)
     kormi_in_maps_url = fields.Char(compute='_compute_kormi_maps_urls')
     kormi_out_maps_url = fields.Char(compute='_compute_kormi_maps_urls')
+    # Where each punch came from, in words, for the app's attendance details:
+    # "ZKTeco device · Gate 1", "Kormi app", "Web browser · Chrome", "Automatic
+    # check-out". Not stored — derived from the suites' punch logs, Odoo's
+    # in_mode/in_browser and the Kormi origin, so nothing needs migrating.
+    kormi_in_source = fields.Char('Check-in Source', compute='_compute_kormi_sources',
+                                  compute_sudo=True)
+    kormi_out_source = fields.Char('Check-out Source', compute='_compute_kormi_sources',
+                                   compute_sudo=True)
 
     @api.depends('kormi_in_offline', 'kormi_out_offline')
     def _compute_kormi_offline(self):
@@ -91,6 +116,64 @@ class HrAttendance(models.Model):
             return float(val) if val else None
 
         return get('in_lat'), get('in_lon'), get('out_lat'), get('out_lon')
+
+    def _kormi_device_punches(self):
+        """{attendance id: [(punching_time, vendor, device name)]} from the
+        ZKTeco / Hikvision suites' punch logs, whichever are installed. Read
+        under sudo: those logs are closed to everyone but the suites' groups."""
+        ids = [i for i in self.ids if isinstance(i, int)]
+        punches = defaultdict(list)
+        for model, vendor in _PUNCH_MODELS:
+            if not ids or model not in self.env:
+                continue
+            Punch = self.env[model].sudo()
+            if 'hr_attendance_id' not in Punch._fields or 'punching_time' not in Punch._fields:
+                continue
+            with_device = 'device_id' in Punch._fields
+            for row in Punch.search_read(
+                    [('hr_attendance_id', 'in', ids)],
+                    ['hr_attendance_id', 'punching_time'] + (['device_id'] if with_device else [])):
+                device = row.get('device_id')
+                punches[row['hr_attendance_id'][0]].append(
+                    (row['punching_time'], vendor, device[1] if device else None))
+        return punches
+
+    def _kormi_source_label(self, side, punches):
+        when = self.check_in if side == 'in' else self.check_out
+        if not when:
+            return False
+        near = [(abs((time - when).total_seconds()), vendor, device)
+                for time, vendor, device in punches.get(self.id, []) if time]
+        near = [item for item in near if item[0] <= _PUNCH_MATCH_SECONDS]
+        if near:
+            _, vendor, device = min(near, key=lambda item: item[0])
+            return '%s device · %s' % (vendor, device) if device else '%s device' % vendor
+
+        def value(name):
+            return self[name] if name in self._fields else False
+
+        mode = value('%s_mode' % side) or ''
+        browser = value('%s_browser' % side) or ''
+        if value('kormi_%s_offline' % side):
+            return 'Kormi app (offline)'
+        if self.kormi_source in ('mobile', 'mobile_offline') or 'dart' in browser.lower():
+            return 'Kormi app'
+        if mode in _MODE_LABELS:
+            label = _MODE_LABELS[mode]
+            return '%s · %s' % (label, browser) if mode == 'systray' and browser else label
+        if mode:
+            return mode.replace('_', ' ').capitalize()
+        if browser:
+            return 'Web browser · %s' % browser
+        if self.kormi_source == 'portal_edit':
+            return 'Edited in Kormi'
+        return 'Manual entry'
+
+    def _compute_kormi_sources(self):
+        punches = self._kormi_device_punches()
+        for rec in self:
+            rec.kormi_in_source = rec._kormi_source_label('in', punches)
+            rec.kormi_out_source = rec._kormi_source_label('out', punches)
 
     def _compute_kormi_maps_urls(self):
         for rec in self:

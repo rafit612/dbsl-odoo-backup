@@ -298,7 +298,20 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
             };
             final reverseInAndOut = {
               for (var entry in inAndOut.entries) entry.value: entry.key,
+              'technical': 'Automatic check-out',
+              'auto_check_out': 'Automatic check-out',
             };
+
+            /// Where the punch came from. dotbd_kormi_hr 1.8.0+ says it in
+            /// words (ZKTeco / Hikvision device, Kormi app, web browser…);
+            /// older servers only have Odoo's mode, which device punches leave
+            /// empty.
+            String punchSource(String side) {
+              final source = record?['kormi_${side}_source'];
+              if (source is String && source.isNotEmpty) return source;
+              final mode = record?['${side}_mode'];
+              return reverseInAndOut[mode] ?? (mode is String ? mode : '—');
+            }
 
             return Stack(
               children: [
@@ -631,12 +644,7 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         ),
                                       ),
                                       Text(
-                                        // Odoo sends false for an empty
-                                        // selection (e.g. device punches).
-                                        reverseInAndOut[record['in_mode']] ??
-                                            (record['in_mode'] is String
-                                                ? record['in_mode'] as String
-                                                : "—"),
+                                        punchSource('in'),
                                         style: TextStyle(
                                           color: isDark
                                               ? Colors.white
@@ -860,10 +868,7 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           ),
                                         ),
                                         Text(
-                                          reverseInAndOut[record['out_mode']] ??
-                                              (record['out_mode'] is String
-                                                  ? record['out_mode'] as String
-                                                  : "—"),
+                                          punchSource('out'),
                                           style: TextStyle(
                                             color: isDark
                                                 ? Colors.white

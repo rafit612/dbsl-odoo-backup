@@ -2,8 +2,10 @@
 """Time-off statistics for the Approvals screen, on both planes.
 
 Odoo's Time Off reporting cut down for a phone: totals, requests by status,
-leave type and department, approved days per month, and a ranking of
-employees that can be sorted by approved days, requests, pending or refused.
+approved days per month, a breakdown grouped by leave type, department,
+employee, month or status, and a ranking of employees that can be sorted by
+approved days, requests, pending or refused. Optional filters: period, leave
+types, departments and employees.
 
 Scope is decided before any sudo read, the way workforce.employee_scope does:
 
@@ -12,6 +14,9 @@ Scope is decided before any sudo read, the way workforce.employee_scope does:
 * Internal users: Time Off Officers and Administrators see every employee in
   their allowed companies; a Time Off Responsible sees the employees they
   approve time off for. Anyone else is refused.
+
+Filters only ever narrow that scope: an employee or department outside it is
+ignored, never added.
 """
 from collections import defaultdict
 from datetime import date, datetime, time
@@ -22,6 +27,7 @@ from odoo.http import request
 from ._compat import JSON, ok, err
 
 SORT_KEYS = ('approved_days', 'requests', 'pending', 'refused')
+GROUP_BYS = ('leave_type', 'department', 'employee', 'month', 'state')
 PENDING_STATES = ('confirm', 'validate1')
 STATE_LABELS = {
     'confirm': 'To approve',
@@ -74,6 +80,11 @@ def leave_stats_employees(env):
     return Employee.browse(grant._scoped_employee_ids()), 'grant'
 
 
+def _type_field(env):
+    return ('holiday_status_id' if 'holiday_status_id' in env['hr.leave']._fields
+            else 'work_entry_type_id')
+
+
 def _months(start, end):
     months = []
     year, month = start.year, start.month
@@ -83,58 +94,110 @@ def _months(start, end):
     return months
 
 
+def _ids(value):
+    """A list of ints from a list (or a single value) of ids; junk dropped."""
+    if value in (None, False, ''):
+        return []
+    if not isinstance(value, (list, tuple, set)):
+        value = [value]
+    ids = []
+    for item in value:
+        try:
+            ids.append(int(item))
+        except (TypeError, ValueError):
+            continue
+    return ids
+
+
+def narrow_employees(employees, department_ids=None, employee_ids=None):
+    """Apply the department / employee filters inside the scope."""
+    if department_ids:
+        employees = employees.filtered(
+            lambda e: e.department_id.id in department_ids)
+    if employee_ids:
+        employees = employees.filtered(lambda e: e.id in employee_ids)
+    return employees
+
+
+def filter_options(env, employees):
+    """What the filter sheet may offer: only choices inside the scope."""
+    type_field = _type_field(env)
+    Type = env[env['hr.leave']._fields[type_field].comodel_name].sudo()
+    # 19.5 keeps leave types among all work entry types.
+    types = Type.search([('is_leave', '=', True)] if 'is_leave' in Type._fields else [])
+    departments = employees.mapped('department_id').sorted('name')
+    return {
+        'leave_types': [{'id': t.id, 'name': t.name} for t in types.sorted('name')],
+        'departments': [{'id': d.id, 'name': d.name} for d in departments],
+        'employees': [{'id': e.id, 'name': e.name,
+                       'department_id': e.department_id.id or None}
+                      for e in employees.sorted('name')],
+    }
+
+
 def compute_leave_stats(env, employees, date_from, date_to,
-                        sort='approved_days', limit=10, now=None):
+                        sort='approved_days', limit=10, now=None,
+                        leave_type_ids=None, group_by='leave_type'):
     """Statistics for the time off of `employees` overlapping the period.
 
     Cancelled requests are left out. Days are Odoo's `number_of_days` of the
     whole request, not prorated to the period.
     """
     Leave = env['hr.leave'].sudo()
-    type_field = ('holiday_status_id' if 'holiday_status_id' in Leave._fields
-                  else 'work_entry_type_id')
-    rows = Leave.search_read([
+    type_field = _type_field(env)
+    domain = [
         ('employee_id', 'in', employees.ids),
         ('date_from', '<=', datetime.combine(date_to, time.max)),
         ('date_to', '>=', datetime.combine(date_from, time.min)),
         ('state', 'in', list(STATE_LABELS)),
-    ], ['employee_id', 'department_id', type_field, 'state',
+    ]
+    if leave_type_ids:
+        domain.append((type_field, 'in', leave_type_ids))
+    rows = Leave.search_read(domain, [
+        'employee_id', 'department_id', type_field, 'state',
         'number_of_days', 'date_from'])
 
     per_employee = defaultdict(lambda: {
         'requests': 0, 'approved_days': 0.0, 'pending': 0, 'refused': 0})
     by_state = {state: {'count': 0, 'days': 0.0} for state in STATE_LABELS}
-    by_type, by_department = {}, {}
+    tables = {'leave_type': {}, 'department': {}, 'employee': {},
+              'month': {}, 'state': {}}
     months = _months(date_from, date_to)
     by_month = dict.fromkeys(months, 0.0)
 
-    def bucket(table, value, empty):
-        key, name = (value[0], value[1]) if value else (0, empty)
+    def bucket(table, key, name):
         return table.setdefault(key, {
-            'id': key or None, 'name': name, 'requests': 0, 'approved_days': 0.0})
+            'key': key, 'name': name, 'requests': 0,
+            'approved_days': 0.0, 'pending': 0, 'refused': 0})
+
+    def pair(value, empty):
+        return (value[0], value[1]) if value else (0, empty)
 
     for row in rows:
         days = row['number_of_days'] or 0.0
         state = row['state']
-        approved = state == 'validate'
-        employee = per_employee[row['employee_id'][0]]
-        employee['requests'] += 1
+        month = row['date_from'].strftime('%Y-%m')
         by_state[state]['count'] += 1
         by_state[state]['days'] += days
-        for item in (bucket(by_type, row[type_field], 'Time off'),
-                     bucket(by_department, row['department_id'], 'No department')):
+        employee = per_employee[row['employee_id'][0]]
+        items = [
+            employee,
+            bucket(tables['leave_type'], *pair(row[type_field], 'Time off')),
+            bucket(tables['department'], *pair(row['department_id'], 'No department')),
+            bucket(tables['employee'], *pair(row['employee_id'], '')),
+            bucket(tables['month'], month, month),
+            bucket(tables['state'], state, STATE_LABELS[state]),
+        ]
+        for item in items:
             item['requests'] += 1
-            if approved:
+            if state == 'validate':
                 item['approved_days'] += days
-        if approved:
-            employee['approved_days'] += days
-            month = row['date_from'].strftime('%Y-%m')
-            if month in by_month:
-                by_month[month] += days
-        elif state in PENDING_STATES:
-            employee['pending'] += 1
-        elif state == 'refuse':
-            employee['refused'] += 1
+            elif state in PENDING_STATES:
+                item['pending'] += 1
+            elif state == 'refuse':
+                item['refused'] += 1
+        if state == 'validate' and month in by_month:
+            by_month[month] += days
 
     names = {e.id: e for e in employees.browse(list(per_employee))}
     ranking = sorted(
@@ -147,15 +210,28 @@ def compute_leave_stats(env, employees, date_from, date_to,
          for emp_id, counts in per_employee.items()),
         key=lambda r: (-r[sort], -r['approved_days'], r['name'] or ''))
 
-    def table(items):
-        return sorted(({**i, 'approved_days': round(i['approved_days'], 2)}
-                       for i in items.values()),
-                      key=lambda i: (-i['approved_days'], -i['requests'], i['name']))
+    def table(name):
+        items = [{**i, 'approved_days': round(i['approved_days'], 2)}
+                 for i in tables[name].values()]
+        if name == 'month':
+            return sorted(items, key=lambda i: i['key'])
+        if name == 'state':
+            order = list(STATE_LABELS)
+            return sorted(items, key=lambda i: order.index(i['key']))
+        return sorted(items, key=lambda i: (
+            -i['approved_days'], -i['requests'], i['name'] or ''))
+
+    def legacy(name):
+        # 1.8.0 shape, kept for apps that read by_type / by_department.
+        return [{'id': i['key'] or None, 'name': i['name'],
+                 'requests': i['requests'], 'approved_days': i['approved_days']}
+                for i in table(name)]
 
     now = now or fields.Datetime.now()
     return {
         'period': {'date_from': str(date_from), 'date_to': str(date_to)},
         'sort': sort,
+        'group_by': group_by,
         'totals': {
             'employees_in_scope': len(employees),
             'employees_with_requests': len(per_employee),
@@ -167,14 +243,16 @@ def compute_leave_stats(env, employees, date_from, date_to,
             'on_leave_today': len(set(Leave.search([
                 ('employee_id', 'in', employees.ids), ('state', '=', 'validate'),
                 ('date_from', '<=', now), ('date_to', '>=', now),
-            ]).mapped('employee_id').ids)),
+            ] + ([(type_field, 'in', leave_type_ids)] if leave_type_ids else [])
+            ).mapped('employee_id').ids)),
         },
         'by_state': [{'state': state, 'label': label,
                       'count': by_state[state]['count'],
                       'days': round(by_state[state]['days'], 2)}
                      for state, label in STATE_LABELS.items()],
-        'by_type': table(by_type),
-        'by_department': table(by_department),
+        'groups': table(group_by),
+        'by_type': legacy('leave_type'),
+        'by_department': legacy('department'),
         # A chart of more than two years of months is unreadable on a phone.
         'by_month': ([{'month': m, 'approved_days': round(by_month[m], 2)}
                       for m in months] if len(months) <= 24 else []),
@@ -195,10 +273,12 @@ class KormiLeaveStatsController(http.Controller):
 
     @http.route('/kormi/api/v1/leave/stats', type=JSON, auth='user')
     def stats(self, date_from=None, date_to=None, sort='approved_days',
-              limit=10, **kw):
+              limit=10, group_by='leave_type', leave_type_ids=None,
+              department_ids=None, employee_ids=None, with_options=False,
+              **kw):
         env = request.env
-        employees, scope = leave_stats_employees(env)
-        if employees is None:
+        scoped, scope = leave_stats_employees(env)
+        if scoped is None:
             return err('access_denied',
                        'You do not have access to time-off statistics.')
         today = fields.Date.context_today(env.user)
@@ -210,10 +290,20 @@ class KormiLeaveStatsController(http.Controller):
             return err('bad_period', 'Choose a range of five years or less.')
         if sort not in SORT_KEYS:
             sort = 'approved_days'
+        if group_by not in GROUP_BYS:
+            group_by = 'leave_type'
         try:
             limit = max(1, min(int(limit), 50))
         except (TypeError, ValueError):
             limit = 10
-        data = compute_leave_stats(env, employees, start, end, sort, limit)
+        types, departments, people = (
+            _ids(leave_type_ids), _ids(department_ids), _ids(employee_ids))
+        employees = narrow_employees(scoped, departments, people)
+        data = compute_leave_stats(env, employees, start, end, sort, limit,
+                                   leave_type_ids=types, group_by=group_by)
         data['scope'] = scope
+        data['filters'] = {'leave_type_ids': types, 'department_ids': departments,
+                           'employee_ids': people}
+        if with_options is True:
+            data['options'] = filter_options(env, scoped)
         return ok(data)
