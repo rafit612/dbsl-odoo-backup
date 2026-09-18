@@ -40,6 +40,7 @@ Features the client did not ask for, and places where the module differs from th
 | Rejected goods | Rework, downgrade, scrap or return to supplier, with the real stock documents and a signed decision |
 | Analysis | Dashboard with a dedicated **order status board** (8-stage pills, one row per order), production tracking per stage, wastage analysis (allowed against actual), vendor performance |
 | Look and feel | Monochromatic indigo + glass (frosted) design across every screen — dashboard, lists, forms, kanban — instead of the stock Odoo look; light and dark both supported |
+| Filters | Customer, style, season, manager and stage are type-to-find fields on the dashboard: type a few letters instead of scrolling a dropdown |
 | Navigation | Dashboard sidebar listing every screen the user may open, grouped by stage, with a type-to-find search box — so nobody has to learn the menu tree to reach a screen. It hides and shows on a button, and while it is open Odoo's own menu row is hidden (it comes back when the sidebar is closed, so navigation is never lost) |
 | Reports | 16 screen reports (list, pivot, export) and 17 PDF layouts |
 | Setup | One installation installs the apps, switches on settings, creates data and roles; Excel import templates |

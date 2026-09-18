@@ -157,3 +157,44 @@ class TestUi(HttpCase, GarmentCommon):
                 console.log('test successful');
             }, 250);
         """, login='admin', timeout=90)
+
+    def test_dashboard_filters_are_type_to_find(self):
+        """The customer / style / season / manager / stage filters are autocomplete fields:
+        typing narrows the list and picking one applies that filter."""
+        self.browser_js('/odoo/action-dotbd_garment_planning.action_management_overview', """
+            const started = Date.now();
+            const fail = (message) => { console.error(message); };
+            const type = (input, value) => {
+                input.value = value;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            };
+            const timer = setInterval(async () => {
+                const error = document.querySelector('.o_error_dialog, .gp-dashboard .alert-danger');
+                if (error) { clearInterval(timer); return fail(error.innerText); }
+                if (Date.now() - started > 30000) { clearInterval(timer); return fail('filters did not render'); }
+                const picks = document.querySelectorAll('.gp-filters .o-autocomplete--input');
+                if (picks.length !== 5) { return; }
+                clearInterval(timer);
+                const customer = picks[0];
+                customer.focus();
+                type(customer, 'abc');
+                await new Promise(r => setTimeout(r, 900));   // the component debounces
+                const shown = [...document.querySelectorAll('.o-autocomplete--dropdown-item')]
+                    .map(li => li.innerText.trim()).filter(Boolean);
+                if (!shown.length) { return fail('typing showed no suggestions'); }
+                const customers = shown.filter(label => label !== 'All');
+                if (!customers.length) { return fail('no customer matched "abc"'); }
+                if (!customers.every(label => label.toLowerCase().includes('abc'))) {
+                    return fail('suggestions were not filtered: ' + customers.join(', '));
+                }
+                // picking one keeps it in the field
+                const wanted = customers[0];
+                [...document.querySelectorAll('.o-autocomplete--dropdown-item')]
+                    .find(li => li.innerText.trim() === wanted).click();
+                await new Promise(r => setTimeout(r, 600));
+                if (customer.value !== wanted) {
+                    return fail('field shows "' + customer.value + '" instead of "' + wanted + '"');
+                }
+                console.log('test successful');
+            }, 250);
+        """, login='admin', timeout=90)

@@ -1,6 +1,6 @@
 # Management dashboard
 
-Open **Garments → Dashboard** after upgrading `dotbd_garment_planning` to 19.0.3.24.0.
+Open **Garments → Dashboard** after upgrading `dotbd_garment_planning` to 19.0.3.25.0.
 The previous stage board remains under **Planning → Order Board**.
 
 ## Look and feel
@@ -44,6 +44,10 @@ On a narrow screen the sidebar moves above the dashboard as a short scrollable b
 
 ## Run a management review
 1. Select created-date or promised-delivery date, then a date range.
+   **Customer, Style, Season, Manager and Stage are type-to-find fields**: start typing and the
+   list narrows to what matches — a factory with three hundred customers never has to scroll a
+   dropdown. Arrow keys and Enter work; pick **All** at the top of the list to clear that filter.
+   Press **Apply filters** when the selection is right.
 2. Optionally narrow by customer, style, season, production manager, stage and status.
 3. Choose the comparison grouping and press **Apply filters**.
 4. Review overdue deliveries, pieces awaiting production and pieces ready to ship.

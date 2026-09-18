@@ -4,6 +4,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadBundle } from "@web/core/assets";
 import { browser } from "@web/core/browser/browser";
+import { AutoComplete } from "@web/core/autocomplete/autocomplete";
 
 const NAV_OPEN_KEY = "gp_dashboard_nav_open";
 
@@ -48,7 +49,7 @@ class GarmentChart extends Component {
 }
 class GarmentDashboard extends Component {
     static template = "dotbd_garment_planning.Dashboard";
-    static components = { GarmentChart };
+    static components = { GarmentChart, AutoComplete };
     static props = ["*"];
     setup() {
         this.orm = useService("orm");
@@ -92,6 +93,35 @@ class GarmentDashboard extends Component {
         if (this.state.auto) this.timer = setInterval(() => this.refresh(), 60000);
     }
     number(value) { return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value || 0); }
+
+    // --- Filters ----------------------------------------------------------
+    // Customer, style, season, manager and stage are type-to-find fields rather than plain
+    // dropdowns: a factory with a few hundred customers cannot scroll a <select>. Odoo's own
+    // AutoComplete is reused, so keyboard navigation and positioning behave like the rest of Odoo.
+    filterOptions(key) { return (this.state.data && this.state.data.options[key]) || []; }
+    filterLabel(key) {
+        const current = this.state.filters[key];
+        if (!current) return "";
+        const chosen = this.filterOptions(key).find((o) => String(o.id) === String(current));
+        return chosen ? chosen.name : "";
+    }
+    filterSources(key) {
+        return [{
+            options: (request) => {
+                const typed = (request || "").trim().toLowerCase();
+                const matches = typed
+                    ? this.filterOptions(key).filter((o) => o.name.toLowerCase().includes(typed))
+                    : this.filterOptions(key);
+                const options = matches.slice(0, 50).map((o) => ({
+                    label: o.name,
+                    onSelect: () => { this.state.filters[key] = String(o.id); },
+                }));
+                // always a way back to no filter, and never a silently empty dropdown
+                options.unshift({ label: "All", onSelect: () => { this.state.filters[key] = ""; } });
+                return options;
+            },
+        }];
+    }
 
     // --- Navigation -------------------------------------------------------
     // Built from the web client's own menu tree, so the sidebar always lists exactly the screens

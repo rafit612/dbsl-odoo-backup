@@ -25,7 +25,8 @@
         <label>Quick range<select t-on-change="preset"><option value="">All dates</option><option value="month">This month</option><option value="30">Last 30 days</option></select></label>
         <label>From<input type="date" t-model="state.filters.date_from"/></label><label>To<input type="date" t-model="state.filters.date_to"/></label>
         <t t-foreach="[{key:'partner_id',label:'Customer'},{key:'style_id',label:'Style'},{key:'season_id',label:'Season'},{key:'production_manager_id',label:'Manager'},{key:'current_stage',label:'Stage'}]" t-as="filter" t-key="filter.key">
-            <label><t t-esc="filter.label"/><select t-model="state.filters[filter.key]"><option value="">All</option><t t-if="state.data"><option t-foreach="state.data.options[filter.key]" t-as="option" t-key="option.id" t-att-value="option.id" t-esc="option.name"/></t></select></label>
+            <label><t t-esc="filter.label"/><AutoComplete value="filterLabel(filter.key)" placeholder="'All'"
+                    sources="filterSources(filter.key)" class="'gp-filter-pick'" autoSelect="true"/></label>
         </t>
         <label>Status<select t-model="state.filters.state"><option value="">All active revisions</option><option value="running">Running</option><option value="done">Closed</option><option value="draft">Draft</option></select></label>
         <label>Compare by<select t-model="state.filters.group_by"><option value="current_stage">Stage</option><option value="partner_id">Customer</option><option value="style_id">Style</option><option value="season_id">Season</option><option value="production_manager_id">Manager</option></select></label>

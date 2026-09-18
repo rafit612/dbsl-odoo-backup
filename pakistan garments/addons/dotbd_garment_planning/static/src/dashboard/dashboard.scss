@@ -73,6 +73,10 @@
     label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; }
     input:not([type=checkbox]), select { width: 100%; min-height: 36px; border: 1px solid var(--gp-input-border); background: var(--gp-surface-solid); color: var(--gp-ink); border-radius: 8px; padding: 6px 9px; }
     option { background: var(--gp-surface-solid); color: var(--gp-ink); }
+    // type-to-find filter fields (Odoo's AutoComplete) must fill the label like the plain selects did
+    .o-autocomplete { width: 100%;
+        .o-autocomplete--input { width: 100%; }
+    }
     .gp-scope { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 16px 0 8px; font-size: 12px; label { flex-direction: row; align-items: center; } }
     .gp-note { font-size: 12px; line-height: 1.6; color: var(--gp-muted); }
     .gp-kpis { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; margin: 18px 0 10px; }

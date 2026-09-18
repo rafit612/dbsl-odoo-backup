@@ -217,6 +217,11 @@ Module version 19.0.3.2.0, 126 automated tests green, fresh install verified.
   rules, archived flag) instead of trusting it; an unusable product raises a message naming it; and the order step
   refuses with a readable error listing the products that are not garments. Test:
   `test_load_when_a_product_already_uses_the_demo_reference`
+- [x] **Type-to-find dashboard filters** (19.0.3.25.0): customer, style, season, manager and stage became
+  autocomplete fields — a plain `<select>` is unusable once a factory has a few hundred customers. Reuses
+  Odoo's `AutoComplete` rather than a hand-rolled combobox, so keyboard navigation and positioning stay
+  upstream behaviour; *All* is always the first option so the filter can be cleared. The short fixed-choice
+  fields stay dropdowns on purpose.
 - [x] **Sidebar hide/show + Odoo menu row hidden** (19.0.3.24.0): the sidebar folds away from a header
   button (remembered per browser), and while it is open the module hides Odoo's own menu row, which is
   what users called complicated. The two are linked deliberately: hiding the sidebar brings the menu row
