@@ -1,25 +1,44 @@
 {
-    'name': 'Garments Planning & Production',
-    'version': '19.0.3.25.0',
+    'name': 'Garment Manufacturing ERP: Yarn, Knitting, Dyeing, Cutting & Export Planning',
+    'version': '19.0.3.26.0',
     'category': 'Manufacturing/Manufacturing',
-    'summary': 'Sales-order driven yarn, knitting, Time & Action, dyeing, cutting and final BOM planning',
+    'summary': 'Garment and apparel manufacturing ERP for knitwear exporters: yarn requirement, knitting and dyeing subcontracting, Time & Action calendar, cutting reconciliation, costing, packing list and export documents',
     'description': """
-Garments planning layer on standard Odoo documents.
+Garment manufacturing ERP for knitwear and apparel exporters, built on standard Odoo documents.
+
+Search terms: garment manufacturing, apparel production, textile ERP, knitwear, knitting,
+dyeing, yarn requirement, fabric planning, cutting plan, Time and Action calendar, T&A,
+BOM costing, subcontracting, dye mill, knitter, sampling, lab dip, fabric roll, GSM,
+export packing list, carton, CBM, letter of credit, buyer order, colour and size matrix,
+merchandiser, production planning, RMG, sewing, embroidery, printing, wastage.
 
 A confirmed sales order for a garment style (colour x size variants) creates a Garment Plan,
 an order project from the Time & Action template, and draft manufacturing orders per variant.
-Five planning stages then create and follow standard documents:
+Eight planning stages then create and follow standard documents:
 
-* Yarn & grey fabric: yarn requirement, stock check, RFQs, fabric BOM, knitting in-house or subcontracted
-* Time & Action: project tasks with working-day dates, actuals and delay days
-* Dyeing: lab dips, dye-mill subcontracting per colour, shortage, rejection and wastage
-* Cutting: colour x size cutting, size-wise consumption, reconciliation, posting to production orders
-* Final BOM: fabric per variant, accessory rules, approval and release of production orders
+* Yarn & grey fabric: yarn requirement by count and yield, bag rounding, stock check, RFQs,
+  fabric BOM, knitting in-house or subcontracted to a knitter
+* Time & Action: project tasks with working-day dates, actuals and delay days, Gantt
+* Dyeing: approved lab dips, dye-mill subcontracting per colour, shortage, rejection, wastage
+* Cutting: colour x size cutting, size-wise consumption, reconciliation, posting to production
+* Final BOM: fabric per variant, eight accessory calculation methods, multi-level costing
+* Embroidery / printing: optional vendor stage with pieces sent, received and rejected
+* Production: standard manufacturing orders, work orders and quality checks
+* Packing & export: carton numbering, net and gross weight, CBM, export packing list
+
+Material accountability: yarn bag register against the spinner's standard weight, yarn
+allocation to a knitter with expected yield, yarn returns, fabric roll register with GSM,
+width and shrinkage tolerance, rejected-goods decisions, nine quality checkpoints.
+
+Management dashboard with an order status board, six charts, sidebar navigation and a
+summary PDF. Thirteen roles. Seventeen PDF layouts. International: no country, currency
+or tax is hard-coded.
 
 Installing the module installs every required app, switches on the needed settings,
 creates starting data and gives users role-based access.
 """,
-    'author': 'Dot BD Solutions Limited',
+    'author': 'Dot BD Solutions Limited, Rafiur Rahman Rafit',
+    'maintainer': 'Rafiur Rahman Rafit',
     'website': 'https://dotbdsolutions.com',
     'depends': [
         # Sales
@@ -95,6 +114,10 @@ creates starting data and gives users role-based access.
         ],
         'web.report_assets_common': ['dotbd_garment_planning/static/src/dashboard/reports.scss'],
     },
+    'images': ['static/description/banner.png'],
+    'price': 699.00,
+    'currency': 'USD',
+    'support': 'rafit@dotbdsolutions.com',
     'post_init_hook': 'post_init_hook',
     'installable': True,
     'application': True,

@@ -217,6 +217,12 @@ Module version 19.0.3.2.0, 126 automated tests green, fresh install verified.
   rules, archived flag) instead of trusting it; an unusable product raises a message naming it; and the order step
   refuses with a readable error listing the products that are not garments. Test:
   `test_load_when_a_product_already_uses_the_demo_reference`
+- [x] **Store listing, pricing and positioning** (19.0.3.26.0): researched the comparable modules on the Apps
+  Store (a free official industry package; small paid add-ons around USD 16-115; full verticals at USD 1,100-2,200)
+  and priced this one at **USD 699** — above the add-ons it clearly outclasses, below the established verticals,
+  since we have no download history yet. Module renamed for search, description rewritten around real search terms,
+  `price` / `currency` / `support` / `images` manifest keys added. Store page gained a flow diagram and a
+  positioning section that compares against *categories* of alternative rather than naming anyone.
 - [x] **Type-to-find dashboard filters** (19.0.3.25.0): customer, style, season, manager and stage became
   autocomplete fields — a plain `<select>` is unusable once a factory has a few hundred customers. Reuses
   Odoo's `AutoComplete` rather than a hand-rolled combobox, so keyboard navigation and positioning stay
