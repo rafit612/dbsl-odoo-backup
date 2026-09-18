@@ -51,6 +51,7 @@
     // Sidebar navigation: every screen this user may open, grouped the way the menus group them,
     // so nobody has to hunt through menu → submenu to reach a stage.
     .gp-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .gp-body-wide { grid-template-columns: minmax(0, 1fr); }   // sidebar hidden: give the dashboard the full width
     .gp-nav { position: sticky; top: 0; max-height: calc(100vh - 210px); overflow: auto;
         background: var(--gp-surface); backdrop-filter: blur(var(--gp-glass-blur)); -webkit-backdrop-filter: blur(var(--gp-glass-blur));
         border: 1px solid var(--gp-glass-border); border-radius: var(--gp-radius); padding: 16px;
@@ -171,3 +172,13 @@
     .badge.text-bg-warning { background: var(--gp-warning-soft) !important; color: var(--gp-warning) !important; }
     .badge.text-bg-danger { background: var(--gp-danger-soft) !important; color: var(--gp-danger) !important; }
 }
+
+// The dashboard sidebar replaces Odoo's menu row, which users found hard to navigate. The class is
+// put on <body> only while the dashboard is open AND the sidebar is showing, and removed when the
+// sidebar is hidden or the user leaves the dashboard, so there is never a screen with no way out.
+// Only the menu entries go: the app switcher, the brand and the systray stay where users expect them
+// (navbar.xml: .o_menu_brand, .o_menu_toggle, .o_menu_systray are separate from .o_menu_sections).
+// !important is needed, not lazy: the element carries Bootstrap's `d-flex` utility
+// (navbar.xml:148 `class="o_menu_sections d-flex ..."`), which is itself `display: flex !important`.
+body.gp-hide-app-menu .o_main_navbar .o_menu_sections,
+body.gp-hide-app-menu .o_main_navbar .o_menu_sections_more { display: none !important; }

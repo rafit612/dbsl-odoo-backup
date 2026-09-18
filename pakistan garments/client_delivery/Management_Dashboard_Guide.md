@@ -1,6 +1,6 @@
 # Management dashboard
 
-Open **Garments → Dashboard** after upgrading `dotbd_garment_planning` to 19.0.3.22.0.
+Open **Garments → Dashboard** after upgrading `dotbd_garment_planning` to 19.0.3.24.0.
 The previous stage board remains under **Planning → Order Board**.
 
 ## Look and feel
@@ -32,6 +32,13 @@ the dashboard carries its own **sidebar** down the left:
 - The sidebar shows only what **your role** may open: a user without the costing role never sees
   the costing screens there, because it is built from the same menu permissions Odoo already applies.
 - It is there even while the figures are still loading, so it works as a launcher regardless.
+- **Hide menu / Show menu** (top right) folds the sidebar away and gives the dashboard the full
+  width; the choice is remembered on that computer.
+
+While the sidebar is open, **Odoo's own row of menus at the top is hidden** — the sidebar already
+lists the same screens, and users told us the menu → submenu row was the confusing part. Hide the
+sidebar and the top menus come straight back, so there is never a screen with no way out. The app
+switcher, the *Garments* name and the icons on the right never move.
 
 On a narrow screen the sidebar moves above the dashboard as a short scrollable block.
 

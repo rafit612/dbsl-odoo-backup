@@ -1,8 +1,11 @@
 /** @odoo-module **/
-import { Component, onWillStart, onWillUnmount, useEffect, useRef, useState } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, useEffect, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadBundle } from "@web/core/assets";
+import { browser } from "@web/core/browser/browser";
+
+const NAV_OPEN_KEY = "gp_dashboard_nav_open";
 
 const COLORS = ["#147d78", "#4e77bf", "#e0a238", "#9c6fb6", "#d16b67", "#61998e", "#596579", "#8fa449", "#b98058"];
 class GarmentChart extends Component {
@@ -52,9 +55,14 @@ class GarmentDashboard extends Component {
         this.action = useService("action");
         this.menus = useService("menu");
         this.state = useState({ data: null, loading: true, error: "", auto: false,
-            filters: this.defaults(), query: "", navQuery: "" });
+            filters: this.defaults(), query: "", navQuery: "", navOpen: this.storedNavOpen() });
+        onMounted(() => this.syncAppMenu());
         onWillStart(async () => { await loadBundle("web.chartjs_lib"); await this.refresh(); });
-        onWillUnmount(() => { clearInterval(this.timer); this.dead = true; });
+        onWillUnmount(() => {
+            clearInterval(this.timer);
+            this.dead = true;
+            document.body.classList.remove("gp-hide-app-menu");  // other screens keep Odoo's menus
+        });
     }
     defaults() { return {date_basis: "create_date", date_from: "", date_to: "", partner_id: "", style_id: "", season_id: "", production_manager_id: "", state: "", current_stage: "", group_by: "current_stage"}; }
     async refresh() {
@@ -109,6 +117,23 @@ class GarmentDashboard extends Component {
             if (shown.length) sections.push({ id: category.id, name: category.name, items: shown });
         }
         return sections;
+    }
+    // While the sidebar is open it replaces Odoo's menu row, which the factory found hard to
+    // navigate. Hiding both at once would leave no way out, so the menus come back when it is closed.
+    storedNavOpen() {
+        try { return browser.localStorage.getItem(NAV_OPEN_KEY) !== "0"; } catch { return true; }
+    }
+    syncAppMenu() {
+        document.body.classList.toggle("gp-hide-app-menu", this.state.navOpen);
+        // the navbar fits its menus to the space it has and only recomputes on resize
+        // (navbar.js:48 `useExternalListener(window, "resize", debouncedAdapt)`), so showing the
+        // menus again without this leaves the last entry overlapping the systray
+        browser.dispatchEvent(new Event("resize"));
+    }
+    toggleNav() {
+        this.state.navOpen = !this.state.navOpen;
+        try { browser.localStorage.setItem(NAV_OPEN_KEY, this.state.navOpen ? "1" : "0"); } catch { /* private window */ }
+        this.syncAppMenu();
     }
     get navCount() { return this.navSections.reduce((total, section) => total + section.items.length, 0); }
     openMenu(menu) { return this.menus.selectMenu(menu); }

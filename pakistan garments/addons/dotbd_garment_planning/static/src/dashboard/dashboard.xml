@@ -5,10 +5,10 @@
 <div class="gp-dashboard" t-att-aria-busy="state.loading">
     <header class="gp-hero">
         <div><span class="gp-eyebrow">GARMENTS · MANAGEMENT OVERVIEW</span><h1>Your factory, at a glance</h1><p>Follow production. Resolve delays. Keep deliveries moving.</p></div>
-        <div class="gp-actions"><button class="btn btn-light" t-on-click="refresh" t-att-disabled="state.loading"><i class="fa fa-refresh me-2"/>Refresh</button><button class="btn btn-outline-light" t-on-click="print" t-att-disabled="!state.data || state.loading">Summary PDF</button></div>
+        <div class="gp-actions"><button class="btn btn-outline-light" t-on-click="toggleNav" t-att-aria-expanded="state.navOpen" aria-controls="gp_nav"><i class="fa fa-bars me-2"/><t t-esc="state.navOpen ? 'Hide menu' : 'Show menu'"/></button><button class="btn btn-light" t-on-click="refresh" t-att-disabled="state.loading"><i class="fa fa-refresh me-2"/>Refresh</button><button class="btn btn-outline-light" t-on-click="print" t-att-disabled="!state.data || state.loading">Summary PDF</button></div>
     </header>
-    <div class="gp-body">
-    <aside class="gp-nav" aria-label="Garments navigation">
+    <div t-attf-class="gp-body {{ state.navOpen ? '' : 'gp-body-wide' }}">
+    <aside t-if="state.navOpen" id="gp_nav" class="gp-nav" aria-label="Garments navigation">
         <label class="gp-nav-search">Go to a screen
             <input type="search" placeholder="Type to find…" t-model="state.navQuery" t-on-keydown="navEnter"/>
         </label>

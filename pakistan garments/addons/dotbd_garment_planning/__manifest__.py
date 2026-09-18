@@ -1,6 +1,6 @@
 {
     'name': 'Garments Planning & Production',
-    'version': '19.0.3.23.0',
+    'version': '19.0.3.24.0',
     'category': 'Manufacturing/Manufacturing',
     'summary': 'Sales-order driven yarn, knitting, Time & Action, dyeing, cutting and final BOM planning',
     'description': """

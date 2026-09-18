@@ -124,6 +124,22 @@ class TestUi(HttpCase, GarmentCommon):
                 const items = document.querySelectorAll('.gp-nav .gp-nav-item');
                 if (groups.length < 8 || items.length < 20) { return; }
                 clearInterval(timer);
+                const menuRow = () => document.querySelector('.o_main_navbar .o_menu_sections');
+                const hidden = (el) => !el || getComputedStyle(el).display === 'none';
+                // with the sidebar open, Odoo's own menu row is out of the way
+                if (!hidden(menuRow())) { return fail('the app menu row is still showing'); }
+                // hiding the sidebar must bring the menu row back, never leave the user stranded
+                const toggle = [...document.querySelectorAll('.gp-hero button')]
+                    .find(b => b.innerText.trim() === 'Hide menu');
+                if (!toggle) { return fail('no Hide menu button'); }
+                toggle.click();
+                await new Promise(r => setTimeout(r, 400));
+                if (document.querySelector('.gp-nav')) { return fail('sidebar did not hide'); }
+                if (hidden(menuRow())) { return fail('hiding the sidebar left no navigation at all'); }
+                [...document.querySelectorAll('.gp-hero button')]
+                    .find(b => b.innerText.trim() === 'Show menu').click();
+                await new Promise(r => setTimeout(r, 400));
+                if (!document.querySelector('.gp-nav')) { return fail('sidebar did not come back'); }
                 // the search box narrows the list to matching screens
                 const search = document.querySelector('.gp-nav-search input');
                 search.value = 'dyeing';

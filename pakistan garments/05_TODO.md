@@ -217,6 +217,13 @@ Module version 19.0.3.2.0, 126 automated tests green, fresh install verified.
   rules, archived flag) instead of trusting it; an unusable product raises a message naming it; and the order step
   refuses with a readable error listing the products that are not garments. Test:
   `test_load_when_a_product_already_uses_the_demo_reference`
+- [x] **Sidebar hide/show + Odoo menu row hidden** (19.0.3.24.0): the sidebar folds away from a header
+  button (remembered per browser), and while it is open the module hides Odoo's own menu row, which is
+  what users called complicated. The two are linked deliberately: hiding the sidebar brings the menu row
+  back, so no combination leaves a screen without navigation. Two real bugs the browser test caught first:
+  the rule needs `!important` (Bootstrap's `d-flex` on the same element is `!important`), and the navbar
+  only refits its menus on `resize` (`navbar.js:48`), so unhiding without dispatching one leaves the last
+  menu overlapping the systray.
 - [x] **Dashboard sidebar + search navigation** (19.0.3.23.0): users found Odoo's menu → submenu tree
   slow to learn, so the dashboard carries its own sidebar — every screen the user may open, grouped by
   the same stage categories as the menus, plus a type-to-find search box (Enter opens the first match).
