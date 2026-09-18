@@ -1,0 +1,143 @@
+from odoo.tests import HttpCase, tagged
+
+from .common import GarmentCommon
+
+WAIT_FOR_VIEW = """
+    const selector = %r;
+    const started = Date.now();
+    const timer = setInterval(() => {
+        if (document.querySelector('.o_error_dialog')) {
+            clearInterval(timer);
+            console.error('error dialog: ' + document.querySelector('.o_error_dialog').innerText);
+        } else if (document.querySelector(selector)) {
+            clearInterval(timer);
+            console.log('test successful');
+        } else if (Date.now() - started > 25000) {
+            clearInterval(timer);
+            console.error('view did not render: ' + selector);
+        }
+    }, 200);
+"""
+
+
+@tagged('post_install', '-at_install')
+class TestUi(HttpCase, GarmentCommon):
+    """Every garment screen renders in the web client without a JavaScript or server error."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.order, cls.plan = cls.confirmed_plan()
+        cls.plan.action_generate_stage_plans()
+        cls.plan.final_bom_ids.action_generate_bom()
+
+    def _open(self, path, selector):
+        self.browser_js(path, WAIT_FOR_VIEW % selector, login='admin', timeout=90)
+
+    def test_planning_screens(self):
+        plan = self.plan
+        screens = [
+            ('/odoo/action-dotbd_garment_planning.action_garment_plan', '.o_list_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_plan?view_type=kanban', '.o_kanban_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_plan?view_type=gantt', '.o_gantt_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_plan/%s' % plan.id, '.o_form_view .o_notebook'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_fabric_plan/%s' % plan.fabric_plan_ids.id, '.o_form_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_fabric_plan?view_type=gantt', '.o_gantt_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_dyeing_plan/%s' % plan.dyeing_plan_ids.id, '.o_form_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_dyeing_plan?view_type=gantt', '.o_gantt_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_cutting_plan/%s' % plan.cutting_plan_ids.id, '.o_form_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_final_bom/%s' % plan.final_bom_ids.id, '.o_form_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_tna', '.o_list_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_tna?view_type=gantt', '.o_gantt_view'),
+        ]
+        for path, selector in screens:
+            with self.subTest(path=path):
+                self._open(path, selector)
+
+    def test_report_and_config_screens(self):
+        screens = [
+            ('/odoo/action-dotbd_garment_planning.action_garment_production_planning', '.o_list_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_yarn_requirement?view_type=pivot', '.o_pivot_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_yarn_procurement', '.o_view_controller'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_dye_mill_report', '.o_pivot_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_cutting_report?view_type=pivot', '.o_pivot_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_bom_cost', '.o_pivot_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_loss_formula', '.o_list_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_accessory_rule', '.o_list_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_lab_dip', '.o_list_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_tna_template', '.o_list_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_demo_wizard', '.o_dialog .o_form_view'),
+            ('/odoo/action-dotbd_garment_planning.action_garment_config_settings', '.o_setting_container'),
+            ('/odoo/sales/%s' % self.order.id, '.o_form_view .o_notebook'),
+            ('/odoo/action-product.product_template_action/%s' % self.polo.id, '.o_form_view .o_notebook'),
+        ]
+        for path, selector in screens:
+            with self.subTest(path=path):
+                self._open(path, selector)
+
+    def test_profitability_dashboard(self):
+        action = self.plan.action_view_profitability()
+        self.assertEqual(action['res_model'], 'project.update')
+        self.browser_js('/odoo/project/%s/project-dashboard' % self.plan.project_id.id,
+                        WAIT_FOR_VIEW % '.o_rightpanel', login='admin', timeout=90)
+
+    def test_real_pdf(self):
+        """wkhtmltopdf fetches the report assets from the running server, so this lives in the HttpCase."""
+        self.plan.final_bom_ids.action_compute_cost()
+        Report = self.env['ir.actions.report'].with_context(force_report_rendering=True)
+        for xmlid, records in (
+            ('dotbd_garment_planning.action_report_garment_order_status', self.plan),
+            ('dotbd_garment_planning.action_report_garment_bom_cost', self.plan.final_bom_ids),
+        ):
+            pdf, _type = Report._render_qweb_pdf(xmlid, records.ids)
+            self.assertTrue(pdf.startswith(b'%PDF'), xmlid)
+
+    def test_management_overview(self):
+        self.browser_js('/odoo/action-dotbd_garment_planning.action_management_overview', """
+            const started = Date.now();
+            const timer = setInterval(() => {
+                const error = document.querySelector('.o_error_dialog, .gp-dashboard .alert-danger');
+                if (error) { clearInterval(timer); console.error(error.innerText); }
+                else if (document.querySelectorAll('.gp-chart canvas').length === 6 && document.querySelectorAll('.gp-kpi').length === 6) {
+                    clearInterval(timer); console.log('test successful');
+                } else if (Date.now()-started > 30000) { clearInterval(timer); console.error('Management overview did not render'); }
+            }, 250);
+        """, login='admin', timeout=90)
+
+    def test_management_pdf(self):
+        pdf, _ = self.env['ir.actions.report'].with_context(force_report_rendering=True)._render_qweb_pdf(
+            'dotbd_garment_planning.action_report_management_overview', self.plan.ids,
+            data={'filters': {'partner_id': self.customer.id}})
+        self.assertTrue(pdf.startswith(b'%PDF'))
+
+    def test_dashboard_sidebar_navigation(self):
+        """The sidebar lists the garment screens by category, the search box narrows them,
+        and clicking one actually opens that screen."""
+        self.browser_js('/odoo/action-dotbd_garment_planning.action_management_overview', """
+            const started = Date.now();
+            const fail = (message) => { console.error(message); };
+            const timer = setInterval(async () => {
+                const error = document.querySelector('.o_error_dialog, .gp-dashboard .alert-danger');
+                if (error) { clearInterval(timer); return fail(error.innerText); }
+                if (Date.now() - started > 30000) { clearInterval(timer); return fail('sidebar did not render'); }
+                const groups = document.querySelectorAll('.gp-nav .gp-nav-group');
+                const items = document.querySelectorAll('.gp-nav .gp-nav-item');
+                if (groups.length < 8 || items.length < 20) { return; }
+                clearInterval(timer);
+                // the search box narrows the list to matching screens
+                const search = document.querySelector('.gp-nav-search input');
+                search.value = 'dyeing';
+                search.dispatchEvent(new Event('input', { bubbles: true }));
+                await new Promise(r => setTimeout(r, 400));
+                const shown = [...document.querySelectorAll('.gp-nav .gp-nav-item')];
+                if (!shown.length) { return fail('search matched nothing'); }
+                if (!shown.every(b => b.innerText.toLowerCase().includes('dyeing'))) {
+                    return fail('search left non-matching entries: ' + shown.map(b => b.innerText).join(', '));
+                }
+                // and clicking a result leaves the dashboard for that screen
+                shown[0].click();
+                await new Promise(r => setTimeout(r, 2500));
+                if (document.querySelector('.gp-dashboard')) { return fail('clicking a sidebar entry did not navigate'); }
+                console.log('test successful');
+            }, 250);
+        """, login='admin', timeout=90)

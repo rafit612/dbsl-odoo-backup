@@ -1,0 +1,272 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_cutting_plan_view_form" model="ir.ui.view">
+        <field name="name">garment.cutting.plan.form</field>
+        <field name="model">garment.cutting.plan</field>
+        <field name="arch" type="xml">
+            <form string="Cutting Plan" class="gp-garment-form">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_complete" type="object" string="Complete Cutting" class="btn-primary" invisible="state not in ('approved', 'started')" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_post_to_production" type="object" string="Post to Production Orders" invisible="state not in ('started', 'completed')" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_reconcile" type="object" string="Reconcile" invisible="state != 'completed'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state != 'approved'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('reconciled', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_generate_cut_pieces" type="object" string="Register Cut Pieces" invisible="state in ('draft', 'cancel')" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_print_pdf" type="object" string="PDF"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved,started,completed,reconciled"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="plan_id" readonly="id"/>
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="cutting_date"/>
+                        </group>
+                        <group string="Pieces">
+                            <field name="total_required"/>
+                            <field name="total_cut"/>
+                            <field name="total_good"/>
+                            <field name="total_excess"/>
+                            <field name="total_rejected"/>
+                        </group>
+                    </group>
+                    <group string="Fabric Reconciliation (kg)">
+                        <group>
+                            <field name="opening_kg" readonly="state == 'reconciled'"/>
+                            <field name="received_kg"/>
+                            <field name="available_kg"/>
+                        </group>
+                        <group>
+                            <field name="consumed_kg"/>
+                            <field name="wastage_kg" readonly="state == 'reconciled'"/>
+                            <field name="rejection_kg"/>
+                            <field name="remaining_kg" decoration-danger="remaining_kg &lt; 0"/>
+                        </group>
+                        <group string="Issue and Return">
+                            <field name="issued_kg" readonly="state == 'reconciled'"/>
+                            <field name="returned_kg" readonly="state == 'reconciled'"/>
+                            <field name="variance_kg" decoration-danger="variance_kg != 0"/>
+                        </group>
+                        <group string="Wastage against the Rule">
+                            <field name="allowed_wastage_pct"/>
+                            <field name="expected_wastage_kg"/>
+                            <field name="wastage_variance_kg" decoration-danger="wastage_variance_kg &gt; 0"/>
+                        </group>
+                    </group>
+                    <group string="Approval &amp; Changes" name="garment_audit">
+                        <group>
+                            <field name="approved_by_id"/>
+                            <field name="approved_date"/>
+                        </group>
+                        <group>
+                            <field name="change_reason" placeholder="Why a quantity or date was changed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Colour x Size" name="lines">
+                            <field name="line_ids" readonly="state in ('reconciled', 'cancel')">
+                                <list editable="bottom" create="false" decoration-muted="posted">
+                                    <field name="product_id" readonly="1"/>
+                                    <field name="colour_value_id"/>
+                                    <field name="size_value_id"/>
+                                    <field name="production_id" optional="show"/>
+                                    <field name="so_qty" sum="Total" readonly="not parent.can_edit_locked"/>
+                                    <field name="planned_cut_qty" sum="Total" readonly="not parent.can_edit_locked"/>
+                                    <field name="actual_cut_qty" sum="Total" readonly="posted or parent.state == 'draft'"/>
+                                    <field name="rejected_qty" sum="Total" readonly="posted or parent.state == 'draft'"/>
+                                    <field name="good_qty" sum="Total"/>
+                                    <field name="excess_qty" sum="Total"/>
+                                    <field name="short_qty" sum="Total" optional="show"/>
+                                    <field name="kg_per_piece" readonly="posted or not parent.can_edit_locked"/>
+                                    <field name="fabric_consumed_kg" sum="Total"/>
+                                    <field name="posted"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Markers" name="markers">
+                            <field name="marker_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="colour_value_id"/>
+                                    <field name="ratio_summary" decoration-warning="ratio_missing"/>
+                                    <field name="fabric_product_id" optional="hide"/>
+                                    <field name="marker_length_m"/>
+                                    <field name="marker_width_inch" optional="show"/>
+                                    <field name="layers"/>
+                                    <field name="marker_efficiency" optional="show"/>
+                                    <field name="pieces_per_layer"/>
+                                    <field name="total_pieces" sum="Total" decoration-danger="ratio_missing"/>
+                                    <field name="ratio_missing" column_invisible="1"/>
+                                    <field name="fabric_kg" sum="Total"/>
+                                    <field name="kg_per_piece"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                                <form string="Marker">
+                                    <div class="alert alert-warning" role="alert" invisible="not ratio_missing">
+                                        Add the size ratio below, otherwise this marker cuts 0 pieces.
+                                    </div>
+                                    <field name="ratio_missing" invisible="1"/>
+                                    <group>
+                                        <group>
+                                            <field name="name"/>
+                                            <field name="colour_value_id"/>
+                                            <field name="fabric_product_id"/>
+                                            <field name="marker_length_m"/>
+                                            <field name="marker_width_inch"/>
+                                        </group>
+                                        <group>
+                                            <field name="layers"/>
+                                            <field name="marker_efficiency"/>
+                                            <field name="pieces_per_layer"/>
+                                            <field name="total_pieces"/>
+                                            <field name="fabric_kg"/>
+                                            <field name="kg_per_piece"/>
+                                        </group>
+                                    </group>
+                                    <label for="ratio_line_ids" string="Size Ratio of One Layer"/>
+                                    <div class="text-muted small mb-2">
+                                        How many pieces of each size the marker holds in one layer — for example
+                                        S 1, M 2, L 1. Pieces per layer and pieces cut are calculated from it.
+                                    </div>
+                                    <field name="ratio_line_ids">
+                                        <list editable="bottom">
+                                            <field name="size_value_id"/>
+                                            <field name="pieces" sum="Pieces per Layer"/>
+                                        </list>
+                                    </field>
+                                    <field name="note" placeholder="Remarks"/>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Cut Pieces" name="cut_pieces" invisible="not cut_piece_ids">
+                            <group class="mb-2">
+                                <group>
+                                    <field name="cut_piece_count"/>
+                                    <field name="cut_piece_qty"/>
+                                </group>
+                            </group>
+                            <field name="cut_piece_ids">
+                                <list editable="bottom" multi_edit="1">
+                                    <field name="bundle_no"/>
+                                    <field name="colour_value_id"/>
+                                    <field name="size_value_id"/>
+                                    <field name="marker_id" optional="hide"/>
+                                    <field name="qty_pieces" sum="Total"/>
+                                    <field name="qty_returned" sum="Total" optional="show"/>
+                                    <field name="location_id"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_cutting_plan_view_list" model="ir.ui.view">
+        <field name="name">garment.cutting.plan.list</field>
+        <field name="model">garment.cutting.plan</field>
+        <field name="arch" type="xml">
+            <list string="Cutting Plans" class="gp-garment-list">
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="sale_order_id"/>
+                <field name="cutting_date"/>
+                <field name="total_required" sum="Total"/>
+                <field name="total_cut" sum="Total"/>
+                <field name="total_good" sum="Total"/>
+                <field name="total_rejected" sum="Total"/>
+                <field name="remaining_kg"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_cutting_plan_view_search" model="ir.ui.view">
+        <field name="name">garment.cutting.plan.search</field>
+        <field name="model">garment.cutting.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="sale_order_id"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('reconciled', 'cancel'))]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="create_date"/><filter name="gp_month" string="Month" context="{'group_by': 'create_date:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_cutting_plan" model="ir.actions.act_window">
+        <field name="name">Cutting Plans</field>
+        <field name="res_model">garment.cutting.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+
+    <!-- RPT-6 Cutting report -->
+    <record id="garment_cutting_plan_line_view_list_report" model="ir.ui.view">
+        <field name="name">garment.cutting.plan.line.list.report</field>
+        <field name="model">garment.cutting.plan.line</field>
+        <field name="arch" type="xml">
+            <list string="Cutting" create="false" edit="false" class="gp-garment-list">
+                <field name="cutting_plan_id"/>
+                <field name="plan_id"/>
+                <field name="product_id" optional="hide"/>
+                <field name="colour_value_id"/>
+                <field name="size_value_id"/>
+                <field name="so_qty" string="Required" sum="Total"/>
+                <field name="actual_cut_qty" string="Cut" sum="Total"/>
+                <field name="good_qty" sum="Total"/>
+                <field name="excess_qty" sum="Total"/>
+                <field name="rejected_qty" sum="Total"/>
+                <field name="fabric_consumed_kg" sum="Total"/>
+                <field name="posted" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_cutting_plan_line_view_pivot" model="ir.ui.view">
+        <field name="name">garment.cutting.plan.line.pivot</field>
+        <field name="model">garment.cutting.plan.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Cutting">
+                <field name="colour_value_id" type="row"/>
+                <field name="size_value_id" type="col"/>
+                <field name="actual_cut_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="garment_cutting_plan_line_view_search" model="ir.ui.view">
+        <field name="name">garment.cutting.plan.line.search</field>
+        <field name="model">garment.cutting.plan.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plan_id"/>
+                <field name="colour_value_id"/>
+                <field name="size_value_id"/>
+                <group>
+                    <filter name="group_plan" string="Garment Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="group_colour" string="Colour" context="{'group_by': 'colour_value_id'}"/>
+                    <filter name="group_size" string="Size" context="{'group_by': 'size_value_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garment_cutting_report" model="ir.actions.act_window">
+        <field name="name">Cutting</field>
+        <field name="res_model">garment.cutting.plan.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="view_id" ref="garment_cutting_plan_line_view_list_report"/>
+    </record>
+</odoo>

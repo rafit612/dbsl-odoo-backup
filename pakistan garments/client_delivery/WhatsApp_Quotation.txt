@@ -1,0 +1,42 @@
+Assalamu Alaikum bhai,
+
+Here is my quotation for the *Garments Planning & Production module (Odoo 19 Enterprise)*.
+
+*What you get*
+✅ One module covering the full flow in your client's document: Sales Order → Yarn & Grey Fabric → Time & Action → Dyeing → Cutting → Final BOM → Production → Delivery
+✅ One install sets up all apps, settings and user roles
+✅ Every purchase, subcontract, stock and production document linked to the order, so profit per order comes from standard Odoo
+✅ Full source code, deployment on Odoo.sh or your server, user guide and one training session for your team
+
+*Already built and tested*
+The module is already working on Odoo 19 Enterprise: one order of 1,000 polo shirts was taken from sales order to invoice and profit, with 76 automated tests passing and 123 screenshots. Live demo available.
+
+*Packages (fixed price)*
+🔹 *Essential – USD 3,200*
+All 5 stages, delivery control, 8 on-screen reports, core tests, 2 weeks acceptance support
+🔹 *Complete – USD 3,600* (recommended)
+Everything in Essential + PDF reports, full BOM cost report, full test suite, 4 weeks acceptance support
+
+*Timeline*
+4 weeks to deliver + 4 weeks of testing support for your client
+
+*Payment*
+40% on signing · 40% at handover (week 4) · 20% after acceptance (or 15 days after handover)
+Payment channel: bank transfer, Wise or Payoneer – to be agreed
+
+*Terms*
+• White label: you can present it under your company name
+• 60 days free bug fixing after handover
+• Not included: Odoo subscription/hosting, data entry, export documents, payroll
+
+*What I need to start*
+1. Answers to the open points (mainly the yarn/fabric formulas) within 2 working days
+2. Odoo 19 Enterprise database access
+3. Client master data in the provided Excel templates
+
+Full quotation PDF attached.
+
+Rafiur Rahman Rafit
+Freelance Odoo Developer (remote)
+📞 +8801558255612
+✉️ rafiurrahmanrafit@gmail.com

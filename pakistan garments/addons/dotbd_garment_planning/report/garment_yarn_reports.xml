@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Yarn allocation to knitting (client blueprint point 14) -->
+    <record id="action_report_garment_yarn_allocation" model="ir.actions.report">
+        <field name="name">Yarn Allocation</field>
+        <field name="model">garment.yarn.allocation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_yarn_allocation</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_yarn_allocation</field>
+        <field name="print_report_name">'Yarn Allocation - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_yarn_allocation"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_yarn_allocation">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3>Yarn Allocation — <span t-field="o.name"/></h3>
+                        <p>
+                            <strong>Garment Plan:</strong> <span t-field="o.plan_id"/> ·
+                            <strong>Yarn &amp; Fabric Plan:</strong> <span t-field="o.fabric_plan_id"/> ·
+                            <strong>Knitter:</strong> <span t-field="o.knitter_id"/> ·
+                            <strong>Issued On:</strong> <span t-field="o.allocation_date"/> ·
+                            <strong>Status:</strong> <span t-field="o.state"/>
+                        </p>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Yarn</th><th class="text-end">Allocated KG</th>
+                                <th class="text-end">Allowed Wastage %</th><th class="text-end">Expected Fabric</th>
+                                <th class="text-end">Actual Fabric</th><th class="text-end">Actual Wastage</th>
+                                <th class="text-end">Variance</th><th>Remarks</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-field="line.product_id"/></td>
+                                    <td class="text-end"><span t-field="line.allocated_kg"/></td>
+                                    <td class="text-end"><span t-field="line.allowed_wastage_pct"/></td>
+                                    <td class="text-end"><span t-field="line.expected_output_kg"/></td>
+                                    <td class="text-end"><span t-field="line.actual_output_kg"/></td>
+                                    <td class="text-end"><span t-field="line.actual_wastage_kg"/></td>
+                                    <td class="text-end"><span t-field="line.variance_kg"/></td>
+                                    <td><span t-field="line.note"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr class="fw-bold">
+                                <td>Total</td>
+                                <td class="text-end"><span t-field="o.allocated_kg"/></td>
+                                <td/>
+                                <td class="text-end"><span t-field="o.expected_output_kg"/></td>
+                                <td class="text-end"><span t-field="o.actual_output_kg"/></td>
+                                <td/>
+                                <td class="text-end"><span t-field="o.variance_kg"/></td>
+                                <td/>
+                            </tr></tfoot>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Yarn return from a subcontractor (client blueprint point 18) -->
+    <record id="action_report_garment_yarn_return" model="ir.actions.report">
+        <field name="name">Yarn Return</field>
+        <field name="model">garment.yarn.return</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_yarn_return</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_yarn_return</field>
+        <field name="print_report_name">'Yarn Return - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_garment_yarn_return"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_yarn_return">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3>Yarn Return — <span t-field="o.name"/></h3>
+                        <p>
+                            <strong>Returned by:</strong> <span t-field="o.vendor_id"/> ·
+                            <strong>Garment Plan:</strong> <span t-field="o.plan_id"/> ·
+                            <strong>Date:</strong> <span t-field="o.return_date"/> ·
+                            <strong>Reason:</strong> <span t-field="o.reason"/> ·
+                            <strong>Status:</strong> <span t-field="o.state"/>
+                        </p>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Yarn</th><th>Lot / Batch</th><th class="text-end">Returned KG</th><th>Remarks</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-field="line.product_id"/></td>
+                                    <td><span t-field="line.lot_id"/></td>
+                                    <td class="text-end"><span t-field="line.qty"/></td>
+                                    <td><span t-field="line.note"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr class="fw-bold">
+                                <td colspan="2">Total</td>
+                                <td class="text-end"><span t-field="o.returned_kg"/></td>
+                                <td/>
+                            </tr></tfoot>
+                        </table>
+                        <p t-if="o.picking_id">Transfer: <span t-field="o.picking_id"/></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Bag register (client blueprint point 13) -->
+    <record id="action_report_garment_bag_register" model="ir.actions.report">
+        <field name="name">Yarn Bag Register</field>
+        <field name="model">garment.fabric.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_bag_register</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_bag_register</field>
+        <field name="print_report_name">'Bag Register - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_garment_fabric_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_bag_register">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3>Yarn Bag Register — <span t-field="o.name"/></h3>
+                        <p>
+                            <strong>Garment Plan:</strong> <span t-field="o.plan_id"/> ·
+                            <strong>Customer:</strong> <span t-field="o.partner_id"/>
+                        </p>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Yarn</th><th>Bag No.</th><th>Lot / Batch</th><th>Spinner</th>
+                                <th class="text-end">Standard KG</th><th class="text-end">Actual KG</th>
+                                <th class="text-end">Difference</th><th>Status</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.bag_ids" t-as="bag">
+                                    <td><span t-field="bag.product_id"/></td>
+                                    <td><span t-field="bag.bag_no"/></td>
+                                    <td><span t-field="bag.lot_id"/></td>
+                                    <td><span t-field="bag.vendor_id"/></td>
+                                    <td class="text-end"><span t-field="bag.standard_kg"/></td>
+                                    <td class="text-end"><span t-field="bag.actual_kg"/></td>
+                                    <td class="text-end"><span t-field="bag.variance_kg"/></td>
+                                    <td><span t-field="bag.state"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr class="fw-bold">
+                                <td colspan="4">Total</td>
+                                <td class="text-end"><t t-esc="sum(o.bag_ids.mapped('standard_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-field="o.bag_actual_kg"/></td>
+                                <td class="text-end"><span t-field="o.bag_variance_kg"/></td>
+                                <td/>
+                            </tr></tfoot>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

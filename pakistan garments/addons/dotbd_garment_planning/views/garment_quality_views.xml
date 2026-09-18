@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One screen for every inspection of the garment orders: tick the rows and pass them together,
+         instead of clicking through one dialog per check. -->
+    <record id="quality_check_view_list_garment" model="ir.ui.view">
+        <field name="name">quality.check.list.garment</field>
+        <field name="model">quality.check</field>
+        <field name="arch" type="xml">
+            <list string="Quality Checks" create="false" multi_edit="1" class="gp-garment-list"
+                  decoration-success="quality_state == 'pass'" decoration-danger="quality_state == 'fail'">
+                <field name="title"/>
+                <field name="product_id"/>
+                <field name="picking_id" optional="show"/>
+                <field name="production_id" optional="show"/>
+                <field name="point_id" optional="hide"/>
+                <field name="team_id" optional="hide"/>
+                <field name="user_id" optional="show" string="Checked by"/>
+                <field name="control_date" optional="show" string="Checked on"/>
+                <field name="quality_state" widget="badge"
+                       decoration-success="quality_state == 'pass'" decoration-danger="quality_state == 'fail'"/>
+                <button name="do_pass" type="object" icon="fa-check" title="Pass this check"
+                        invisible="quality_state == 'pass'" groups="dotbd_garment_planning.group_garment_user"/>
+                <button name="do_fail" type="object" icon="fa-times" title="Fail this check"
+                        invisible="quality_state == 'fail'" groups="dotbd_garment_planning.group_garment_user"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="quality_check_view_search_garment" model="ir.ui.view">
+        <field name="name">quality.check.search.garment</field>
+        <field name="model">quality.check</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="title"/>
+                <field name="product_id"/>
+                <field name="picking_id"/>
+                <field name="production_id"/>
+                <filter name="to_do" string="To Do" domain="[('quality_state', '=', 'none')]"/>
+                <filter name="passed" string="Passed" domain="[('quality_state', '=', 'pass')]"/>
+                <filter name="failed" string="Failed" domain="[('quality_state', '=', 'fail')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'quality_state'}"/>
+                    <filter name="group_production" string="Manufacturing Order"
+                            context="{'group_by': 'production_id'}"/>
+                    <filter name="group_picking" string="Transfer" context="{'group_by': 'picking_id'}"/>
+                    <filter name="group_point" string="Checkpoint" context="{'group_by': 'point_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- the Quality app's own list gets the same filters, so it is usable there too -->
+    <record id="quality_check_view_search_inherit_garment" model="ir.ui.view">
+        <field name="name">quality.check.search.inherit.garment</field>
+        <field name="model">quality.check</field>
+        <field name="inherit_id" ref="quality_control.quality_check_view_search"/>
+        <field name="arch" type="xml">
+            <!-- the standard view already has In Progress / Passed / Failed and group by status, product,
+                 control point and team; add what a garment factory looks for -->
+            <xpath expr="//filter[@name='failed']" position="after">
+                <separator/>
+                <filter name="garment_orders" string="Garment Orders"
+                        domain="['|', ('picking_id.garment_plan_id', '!=', False), ('production_id.garment_plan_id', '!=', False)]"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter name="garment_group_production" string="Manufacturing Order"
+                        context="{'group_by': 'production_id'}"/>
+                <filter name="garment_group_picking" string="Transfer" context="{'group_by': 'picking_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 2. the inspections of one manufacturing order, as a list with checkboxes -->
+    <record id="mrp_production_form_view_garment_quality" model="ir.ui.view">
+        <field name="name">mrp.production.form.garment.quality</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_garment_quality_checks" type="object" class="oe_stat_button" icon="fa-check-square-o"
+                        invisible="not garment_plan_id" groups="dotbd_garment_planning.group_garment_user">
+                    <div class="o_stat_info"><span class="o_stat_text">Inspections</span></div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_garment_quality_checks" model="ir.actions.act_window">
+        <field name="name">Quality Checks</field>
+        <field name="res_model">quality.check</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="quality_check_view_list_garment"/>
+        <field name="search_view_id" ref="quality_check_view_search_garment"/>
+        <field name="domain">['|', ('picking_id.garment_plan_id', '!=', False), ('production_id.garment_plan_id', '!=', False)]</field>
+        <field name="context">{'search_default_to_do': 1, 'search_default_group_production': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No inspection waiting</p>
+            <p>Yarn, grey fabric, dyed fabric, cutting, embroidery, printing, sewing, final garment and packing
+               checks appear here. Tick the rows you inspected and use <b>Actions → Pass selected checks</b>,
+               or press ✓ on a row.</p>
+        </field>
+    </record>
+
+    <record id="action_garment_quality_pass" model="ir.actions.server">
+        <field name="name">Pass selected checks</field>
+        <field name="model_id" ref="quality.model_quality_check"/>
+        <field name="binding_model_id" ref="quality.model_quality_check"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+for check in records.filtered(lambda check: check.quality_state == 'none'):
+    check.do_pass()        # quality_mrp_workorder's do_pass() is singleton-only
+        </field>
+    </record>
+
+    <record id="action_garment_quality_fail" model="ir.actions.server">
+        <field name="name">Fail selected checks</field>
+        <field name="model_id" ref="quality.model_quality_check"/>
+        <field name="binding_model_id" ref="quality.model_quality_check"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+for check in records.filtered(lambda check: check.quality_state != 'fail'):
+    check.do_fail()
+        </field>
+    </record>
+</odoo>

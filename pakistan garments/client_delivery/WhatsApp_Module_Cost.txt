@@ -1,0 +1,32 @@
+Assalamu Alaikum bhai,
+
+*Garments Planning & Production module – Odoo 19 Enterprise*
+
+*Module development cost: USD 2,000 (negotiable)*
+(complete module with source code and user guide)
+
+*Development time: 4 weeks* (development and testing)
+
+*Setup:* done by your team (installation, configuration, master data)
+*Support:* available from me when needed
+
+*Included – as per your client's requirement document*
+(§ = section, p = page of the file "Garments Manufactring Planning Module.docx")
+
+1. Sales Order with colour/size variants, dozens, export fields, analytic account – §3, §4, §42 (p.2–4, p.29–33)
+2. Garment Plan per order with full status dashboard and traceability – §5, §35, §39 (p.4–5, 23, 27–28)
+3. Stage 1 Yarn & Grey Fabric: yarn calculation, bags, stock check, yarn PO, fabric BOM, knitting in-house or subcontract – §6–§11 (p.5–9)
+4. Stage 2 Time & Action: project tasks, working-day dates, delay, Gantt – §12–§15 (p.9–11)
+5. Stage 3 Dyeing: per colour, approved lab dip, dye-mill subcontracting, shortage/rejection/wastage – §16–§21 (p.12–15)
+6. Stage 4 Cutting: colour × size, size-wise consumption, excess/rejection, fabric reconciliation – §22–§26 (p.15–18)
+7. Stage 5 Final BOM: fabric + accessories + packing, 8 calculation methods, multi-level cost report – §27–§31 (p.18–21)
+8. Main production orders, finished goods per colour/size – §32–§33 (p.21–22)
+9. Delivery reserved per colour/size, blocked above produced quantity (override role) – §34 (p.22)
+10. 8 reports (screen + PDF) – §36 (p.23–25)
+11. Approval workflow and user roles – §37 (p.25–26)
+12. Excel import templates for master data – §38 (p.26–27)
+
+All built on standard Odoo documents (Purchase, Subcontracting, Manufacturing, Project, Inventory) as the document asks in §41 (p.28–29).
+
+Rafiur Rahman Rafit
+📞 +8801558255612

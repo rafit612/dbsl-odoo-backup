@@ -1,0 +1,29 @@
+Assalamu Alaikum bhai,
+
+About the report / PDF point — I checked it carefully.
+
+*1. What your client's document asks*
+I searched the full text of "Garments Manufactring Planning Module.docx". The document asks for reports in §11, §15,
+§21, §31 and §36 (8 key reports), but it does not mention PDF, download or Excel anywhere. So the format was never
+specified — that is why it is in my open-questions list.
+
+*2. What the module already has*
+All 8 reports plus 3 extra ones exist, both on screen (filter, group, pivot, export to Excel) and as PDF — 11 PDF
+layouts in total. I tested all 11 on the demo data today: every one generates correctly.
+
+*3. What your client was right about*
+The PDFs were hard to find. In Odoo the Print button appears only on the screen the report is attached to, and 5 of
+the 10 report menus were listing detail lines (dyeing colours, cutting colour×size, cost lines, T&A activities, yarn
+purchase lines), so no Print option appeared there. That is fixed today (version 19.0.1.4.0): every report menu now
+has its own Print → PDF.
+
+*How to take a PDF*
+• From a document (Garment Plan, Yarn & Fabric plan, Dyeing plan, Cutting plan, Final BOM): open it → Print
+• From a report menu: switch to list view → tick the rows → Print
+• Sales order, purchase order, delivery note, invoice: standard Odoo PDFs
+• Any list can also be exported to Excel
+
+If your client wants a different PDF layout (his own header, logo, extra columns, or a specific format like a fabric
+issue slip or gate pass), please send me a sample and I will make it exactly like that.
+
+Rafiur Rahman Rafit

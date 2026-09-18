@@ -1,0 +1,125 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_fabric_roll_view_list" model="ir.ui.view">
+        <field name="name">garment.fabric.roll.list</field>
+        <field name="model">garment.fabric.roll</field>
+        <field name="arch" type="xml">
+            <list string="Fabric Rolls" editable="bottom" multi_edit="1" decoration-danger="result == 'fail'" decoration-warning="result == 'hold'" class="gp-garment-list">
+                <field name="plan_id" optional="show"/>
+                <field name="stage"/>
+                <field name="product_id"/>
+                <field name="colour_value_id" optional="show"/>
+                <field name="roll_no"/>
+                <field name="lot_id" optional="show"/>
+                <field name="vendor_id" optional="hide"/>
+                <field name="receipt_date" optional="hide"/>
+                <field name="net_kg" sum="Total"/>
+                <field name="length_m" optional="hide" sum="Total"/>
+                <field name="gsm"/>
+                <field name="width_inch"/>
+                <field name="shrinkage_pct" optional="show"/>
+                <field name="shade" optional="show"/>
+                <field name="lab_dip_id" optional="hide"/>
+                <field name="fabric_quality_id" optional="hide"/>
+                <field name="in_tolerance" optional="show" widget="boolean_toggle" readonly="1"/>
+                <field name="defect_ids" widget="many2many_tags" optional="show"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                <button name="action_pass" type="object" icon="fa-check" title="Approve this roll" invisible="result == 'pass'" groups="dotbd_garment_planning.group_garment_user"/>
+                <button name="action_hold" type="object" icon="fa-pause" title="Put this roll on hold" invisible="result == 'hold'" groups="dotbd_garment_planning.group_garment_user"/>
+                <button name="action_fail" type="object" icon="fa-times" title="Reject this roll" invisible="result == 'fail'" groups="dotbd_garment_planning.group_garment_user"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_fabric_roll_view_form" model="ir.ui.view">
+        <field name="name">garment.fabric.roll.form</field>
+        <field name="model">garment.fabric.roll</field>
+        <field name="arch" type="xml">
+            <form string="Fabric Roll" class="gp-garment-form">
+                <header>
+                    <button name="action_pass" type="object" string="Approve" class="btn-primary" invisible="result == 'pass'" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_hold" type="object" string="Hold" invisible="result == 'hold'" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_fail" type="object" string="Reject" invisible="result == 'fail'" groups="dotbd_garment_planning.group_garment_user"/>
+                    <field name="result" widget="statusbar" statusbar_visible="pending,pass"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="roll_no" placeholder="001"/></h1></div>
+                    <group>
+                        <group string="Fabric">
+                            <field name="stage"/>
+                            <field name="plan_id"/>
+                            <field name="fabric_plan_id" invisible="stage != 'grey'"/>
+                            <field name="dyeing_plan_id" invisible="stage != 'dyed'"/>
+                            <field name="product_id"/>
+                            <field name="colour_value_id"/>
+                            <field name="fabric_quality_id"/>
+                            <field name="vendor_id"/>
+                        </group>
+                        <group string="Receipt">
+                            <field name="lot_id"/>
+                            <field name="picking_id"/>
+                            <field name="receipt_date"/>
+                            <field name="location_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Measurements">
+                            <field name="net_kg"/>
+                            <field name="length_m"/>
+                            <field name="width_inch"/>
+                            <field name="gsm"/>
+                            <field name="shrinkage_pct"/>
+                        </group>
+                        <group string="Quality">
+                            <field name="shade"/>
+                            <field name="lab_dip_id"/>
+                            <field name="in_tolerance"/>
+                            <field name="defect_ids" widget="many2many_tags"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_fabric_roll_view_search" model="ir.ui.view">
+        <field name="name">garment.fabric.roll.search</field>
+        <field name="model">garment.fabric.roll</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="roll_no"/>
+                <field name="product_id"/>
+                <field name="plan_id"/>
+                <field name="lot_id"/>
+                <field name="vendor_id"/>
+                <filter name="to_inspect" string="To Inspect" domain="[('result', '=', 'pending')]"/>
+                <filter name="rejected" string="Rejected" domain="[('result', '=', 'fail')]"/>
+                <filter name="out_of_tolerance" string="Out of Tolerance" domain="[('in_tolerance', '=', False)]"/>
+                <separator/>
+                <filter name="grey" string="Grey" domain="[('stage', '=', 'grey')]"/>
+                <filter name="dyed" string="Dyed" domain="[('stage', '=', 'dyed')]"/>
+                <group>
+                    <filter name="group_plan" string="Garment Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage'}"/>
+                    <filter name="group_product" string="Fabric" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_result" string="Result" context="{'group_by': 'result'}"/>
+                    <filter name="group_vendor" string="Mill" context="{'group_by': 'vendor_id'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="receipt_date"/><filter name="gp_month" string="Month" context="{'group_by': 'receipt_date:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_fabric_roll" model="ir.actions.act_window">
+        <field name="name">Fabric Roll Register</field>
+        <field name="res_model">garment.fabric.roll</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No rolls recorded yet</p>
+            <p>Open a Yarn &amp; Fabric Plan or a Dyeing Plan and press <b>Roll Register</b>:
+               one row per roll, with weight, GSM, width, shrinkage, shade and result.</p>
+        </field>
+    </record>
+</odoo>

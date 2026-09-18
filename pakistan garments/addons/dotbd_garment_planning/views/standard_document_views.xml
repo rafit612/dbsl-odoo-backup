@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_garment" model="ir.ui.view">
+        <field name="name">purchase.order.form.garment</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="garment_plan_id" invisible="not garment_plan_id" readonly="1"/>
+                <field name="garment_stage" invisible="not garment_plan_id" readonly="1"/>
+                <field name="garment_fabric_plan_id" invisible="not garment_fabric_plan_id" readonly="1"/>
+                <field name="garment_dyeing_plan_id" invisible="not garment_dyeing_plan_id" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_line_form_garment" model="ir.ui.view">
+        <field name="name">purchase.order.line.garment.fabric</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Point 20: the mill reads the construction, GSM, width and count from the order itself -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
+                <field name="garment_fabric_quality_id" optional="hide"/>
+                <field name="garment_construction" optional="hide"/>
+                <field name="garment_yarn_count" optional="hide"/>
+                <field name="garment_gsm" optional="hide"/>
+                <field name="garment_width_inch" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_view_search_garment" model="ir.ui.view">
+        <field name="name">purchase.order.search.garment</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="garment_plan_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_form_garment" model="ir.ui.view">
+        <field name="name">stock.picking.form.garment</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="garment_plan_id" invisible="not garment_plan_id" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="mrp_production_form_view_garment" model="ir.ui.view">
+        <field name="name">mrp.production.form.garment</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_garment_plan" type="object" class="oe_stat_button" icon="fa-industry"
+                        invisible="not garment_plan_id" groups="dotbd_garment_planning.group_garment_user">
+                    <div class="o_stat_info"><span class="o_stat_text">Garment Plan</span></div>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='miscellaneous']//field[@name='origin']" position="after">
+                <field name="garment_plan_id" invisible="not garment_plan_id" readonly="1"/>
+                <field name="garment_plan_line_id" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="mrp_production_tree_view_garment" model="ir.ui.view">
+        <field name="name">mrp.production.list.garment</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="garment_plan_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="mrp_bom_form_view_garment" model="ir.ui.view">
+        <field name="name">mrp.bom.form.garment</field>
+        <field name="model">mrp.bom</field>
+        <field name="inherit_id" ref="mrp.mrp_bom_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='code']" position="after">
+                <field name="garment_bom_role" invisible="not garment_bom_role" readonly="1"/>
+                <field name="garment_plan_id" invisible="not garment_plan_id" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_form_garment" model="ir.ui.view">
+        <field name="name">res.partner.form.garment</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='purchase']" position="inside">
+                <field name="garment_vendor_role"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The garment production orders and their work orders, straight from the Garments menu -->
+    <record id="action_garment_productions" model="ir.actions.act_window">
+        <field name="name">Manufacturing Orders</field>
+        <field name="res_model">mrp.production</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('garment_plan_id', '!=', False)]</field>
+        <field name="context">{'search_default_todo': 1, 'search_default_group_garment_plan': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No garment manufacturing order yet</p>
+            <p>They are created when a Final BOM is <b>released</b>: one order per colour and size,
+               with the work orders Cutting → Sewing → Quality Check → Packing.</p>
+        </field>
+    </record>
+
+    <record id="action_garment_workorders" model="ir.actions.act_window">
+        <field name="name">Work Orders</field>
+        <field name="res_model">mrp.workorder</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('production_id.garment_plan_id', '!=', False)]</field>
+        <field name="context">{'search_default_group_production': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No work order yet</p>
+            <p>Cutting, Sewing, Quality Check and Packing appear here once production orders are released.</p>
+        </field>
+    </record>
+
+    <!-- find the orders of one garment plan among all of them -->
+    <record id="view_workorder_search_garment" model="ir.ui.view">
+        <field name="name">mrp.workorder.search.garment</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="mrp.view_mrp_production_work_order_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='workcenter']" position="before">
+                <filter string="Manufacturing Order" name="group_production" domain="[]"
+                        context="{'group_by': 'production_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_mrp_production_filter_garment" model="ir.ui.view">
+        <field name="name">mrp.production.select.garment</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.view_mrp_production_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="garment_plan_id"/>
+            </xpath>
+            <xpath expr="//filter[@name='todo']" position="before">
+                <filter string="Garment Orders" name="garment_orders" domain="[('garment_plan_id', '!=', False)]"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter string="Garment Plan" name="group_garment_plan" context="{'group_by': 'garment_plan_id'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

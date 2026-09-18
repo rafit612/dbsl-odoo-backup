@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The analysis menus list lines; these bindings put the same PDF in their Print menu. -->
+
+    <template id="report_gp_dyeing_lines">
+        <t t-call="dotbd_garment_planning.report_gp_dyeing"/>
+    </template>
+
+    <record id="action_report_garment_dyeing_lines" model="ir.actions.report">
+        <field name="name">Dyeing Planning</field>
+        <field name="model">garment.dyeing.plan.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_dyeing_lines</field>
+        <field name="print_report_name">'Dyeing Planning'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_dyeing_plan_line"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_gp_cutting_lines">
+        <t t-call="dotbd_garment_planning.report_gp_cutting"/>
+    </template>
+
+    <record id="action_report_garment_cutting_lines" model="ir.actions.report">
+        <field name="name">Cutting</field>
+        <field name="model">garment.cutting.plan.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_cutting_lines</field>
+        <field name="print_report_name">'Cutting'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_cutting_plan_line"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_gp_bom_cost_lines">
+        <t t-call="dotbd_garment_planning.report_gp_bom_cost"/>
+    </template>
+
+    <record id="action_report_garment_bom_cost_lines" model="ir.actions.report">
+        <field name="name">BOM Cost</field>
+        <field name="model">garment.bom.cost.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_bom_cost_lines</field>
+        <field name="print_report_name">'BOM Cost'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_bom_cost_line"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('dotbd_garment_planning.group_garment_costing'))]"/>
+    </record>
+
+    <template id="report_gp_tna_tasks">
+        <t t-call="dotbd_garment_planning.report_gp_tna"/>
+    </template>
+
+    <record id="action_report_garment_tna_tasks" model="ir.actions.report">
+        <field name="name">Time &amp; Action</field>
+        <field name="model">project.task</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_tna_tasks</field>
+        <field name="print_report_name">'Time and Action'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="project.model_project_task"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('dotbd_garment_planning.group_garment_user'))]"/>
+    </record>
+
+    <template id="report_gp_yarn_procurement_lines">
+        <t t-call="dotbd_garment_planning.report_gp_yarn_procurement"/>
+    </template>
+
+    <record id="action_report_garment_yarn_procurement_lines" model="ir.actions.report">
+        <field name="name">Yarn Procurement</field>
+        <field name="model">purchase.order.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_yarn_procurement_lines</field>
+        <field name="print_report_name">'Yarn Procurement'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="purchase.model_purchase_order_line"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('dotbd_garment_planning.group_garment_user'))]"/>
+    </record>
+
+    <template id="report_gp_embroidery_lines">
+        <t t-call="dotbd_garment_planning.report_gp_embroidery"/>
+    </template>
+
+    <record id="action_report_garment_embroidery_lines" model="ir.actions.report">
+        <field name="name">Embroidery / Printing</field>
+        <field name="model">garment.embroidery.plan.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_embroidery_lines</field>
+        <field name="print_report_name">'Embroidery'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_embroidery_plan_line"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_gp_packing_list_cartons">
+        <t t-call="dotbd_garment_planning.report_gp_packing_list"/>
+    </template>
+
+    <record id="action_report_garment_packing_list_cartons" model="ir.actions.report">
+        <field name="name">Packing List</field>
+        <field name="model">garment.packing.carton</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_packing_list_cartons</field>
+        <field name="print_report_name">'Packing List'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_packing_carton"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

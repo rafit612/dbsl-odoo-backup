@@ -1,0 +1,186 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_final_bom_view_form" model="ir.ui.view">
+        <field name="name">garment.final.bom.form</field>
+        <field name="model">garment.final.bom</field>
+        <field name="arch" type="xml">
+            <form string="Final BOM" class="gp-garment-form">
+                <header>
+                    <button name="action_generate_bom" type="object" string="Generate BOM" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_submit" type="object" string="Submit" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'submitted'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_release" type="object" string="Release Production" class="btn-primary" invisible="state != 'approved'" groups="dotbd_garment_planning.group_garment_manager" confirm="Draft production orders take this BOM and are confirmed. Continue?"/>
+                    <button name="action_compute_cost" type="object" string="Compute Cost" invisible="not bom_id" groups="dotbd_garment_planning.group_garment_costing"/>
+                    <button name="action_open_bom_overview" type="object" string="BoM Overview" invisible="not bom_id"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('submitted', 'approved')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('released', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_print_pdf" type="object" string="PDF"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,released"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="plan_id" readonly="id"/>
+                            <field name="sale_order_id"/>
+                            <field name="product_tmpl_id" readonly="not can_edit_locked"/>
+                            <field name="bom_id"/>
+                        </group>
+                        <group groups="dotbd_garment_planning.group_garment_costing">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="other_cost_per_dozen" readonly="not can_edit_locked"/>
+                            <field name="material_cost"/>
+                            <field name="subcontract_cost"/>
+                            <field name="manufacturing_cost"/>
+                            <field name="other_cost"/>
+                            <field name="final_cost" class="fw-bold"/>
+                            <field name="final_cost_dozen"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="BOM Lines" name="bom_lines">
+                            <field name="bom_line_ids" readonly="1">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="product_qty"/>
+                                    <field name="product_uom_id"/>
+                                    <field name="bom_product_template_attribute_value_ids" widget="many2many_tags" string="Applies to"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Order-level Components" name="extras">
+                            <field name="order_extra_ids">
+                                <list>
+                                    <field name="component_id"/>
+                                    <field name="calc_method"/>
+                                    <field name="product_qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="plan_line_ids" widget="many2many_tags" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Accessory Rules" name="rules">
+                            <field name="rule_ids" readonly="1">
+                                <list>
+                                    <field name="section"/>
+                                    <field name="component_id"/>
+                                    <field name="calc_method"/>
+                                    <field name="factor"/>
+                                    <field name="pack_size"/>
+                                    <field name="rounding"/>
+                                    <field name="colour_value_ids" widget="many2many_tags"/>
+                                    <field name="size_value_ids" widget="many2many_tags"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Cost Structure" name="cost" groups="dotbd_garment_planning.group_garment_costing">
+                            <field name="cost_line_ids">
+                                <list decoration-bf="is_header" decoration-muted="is_header">
+                                    <field name="level"/>
+                                    <field name="name"/>
+                                    <field name="cost_type"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="unit_cost"/>
+                                    <field name="total" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="is_header" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Production Orders" name="productions">
+                            <field name="production_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="product_qty"/>
+                                    <field name="bom_id"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_final_bom_view_list" model="ir.ui.view">
+        <field name="name">garment.final.bom.list</field>
+        <field name="model">garment.final.bom</field>
+        <field name="arch" type="xml">
+            <list string="Final BOMs" class="gp-garment-list">
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="sale_order_id"/>
+                <field name="product_tmpl_id"/>
+                <field name="bom_id"/>
+                <field name="final_cost" groups="dotbd_garment_planning.group_garment_costing" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_final_bom_view_search" model="ir.ui.view">
+        <field name="name">garment.final.bom.search</field>
+        <field name="model">garment.final.bom</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="product_tmpl_id"/>
+                <filter name="open" string="Not Released" domain="[('state', 'in', ('draft', 'submitted', 'approved'))]"/>
+                <filter name="to_approve" string="To Approve" domain="[('state', '=', 'submitted')]"/>
+            <separator/><filter name="gp_date" string="Date range" date="create_date"/><filter name="gp_month" string="Month" context="{'group_by': 'create_date:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_final_bom" model="ir.actions.act_window">
+        <field name="name">Final BOMs</field>
+        <field name="res_model">garment.final.bom</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+
+    <!-- RPT-7 BOM Cost -->
+    <record id="garment_bom_cost_line_view_list" model="ir.ui.view">
+        <field name="name">garment.bom.cost.line.list</field>
+        <field name="model">garment.bom.cost.line</field>
+        <field name="arch" type="xml">
+            <list string="BOM Cost" create="false" edit="false" decoration-bf="is_header" class="gp-garment-list">
+                <field name="plan_id"/>
+                <field name="product_tmpl_id"/>
+                <field name="level"/>
+                <field name="name"/>
+                <field name="cost_type"/>
+                <field name="qty"/>
+                <field name="uom_id"/>
+                <field name="unit_cost"/>
+                <field name="total" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="is_header" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_bom_cost_line_view_pivot" model="ir.ui.view">
+        <field name="name">garment.bom.cost.line.pivot</field>
+        <field name="model">garment.bom.cost.line</field>
+        <field name="arch" type="xml">
+            <pivot string="BOM Cost">
+                <field name="product_tmpl_id" type="row"/>
+                <field name="cost_type" type="col"/>
+                <field name="total" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_garment_bom_cost" model="ir.actions.act_window">
+        <field name="name">BOM Cost</field>
+        <field name="res_model">garment.bom.cost.line</field>
+        <field name="view_mode">pivot,list</field>
+    </record>
+</odoo>

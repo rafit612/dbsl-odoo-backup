@@ -1,0 +1,277 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_plan_view_form" model="ir.ui.view">
+        <field name="name">garment.plan.form</field>
+        <field name="model">garment.plan</field>
+        <field name="arch" type="xml">
+            <form string="Garment Plan" class="gp-garment-form">
+                <header>
+                    <field name="has_stage_plans" invisible="1"/>
+                    <button name="action_generate_stage_plans" type="object" string="Generate Stage Plans" class="btn-primary" invisible="state != 'running' or has_stage_plans" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_reschedule_tna" type="object" string="Reschedule T&amp;A" help="Recalculate task dates from the current delivery commitment." invisible="state != 'running' or not project_id" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_replan" type="object" string="Create New Revision" help="Supersede this plan and create a fresh revision for the same sales order." invisible="state not in ('draft', 'running')" groups="dotbd_garment_planning.group_garment_manager" confirm="This supersedes the plan and starts a new revision on the same sales order. Continue?"/>
+                    <button name="action_done" type="object" string="Close Plan" help="Close this planning record after reviewing production and delivery." invisible="state != 'running'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_reopen" type="object" string="Reopen Plan" class="btn-primary" invisible="state not in ('done', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft', 'running')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_print_pdf" type="object" string="Plan PDF"/>
+                    <button name="action_print_tna_pdf" type="object" string="T&amp;A PDF" invisible="not project_id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_sale_order" type="object" class="oe_stat_button" icon="fa-dollar">
+                            <div class="o_stat_info"><span class="o_stat_text">Sales Order</span></div>
+                        </button>
+                        <button name="action_view_productions" type="object" class="oe_stat_button" icon="fa-wrench">
+                            <field name="production_count" widget="statinfo" string="Production"/>
+                        </button>
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart">
+                            <field name="purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                        <button name="action_view_pickings" type="object" class="oe_stat_button" icon="fa-truck">
+                            <field name="picking_count" widget="statinfo" string="Transfers"/>
+                        </button>
+                        <button name="action_view_tasks" type="object" class="oe_stat_button" icon="fa-tasks" invisible="not project_id">
+                            <field name="task_count" widget="statinfo" string="T&amp;A Tasks"/>
+                        </button>
+                        <button name="action_view_project" type="object" class="oe_stat_button" icon="fa-puzzle-piece" invisible="not project_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Order Project</span></div>
+                        </button>
+                        <button name="action_view_profitability" type="object" class="oe_stat_button" icon="fa-line-chart" invisible="not project_id" groups="dotbd_garment_planning.group_garment_costing">
+                            <div class="o_stat_info"><span class="o_stat_text">Profitability</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-3" name="stage_strip">
+                        <span class="badge rounded-pill text-bg-light">Order</span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Yarn</span><field name="yarn_status" widget="badge" decoration-success="yarn_status == 'done'" decoration-warning="yarn_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Grey Fabric</span><field name="fabric_status" widget="badge" decoration-success="fabric_status == 'done'" decoration-warning="fabric_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">T&amp;A</span><field name="tna_status" widget="badge" decoration-success="tna_status == 'done'" decoration-warning="tna_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Dyeing</span><field name="dyeing_status" widget="badge" decoration-success="dyeing_status == 'done'" decoration-warning="dyeing_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Final BOM</span><field name="bom_status" widget="badge" decoration-success="bom_status == 'done'" decoration-warning="bom_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Cutting</span><field name="cutting_status" widget="badge" decoration-success="cutting_status == 'done'" decoration-warning="cutting_status == 'progress'"/>
+</span><span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Embroidery</span><field name="embroidery_status" widget="badge" decoration-success="embroidery_status == 'done'" decoration-warning="embroidery_status == 'progress'"/>
+</span><span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Packing</span><field name="packing_status" widget="badge" decoration-success="packing_status == 'done'" decoration-warning="packing_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Production</span><field name="mo_status" widget="badge" decoration-success="mo_status == 'done'" decoration-warning="mo_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Finished Goods</span><field name="fg_status" widget="badge" decoration-success="fg_status == 'done'" decoration-warning="fg_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Delivery</span><field name="delivery_status" widget="badge" decoration-success="delivery_status == 'done'" decoration-warning="delivery_status == 'progress'"/></span>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="project_id"/>
+                            <field name="analytic_account_id" groups="analytic.group_analytic_accounting"/>
+                            <field name="revision" invisible="not revision"/>
+                        </group>
+                        <group>
+                            <field name="current_stage"/>
+                            <field name="commitment_date"/>
+                            <field name="planned_completion_date"/>
+                            <field name="actual_completion_date" invisible="not actual_completion_date"/>
+                            <field name="delay_days" decoration-danger="delay_days &gt; 0"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="qty_pcs"/>
+                            <field name="qty_dozen"/>
+                        </group>
+                        <group>
+                            <field name="qty_produced"/>
+                            <field name="qty_delivered"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Order Lines" name="lines">
+                            <field name="line_ids" readonly="1">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="colour_value_id"/>
+                                    <field name="size_value_id"/>
+                                    <field name="qty_pcs" sum="Total"/>
+                                    <field name="qty_dozen" sum="Total"/>
+                                    <field name="production_id"/>
+                                    <field name="qty_cut" sum="Total"/>
+                                    <field name="qty_embroidered" sum="Total" optional="show"/>
+                                    <field name="qty_produced" sum="Total"/>
+                                    <field name="qty_packed" sum="Total" optional="show"/>
+                                    <field name="qty_delivered" sum="Total"/>
+                                    <field name="qty_balance" sum="Total" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Yarn &amp; Grey Fabric" name="fabric">
+                            <field name="fabric_plan_ids" context="{'default_plan_id': id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="grey_product_id"/>
+                                    <field name="fabric_requirement_kg" sum="Total"/>
+                                    <field name="yarn_required_kg" sum="Total"/>
+                                    <field name="is_subcontracted"/>
+                                    <field name="knitter_id"/>
+                                    <field name="qty_received"/>
+                                    <field name="qty_balance"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Time &amp; Action" name="tna" invisible="not project_id">
+                            <field name="task_ids" readonly="1" context="{'list_view_ref': 'dotbd_garment_planning.project_task_view_list_tna'}"/>
+                        </page>
+                        <page string="Dyeing" name="dyeing">
+                            <field name="dyeing_plan_ids" context="{'default_plan_id': id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="dye_mill_id"/>
+                                    <field name="deadline"/>
+                                    <field name="required_kg" sum="Total"/>
+                                    <field name="grey_required_kg" sum="Total"/>
+                                    <field name="qty_received" sum="Total"/>
+                                    <field name="shortage_kg"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Cutting" name="cutting">
+                            <field name="cutting_plan_ids" context="{'default_plan_id': id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="cutting_date"/>
+                                    <field name="total_required" sum="Total"/>
+                                    <field name="total_cut" sum="Total"/>
+                                    <field name="total_good" sum="Total"/>
+                                    <field name="total_rejected" sum="Total"/>
+                                    <field name="remaining_kg"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Final BOM" name="final_bom">
+                            <field name="final_bom_ids" context="{'default_plan_id': id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="product_tmpl_id"/>
+                                    <field name="bom_id"/>
+                                    <field name="final_cost" groups="dotbd_garment_planning.group_garment_costing"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_plan_view_list" model="ir.ui.view">
+        <field name="name">garment.plan.list</field>
+        <field name="model">garment.plan</field>
+        <field name="arch" type="xml">
+            <list string="Garment Plans" class="gp-garment-list">
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="qty_pcs" sum="Total"/>
+                <field name="qty_dozen" sum="Total" optional="hide"/>
+                <field name="commitment_date"/>
+                <field name="current_stage" widget="badge"/>
+                <field name="yarn_status" optional="show" widget="badge" decoration-success="yarn_status == 'done'" decoration-warning="yarn_status == 'progress'"/>
+                <field name="fabric_status" optional="show" widget="badge" decoration-success="fabric_status == 'done'" decoration-warning="fabric_status == 'progress'"/>
+                <field name="dyeing_status" optional="show" widget="badge" decoration-success="dyeing_status == 'done'" decoration-warning="dyeing_status == 'progress'"/>
+                <field name="bom_status" optional="show" widget="badge" decoration-success="bom_status == 'done'" decoration-warning="bom_status == 'progress'"/>
+                <field name="cutting_status" optional="show" widget="badge" decoration-success="cutting_status == 'done'" decoration-warning="cutting_status == 'progress'"/>
+                <field name="mo_status" optional="show" widget="badge" decoration-success="mo_status == 'done'" decoration-warning="mo_status == 'progress'"/>
+                <field name="delivery_status" optional="show" widget="badge" decoration-success="delivery_status == 'done'" decoration-warning="delivery_status == 'progress'"/>
+                <field name="planned_completion_date" optional="show"/>
+                <field name="actual_completion_date" optional="hide"/>
+                <field name="delay_days" optional="show" decoration-danger="delay_days &gt; 0"/>
+                <field name="state" widget="badge" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_plan_view_kanban" model="ir.ui.view">
+        <field name="name">garment.plan.kanban</field>
+        <field name="model">garment.plan</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="current_stage" group_create="false" group_delete="false" group_edit="false" records_draggable="false" class="o_kanban_small_column gp-garment-kanban">
+                <field name="delay_days"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="state" widget="badge"/>
+                        </div>
+                        <field name="partner_id"/>
+                        <field name="sale_order_id"/>
+                        <div class="d-flex justify-content-between">
+                            <span><field name="qty_pcs"/> pcs</span>
+                            <field name="commitment_date" options="{'show_time': false}"/>
+                        </div>
+                        <div t-if="record.delay_days.raw_value &gt; 0" class="text-danger">
+                            <field name="delay_days"/> day(s) late
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="garment_plan_view_gantt" model="ir.ui.view">
+        <field name="name">garment.plan.gantt</field>
+        <field name="model">garment.plan</field>
+        <field name="arch" type="xml">
+            <gantt date_start="create_date" date_stop="commitment_date" default_group_by="partner_id" default_scale="month" color="current_stage" create="false" edit="false"/>
+        </field>
+    </record>
+
+    <record id="garment_plan_view_search" model="ir.ui.view">
+        <field name="name">garment.plan.search</field>
+        <field name="model">garment.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <filter name="running" string="Running" domain="[('state', '=', 'running')]"/>
+                <filter name="late" string="Delivery Date Passed" domain="[('state', '=', 'running'), ('commitment_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <filter name="superseded" string="Superseded / Cancelled" domain="[('state', 'in', ('superseded', 'cancel'))]"/>
+                <group>
+                    <filter name="group_stage" string="Current Stage" context="{'group_by': 'current_stage'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_delivery" string="Delivery Date" context="{'group_by': 'commitment_date:month'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="commitment_date"/><filter name="gp_month" string="Month" context="{'group_by': 'commitment_date:month'}"/><field name="style_id"/><filter name="gp_style_id" string="Style" context="{'group_by': 'style_id'}"/><field name="season_id"/><filter name="gp_season_id" string="Season" context="{'group_by': 'season_id'}"/><field name="brand_id"/><filter name="gp_brand_id" string="Brand" context="{'group_by': 'brand_id'}"/><field name="production_manager_id"/><filter name="gp_production_manager_id" string="Production Manager" context="{'group_by': 'production_manager_id'}"/><field name="state"/><filter name="gp_state" string="Status" context="{'group_by': 'state'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_plan" model="ir.actions.act_window">
+        <field name="name">Garment Plans</field>
+        <field name="res_model">garment.plan</field>
+        <field name="view_mode">list,kanban,form,gantt</field>
+        <field name="context">{'search_default_running': 1, 'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No garment plan yet</p>
+            <p>Confirm a sales order for a garment product: its plan, order project and draft production orders are created automatically.</p>
+        </field>
+    </record>
+
+    <record id="action_garment_order_status" model="ir.actions.act_window">
+        <field name="name">Order Status</field>
+        <field name="res_model">garment.plan</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_running': 1, 'create': False}</field>
+    </record>
+</odoo>

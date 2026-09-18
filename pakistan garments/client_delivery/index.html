@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Garments Planning &amp; Production — Screen by Screen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2a3240;
+    --ink:#eef1f3; --muted:#a9b6bd; --teal:#3ab3aa; --teal-dark:#0d4a47;
+    --amber:#e0a63a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;
+  }
+  .banner{width:100%; display:block;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 24px;}
+  .intro{padding:40px 0 20px;}
+  .intro p{color:var(--muted); font-size:18px; max-width:900px;}
+  nav.toc{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:20px 24px; margin:24px 0 48px;
+  }
+  nav.toc h2{margin:0 0 12px; font-size:15px; letter-spacing:.06em; text-transform:uppercase; color:var(--teal);}
+  nav.toc ul{margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:6px 18px;}
+  nav.toc a{color:var(--muted); text-decoration:none; font-size:15px;}
+  nav.toc a:hover{color:var(--teal);}
+
+  section.area{padding:36px 0 8px; border-top:1px solid var(--border);}
+  section.area:first-of-type{border-top:none;}
+  .area h2{
+    font-size:28px; margin:0 0 6px; color:var(--ink);
+    display:flex; align-items:baseline; gap:12px;
+  }
+  .area h2 .n{color:var(--teal); font-size:16px; font-weight:700;}
+  .area > p.lead{color:var(--muted); font-size:17px; max-width:900px; margin:0 0 28px;}
+
+  .cards{display:grid; grid-template-columns:1fr; gap:28px;}
+  @media(min-width:900px){ .cards.two{grid-template-columns:1fr 1fr;} }
+
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:14px;
+    overflow:hidden; display:flex; flex-direction:column;
+  }
+  .card .shot{background:#080b0f; display:flex; align-items:center; justify-content:center;}
+  .card img{width:100%; display:block;}
+  .card .cap{padding:16px 18px 20px;}
+  .card .cap h3{margin:0 0 8px; font-size:17px; color:var(--ink);}
+  .card .cap p{margin:0; color:var(--muted); font-size:15px;}
+  .card .cap p + p{margin-top:8px;}
+
+  .pdfcard .shot{padding:10px;}
+  .pdfcard img{border-radius:4px; box-shadow:0 0 0 1px #000;}
+
+  .tag{
+    display:inline-block; font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--amber); border:1px solid var(--amber); border-radius:999px;
+    padding:2px 10px; margin-bottom:10px;
+  }
+  .tag.doc{color:var(--teal); border-color:var(--teal);}
+
+  footer{margin:60px 0 40px; padding-top:24px; border-top:1px solid var(--border); color:var(--muted); font-size:14px;}
+  footer p{max-width:900px;}
+  a.top{position:fixed; right:24px; bottom:24px; background:var(--teal); color:#04231f;
+    width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    text-decoration:none; font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,.4);}
+</style>
+</head>
+<body>
+
+<img class="banner" src="banner.png" alt="Garments Planning and Production">
+
+<div class="wrap">
+  <div class="intro">
+    <p>Every screen below is a real capture from a real order moving through the system — not a drawing,
+    not a mock-up. The numbered marks on each picture point at the part of the screen that matters and
+    say, in plain words, what it is for. No jargon, no field names you'd need a manual to understand.</p>
+  </div>
+
+  <nav class="toc">
+    <h2>Jump to a section</h2>
+    <ul>
+      <li><a href="#order">1. The order comes in</a></li>
+      <li><a href="#control">2. One screen runs the whole order</a></li>
+      <li><a href="#yarn">3. Yarn and grey fabric</a></li>
+      <li><a href="#tna">4. The day-by-day calendar</a></li>
+      <li><a href="#dyeing">5. Dyeing</a></li>
+      <li><a href="#cutting">6. Cutting</a></li>
+      <li><a href="#bom">7. The recipe and the cost</a></li>
+      <li><a href="#embroidery">8. Embroidery and printing</a></li>
+      <li><a href="#production">9. Making the garments</a></li>
+      <li><a href="#quality">10. Checking the work</a></li>
+      <li><a href="#packing">11. Packing for export</a></li>
+      <li><a href="#delivery">12. Delivery and getting paid</a></li>
+      <li><a href="#rejects">13. When something is rejected</a></li>
+      <li><a href="#reports">14. Reports and the dashboard</a></li>
+      <li><a href="#setup">15. Setting it up</a></li>
+      <li><a href="#paper">16. The paperwork it prints</a></li>
+    </ul>
+  </nav>
+
+  <!-- 1 -->
+  <section class="area" id="order">
+    <h2><span class="n">1</span> The order comes in</h2>
+    <p class="lead">Everything starts with a normal sales order — colours, sizes, quantities, price,
+    and where it is going. Confirming it is what sets the whole factory in motion.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="shot"><img src="screenshots/01_sales_order_marked.png" alt="Sales order"></div>
+        <div class="cap">
+          <h3>The buyer's order</h3>
+          <p>Quantities are entered by colour and size, and also shown in dozens, because that is how
+          the trade talks about quantity. Export orders carry their own country, shipment and
+          letter-of-credit references, so the paperwork a bank or a customs officer asks for is
+          already on the order.</p>
+          <p>Confirming the order is the one action that starts everything else: it opens the plan,
+          reserves a project calendar, and quietly prepares (but does not yet commit) the production
+          orders, so nothing is reserved before it should be.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="area" id="control">
+    <h2><span class="n">2</span> One screen runs the whole order</h2>
+    <p class="lead">Instead of chasing paper between departments, every order gets one control screen
+    that shows exactly where it is and what is still pending.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/02_garment_plan_marked.png" alt="Garment plan"></div>
+        <div class="cap">
+          <h3>The order's control screen</h3>
+          <p>A strip across the top shows every stage the order passes through — yarn, fabric, dyeing,
+          cutting, production, packing, delivery — and whether each one is waiting, running or done.
+          One glance answers "where is this order stuck?" without a phone call to any department.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/36_order_status_board_marked.png" alt="Order status board"></div>
+        <div class="cap">
+          <h3>All orders, at a glance</h3>
+          <p>The same idea for the whole factory: every running order shown as a card, sitting in
+          whichever stage it is currently waiting on. A manager can see the whole board without
+          opening a single order.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="area" id="yarn">
+    <h2><span class="n">3</span> Yarn and grey fabric</h2>
+    <p class="lead">Before anything can be knitted, the right yarn has to be worked out, bought, and
+    accounted for down to the kilo — because yarn and fabric are where most of the money in a garment
+    order is spent.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/03_yarn_fabric_plan_marked.png" alt="Yarn and fabric plan"></div>
+        <div class="cap">
+          <h3>How much yarn, and how many bags</h3>
+          <p>The system works out exactly how many kilos of each yarn the order needs, adds the
+          percentage that is normally lost during knitting, checks what is already in stock, and
+          buys only the shortfall. Bags are always rounded up, never down, so a purchase never falls
+          a few grams short of what production actually needs.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/20_yarn_composition_marked.png" alt="Yarn composition"></div>
+        <div class="cap">
+          <h3>The recipe behind the fabric</h3>
+          <p>Every fabric is defined once as a mix of yarns and their share of the blend. Set it up
+          for a fabric one time, and every future order for that fabric calculates itself the same
+          way — no retyping, no guessing.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/43_yarn_bags_marked.png" alt="Yarn bag register"></div>
+        <div class="cap">
+          <h3>Weighing what actually arrived</h3>
+          <p>Every bag of yarn that arrives is weighed and compared against what the spinner promised.
+          The difference is not an argument at the gate — it is a number on a document that can be
+          claimed back from the spinner.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/42_yarn_allocation_marked.png" alt="Yarn allocation"></div>
+        <div class="cap">
+          <h3>What the knitter owes back</h3>
+          <p>When yarn is handed to a knitter, the system records exactly how much fabric that yarn
+          should turn into, allowing for normal waste. When the fabric comes back, the actual output
+          is compared to that expectation — so a knitter's performance is measured, not assumed.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/45_yarn_return_marked.png" alt="Yarn return"></div>
+        <div class="cap">
+          <h3>Leftover yarn comes back into stock</h3>
+          <p>Yarn that is left over, excess, or unusable is brought back from the knitter with a
+          reason attached, and it becomes real stock again instead of quietly staying at the mill.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/41_fabric_rolls_marked.png" alt="Fabric roll register"></div>
+        <div class="cap">
+          <h3>Every roll, measured on arrival</h3>
+          <p>Each roll of fabric — grey or already dyed — is logged with its real weight, width and
+          shade, and the system flags anything outside the tolerance the factory agreed to before it
+          gets anywhere near cutting or dyeing. A mill is paid for what it actually delivered, not for
+          what the invoice claims.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="area" id="tna">
+    <h2><span class="n">4</span> The day-by-day calendar</h2>
+    <p class="lead">Every order gets a working calendar the moment it is confirmed, so delays show up
+    weeks before shipment — not on the day the buyer calls asking where their order is.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/46_tna_marked.png" alt="Time and action"></div>
+        <div class="cap">
+          <h3>Thirteen steps, dated automatically</h3>
+          <p>From buying yarn to final dispatch, every step of the order gets a start date and an end
+          date worked out from the quantity and the factory's own working days — no manual calendar
+          arithmetic, and no counting Sundays by hand.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/47_tna_template_marked.png" alt="Time and action template"></div>
+        <div class="cap">
+          <h3>Set the calendar once, reuse it forever</h3>
+          <p>The thirteen steps are a template — set up once, every new order copies it and dates it
+          for that order's own quantity and delivery date.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="area" id="dyeing">
+    <h2><span class="n">5</span> Dyeing</h2>
+    <p class="lead">Colour is the thing a buyer notices first and rejects fastest, so dyeing gets its
+    own tight control: an approved sample per colour, and kilos tracked both ways.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/04_dyeing_plan_marked.png" alt="Dyeing plan"></div>
+        <div class="cap">
+          <h3>Sent, received, short, wasted — per colour</h3>
+          <p>Grey fabric goes to the dye mill against a plan for each colour. What comes back, what is
+          missing, and what was wasted are all tracked separately, so the factory can compare mills
+          and claim losses with numbers, not opinions.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/17_lab_dip_marked.png" alt="Lab dip approvals"></div>
+        <div class="cap">
+          <h3>Only an approved colour can be dyed</h3>
+          <p>A colour sample must be approved here before the dye mill can be asked to dye that
+          colour. It stops a mill from running a shade nobody signed off on.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="area" id="cutting">
+    <h2><span class="n">6</span> Cutting</h2>
+    <p class="lead">Cutting is where fabric turns into pieces, and where the real fabric usage of an
+    order is finally known — not estimated.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/06_cutting_plan_marked.png" alt="Cutting plan"></div>
+        <div class="cap">
+          <h3>Good, excess and rejected — kept apart</h3>
+          <p>What was cut, what passed, and what was rejected are recorded separately for every colour
+          and size, and matched back against how much fabric was actually issued. Nothing is guessed
+          after the fact; the leftover fabric for the next order is known exactly.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/21_cutting_report_marked.png" alt="Cutting report"></div>
+        <div class="cap">
+          <h3>Every cutting job, side by side</h3>
+          <p>A single list shows every cutting job across every order, with the same good / excess /
+          rejected breakdown — useful for spotting a cutting table that consistently wastes more
+          fabric than the others.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="area" id="bom">
+    <h2><span class="n">7</span> The recipe and the cost</h2>
+    <p class="lead">Before production can begin, the garment needs a full recipe — fabric, every trim,
+    every accessory — and that recipe is what tells the factory what the garment really costs to make.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/05_final_bom_marked.png" alt="Final recipe"></div>
+        <div class="cap">
+          <h3>Nothing forgotten, nothing over-ordered</h3>
+          <p>Fabric, buttons, labels, thread, cartons — every accessory a garment needs is calculated
+          for the exact quantity of the order, using whichever counting method fits that item (per
+          piece, per dozen, per order, and so on). Production is only allowed to start once this
+          recipe is approved.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/26_bom_cost_marked.png" alt="Cost report"></div>
+        <div class="cap">
+          <h3>What the garment actually costs</h3>
+          <p>Material, subcontract charges, labour and everything else are added up per piece and per
+          dozen, so a quotation is based on a real number instead of a guess carried over from the
+          last order.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/15_accessory_rules_marked.png" alt="Accessory rules"></div>
+        <div class="cap">
+          <h3>Set the counting rule once per style</h3>
+          <p>How a button, a label or a carton is counted is configured once for a style, then reused
+          automatically on every future order for that style.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="area" id="embroidery">
+    <h2><span class="n">8</span> Embroidery and printing</h2>
+    <p class="lead">Some orders need embroidery, printing or washing at an outside vendor. This part is
+    entirely optional — an order that doesn't need it simply skips it.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/07_embroidery_plan_marked.png" alt="Embroidery plan"></div>
+        <div class="cap">
+          <h3>Sent, received, rejected — per vendor</h3>
+          <p>Pieces sent out and pieces returned are tracked by colour and size, along with whatever
+          the vendor rejects. The vendor's cost lands on the order automatically, so it shows up in
+          that order's profit, not as a mystery expense somewhere else.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/24_embroidery_report_marked.png" alt="Embroidery report"></div>
+        <div class="cap">
+          <h3>Every vendor job in one list</h3>
+          <p>All embroidery and printing jobs across every order, so a vendor's reject rate and cost
+          can be compared over time.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="area" id="production">
+    <h2><span class="n">9</span> Making the garments</h2>
+    <p class="lead">Once the recipe is approved, production is standard, ordinary Odoo manufacturing —
+    nothing invented, nothing hidden.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/08_manufacturing_order_marked.png" alt="Manufacturing order"></div>
+        <div class="cap">
+          <h3>One production order per colour and size</h3>
+          <p>Each colour-size combination gets its own production order, with the fabric, trims and
+          labour it consumes listed on it — so the true cost of each garment is known, not shared out
+          evenly and guessed at.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/50_workorders_marked.png" alt="Work orders"></div>
+        <div class="cap">
+          <h3>Cutting, sewing, checking, packing</h3>
+          <p>Inside every production order are the four shop-floor steps, so a supervisor can see
+          exactly which step every garment is sitting at, right now.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/60_manufacturing_overview_marked.png" alt="Manufacturing overview"></div>
+        <div class="cap">
+          <h3>The shop floor's own screen</h3>
+          <p>This is Odoo's standard manufacturing control screen — proof that production here is not
+          a custom add-on bolted on the side, but the same screen any factory using Odoo would see.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/49_productions_marked.png" alt="Manufacturing orders list"></div>
+        <div class="cap">
+          <h3>Every production order, grouped by its plan</h3>
+          <p>A single list of all production orders, grouped by the order that created them, so
+          nothing gets lost among unrelated jobs running at the same time.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/62_product_polo_shirt_marked.png" alt="Product record"></div>
+        <div class="cap">
+          <h3>Where a garment joins the system</h3>
+          <p>Each garment is a normal product with its own colours, sizes and recipe. This is the same
+          product screen used across Sales, Purchasing and Inventory — one product, seen consistently
+          everywhere.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="area" id="quality">
+    <h2><span class="n">10</span> Checking the work</h2>
+    <p class="lead">Nine checkpoints are built in from yarn arriving to the finished garment leaving,
+    so a fault is caught at the earliest possible point, not discovered by the buyer.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/37_quality_checks_marked.png" alt="Quality checks"></div>
+        <div class="cap">
+          <h3>Every inspection, pass or fail</h3>
+          <p>Receiving yarn, receiving fabric, cutting, embroidery, sewing, the finished garment,
+          packing — each has its own checkpoint, and every result is kept on record.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/61_quality_overview_marked.png" alt="Quality overview"></div>
+        <div class="cap">
+          <h3>Standard Odoo, not a private checklist</h3>
+          <p>The same board Odoo's own Quality app uses everywhere else — one place to see every
+          check the whole factory has open right now.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="area" id="packing">
+    <h2><span class="n">11</span> Packing for export</h2>
+    <p class="lead">Getting weights and carton numbers right is what customs and the shipping line ask
+    for, and it is one of the easiest things to get wrong by hand.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/09_packing_plan_marked.png" alt="Packing plan"></div>
+        <div class="cap">
+          <h3>Cartons numbered automatically</h3>
+          <p>Cartons are filled and numbered straight from the order quantity, colour by colour and
+          size by size. A weight typed once for the garment fills in every carton's net weight in one
+          click — and a carton already weighed on the real scale is never overwritten.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/35_packing_cartons_marked.png" alt="Packing cartons register"></div>
+        <div class="cap">
+          <h3>Every carton, of every shipment</h3>
+          <p>A single register of every carton the factory has ever packed, with its contents, weight
+          and the space it takes on the ship — everything a shipping document needs, in one place.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="area" id="delivery">
+    <h2><span class="n">12</span> Delivery and getting paid</h2>
+    <p class="lead">A shipment cannot go out for more than was actually produced, and the invoice that
+    follows uses exactly the same numbers as the order — no separate paperwork to reconcile.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/10_delivery_marked.png" alt="Delivery"></div>
+        <div class="cap">
+          <h3>Nothing ships beyond what was made</h3>
+          <p>A delivery is blocked from going out above the quantity actually produced for that
+          colour and size, unless someone with the authority to override it says otherwise.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/11_invoice_marked.png" alt="Invoice"></div>
+        <div class="cap">
+          <h3>The invoice matches the order, line for line</h3>
+          <p>Invoice lines come straight from the same order lines, same quantity, same price — no
+          risk of the paperwork drifting away from what was actually agreed and shipped.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/59_inventory_overview_marked.png" alt="Inventory overview"></div>
+        <div class="cap">
+          <h3>Everything moving, in one place</h3>
+          <p>Receipts, internal moves and deliveries for every order, on the same standard warehouse
+          screen the rest of the business already uses.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 -->
+  <section class="area" id="rejects">
+    <h2><span class="n">13</span> When something is rejected</h2>
+    <p class="lead">A rejection is never a dead end — it always becomes a decision, and that decision
+    is written down.</p>
+    <div class="cards">
+      <div class="card">
+        <div class="shot"><img src="screenshots/40_rejections_marked.png" alt="Rejections register"></div>
+        <div class="cap">
+          <h3>Rework, downgrade, scrap, or sent back</h3>
+          <p>Every rejected batch is recorded with what caused it and what was decided about it — put
+          right, sold as a lower grade, thrown away, or returned to the supplier — and who signed off
+          on that decision. Over time, the same fault can be counted per mill and per month, so a
+          pattern shows up instead of staying anecdotal.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section class="area" id="reports">
+    <h2><span class="n">14</span> Reports and the dashboard</h2>
+    <p class="lead">A manager should never need to open ten screens to answer "how is the business
+    doing this month?" — that is what the dashboard and the reports are for.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/00_dashboard_marked.png" alt="Management dashboard"></div>
+        <div class="cap">
+          <h3>The whole business, on one screen</h3>
+          <p>Orders running, stock on hand, quality results, and — for the people allowed to see cost
+          — the money side too, with a single button to print a summary for anyone who wasn't in
+          front of a screen.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/12_tracking_report_marked.png" alt="Production tracking"></div>
+        <div class="cap">
+          <h3>Every order, every stage, one row each</h3>
+          <p>The fastest way to answer "which orders are late, and where exactly are they stuck?"</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/13_vendor_performance_marked.png" alt="Vendor performance"></div>
+        <div class="cap">
+          <h3>Which mills and knitters actually deliver</h3>
+          <p>Ordered, received, pending, and how many days late — the same scorecard for every vendor
+          the factory works with.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/14_wastage_report_marked.png" alt="Wastage report"></div>
+        <div class="cap">
+          <h3>What waste was allowed, against what happened</h3>
+          <p>Knitting, dyeing and cutting waste, compared to what the factory agreed was acceptable —
+          so unusual waste is visible immediately, not buried in a spreadsheet at month end.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/25_yarn_requirement_report_marked.png" alt="Yarn requirement report"></div>
+        <div class="cap">
+          <h3>Every order's yarn need, in one list</h3>
+          <p>Required kilos, bags, and what still needs to be bought — across every order at once,
+          useful for planning a bulk purchase instead of buying order by order.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 -->
+  <section class="area" id="setup">
+    <h2><span class="n">15</span> Setting it up</h2>
+    <p class="lead">The rules a factory works by — loss percentages, bag sizes, style recipes — are
+    all set up as plain configuration, not buried in code. Change a number here, and every future
+    order uses the new one.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="shot"><img src="screenshots/48_config_settings_marked.png" alt="Settings"></div>
+        <div class="cap">
+          <h3>The factory's own rulebook</h3>
+          <p>Colour and size handling, the default calendar template, loss percentages, bag sizes —
+          the working rules of the factory, changeable by whoever is allowed to, without touching a
+          line of code.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/22_demo_wizard_marked.png" alt="Demo data wizard"></div>
+        <div class="cap">
+          <h3>A practice factory, for training</h3>
+          <p>One click fills a test copy of the system with realistic orders, all the way from a
+          confirmed sale to a delivered shipment — so new staff can learn on something real, without
+          risking a live order.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/33_styles_marked.png" alt="Styles"></div>
+        <div class="cap">
+          <h3>Every style the factory makes</h3>
+          <p>Each style is set up once, with its own fabric and accessories, and every future order
+          for that style reuses it automatically.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/18_loss_formulas_marked.png" alt="Loss formulas"></div>
+        <div class="cap">
+          <h3>How much waste is expected, by stage</h3>
+          <p>The waste percentage the factory expects at knitting, at dyeing, and at cutting — set
+          once, and used automatically to gross up every purchase so a shortfall never happens by
+          surprise.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 -->
+  <section class="area" id="paper">
+    <h2><span class="n">16</span> The paperwork it prints</h2>
+    <p class="lead">Every screen above can be printed as a proper document — for a bank, a customs
+    broker, a buyer's inspector, or just the factory's own file. These are real printouts of the same
+    order shown throughout this page.</p>
+    <div class="cards two">
+      <div class="card pdfcard">
+        <div class="shot"><img src="screenshots/51_pdf_garment_plan.png" alt="Garment plan PDF"></div>
+        <div class="cap"><span class="tag doc">PDF</span>
+          <h3>The order's full paper trail</h3>
+          <p>Every stage's status, every colour and size, and the full calendar — one document that
+          tells the whole story of the order.</p>
+        </div>
+      </div>
+      <div class="card pdfcard">
+        <div class="shot"><img src="screenshots/52_pdf_time_and_action.png" alt="Time and action PDF"></div>
+        <div class="cap"><span class="tag doc">PDF</span>
+          <h3>The calendar, printed</h3>
+          <p>The thirteen-step schedule for the order, ready to hand to a production meeting.</p>
+        </div>
+      </div>
+      <div class="card pdfcard">
+        <div class="shot"><img src="screenshots/53_pdf_fabric_planning.png" alt="Fabric planning PDF"></div>
+        <div class="cap"><span class="tag doc">PDF</span>
+          <h3>The fabric and yarn plan, printed</h3>
+          <p>What was required, what was received, and the balance — the document a buying office
+          files against the yarn purchase.</p>
+        </div>
+      </div>
+      <div class="card pdfcard">
+        <div class="shot"><img src="screenshots/54_pdf_dyeing.png" alt="Dyeing PDF"></div>
+        <div class="cap"><span class="tag doc">PDF</span>
+          <h3>The dyeing record, printed</h3>
+          <p>Kilos sent and received per colour, with the approved lab dip reference for each one.</p>
+        </div>
+      </div>
+      <div class="card pdfcard">
+        <div class="shot"><img src="screenshots/55_pdf_cutting.png" alt="Cutting PDF"></div>
+        <div class="cap"><span class="tag doc">PDF</span>
+          <h3>The cutting reconciliation, printed</h3>
+          <p>Good, excess and rejected pieces, and the fabric they consumed, for every colour and
+          size.</p>
+        </div>
+      </div>
+      <div class="card pdfcard">
+        <div class="shot"><img src="screenshots/56_pdf_bom_cost.png" alt="BOM cost PDF"></div>
+        <div class="cap"><span class="tag doc">PDF</span>
+          <h3>The cost sheet, printed</h3>
+          <p>Material, subcontracting, labour and other cost, per piece and per dozen — the same
+          numbers behind any quotation.</p>
+        </div>
+      </div>
+      <div class="card pdfcard">
+        <div class="shot"><img src="screenshots/57_pdf_packing_list.png" alt="Packing list PDF"></div>
+        <div class="cap"><span class="tag doc">PDF</span>
+          <h3>The export packing list</h3>
+          <p>Carton number, contents, weight and dimensions for every carton in the shipment — the
+          exact document a forwarder and customs ask to see.</p>
+        </div>
+      </div>
+      <div class="card pdfcard">
+        <div class="shot"><img src="screenshots/58_pdf_management_overview.png" alt="Management overview PDF"></div>
+        <div class="cap"><span class="tag doc">PDF</span>
+          <h3>The management summary</h3>
+          <p>The dashboard's own numbers, printed for a meeting or an owner who wasn't at a screen
+          when the figures were pulled.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Every screen on this page came from one real order (GP/2026/0001, ABC Company, 600 polo
+    shirts) run all the way through from a confirmed sale to a delivered, invoiced shipment. Nothing
+    shown here is a drawing or a sample layout — it is the system itself, doing the work.</p>
+  </footer>
+</div>
+
+<a class="top" href="#" title="Back to top">&uarr;</a>
+</body>
+</html>

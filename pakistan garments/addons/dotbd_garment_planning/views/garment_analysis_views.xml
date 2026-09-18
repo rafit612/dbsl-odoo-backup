@@ -1,0 +1,225 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <!-- Point 61: production tracking, one row per order and stage -->
+    <record id="garment_tracking_report_view_list" model="ir.ui.view">
+        <field name="name">garment.tracking.report.list</field>
+        <field name="model">garment.tracking.report</field>
+        <field name="arch" type="xml">
+            <list string="Production Tracking" create="false" edit="false" decoration-success="status == 'done'" decoration-muted="status == 'none'" class="gp-garment-list">
+                <field name="plan_id"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="style_id" optional="show"/>
+                <field name="season_id" optional="hide"/>
+                <field name="stage"/>
+                <field name="status" widget="badge" decoration-success="status == 'done'"/>
+                <field name="current_stage" optional="show"/>
+                <field name="qty_pcs" optional="hide"/>
+                <field name="planned_completion_date" optional="show"/>
+                <field name="actual_completion_date" optional="show"/>
+                <field name="delay_days" decoration-danger="delay_days &gt; 0"/>
+                <field name="sequence" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_tracking_report_view_pivot" model="ir.ui.view">
+        <field name="name">garment.tracking.report.pivot</field>
+        <field name="model">garment.tracking.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Production Tracking">
+                <field name="stage" type="row"/>
+                <field name="status" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="garment_tracking_report_view_search" model="ir.ui.view">
+        <field name="name">garment.tracking.report.search</field>
+        <field name="model">garment.tracking.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plan_id"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id"/>
+                <filter name="pending" string="Pending" domain="[('status', '!=', 'done')]"/>
+                <filter name="late" string="Late" domain="[('delay_days', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage'}"/>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_plan" string="Garment Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="planned_completion_date"/><filter name="gp_month" string="Month" context="{'group_by': 'planned_completion_date:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_tracking_report" model="ir.actions.act_window">
+        <field name="name">Production Tracking</field>
+        <field name="res_model">garment.tracking.report</field>
+        <field name="view_mode">list,graph,pivot</field>
+        <field name="context">{'search_default_group_plan': 1}</field>
+    </record>
+
+    <!-- Point 62: wastage analysis, allowed against actual -->
+    <record id="garment_wastage_report_view_list" model="ir.ui.view">
+        <field name="name">garment.wastage.report.list</field>
+        <field name="model">garment.wastage.report</field>
+        <field name="arch" type="xml">
+            <list string="Wastage Analysis" create="false" edit="false" decoration-danger="variance_kg &gt; 0" class="gp-garment-list">
+                <field name="plan_id"/>
+                <field name="document"/>
+                <field name="process"/>
+                <field name="partner_id"/>
+                <field name="date"/>
+                <field name="base_kg" sum="Total"/>
+                <field name="allowed_pct"/>
+                <field name="expected_kg" sum="Total"/>
+                <field name="actual_kg" sum="Total"/>
+                <field name="variance_kg" sum="Total"/>
+                <field name="actual_pct"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_wastage_report_view_pivot" model="ir.ui.view">
+        <field name="name">garment.wastage.report.pivot</field>
+        <field name="model">garment.wastage.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Wastage Analysis">
+                <field name="process" type="row"/>
+                <field name="expected_kg" type="measure"/>
+                <field name="actual_kg" type="measure"/>
+                <field name="variance_kg" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="garment_wastage_report_view_search" model="ir.ui.view">
+        <field name="name">garment.wastage.report.search</field>
+        <field name="model">garment.wastage.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plan_id"/>
+                <field name="partner_id"/>
+                <field name="document"/>
+                <filter name="above_rule" string="Above the Rule" domain="[('variance_kg', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_process" string="Process" context="{'group_by': 'process'}"/>
+                    <filter name="group_vendor" string="Vendor" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_plan" string="Garment Plan" context="{'group_by': 'plan_id'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="date"/><filter name="gp_month" string="Month" context="{'group_by': 'date:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_wastage_report" model="ir.actions.act_window">
+        <field name="name">Wastage Analysis</field>
+        <field name="res_model">garment.wastage.report</field>
+        <field name="view_mode">list,graph,pivot</field>
+        <field name="context">{'search_default_group_process': 1}</field>
+    </record>
+
+    <!-- Point 63: vendor performance -->
+    <record id="garment_vendor_performance_view_list" model="ir.ui.view">
+        <field name="name">garment.vendor.performance.list</field>
+        <field name="model">garment.vendor.performance</field>
+        <field name="arch" type="xml">
+            <list string="Vendor Performance" create="false" edit="false" class="gp-garment-list">
+                <field name="partner_id"/>
+                <field name="stage"/>
+                <field name="plan_id" optional="show"/>
+                <field name="purchase_id"/>
+                <field name="product_id"/>
+                <field name="date_order"/>
+                <field name="date_planned"/>
+                <field name="date_received" optional="show"/>
+                <field name="qty_ordered" sum="Total"/>
+                <field name="qty_received" sum="Total"/>
+                <field name="qty_pending" sum="Total"/>
+                <field name="lead_days" avg="Average"/>
+                <field name="days_late" avg="Average"/>
+                <field name="on_time" sum="On Time"/>
+                <field name="line_count" sum="Lines"/>
+                <field name="received_count" sum="Received Lines"/>
+                <field name="amount" sum="Total" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_vendor_performance_view_pivot" model="ir.ui.view">
+        <field name="name">garment.vendor.performance.pivot</field>
+        <field name="model">garment.vendor.performance</field>
+        <field name="arch" type="xml">
+            <pivot string="Vendor Performance">
+                <field name="partner_id" type="row"/>
+                <field name="stage" type="col"/>
+                <field name="on_time" type="measure"/>
+                <field name="received_count" type="measure"/>
+                <field name="line_count" type="measure"/>
+                <field name="lead_days" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="garment_vendor_performance_view_search" model="ir.ui.view">
+        <field name="name">garment.vendor.performance.search</field>
+        <field name="model">garment.vendor.performance</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="plan_id"/>
+                <field name="purchase_id"/>
+                <filter name="late" string="Late" domain="[('days_late', '&gt;', 0)]"/>
+                <filter name="pending" string="Pending" domain="[('qty_pending', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_vendor" string="Vendor" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="date_order"/><filter name="gp_month" string="Month" context="{'group_by': 'date_order:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_vendor_performance" model="ir.actions.act_window">
+        <field name="name">Vendor Performance</field>
+        <field name="res_model">garment.vendor.performance</field>
+        <field name="view_mode">list,graph,pivot</field>
+        <field name="context">{'search_default_group_vendor': 1}</field>
+    </record>
+
+    <!-- Point 59: management dashboard — every order, its stage and its delay -->
+    <record id="garment_plan_view_graph" model="ir.ui.view">
+        <field name="name">garment.plan.graph</field>
+        <field name="model">garment.plan</field>
+        <field name="arch" type="xml">
+            <graph string="Orders" type="bar">
+                <field name="current_stage"/>
+                <field name="qty_pcs" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="garment_plan_view_pivot" model="ir.ui.view">
+        <field name="name">garment.plan.pivot</field>
+        <field name="model">garment.plan</field>
+        <field name="arch" type="xml">
+            <pivot string="Orders">
+                <field name="partner_id" type="row"/>
+                <field name="current_stage" type="col"/>
+                <field name="qty_pcs" type="measure"/>
+                </pivot>
+        </field>
+    </record>
+
+    <record id="action_garment_dashboard" model="ir.actions.act_window">
+        <field name="name">Dashboard</field>
+        <field name="res_model">garment.plan</field>
+        <field name="view_mode">kanban,list,graph,pivot,form</field>
+        <field name="domain">[('state', '=', 'running')]</field>
+        <field name="context">{'search_default_group_stage': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No order is running</p>
+            <p>Confirm a sales order for garments and its plan appears here, grouped by the stage it is waiting in.</p>
+        </field>
+    </record>
+<record id="gp_tracking_graph" model="ir.ui.view"><field name="name">garment.tracking.report.graph</field><field name="model">garment.tracking.report</field><field name="arch" type="xml"><graph string="Analysis" type="bar"><field name="stage"/></graph></field></record><record id="gp_wastage_graph" model="ir.ui.view"><field name="name">garment.wastage.report.graph</field><field name="model">garment.wastage.report</field><field name="arch" type="xml"><graph string="Analysis" type="bar"><field name="process"/><field name="expected_kg" type="measure"/><field name="actual_kg" type="measure"/></graph></field></record><record id="gp_vendor_graph" model="ir.ui.view"><field name="name">garment.vendor.performance.graph</field><field name="model">garment.vendor.performance</field><field name="arch" type="xml"><graph string="Analysis" type="bar"><field name="partner_id"/><field name="qty_pending" type="measure"/></graph></field></record></odoo>

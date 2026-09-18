@@ -1,0 +1,5 @@
+# Third-party Python packages installed here for the local doc tooling
+# (tools/md_to_pdf.py: Pillow, lxml, python-docx, markdown). Platform- and
+# interpreter-specific compiled binaries, reinstallable with pip — same policy
+# as the repo's ignored virtualenvs and Odoo source trees.
+pylib/

@@ -1,0 +1,224 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <!-- Loss formulas -->
+    <record id="garment_loss_formula_view_list" model="ir.ui.view">
+        <field name="name">garment.loss.formula.list</field>
+        <field name="model">garment.loss.formula</field>
+        <field name="arch" type="xml">
+            <list string="Loss Formulas" editable="bottom" class="gp-garment-list">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="fabric_type_id"/>
+                <field name="knitting_loss_pct"/>
+                <field name="dyeing_loss_pct"/>
+                <field name="cutting_allowance_pct"/>
+                <field name="method"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_garment_loss_formula" model="ir.actions.act_window">
+        <field name="name">Loss Formulas</field>
+        <field name="res_model">garment.loss.formula</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Define process losses</p>
+            <p>Knitting and dyeing losses gross up the fabric and yarn requirement; the cutting allowance adds to fabric per piece.</p>
+        </field>
+    </record>
+
+    <!-- Fabric types -->
+    <record id="garment_fabric_type_view_list" model="ir.ui.view">
+        <field name="name">garment.fabric.type.list</field>
+        <field name="model">garment.fabric.type</field>
+        <field name="arch" type="xml">
+            <list string="Fabric Types" editable="bottom" class="gp-garment-list">
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_garment_fabric_type" model="ir.actions.act_window">
+        <field name="name">Fabric Types</field>
+        <field name="res_model">garment.fabric.type</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- Yarn composition -->
+    <record id="garment_yarn_composition_view_list" model="ir.ui.view">
+        <field name="name">garment.yarn.composition.list</field>
+        <field name="model">garment.yarn.composition</field>
+        <field name="arch" type="xml">
+            <list string="Yarn Composition" editable="bottom" class="gp-garment-list">
+                <field name="fabric_tmpl_id"/>
+                <field name="sequence" widget="handle"/>
+                <field name="product_id"/>
+                <field name="share_pct" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="garment_yarn_composition_view_search" model="ir.ui.view">
+        <field name="name">garment.yarn.composition.search</field>
+        <field name="model">garment.yarn.composition</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="fabric_tmpl_id"/>
+                <field name="product_id"/>
+                <group>
+                    <filter name="group_fabric" string="Grey Fabric" context="{'group_by': 'fabric_tmpl_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_garment_yarn_composition" model="ir.actions.act_window">
+        <field name="name">Yarn Composition</field>
+        <field name="res_model">garment.yarn.composition</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_fabric': 1}</field>
+    </record>
+
+    <!-- Size consumption -->
+    <record id="garment_size_consumption_view_list" model="ir.ui.view">
+        <field name="name">garment.size.consumption.list</field>
+        <field name="model">garment.size.consumption</field>
+        <field name="arch" type="xml">
+            <list string="Fabric Consumption" editable="bottom" class="gp-garment-list">
+                <field name="product_tmpl_id"/>
+                <field name="fabric_tmpl_id"/>
+                <field name="fabric_role"/>
+                <field name="size_value_id"/>
+                <field name="kg_per_piece"/>
+            </list>
+        </field>
+    </record>
+    <record id="garment_size_consumption_view_search" model="ir.ui.view">
+        <field name="name">garment.size.consumption.search</field>
+        <field name="model">garment.size.consumption</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_tmpl_id"/>
+                <field name="fabric_tmpl_id"/>
+                <field name="size_value_id"/>
+                <group>
+                    <filter name="group_garment" string="Garment" context="{'group_by': 'product_tmpl_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_garment_size_consumption" model="ir.actions.act_window">
+        <field name="name">Fabric Consumption</field>
+        <field name="res_model">garment.size.consumption</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Accessory rules -->
+    <record id="garment_accessory_rule_view_list" model="ir.ui.view">
+        <field name="name">garment.accessory.rule.list</field>
+        <field name="model">garment.accessory.rule</field>
+        <field name="arch" type="xml">
+            <list string="Accessory Rules" editable="bottom" class="gp-garment-list">
+                <field name="sequence" widget="handle"/>
+                <field name="product_tmpl_id"/>
+                <field name="section"/>
+                <field name="component_id"/>
+                <field name="calc_method"/>
+                <field name="factor"/>
+                <field name="wastage_pct"/>
+                <field name="lead_time_days" optional="show"/>
+                <field name="pack_size"/>
+                <field name="rounding"/>
+                <field name="colour_value_ids" widget="many2many_tags"/>
+                <field name="size_value_ids" widget="many2many_tags"/>
+            </list>
+        </field>
+    </record>
+    <record id="garment_accessory_rule_view_search" model="ir.ui.view">
+        <field name="name">garment.accessory.rule.search</field>
+        <field name="model">garment.accessory.rule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_tmpl_id"/>
+                <field name="component_id"/>
+                <group>
+                    <filter name="group_garment" string="Garment" context="{'group_by': 'product_tmpl_id'}"/>
+                    <filter name="group_section" string="Section" context="{'group_by': 'section'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_garment_accessory_rule" model="ir.actions.act_window">
+        <field name="name">Accessory Rules</field>
+        <field name="res_model">garment.accessory.rule</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Lab dips -->
+    <record id="garment_lab_dip_view_form" model="ir.ui.view">
+        <field name="name">garment.lab.dip.form</field>
+        <field name="model">garment.lab.dip</field>
+        <field name="arch" type="xml">
+            <form string="Lab Dip" class="gp-garment-form">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state == 'approved'"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state == 'rejected'"/>
+                    <button name="action_reset" type="object" string="Reset" invisible="state == 'submitted'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. LD-001"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="colour_value_id"/>
+                            <field name="shade_reference"/>
+                            <field name="fabric_tmpl_id"/>
+                        </group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="dye_mill_id"/>
+                            <field name="submitted_date"/>
+                            <field name="approved_date"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Buyer comments, light source, shade band..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="garment_lab_dip_view_list" model="ir.ui.view">
+        <field name="name">garment.lab.dip.list</field>
+        <field name="model">garment.lab.dip</field>
+        <field name="arch" type="xml">
+            <list string="Lab Dips" class="gp-garment-list">
+                <field name="name"/>
+                <field name="colour_value_id"/>
+                <field name="partner_id"/>
+                <field name="dye_mill_id"/>
+                <field name="submitted_date"/>
+                <field name="approved_date"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+    <record id="garment_lab_dip_view_search" model="ir.ui.view">
+        <field name="name">garment.lab.dip.search</field>
+        <field name="model">garment.lab.dip</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="colour_value_id"/>
+                <field name="partner_id"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="pending" string="Waiting" domain="[('state', '=', 'submitted')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_garment_lab_dip" model="ir.actions.act_window">
+        <field name="name">Lab Dips</field>
+        <field name="res_model">garment.lab.dip</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

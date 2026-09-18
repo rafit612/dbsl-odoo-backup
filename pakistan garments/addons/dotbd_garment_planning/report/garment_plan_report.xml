@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_garment_plan" model="ir.actions.report">
+        <field name="name">Garment Plan Status</field>
+        <field name="model">garment.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_garment_plan</field>
+        <field name="report_file">dotbd_garment_planning.report_garment_plan</field>
+        <field name="print_report_name">'Garment Plan - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_garment_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_garment_plan">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="plan">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h2>Garment Plan <span t-field="plan.name"/></h2>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <div><strong>Sales Order:</strong> <span t-field="plan.sale_order_id"/></div>
+                                <div><strong>Customer:</strong> <span t-field="plan.partner_id"/></div>
+                                <div><strong>Delivery Date:</strong> <span t-field="plan.commitment_date" t-options="{'widget': 'date'}"/></div>
+                            </div>
+                            <div class="col-6">
+                                <div><strong>Current Stage:</strong> <span t-field="plan.current_stage"/></div>
+                                <div><strong>Pieces / Dozens:</strong> <span t-esc="plan.qty_pcs" t-options="{'widget': 'float', 'precision': 2}"/> / <span t-esc="plan.qty_dozen" t-options="{'widget': 'float', 'precision': 2}"/></div>
+                                <div t-if="plan.delay_days"><strong>Delay:</strong> <span t-field="plan.delay_days"/> day(s)</div>
+                            </div>
+                        </div>
+
+                        <h5>Stage Status</h5>
+                        <table class="table table-sm o_main_table">
+                            <thead>
+                                <tr>
+                                    <th>Yarn</th><th>Grey Fabric</th><th>T&amp;A</th><th>Dyeing</th><th>Final BOM</th>
+                                    <th>Cutting</th><th>Production</th><th>Finished Goods</th><th>Delivery</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span t-field="plan.yarn_status"/></td>
+                                    <td><span t-field="plan.fabric_status"/></td>
+                                    <td><span t-field="plan.tna_status"/></td>
+                                    <td><span t-field="plan.dyeing_status"/></td>
+                                    <td><span t-field="plan.bom_status"/></td>
+                                    <td><span t-field="plan.cutting_status"/></td>
+                                    <td><span t-field="plan.mo_status"/></td>
+                                    <td><span t-field="plan.fg_status"/></td>
+                                    <td><span t-field="plan.delivery_status"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h5>Colour x Size</h5>
+                        <table class="table table-sm o_main_table">
+                            <thead>
+                                <tr>
+                                    <th>Variant</th><th>Colour</th><th>Size</th>
+                                    <th class="text-end">Pieces</th><th class="text-end">Dozens</th>
+                                    <th class="text-end">Cut</th><th class="text-end">Produced</th><th class="text-end">Delivered</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="plan.line_ids" t-as="line">
+                                    <td><span t-field="line.product_id"/></td>
+                                    <td><span t-esc="line.colour_value_id.name"/></td>
+                                    <td><span t-esc="line.size_value_id.name"/></td>
+                                    <td class="text-end"><span t-esc="line.qty_pcs" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><span t-esc="line.qty_dozen" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><span t-field="line.qty_cut"/></td>
+                                    <td class="text-end"><span t-field="line.qty_produced"/></td>
+                                    <td class="text-end"><span t-field="line.qty_delivered"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-if="plan.fabric_plan_ids">
+                            <h5>Yarn &amp; Grey Fabric</h5>
+                            <table class="table table-sm o_main_table">
+                                <thead>
+                                    <tr>
+                                        <th>Plan</th><th>Grey Fabric</th><th class="text-end">Required</th>
+                                        <th class="text-end">Received</th><th class="text-end">Balance</th><th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="plan.fabric_plan_ids" t-as="fabric">
+                                        <td><span t-field="fabric.name"/></td>
+                                        <td><span t-field="fabric.grey_product_id"/></td>
+                                        <td class="text-end"><span t-esc="fabric.fabric_requirement_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        <td class="text-end"><span t-field="fabric.qty_received"/></td>
+                                        <td class="text-end"><span t-field="fabric.qty_balance"/></td>
+                                        <td><span t-field="fabric.state"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="plan.dyeing_plan_ids">
+                            <h5>Dyeing</h5>
+                            <table class="table table-sm o_main_table">
+                                <thead>
+                                    <tr>
+                                        <th>Colour</th><th>Fabric</th><th>Lab Dip</th><th class="text-end">Required</th>
+                                        <th class="text-end">Sent</th><th class="text-end">Received</th><th class="text-end">Rejected</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="plan.dyeing_plan_ids.line_ids" t-as="dye">
+                                        <td><span t-esc="dye.colour_value_id.name"/></td>
+                                        <td><span t-field="dye.dyed_product_id"/></td>
+                                        <td><span t-field="dye.lab_dip_id"/></td>
+                                        <td class="text-end"><span t-esc="dye.required_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        <td class="text-end"><span t-field="dye.qty_sent"/></td>
+                                        <td class="text-end"><span t-field="dye.qty_received"/></td>
+                                        <td class="text-end"><span t-field="dye.qty_rejected"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-if="plan.project_id.task_ids">
+                            <h5>Time &amp; Action</h5>
+                            <table class="table table-sm o_main_table">
+                                <thead>
+                                    <tr>
+                                        <th>Activity</th><th>Will Start</th><th>Will End</th>
+                                        <th>Actual Start</th><th>Actual End</th><th class="text-end">Delay</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="plan.project_id.task_ids.filtered('is_tna_activity').sorted('sequence')" t-as="task">
+                                        <td><span t-field="task.name"/></td>
+                                        <td><span t-field="task.tna_planned_start"/></td>
+                                        <td><span t-field="task.tna_planned_end"/></td>
+                                        <td><span t-field="task.tna_actual_start"/></td>
+                                        <td><span t-field="task.tna_actual_end"/></td>
+                                        <td class="text-end"><span t-field="task.tna_delay_days"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

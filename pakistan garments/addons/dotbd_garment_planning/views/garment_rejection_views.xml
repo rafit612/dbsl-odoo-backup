@@ -1,0 +1,103 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_rejection_view_form" model="ir.ui.view">
+        <field name="name">garment.rejection.form</field>
+        <field name="model">garment.rejection</field>
+        <field name="arch" type="xml">
+            <form string="Rejected Goods" class="gp-garment-form">
+                <header>
+                    <button name="action_rework" type="object" string="Rework" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_downgrade" type="object" string="Downgrade" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_scrap" type="object" string="Scrap" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_return_to_supplier" type="object" string="Return to Supplier" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_done" type="object" string="Close" class="btn-primary" invisible="state != 'decided'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('decided', 'done')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,decided,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group string="What was rejected">
+                            <field name="plan_id"/>
+                            <field name="stage"/>
+                            <field name="product_id"/>
+                            <label for="qty"/>
+                            <div class="o_row">
+                                <field name="qty" class="oe_inline"/>
+                                <field name="uom_id" class="oe_inline ms-1"/>
+                            </div>
+                            <field name="lot_id"/>
+                            <field name="roll_id"/>
+                            <field name="location_id"/>
+                        </group>
+                        <group string="Why and who">
+                            <field name="vendor_id"/>
+                            <field name="defect_ids" widget="many2many_tags"/>
+                            <field name="reason"/>
+                            <field name="detected_on"/>
+                            <field name="decision"/>
+                            <field name="decided_by_id"/>
+                            <field name="decision_date"/>
+                            <field name="scrap_id" invisible="not scrap_id"/>
+                            <field name="picking_id" invisible="not picking_id"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_rejection_view_list" model="ir.ui.view">
+        <field name="name">garment.rejection.list</field>
+        <field name="model">garment.rejection</field>
+        <field name="arch" type="xml">
+            <list string="Rejected Goods" class="gp-garment-list">
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="stage"/>
+                <field name="product_id"/>
+                <field name="qty" sum="Total"/>
+                <field name="vendor_id" optional="show"/>
+                <field name="defect_ids" widget="many2many_tags" optional="show"/>
+                <field name="detected_on"/>
+                <field name="decision" widget="badge"/>
+                <field name="decided_by_id" optional="show"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_rejection_view_search" model="ir.ui.view">
+        <field name="name">garment.rejection.search</field>
+        <field name="model">garment.rejection</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="product_id"/>
+                <field name="vendor_id"/>
+                <filter name="to_decide" string="Waiting for a Decision" domain="[('state', '=', 'draft')]"/>
+                <group>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage'}"/>
+                    <filter name="group_decision" string="Decision" context="{'group_by': 'decision'}"/>
+                    <filter name="group_vendor" string="Supplier" context="{'group_by': 'vendor_id'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="detected_on"/><filter name="gp_month" string="Month" context="{'group_by': 'detected_on:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_rejection" model="ir.actions.act_window">
+        <field name="name">Rejected Goods</field>
+        <field name="res_model">garment.rejection</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_to_decide': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing is waiting for a decision</p>
+            <p>Record rejected yarn, fabric or garments here and decide: rework, downgrade, scrap or return.</p>
+        </field>
+    </record>
+</odoo>

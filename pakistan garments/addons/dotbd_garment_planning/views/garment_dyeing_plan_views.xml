@@ -1,0 +1,233 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_dyeing_plan_view_form" model="ir.ui.view">
+        <field name="name">garment.dyeing.plan.form</field>
+        <field name="model">garment.dyeing.plan</field>
+        <field name="arch" type="xml">
+            <form string="Dyeing Plan" class="gp-garment-form">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <field name="has_colours_to_order" invisible="1"/>
+                    <button name="action_generate_boms" type="object" string="Generate Dyeing BOMs" invisible="state not in ('draft', 'approved') or not has_colours_to_order" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_create_po" type="object" string="Create Dye-Mill Order" class="btn-primary" invisible="state != 'approved' or not has_colours_to_order" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_done" type="object" string="Complete" invisible="state not in ('processing', 'received')" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state != 'approved'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_generate_rolls" type="object" string="Roll Register" invisible="state in ('draft', 'cancel')" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_print_pdf" type="object" string="PDF"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved,fabric_sent,processing,received,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart">
+                            <field name="purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                        <button name="action_view_rolls" type="object" class="oe_stat_button" icon="fa-th-list" invisible="not roll_count">
+                            <field name="roll_count" widget="statinfo" string="Rolls"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="plan_id" readonly="id"/>
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="dye_mill_id" readonly="not can_edit_locked"/>
+                            <field name="loss_formula_id" readonly="not can_edit_locked"/>
+                            <field name="dyeing_loss_pct"/>
+                        </group>
+                        <group>
+                            <field name="planning_date"/>
+                            <field name="deadline"/>
+                            <field name="delay_days" decoration-danger="delay_days &gt; 0"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Required">
+                            <field name="required_kg"/>
+                            <field name="grey_required_kg"/>
+                        </group>
+                        <group string="Tracking">
+                            <field name="qty_sent"/>
+                            <field name="qty_received"/>
+                            <field name="qty_rejected"/>
+                            <field name="shortage_kg"/>
+                            <field name="wastage_kg"/>
+                        </group>
+                    </group>
+                    <group string="Approval &amp; Changes" name="garment_audit">
+                        <group>
+                            <field name="approved_by_id"/>
+                            <field name="approved_date"/>
+                        </group>
+                        <group>
+                            <field name="change_reason" placeholder="Why a quantity or date was changed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Colours &amp; Fabrics" name="lines">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="colour_value_id" readonly="not parent.can_edit_locked"/>
+                                    <field name="fabric_seq" readonly="not parent.can_edit_locked"/>
+                                    <field name="fabric_role" optional="show"/>
+                                    <field name="dyed_product_id" readonly="not parent.can_edit_locked"/>
+                                    <field name="grey_product_id" optional="show"/>
+                                    <field name="lab_dip_id" readonly="not parent.can_edit_locked" context="{'default_colour_value_id': colour_value_id}"/>
+                                    <field name="qty_dozen" readonly="not parent.can_edit_locked"/>
+                                    <field name="kg_per_dozen" readonly="not parent.can_edit_locked" digits="[16,4]"/>
+                                    <field name="required_kg" sum="Total"/>
+                                    <field name="grey_required_kg" sum="Total"/>
+                                    <field name="bom_id" optional="hide"/>
+                                    <field name="qty_sent" sum="Total"/>
+                                    <field name="qty_received" sum="Total"/>
+                                    <field name="qty_rejected" sum="Total"/>
+                                    <field name="shortage_kg" sum="Total"/>
+                                    <field name="wastage_kg" sum="Total"/>
+                                    <field name="send_date" optional="show"/>
+                                    <field name="expected_receipt_date" optional="show"/>
+                                    <field name="actual_receipt_date" optional="show"/>
+                                    <field name="delay_days" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Dyed Fabric Rolls" name="rolls" invisible="not roll_ids">
+                            <group class="mb-2">
+                                <group>
+                                    <field name="roll_net_kg"/>
+                                    <field name="roll_passed_kg"/>
+                                    <field name="roll_rejected_kg"/>
+                                </group>
+                            </group>
+                            <field name="roll_ids" context="{'default_stage': 'dyed', 'default_plan_id': plan_id}">
+                                <list editable="bottom" decoration-danger="result == 'fail'">
+                                    <field name="product_id"/>
+                                    <field name="colour_value_id" optional="show"/>
+                                    <field name="roll_no"/>
+                                    <field name="lot_id" optional="show"/>
+                                    <field name="net_kg" sum="Total"/>
+                                    <field name="gsm"/>
+                                    <field name="width_inch"/>
+                                    <field name="shrinkage_pct" optional="show"/>
+                                    <field name="shade" optional="show"/>
+                                    <field name="in_tolerance" widget="boolean_toggle" readonly="1"/>
+                                    <field name="defect_ids" widget="many2many_tags" optional="show"/>
+                                    <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                                    <button name="action_pass" type="object" icon="fa-check" title="Approve this roll" invisible="result == 'pass'"/>
+                                    <button name="action_fail" type="object" icon="fa-times" title="Reject this roll" invisible="result == 'fail'"/>
+                                    <field name="stage" column_invisible="1"/>
+                                    <field name="plan_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_dyeing_plan_view_list" model="ir.ui.view">
+        <field name="name">garment.dyeing.plan.list</field>
+        <field name="model">garment.dyeing.plan</field>
+        <field name="arch" type="xml">
+            <list string="Dyeing Plans" class="gp-garment-list">
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="sale_order_id"/>
+                <field name="dye_mill_id"/>
+                <field name="planning_date"/>
+                <field name="deadline"/>
+                <field name="required_kg" sum="Total"/>
+                <field name="qty_sent" sum="Total"/>
+                <field name="qty_received" sum="Total"/>
+                <field name="shortage_kg" sum="Total"/>
+                <field name="delay_days"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_dyeing_plan_view_gantt" model="ir.ui.view">
+        <field name="name">garment.dyeing.plan.gantt</field>
+        <field name="model">garment.dyeing.plan</field>
+        <field name="arch" type="xml">
+            <gantt date_start="planning_date" date_stop="deadline" default_group_by="dye_mill_id" default_scale="month" color="state"/>
+        </field>
+    </record>
+
+    <record id="garment_dyeing_plan_view_search" model="ir.ui.view">
+        <field name="name">garment.dyeing.plan.search</field>
+        <field name="model">garment.dyeing.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="dye_mill_id"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('done', 'cancel'))]"/>
+                <filter name="to_approve" string="To Approve" domain="[('state', '=', 'draft')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_mill" string="Dye Mill" context="{'group_by': 'dye_mill_id'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="create_date"/><filter name="gp_month" string="Month" context="{'group_by': 'create_date:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_dyeing_plan" model="ir.actions.act_window">
+        <field name="name">Dyeing Plans</field>
+        <field name="res_model">garment.dyeing.plan</field>
+        <field name="view_mode">list,form,gantt</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+
+    <!-- RPT-5 Dyeing report -->
+    <record id="garment_dyeing_plan_line_view_list_report" model="ir.ui.view">
+        <field name="name">garment.dyeing.plan.line.list.report</field>
+        <field name="model">garment.dyeing.plan.line</field>
+        <field name="arch" type="xml">
+            <list string="Dyeing" create="false" edit="false" class="gp-garment-list">
+                <field name="dyeing_plan_id"/>
+                <field name="plan_id"/>
+                <field name="dye_mill_id"/>
+                <field name="dyed_product_id" string="Fabric"/>
+                <field name="colour_value_id"/>
+                <field name="lab_dip_id" optional="show"/>
+                <field name="required_kg" sum="Total"/>
+                <field name="qty_sent" sum="Total"/>
+                <field name="qty_received" sum="Total"/>
+                <field name="qty_rejected" sum="Total"/>
+                <field name="shortage_kg" string="Balance" sum="Total"/>
+                <field name="wastage_kg" sum="Total" optional="show"/>
+                <field name="expected_receipt_date" string="Deadline"/>
+                <field name="delay_days"/>
+                <field name="state" widget="badge" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_dyeing_plan_line_view_search" model="ir.ui.view">
+        <field name="name">garment.dyeing.plan.line.search</field>
+        <field name="model">garment.dyeing.plan.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plan_id"/>
+                <field name="dye_mill_id"/>
+                <field name="colour_value_id"/>
+                <field name="dyed_product_id"/>
+                <group>
+                    <filter name="group_mill" string="Dye Mill" context="{'group_by': 'dye_mill_id'}"/>
+                    <filter name="group_colour" string="Colour" context="{'group_by': 'colour_value_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garment_dyeing_report" model="ir.actions.act_window">
+        <field name="name">Dyeing</field>
+        <field name="res_model">garment.dyeing.plan.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="garment_dyeing_plan_line_view_list_report"/>
+    </record>
+</odoo>

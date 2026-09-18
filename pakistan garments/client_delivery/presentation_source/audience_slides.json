@@ -1,0 +1,179 @@
+[
+  {
+    "title": "Garments Planning & Production",
+    "chapter": "Opening",
+    "cards": [
+      [
+        "PLAN",
+        "Requirements, dates and approvals"
+      ],
+      [
+        "EXECUTE",
+        "Materials, production and shipment"
+      ],
+      [
+        "EXPLAIN",
+        "Quality, loss and order costs"
+      ]
+    ],
+    "notes": "Assalamu Alaikum. Today we will introduce our garment planning solution, then demonstrate one order from a blank business database through delivery and invoicing. We will enter the business records ourselves. The practical steps will be shown directly in Odoo."
+  },
+  {
+    "title": "Make every material difference explainable",
+    "chapter": "Business problem",
+    "cards": [
+      [
+        "Incoming material",
+        "Compare purchased yarn with received weight."
+      ],
+      [
+        "Outside processing",
+        "Compare material sent with output returned and accepted."
+      ],
+      [
+        "Factory and shipment",
+        "Account for cutting usage, panels, finished pieces and cartons."
+      ]
+    ],
+    "notes": "The business needs evidence for the material it buys, sends outside, processes and ships. Each difference should have a quantity, a supporting document and a responsible person. These are the controls we will demonstrate."
+  },
+  {
+    "title": "One garment module, connected Odoo apps",
+    "chapter": "Solution",
+    "cards": [
+      [
+        "Sales + Purchase",
+        "Buyer requirements, yarn procurement and vendor services."
+      ],
+      [
+        "Inventory + Manufacturing",
+        "Stock movements, recipes, work orders and finished garments."
+      ],
+      [
+        "Project + Quality + Accounting",
+        "Schedules, inspections, commercial documents and recorded order costs."
+      ]
+    ],
+    "notes": "Our garment module provides industry-specific planning and controls on top of Odoo 19 Enterprise. Standard Odoo documents carry execution. During the live recording we will follow those links so that the relationship between planning and execution is visible."
+  },
+  {
+    "title": "The journey of one buyer order",
+    "chapter": "Workflow",
+    "cards": [],
+    "notes": "The order starts with requirements and planning, then moves through yarn, knitting, dyeing, cutting, outside processing, production, packing and delivery. Time and Action, quality and cost review accompany the process. The final BOM is approved before production release. Embroidery is optional by style; we include it in this recording."
+  },
+  {
+    "title": "What the solution brings together",
+    "chapter": "Module coverage",
+    "cards": [
+      [
+        "Planning and materials",
+        "Variant demand, consumption rules, yarn procurement, allocation and roll inspections."
+      ],
+      [
+        "Execution and controls",
+        "Dyeing, cutting, embroidery, BOM approval, production and quantity controls."
+      ],
+      [
+        "Commercial and management",
+        "Carton packing, shipment documents, T&A, wastage and order cost reporting."
+      ]
+    ],
+    "notes": "The solution covers the planning, operational and management views of the same order. We will demonstrate the baseline with manually entered records, and explain optional configurations when they become relevant. Detailed requirement mappings remain in the recording companion."
+  },
+  {
+    "title": "Now we build the order in Odoo",
+    "chapter": "Live demonstration",
+    "cards": [
+      [
+        "START FROM BLANK",
+        "Enter the company setup, business partners, products and rules."
+      ],
+      [
+        "ONE NEW ORDER",
+        "100 T-shirts: two colours \u00d7 two sizes \u00d7 25 pieces."
+      ],
+      [
+        "FOLLOW IT TO COMPLETION",
+        "Buy, receive, process, produce, pack, deliver and invoice."
+      ]
+    ],
+    "notes": "We now switch to Odoo. Our exercise has no preloaded business orders or opening stock. We will create FS Buyer and FS T-Shirt, enter 25 pieces for each of four variants, and follow the same order throughout. PRESENTER CUE: leave the slides here. Use Recording_Companion.html scenes 5\u201353 in sequence on your private screen. Scenes are not PowerPoint slide numbers. Do not skip setup or receipts. Return to slide 7 after the live demonstration."
+  },
+  {
+    "title": "What this order lets management see",
+    "chapter": "After the live demonstration",
+    "cards": [
+      [
+        "Status with evidence",
+        "Where the order stands, with its linked operational documents."
+      ],
+      [
+        "Material accountability",
+        "What was bought, sent, accepted, consumed, returned or rejected."
+      ],
+      [
+        "Commercial and cost visibility",
+        "What was packed, delivered, invoiced and recorded against the order."
+      ]
+    ],
+    "notes": "We have followed one order entered during the recording. We can now connect its progress to supporting documents, explain its material quantities and inspect its commercial result. Describe only the stages actually completed in your live run. Review unposted or missing cost coverage before calling the displayed result final profit."
+  },
+  {
+    "title": "Configure the factory\u2019s operating rules",
+    "chapter": "Scope and choices",
+    "cards": [
+      [
+        "Choices within the workflow",
+        "Lot tracking, receipt inspection flow, supplier loss rules and multiple fabrics."
+      ],
+      [
+        "Inputs the factory owns",
+        "Composition, size consumption, quality limits, packaging, costs and approvals."
+      ],
+      [
+        "Separately scoped work",
+        "Machine-level planning, payroll, buyer EDI and other agreed integrations."
+      ]
+    ],
+    "notes": "The first exercise uses a small set of operating choices. A real factory supplies its own materials, specifications, prices and approval responsibilities. Some options change configuration and data-entry requirements. Broader integrations and additional applications need a separately agreed scope."
+  },
+  {
+    "title": "Repeat the flow with the factory\u2019s data",
+    "chapter": "Next step",
+    "cards": [
+      [
+        "Prepare",
+        "Collect and validate the factory\u2019s masters, prices and process standards."
+      ],
+      [
+        "Pilot",
+        "Run representative styles through the complete order sequence."
+      ],
+      [
+        "Reconcile",
+        "Review quantities, inspections, costs and responsibilities before rollout."
+      ]
+    ],
+    "notes": "The next step is a pilot with the factory\u2019s real data. We agree owners for master data, choose representative styles and reconcile the results. The exercise values used today are teaching inputs, not production standards or a promised implementation timetable."
+  },
+  {
+    "title": "From buyer requirements to a traceable order",
+    "chapter": "Discussion",
+    "cards": [
+      [
+        "Where is the order?",
+        "Follow its stage and the documents behind it."
+      ],
+      [
+        "Where did the material go?",
+        "Explain the movement, inspection and usage quantities."
+      ],
+      [
+        "What did the order earn?",
+        "Review the revenue and complete recorded costs."
+      ]
+    ],
+    "notes": "The goal is to answer these questions using the order\u2019s evidence. Thank you. We can now discuss the factory\u2019s data, operating choices and pilot priorities. Use the companion reference tables for detailed questions; there are no practical walkthrough slides in this audience deck."
+  }
+]

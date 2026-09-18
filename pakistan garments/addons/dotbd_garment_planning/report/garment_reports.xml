@@ -1,0 +1,563 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- PDF layouts of the client's 8 reports (spec section 36) + dye-mill vendor analysis (section 21) -->
+    <record id="paperformat_garment_landscape" model="report.paperformat">
+        <field name="name">A4 Landscape (Garments)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">40</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">35</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <!-- ============ RPT-1 Garment Production Planning ============ -->
+    <record id="action_report_garment_production_planning" model="ir.actions.report">
+        <field name="name">Garment Production Planning</field>
+        <field name="model">garment.plan.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_production_planning</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_production_planning</field>
+        <field name="print_report_name">'Production Planning'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_plan_line"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_production_planning">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Garment Production Planning</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Sales Order</th><th>Customer</th><th>Product / Variant</th><th>Colour</th><th>Size</th>
+                            <th class="text-end">Qty</th><th>Current Stage</th><th>Planned Completion</th>
+                            <th>Actual Completion</th><th class="text-end">Delay (days)</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs.sorted(lambda l: (l.plan_id.id, l.colour_value_id.sequence, l.size_value_id.sequence))" t-as="line">
+                                <td><span t-field="line.sale_order_id"/></td>
+                                <td><span t-field="line.partner_id"/></td>
+                                <td><span t-field="line.product_id"/></td>
+                                <td><span t-esc="line.colour_value_id.name"/></td>
+                                <td><span t-esc="line.size_value_id.name"/></td>
+                                <td class="text-end"><span t-esc="line.qty_pcs" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td><span t-field="line.current_stage"/></td>
+                                <td><span t-field="line.planned_completion_date"/></td>
+                                <td><span t-field="line.actual_completion_date"/></td>
+                                <td class="text-end"><span t-field="line.delay_days"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot><tr class="fw-bold">
+                            <td colspan="5">Total</td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('qty_pcs'))" t-options="{'widget': 'float', 'precision': 0}"/></td>
+                            <td colspan="4"/>
+                        </tr></tfoot>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============ RPT-2 Yarn Requirement ============ -->
+    <record id="action_report_garment_yarn_requirement" model="ir.actions.report">
+        <field name="name">Yarn Requirement</field>
+        <field name="model">garment.fabric.plan.yarn</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_yarn_requirement</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_yarn_requirement</field>
+        <field name="print_report_name">'Yarn Requirement'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_fabric_plan_yarn"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_yarn_requirement">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Yarn Requirement</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Sales Order</th><th>Fabric</th><th>Yarn</th><th>Count</th><th>Content</th>
+                            <th class="text-end">Yield %</th><th class="text-end">KG/DZN</th><th class="text-end">Qty DZN</th>
+                            <th class="text-end">Required KG</th><th class="text-end">Bags</th><th class="text-end">Stock</th>
+                            <th class="text-end">Procure KG</th><th>PO</th><th>Vendor</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="line">
+                                <td><span t-field="line.fabric_plan_id.sale_order_id"/></td>
+                                <td><span t-field="line.fabric_plan_id.grey_product_id"/></td>
+                                <td><span t-field="line.product_id"/></td>
+                                <td><span t-field="line.yarn_count"/></td>
+                                <td><span t-field="line.yarn_content"/></td>
+                                <td class="text-end"><span t-field="line.yield_pct"/></td>
+                                <td class="text-end"><t t-esc="line.kg_per_dozen" t-options="{'widget': 'float', 'precision': 4}"/></td>
+                                <td class="text-end"><t t-esc="line.qty_dozen" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="line.required_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-field="line.bags"/></td>
+                                <td class="text-end"><t t-esc="line.stock_available_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="line.procure_qty" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td><t t-esc="', '.join(line.purchase_line_ids.order_id.mapped('name'))"/></td>
+                                <td><span t-field="line.vendor_id"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot><tr class="fw-bold">
+                            <td colspan="8">Total</td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('required_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('bags'))"/></td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('stock_available_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('procure_qty'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            <td colspan="2"/>
+                        </tr></tfoot>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============ RPT-3 Fabric Planning + Yarn Procurement (per yarn & fabric plan) ============ -->
+    <record id="action_report_garment_fabric_planning" model="ir.actions.report">
+        <field name="name">Fabric Planning</field>
+        <field name="model">garment.fabric.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_fabric_planning</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_fabric_planning</field>
+        <field name="print_report_name">'Fabric Planning'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_fabric_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_fabric_planning">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Fabric Planning</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Plan</th><th>Sales Order</th><th>Customer</th><th>Fabric</th><th>Variants</th>
+                            <th class="text-end">Required</th><th class="text-end">Produced / Received</th>
+                            <th class="text-end">Sent to Vendor</th>
+                            <th class="text-end">Approved</th><th class="text-end">Rejected</th>
+                            <th class="text-end">Balance</th>
+                            <th>Planning Date</th><th>Production Date</th><th>Deadline</th><th>Status</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="fabric">
+                                <td><span t-field="fabric.name"/></td>
+                                <td><span t-field="fabric.sale_order_id"/></td>
+                                <td><span t-field="fabric.partner_id"/></td>
+                                <td><span t-field="fabric.grey_product_id"/></td>
+                                <td><t t-esc="', '.join(fabric.plan_id.dyeing_plan_ids.line_ids.filtered(lambda l: l.grey_product_id == fabric.grey_product_id).colour_value_id.mapped('name'))"/></td>
+                                <td class="text-end"><t t-esc="fabric.fabric_requirement_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="fabric.qty_received" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="fabric.qty_sent" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="fabric.roll_passed_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="fabric.roll_rejected_kg or fabric.rejected_qty" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="fabric.qty_balance" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td><span t-field="fabric.planning_date"/></td>
+                                <td><span t-field="fabric.fabric_production_date"/></td>
+                                <td><span t-field="fabric.required_completion_date"/></td>
+                                <td><span t-field="fabric.state"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_garment_yarn_procurement" model="ir.actions.report">
+        <field name="name">Yarn Procurement</field>
+        <field name="model">garment.fabric.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_yarn_procurement</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_yarn_procurement</field>
+        <field name="print_report_name">'Yarn Procurement'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_fabric_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_yarn_procurement">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Yarn Procurement</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Plan</th><th>Sales Order</th><th>Yarn</th><th>Vendor</th><th>PO Number</th><th>PO Date</th>
+                            <th>Required Date</th><th>Procurement Deadline</th>
+                            <th class="text-end">Ordered</th><th class="text-end">Received</th><th class="text-end">Balance</th><th>Unit</th>
+                        </tr></thead>
+                        <tbody>
+                            <t t-foreach="docs" t-as="fabric">
+                                <tr t-foreach="fabric.yarn_line_ids.purchase_line_ids.filtered(lambda l: l.state != 'cancel')" t-as="pol">
+                                    <td><span t-field="fabric.name"/></td>
+                                    <td><span t-field="fabric.sale_order_id"/></td>
+                                    <td><span t-field="pol.product_id"/></td>
+                                    <td><span t-field="pol.partner_id"/></td>
+                                    <td><span t-field="pol.order_id.name"/></td>
+                                    <td><span t-field="pol.order_id.date_order" t-options="{'widget': 'date'}"/></td>
+                                    <td><span t-field="pol.date_planned" t-options="{'widget': 'date'}"/></td>
+                                    <td><span t-field="pol.garment_procurement_deadline"/></td>
+                                    <td class="text-end"><span t-field="pol.product_qty"/></td>
+                                    <td class="text-end"><span t-field="pol.qty_received"/></td>
+                                    <td class="text-end"><span t-field="pol.garment_qty_balance"/></td>
+                                    <td><span t-field="pol.product_uom_id"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <p t-if="not docs.yarn_line_ids.purchase_line_ids" class="text-muted">No yarn purchase orders yet.</p>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============ RPT-4 Time & Action ============ -->
+    <record id="action_report_garment_tna" model="ir.actions.report">
+        <field name="name">Time &amp; Action</field>
+        <field name="model">garment.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_tna</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_tna</field>
+        <field name="print_report_name">'Time and Action - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_tna">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3>Time &amp; Action — <span t-field="o.name"/></h3>
+                        <p>
+                            <strong>Sales Order:</strong> <span t-field="o.sale_order_id"/> ·
+                            <strong>Customer:</strong> <span t-field="o.partner_id"/> ·
+                            <strong>Product:</strong> <t t-esc="', '.join(o.line_ids.product_id.product_tmpl_id.mapped('name'))"/> ·
+                            <strong>Delivery:</strong> <span t-field="o.commitment_date" t-options="{'widget': 'date'}"/>
+                        </p>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Activity</th><th>Responsible</th><th>Department</th>
+                                <th class="text-end">Required Qty</th><th class="text-end">Plan/Day</th>
+                                <th>Will Start</th><th>Will End</th><th>Actual Start</th><th>Actual End</th>
+                                <th class="text-end">Actual Qty</th><th class="text-end">Delay</th><th>Status</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.project_id.task_ids.filtered('is_tna_activity').sorted(lambda t: (t.sequence, t.id))" t-as="task">
+                                    <td><span t-field="task.name"/></td>
+                                    <td><t t-esc="', '.join(task.user_ids.mapped('name'))"/></td>
+                                    <td><span t-field="task.department_id"/></td>
+                                    <td class="text-end"><span t-field="task.tna_required_qty"/></td>
+                                    <td class="text-end"><span t-field="task.tna_plan_per_day"/></td>
+                                    <td><span t-field="task.tna_planned_start"/></td>
+                                    <td><span t-field="task.tna_planned_end"/></td>
+                                    <td><span t-field="task.tna_actual_start"/></td>
+                                    <td><span t-field="task.tna_actual_end"/></td>
+                                    <td class="text-end"><span t-field="task.tna_actual_qty"/></td>
+                                    <td class="text-end"><span t-field="task.tna_delay_days"/></td>
+                                    <td><span t-field="task.tna_status"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============ RPT-5 Dyeing ============ -->
+    <record id="action_report_garment_dyeing" model="ir.actions.report">
+        <field name="name">Dyeing Planning</field>
+        <field name="model">garment.dyeing.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_dyeing</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_dyeing</field>
+        <field name="print_report_name">'Dyeing - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_dyeing_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_dyeing">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3>Dyeing Plan — <span t-field="o.name"/></h3>
+                        <p>
+                            <strong>Sales Order:</strong> <span t-field="o.sale_order_id"/> ·
+                            <strong>Dye Mill:</strong> <span t-field="o.dye_mill_id"/> ·
+                            <strong>Planning Date:</strong> <span t-field="o.planning_date"/> ·
+                            <strong>Deadline:</strong> <span t-field="o.deadline"/> ·
+                            <strong>Status:</strong> <span t-field="o.state"/>
+                        </p>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Colour</th><th>Fabric No.</th><th>Fabric</th><th>Lab Dip</th>
+                                <th class="text-end">Qty DZN</th><th class="text-end">KG/DZN</th><th class="text-end">Required KG</th>
+                                <th class="text-end">Sent</th><th class="text-end">Received</th><th class="text-end">Rejection</th>
+                                <th class="text-end">Balance</th><th class="text-end">Wastage</th><th>Actual Receipt</th><th class="text-end">Delay</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-esc="line.colour_value_id.name"/></td>
+                                    <td><span t-field="line.fabric_seq"/></td>
+                                    <td><span t-field="line.dyed_product_id"/></td>
+                                    <td><span t-field="line.lab_dip_id"/></td>
+                                    <td class="text-end"><t t-esc="line.qty_dozen" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><t t-esc="line.kg_per_dozen" t-options="{'widget': 'float', 'precision': 4}"/></td>
+                                    <td class="text-end"><t t-esc="line.required_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><span t-field="line.qty_sent"/></td>
+                                    <td class="text-end"><span t-field="line.qty_received"/></td>
+                                    <td class="text-end"><span t-field="line.qty_rejected"/></td>
+                                    <td class="text-end"><span t-field="line.shortage_kg"/></td>
+                                    <td class="text-end"><span t-field="line.wastage_kg"/></td>
+                                    <td><span t-field="line.actual_receipt_date"/></td>
+                                    <td class="text-end"><span t-field="line.delay_days"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr class="fw-bold">
+                                <td colspan="6">Total</td>
+                                <td class="text-end"><t t-esc="o.required_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="o.qty_sent" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="o.qty_received" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="o.qty_rejected" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="o.shortage_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="o.wastage_kg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td colspan="2"/>
+                            </tr></tfoot>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_garment_dye_mill" model="ir.actions.report">
+        <field name="name">Dye-Mill Vendor Analysis</field>
+        <field name="model">garment.dye.mill.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_dye_mill</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_dye_mill</field>
+        <field name="print_report_name">'Dye-Mill Vendor Analysis'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_dye_mill_report"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_dye_mill">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Dye-Mill Vendor Analysis</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Dye Mill</th><th class="text-end">Dyeing Orders</th><th class="text-end">KG Sent</th>
+                            <th class="text-end">KG Received</th><th class="text-end">Rejection</th><th class="text-end">Wastage</th>
+                            <th class="text-end">Pending</th><th class="text-end">Avg. Completion (days)</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs.dye_mill_id" t-as="mill">
+                                <t t-set="rows" t-value="docs.filtered(lambda r: r.dye_mill_id == mill)"/>
+                                <t t-set="done_rows" t-value="rows.filtered(lambda r: r.date_received)"/>
+                                <td><span t-field="mill.name"/></td>
+                                <td class="text-end"><t t-esc="len(rows.purchase_id)"/></td>
+                                <td class="text-end"><t t-esc="sum(rows.mapped('sent_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="sum(rows.mapped('received_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="sum(rows.mapped('rejected_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="sum(rows.mapped('wastage_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><t t-esc="sum(rows.mapped('pending_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end">
+                                    <t t-if="done_rows" t-esc="sum(done_rows.purchase_id.mapped(lambda po: (po.effective_date - po.date_order).total_seconds() / 86400.0)) / len(done_rows.purchase_id)" t-options="{'widget': 'float', 'precision': 1}"/>
+                                    <t t-else="">—</t>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============ RPT-6 Cutting ============ -->
+    <record id="action_report_garment_cutting" model="ir.actions.report">
+        <field name="name">Cutting</field>
+        <field name="model">garment.cutting.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_cutting</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_cutting</field>
+        <field name="print_report_name">'Cutting - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_cutting_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_cutting">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3>Cutting — <span t-field="o.name"/></h3>
+                        <p>
+                            <strong>Sales Order:</strong> <span t-field="o.sale_order_id"/> ·
+                            <strong>Customer:</strong> <span t-field="o.partner_id"/> ·
+                            <strong>Cutting Date:</strong> <span t-field="o.cutting_date"/> ·
+                            <strong>Status:</strong> <span t-field="o.state"/>
+                        </p>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Colour</th><th>Size</th><th class="text-end">Required</th><th class="text-end">Planned Cut</th>
+                                <th class="text-end">Cut</th><th class="text-end">Good</th><th class="text-end">Excess</th>
+                                <th class="text-end">Rejection</th><th class="text-end">KG / pc</th><th class="text-end">Fabric Consumption</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-esc="line.colour_value_id.name"/></td>
+                                    <td><span t-esc="line.size_value_id.name"/></td>
+                                    <td class="text-end"><span t-field="line.so_qty"/></td>
+                                    <td class="text-end"><span t-field="line.planned_cut_qty"/></td>
+                                    <td class="text-end"><span t-field="line.actual_cut_qty"/></td>
+                                    <td class="text-end"><span t-field="line.good_qty"/></td>
+                                    <td class="text-end"><span t-field="line.excess_qty"/></td>
+                                    <td class="text-end"><span t-field="line.rejected_qty"/></td>
+                                    <td class="text-end"><span t-field="line.kg_per_piece"/></td>
+                                    <td class="text-end"><span t-field="line.fabric_consumed_kg"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr class="fw-bold">
+                                <td colspan="2">Total</td>
+                                <td class="text-end"><span t-field="o.total_required"/></td>
+                                <td class="text-end"><t t-esc="sum(o.line_ids.mapped('planned_cut_qty'))"/></td>
+                                <td class="text-end"><span t-field="o.total_cut"/></td>
+                                <td class="text-end"><span t-field="o.total_good"/></td>
+                                <td class="text-end"><span t-field="o.total_excess"/></td>
+                                <td class="text-end"><span t-field="o.total_rejected"/></td>
+                                <td/>
+                                <td class="text-end"><t t-esc="sum(o.line_ids.mapped('fabric_consumed_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            </tr></tfoot>
+                        </table>
+                        <h5>Fabric Reconciliation (kg)</h5>
+                        <table class="table table-sm w-50">
+                            <tr><td>Opening Fabric</td><td class="text-end"><span t-field="o.opening_kg"/></td></tr>
+                            <tr><td>Fabric Received</td><td class="text-end"><span t-field="o.received_kg"/></td></tr>
+                            <tr class="fw-bold"><td>Available Fabric</td><td class="text-end"><span t-field="o.available_kg"/></td></tr>
+                            <tr><td>Fabric Consumed (good pieces)</td><td class="text-end"><span t-field="o.consumed_kg"/></td></tr>
+                            <tr><td>Wastage</td><td class="text-end"><span t-field="o.wastage_kg"/></td></tr>
+                            <tr><td>Rejection</td><td class="text-end"><span t-field="o.rejection_kg"/></td></tr>
+                            <tr class="fw-bold"><td>Remaining Fabric</td><td class="text-end"><span t-field="o.remaining_kg"/></td></tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============ RPT-7 BOM Cost ============ -->
+    <record id="action_report_garment_bom_cost" model="ir.actions.report">
+        <field name="name">BOM Cost</field>
+        <field name="model">garment.final.bom</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_bom_cost</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_bom_cost</field>
+        <field name="print_report_name">'BOM Cost - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_garment_final_bom"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[Command.set([ref('dotbd_garment_planning.group_garment_costing')])]"/>
+    </record>
+    <template id="report_gp_bom_cost">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3>BOM Cost — <span t-field="o.product_tmpl_id"/></h3>
+                        <p><strong>Final BOM:</strong> <span t-field="o.name"/> ·
+                           <strong>Sales Order:</strong> <span t-field="o.sale_order_id"/> ·
+                           <strong>Status:</strong> <span t-field="o.state"/></p>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Level</th><th>Component</th><th>Cost Type</th>
+                                <th class="text-end">Qty</th><th>Unit</th><th class="text-end">Unit Cost</th><th class="text-end">Total Cost</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.cost_line_ids" t-as="row" t-att-class="'fw-bold' if row.is_header else None">
+                                    <td><span t-field="row.level"/></td>
+                                    <td><span t-attf-style="padding-left: #{row.level * 14}px;" t-field="row.name"/></td>
+                                    <td><span t-field="row.cost_type"/></td>
+                                    <td class="text-end"><t t-esc="row.qty" t-options="{'widget': 'float', 'precision': 4}"/></td>
+                                    <td><span t-field="row.uom_id"/></td>
+                                    <td class="text-end"><span t-if="not row.is_header" t-field="row.unit_cost"/></td>
+                                    <td class="text-end"><span t-if="not row.is_header" t-field="row.total"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-if="not o.cost_line_ids" class="text-muted">Press "Compute Cost" on the final BOM first.</p>
+                        <table class="table table-sm w-50 ms-auto">
+                            <tr><td>Material Cost</td><td class="text-end"><span t-field="o.material_cost"/></td></tr>
+                            <tr><td>Subcontracting Cost</td><td class="text-end"><span t-field="o.subcontract_cost"/></td></tr>
+                            <tr><td>Manufacturing Cost</td><td class="text-end"><span t-field="o.manufacturing_cost"/></td></tr>
+                            <tr><td>Other Cost</td><td class="text-end"><span t-field="o.other_cost"/></td></tr>
+                            <tr class="fw-bold"><td>Final Cost per piece</td><td class="text-end"><span t-field="o.final_cost"/></td></tr>
+                            <tr><td>Final Cost per dozen</td><td class="text-end"><span t-field="o.final_cost_dozen"/></td></tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============ RPT-8 Order Status (management summary) ============ -->
+    <record id="action_report_garment_order_status" model="ir.actions.report">
+        <field name="name">Order Status</field>
+        <field name="model">garment.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_order_status</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_order_status</field>
+        <field name="print_report_name">'Order Status'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_order_status">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Order Status</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Sales Order</th><th>Customer</th><th class="text-end">Pcs</th>
+                            <th>Yarn</th><th>Fabric</th><th>Dyeing</th><th>Final BOM</th><th>Cutting</th>
+                            <th>Production</th><th>Finished Goods</th><th>Delivery</th>
+                            <th>Current Stage</th><th>Delivery Date</th><th class="text-end">Delay</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="plan">
+                                <td><span t-field="plan.sale_order_id"/></td>
+                                <td><span t-field="plan.partner_id"/></td>
+                                <td class="text-end"><t t-esc="plan.qty_pcs" t-options="{'widget': 'float', 'precision': 0}"/></td>
+                                <td><span t-field="plan.yarn_status"/></td>
+                                <td><span t-field="plan.fabric_status"/></td>
+                                <td><span t-field="plan.dyeing_status"/></td>
+                                <td><span t-field="plan.bom_status"/></td>
+                                <td><span t-field="plan.cutting_status"/></td>
+                                <td><span t-field="plan.mo_status"/></td>
+                                <td><span t-field="plan.fg_status"/></td>
+                                <td><span t-field="plan.delivery_status"/></td>
+                                <td class="fw-bold"><span t-field="plan.current_stage"/></td>
+                                <td><span t-field="plan.commitment_date" t-options="{'widget': 'date'}"/></td>
+                                <td class="text-end"><span t-field="plan.delay_days"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

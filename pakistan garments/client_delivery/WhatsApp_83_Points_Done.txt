@@ -1,0 +1,17 @@
+Update on the "Detail Garments Development Project" document (84 points):
+
+All 84 points are now built and working in the module — 84 Done, 0 partial, 0 missing.
+
+What was added for this document:
+• Yarn: packaging in LBS, bag register (standard vs actual weight = your claim on the spinner), yarn allocation with expected output, yarn return
+• Fabric: roll register for grey and dyed fabric (GSM, width, shrinkage, shade, defects, approve/reject), fabric quality master with tolerances, lot tracking
+• Cutting: marker (lay length, layers, size ratio), cut piece bundles with their own locations, fabric issued/returned/variance
+• Embroidery & printing: full optional stage with vendor order, pieces sent/received/rejected, cost and quality
+• Packing & export: packing plan, automatic carton numbering, weights, CBM and the export packing list PDF on the delivery
+• Rejected goods: rework / downgrade / scrap / return, with the real stock documents and a signed decision
+• Reports: dashboard, production tracking per stage, wastage analysis (allowed vs actual), vendor performance — all printable as PDF
+• 13 user roles, per-stage menus, approval and change-reason audit trail
+
+Everything is covered by 126 automated tests, and it installs clean on a fresh database.
+
+Attached: Garments_83_Points_Status.pdf — the point-by-point sheet (all 84 points with where each one is in the system).

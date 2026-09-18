@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_view_garment" model="ir.ui.view">
+        <field name="name">product.template.form.garment</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Garment" name="garment">
+                    <group>
+                        <group>
+                            <field name="garment_item_type"/>
+                            <field name="garment_fabric_type_id" invisible="garment_item_type not in ('grey_fabric', 'dyed_fabric')"/>
+                            <field name="garment_grey_fabric_id" invisible="garment_item_type != 'dyed_fabric'"/>
+                        </group>
+                        <group invisible="garment_item_type != 'yarn'">
+                            <field name="yarn_count"/>
+                            <field name="yarn_content"/>
+                            <field name="bag_capacity"/>
+                        </group>
+                    </group>
+                    <group string="Yarn Composition (per kg of grey fabric)" invisible="garment_item_type != 'grey_fabric'">
+                        <field name="garment_yarn_composition_ids" nolabel="1" colspan="2">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="product_id"/>
+                                <field name="share_pct" sum="Total"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Size-wise Fabric Consumption" invisible="garment_item_type != 'garment'">
+                        <field name="garment_size_consumption_ids" nolabel="1" colspan="2">
+                            <list editable="bottom">
+                                <field name="fabric_tmpl_id"/>
+                                <field name="fabric_role"/>
+                                <field name="size_value_id"/>
+                                <field name="kg_per_piece"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Accessory &amp; Packing Rules" invisible="garment_item_type != 'garment'">
+                        <field name="garment_accessory_rule_ids" nolabel="1" colspan="2">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="section"/>
+                                <field name="component_id"/>
+                                <field name="calc_method"/>
+                                <field name="factor"/>
+                                <field name="pack_size"/>
+                                <field name="rounding"/>
+                                <field name="colour_value_ids" widget="many2many_tags"/>
+                                <field name="size_value_ids" widget="many2many_tags"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_search_view_garment" model="ir.ui.view">
+        <field name="name">product.template.search.garment</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='services']" position="before">
+                <filter name="garment_items" string="Garment Items" domain="[('garment_item_type', '!=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

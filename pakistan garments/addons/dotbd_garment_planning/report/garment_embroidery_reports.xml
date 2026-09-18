@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Report F: embroidery / printing (client blueprint points 39 and 60F) -->
+    <record id="action_report_garment_embroidery" model="ir.actions.report">
+        <field name="name">Embroidery / Printing</field>
+        <field name="model">garment.embroidery.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_embroidery</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_embroidery</field>
+        <field name="print_report_name">'Embroidery - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_embroidery_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_embroidery">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3><span t-field="o.process_kind"/> — <span t-field="o.name"/></h3>
+                        <p>
+                            <strong>Sales Order:</strong> <span t-field="o.sale_order_id"/> ·
+                            <strong>Customer:</strong> <span t-field="o.partner_id"/> ·
+                            <strong>Vendor:</strong> <span t-field="o.vendor_id"/> ·
+                            <strong>Deadline:</strong> <span t-field="o.deadline"/> ·
+                            <strong>Status:</strong> <span t-field="o.state"/>
+                        </p>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Colour</th><th>Size</th><th class="text-end">Planned</th><th class="text-end">Sent</th>
+                                <th class="text-end">Received</th><th class="text-end">Rejected</th>
+                                <th class="text-end">Balance</th><th class="text-end">Rate</th>
+                                <th class="text-end">Cost</th><th>Quality</th><th>Received On</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-esc="line.colour_value_id.name"/></td>
+                                    <td><span t-esc="line.size_value_id.name"/></td>
+                                    <td class="text-end"><span t-field="line.qty_planned"/></td>
+                                    <td class="text-end"><span t-field="line.qty_sent"/></td>
+                                    <td class="text-end"><span t-field="line.qty_received"/></td>
+                                    <td class="text-end"><span t-field="line.qty_rejected"/></td>
+                                    <td class="text-end"><span t-field="line.qty_balance"/></td>
+                                    <td class="text-end"><span t-field="line.rate"/></td>
+                                    <td class="text-end"><span t-field="line.cost"/></td>
+                                    <td><span t-field="line.quality_result"/></td>
+                                    <td><span t-field="line.actual_receipt_date"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr class="fw-bold">
+                                <td colspan="2">Total</td>
+                                <td class="text-end"><span t-field="o.qty_planned"/></td>
+                                <td class="text-end"><span t-field="o.qty_sent"/></td>
+                                <td class="text-end"><span t-field="o.qty_received"/></td>
+                                <td class="text-end"><span t-field="o.qty_rejected"/></td>
+                                <td class="text-end"><span t-field="o.qty_balance"/></td>
+                                <td/>
+                                <td class="text-end"><span t-field="o.cost_total"/></td>
+                                <td colspan="2"/>
+                            </tr></tfoot>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

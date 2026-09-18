@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_groups_privilege_garments" model="res.groups.privilege">
+        <field name="name">Garments Planning</field>
+        <field name="sequence">6</field>
+        <field name="category_id" ref="base.module_category_supply_chain"/>
+    </record>
+
+    <record id="res_groups_privilege_garments_rights" model="res.groups.privilege">
+        <field name="name">Garments Special Rights</field>
+        <field name="sequence">7</field>
+        <field name="category_id" ref="base.module_category_supply_chain"/>
+    </record>
+
+    <!-- Each role implies the standard app groups, so one role gives working access everywhere
+         the garment process touches (11_INSTALL_AND_SETUP.md section 5). -->
+    <record id="group_garment_user" model="res.groups">
+        <field name="name">User</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[
+            Command.link(ref('base.group_user')),
+            Command.link(ref('sales_team.group_sale_salesman')),
+            Command.link(ref('purchase.group_purchase_user')),
+            Command.link(ref('stock.group_stock_user')),
+            Command.link(ref('mrp.group_mrp_user')),
+            Command.link(ref('project.group_project_user')),
+            Command.link(ref('quality.group_quality_user')),
+        ]"/>
+        <field name="comment">Reads plans and reports, enters orders, records T&amp;A and cutting actuals.</field>
+    </record>
+
+    <record id="group_garment_planner" model="res.groups">
+        <field name="name">Planner</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_user'))]"/>
+        <field name="comment">Prepares and submits stage plans, generates RFQs and subcontract orders.</field>
+    </record>
+
+    <record id="group_garment_manager" model="res.groups">
+        <field name="name">Planning Manager</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[
+            Command.link(ref('group_garment_planner')),
+            Command.link(ref('mrp.group_mrp_manager')),
+            Command.link(ref('purchase.group_purchase_manager')),
+            Command.link(ref('stock.group_stock_manager')),
+            Command.link(ref('project.group_project_manager')),
+            Command.link(ref('quality.group_quality_manager')),
+        ]"/>
+        <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+        <field name="comment">Approves stage plans, releases production, re-plans and edits locked data.</field>
+    </record>
+
+    <record id="group_garment_costing" model="res.groups">
+        <field name="name">Garment Costing</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments_rights"/>
+        <field name="implied_ids" eval="[
+            Command.link(ref('group_garment_user')),
+            Command.link(ref('account.group_account_readonly')),
+        ]"/>
+        <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+        <field name="comment">BOM cost report, production cost analysis and order profitability.</field>
+    </record>
+
+
+    <record id="group_garment_yarn_user" model="res.groups">
+        <field name="name">Yarn Procurement User</field>
+        <field name="sequence">40</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_user'))]"/>
+        <field name="comment">Yarn requirement, yarn RFQs, bag register and yarn receipts.</field>
+    </record>
+
+    <record id="group_garment_fabric_manager" model="res.groups">
+        <field name="name">Fabric Manager</field>
+        <field name="sequence">50</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_planner'))]"/>
+        <field name="comment">Knitting: yarn &amp; fabric plans, knitter orders, grey fabric rolls and yarn returns.</field>
+    </record>
+
+    <record id="group_garment_dyeing_manager" model="res.groups">
+        <field name="name">Dyeing Manager</field>
+        <field name="sequence">60</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_planner'))]"/>
+        <field name="comment">Dyeing plans, dye-mill orders and dyed fabric rolls.</field>
+    </record>
+
+    <record id="group_garment_cutting_manager" model="res.groups">
+        <field name="name">Cutting Manager</field>
+        <field name="sequence">70</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_planner'))]"/>
+        <field name="comment">Cutting plans, markers and the cut piece register.</field>
+    </record>
+
+    <record id="group_garment_embroidery_manager" model="res.groups">
+        <field name="name">Embroidery Manager</field>
+        <field name="sequence">80</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_planner'))]"/>
+        <field name="comment">Embroidery and printing plans and their vendor orders.</field>
+    </record>
+
+    <record id="group_garment_production_manager" model="res.groups">
+        <field name="name">Production Manager</field>
+        <field name="sequence">90</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_planner'))]"/>
+        <field name="comment">Final BOMs, production orders and work orders.</field>
+    </record>
+
+    <record id="group_garment_quality_manager" model="res.groups">
+        <field name="name">Quality Manager</field>
+        <field name="sequence">100</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_planner'))]"/>
+        <field name="comment">Quality checks, roll inspection, defects and the decision on rejected goods.</field>
+    </record>
+
+    <record id="group_garment_packing_manager" model="res.groups">
+        <field name="name">Packing Manager</field>
+        <field name="sequence">110</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_planner'))]"/>
+        <field name="comment">Packing plans, cartons and the export packing list.</field>
+    </record>
+
+    <record id="group_garment_admin" model="res.groups">
+        <field name="name">Garments Administrator</field>
+        <field name="sequence">120</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_garment_manager'))]"/>
+        <field name="comment">All garment configuration: masters, wastage rules, formulas and settings.</field>
+    </record>
+
+    <record id="group_garment_delivery_override" model="res.groups">
+        <field name="name">Delivery Override</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_garments_rights"/>
+        <field name="implied_ids" eval="[Command.link(ref('stock.group_stock_user'))]"/>
+        <field name="comment">Validates garment deliveries above the produced quantity.</field>
+    </record>
+
+    <data noupdate="1">
+        <record id="rule_garment_plan_company" model="ir.rule">
+            <field name="name">Garment plan: multi-company</field>
+            <field name="model_id" ref="model_garment_plan"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_plan_line_company" model="ir.rule">
+            <field name="name">Garment plan line: multi-company</field>
+            <field name="model_id" ref="model_garment_plan_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_fabric_plan_company" model="ir.rule">
+            <field name="name">Yarn &amp; fabric plan: multi-company</field>
+            <field name="model_id" ref="model_garment_fabric_plan"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_fabric_plan_yarn_company" model="ir.rule">
+            <field name="name">Yarn plan line: multi-company</field>
+            <field name="model_id" ref="model_garment_fabric_plan_yarn"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_dyeing_plan_company" model="ir.rule">
+            <field name="name">Dyeing plan: multi-company</field>
+            <field name="model_id" ref="model_garment_dyeing_plan"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_dyeing_plan_line_company" model="ir.rule">
+            <field name="name">Dyeing plan line: multi-company</field>
+            <field name="model_id" ref="model_garment_dyeing_plan_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_cutting_plan_company" model="ir.rule">
+            <field name="name">Cutting plan: multi-company</field>
+            <field name="model_id" ref="model_garment_cutting_plan"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_cutting_plan_line_company" model="ir.rule">
+            <field name="name">Cutting plan line: multi-company</field>
+            <field name="model_id" ref="model_garment_cutting_plan_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_final_bom_company" model="ir.rule">
+            <field name="name">Final BOM: multi-company</field>
+            <field name="model_id" ref="model_garment_final_bom"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_loss_formula_company" model="ir.rule">
+            <field name="name">Loss formula: multi-company</field>
+            <field name="model_id" ref="model_garment_loss_formula"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_lab_dip_company" model="ir.rule">
+            <field name="name">Lab dip: multi-company</field>
+            <field name="model_id" ref="model_garment_lab_dip"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_garment_dye_mill_report_company" model="ir.rule">
+            <field name="name">Dye-mill analysis: multi-company</field>
+            <field name="model_id" ref="model_garment_dye_mill_report"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>
