@@ -101,8 +101,9 @@ Odoo → E-commerce → Shops → New
   private datadir needs a one-time override — `./wp-apparmor-fix.sh` (the only
   command in the stack that needs root). Without it `mariadb-install-db` fails
   with Errcode 13 even though the files are yours.
-* `intl` and `bcmath` are not installed; WooCommerce runs but will mention them.
-  `sudo apt install php-intl php-bcmath` silences that.
+* PHP extensions in use: mysqli, curl, gd, mbstring, xml, zip, intl, bcmath —
+  all present. `php -S` loads extensions at start, so after installing one,
+  restart the shop (`./wp-stop.sh && ./wp-start.sh`) before WooCommerce sees it.
 * `./wp-bootstrap.sh --reset` destroys the shop database and starts over.
   `./wp-bootstrap.sh --keys` only re-issues the API credentials.
 * Shopify cannot be installed locally. Use a free Shopify development store, or
