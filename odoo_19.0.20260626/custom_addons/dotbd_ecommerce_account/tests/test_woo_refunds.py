@@ -4,7 +4,9 @@ partial is one amount-only line), the Odoo -> WooCommerce export hook on
 posting a credit note, idempotency, and the no-invoice fallback.
 """
 from odoo import Command
-from odoo.tests.common import TransactionCase, tagged
+from odoo.tests.common import tagged
+
+from .common import WooAccountingCommon
 
 
 class FakeWooClient:
@@ -20,7 +22,7 @@ class FakeWooClient:
 
 
 @tagged('post_install', '-at_install')
-class TestWooRefunds(TransactionCase):
+class TestWooRefunds(WooAccountingCommon):
 
     @classmethod
     def setUpClass(cls):

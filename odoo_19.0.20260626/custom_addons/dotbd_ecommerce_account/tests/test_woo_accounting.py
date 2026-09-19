@@ -7,11 +7,13 @@ Fixture dicts shaped like real WooCommerce REST v3 payloads, no HTTP call —
 same approach as dotbd_ecommerce_connector's own order-import tests.
 """
 from odoo import Command
-from odoo.tests.common import TransactionCase, tagged
+from odoo.tests.common import tagged
+
+from .common import WooAccountingCommon
 
 
 @tagged('post_install', '-at_install')
-class TestWooAccounting(TransactionCase):
+class TestWooAccounting(WooAccountingCommon):
 
     @classmethod
     def setUpClass(cls):
