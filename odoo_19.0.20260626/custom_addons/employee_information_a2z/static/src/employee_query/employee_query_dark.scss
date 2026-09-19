@@ -1,0 +1,23 @@
+// Odoo dark mode (web.assets_web_dark): redefine the tokens only.
+.o_a2z_eq {
+    --eq-bg:        #0e1117;
+    --eq-surface:   #161a22;
+    --eq-sunken:    #1d222c;
+    --eq-border:    #2a303c;
+    --eq-ink:       #eef1f6;
+    --eq-muted:     #9aa3b2;
+    --eq-faint:     #6b7382;
+    --eq-grid:      rgba(238, 241, 246, .07);
+    --eq-blue:      #7aa2ff;
+    --eq-blue-soft: rgba(122, 162, 255, .13);
+    --eq-green:     #4cc995;
+    --eq-green-soft:rgba(76, 201, 149, .12);
+    --eq-amber:     #f0b454;
+    --eq-amber-soft:rgba(240, 180, 84, .13);
+    --eq-red:       #f07a76;
+    --eq-red-soft:  rgba(240, 122, 118, .13);
+    --eq-violet:    #a896ff;
+    --eq-teal:      #4fc4c4;
+    --eq-rose:      #f08aaa;
+    --eq-shadow:    0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .25);
+}

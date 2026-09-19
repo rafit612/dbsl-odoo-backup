@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_return_adjust_wizard_form" model="ir.ui.view">
+        <field name="name">metal.return.adjust.wizard.form</field>
+        <field name="model">metal.return.adjust.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Adjust Returns">
+                <group>
+                    <field name="sale_order_id"/>
+                    <field name="return_picking_ids" widget="many2many_tags"/>
+                    <field name="amount_total"/>
+                    <field name="currency_id" invisible="1"/>
+                </group>
+                <field name="line_ids">
+                    <list>
+                        <field name="product_id"/>
+                        <field name="qty"/>
+                        <field name="uom_id" string=""/>
+                        <field name="count_qty"/>
+                        <field name="count_uom_id" string=""/>
+                        <field name="amount"/>
+                        <field name="currency_id" column_invisible="True"/>
+                    </list>
+                </field>
+                <group>
+                    <field name="decision" widget="radio"/>
+                </group>
+                <div class="text-muted mb-2" invisible="decision != 'exchange'">
+                    A new delivery for the returned weight is created. The invoice does not change.
+                </div>
+                <div class="text-muted mb-2" invisible="decision != 'credit'">
+                    The order is reduced by the returned weight. If it was already invoiced, a draft credit note opens for you to post.
+                </div>
+                <field name="note" placeholder="Reason, e.g. wrong thickness, damaged edge..."/>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
+                    <button string="Discard" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -111,6 +111,7 @@ class _MyAppState extends State<MyApp> {
     return Consumer<ThemeProvider>(
       builder: (context, provider, child) {
         return MaterialApp(
+          title: 'kormiDotHRM',
           themeMode: provider.themeMode,
           darkTheme: AppTheme.darkTheme,
           theme: AppTheme.lightTheme,

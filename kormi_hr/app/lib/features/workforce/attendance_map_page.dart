@@ -105,7 +105,7 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
     }
     const reason = {
       'off': 'Turn on location to show where you are.',
-      'denied': 'Allow location for Kormi HR to show where you are.',
+      'denied': 'Allow location for kormiDotHRM to show where you are.',
     };
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

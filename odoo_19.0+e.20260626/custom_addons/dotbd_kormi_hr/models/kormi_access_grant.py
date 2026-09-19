@@ -26,7 +26,7 @@ _logger = logging.getLogger(__name__)
 
 class KormiAccessGrant(models.Model):
     _name = 'kormi.access.grant'
-    _description = 'Kormi HR Mobile Access Grant'
+    _description = 'kormiDotHRM Mobile Access Grant'
     _order = 'user_id, id'
     _rec_name = 'display_name'
 

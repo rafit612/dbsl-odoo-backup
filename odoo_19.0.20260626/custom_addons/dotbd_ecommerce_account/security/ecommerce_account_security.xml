@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="dotbd_ecommerce_tax_map_company_rule" model="ir.rule">
+        <field name="name">E-commerce tax map: multi-company</field>
+        <field name="model_id" ref="model_dotbd_ecommerce_tax_map"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="dotbd_ecommerce_payment_map_company_rule" model="ir.rule">
+        <field name="name">E-commerce payment map: multi-company</field>
+        <field name="model_id" ref="model_dotbd_ecommerce_payment_map"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+</odoo>

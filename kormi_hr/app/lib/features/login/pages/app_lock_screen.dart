@@ -56,7 +56,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
       }
 
       final success = await BiometricService.authenticateWithBiometrics(
-        reason: 'Unlock Kormi HR to continue',
+        reason: 'Unlock kormiDotHRM to continue',
       );
 
       if (mounted) {
@@ -96,7 +96,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
     canPop: false,
     child: LoginLayout(
       title: 'Welcome back',
-      subtitle: 'Unlock Kormi to continue your workday.',
+      subtitle: 'Unlock kormiDotHRM to continue your workday.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -115,7 +115,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
           const SizedBox(height: 20),
           LoginErrorDisplay(error: _errorMessage),
           LoginButton(
-            text: _authenticationFailed ? 'Try again' : 'Unlock Kormi',
+            text: _authenticationFailed ? 'Try again' : 'Unlock kormiDotHRM',
             isLoading: _isAuthenticating,
             onPressed: _performAuthentication,
           ),

@@ -34,4 +34,32 @@
         <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         <field name="global" eval="True"/>
     </record>
+
+    <record id="dotbd_ecommerce_binding_company_rule" model="ir.rule">
+        <field name="name">E-commerce binding: multi-company</field>
+        <field name="model_id" ref="model_dotbd_ecommerce_binding"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="dotbd_ecommerce_log_company_rule" model="ir.rule">
+        <field name="name">E-commerce log: multi-company</field>
+        <field name="model_id" ref="model_dotbd_ecommerce_log"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="dotbd_ecommerce_queue_line_company_rule" model="ir.rule">
+        <field name="name">E-commerce queue line: multi-company</field>
+        <field name="model_id" ref="model_dotbd_ecommerce_queue_line"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="dotbd_ecommerce_webhook_company_rule" model="ir.rule">
+        <field name="name">E-commerce webhook: multi-company</field>
+        <field name="model_id" ref="model_dotbd_ecommerce_webhook"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
 </odoo>

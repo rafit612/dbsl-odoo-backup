@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_metal" model="ir.ui.view">
+        <field name="name">sale.order.form.metal.trade</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_mt_adjust_returns" string="Adjust Returns" type="object" class="btn-primary"
+                        invisible="not mt_return_pending" groups="dotbd_metal_trade.group_return_adjust"/>
+                <button name="action_mt_match_delivered" string="Match Order to Delivered" type="object"
+                        invisible="not mt_can_match_delivered" groups="dotbd_metal_trade.group_match_delivered"
+                        confirm="Ordered quantities of lines that were delivered short will be reduced to the delivered quantity. Continue?"/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" groups="dotbd_metal_trade.group_customer_due"
+                     invisible="not partner_id or (not mt_previous_due and not mt_advance)">
+                    <span invisible="not mt_previous_due">Previous due of this customer: <field name="mt_previous_due" class="oe_inline fw-bold"/></span>
+                    <span invisible="not mt_overdue"> · overdue <field name="mt_overdue" class="oe_inline fw-bold"/></span>
+                    <span invisible="not mt_advance"> · unused advance <field name="mt_advance" class="oe_inline"/></span>
+                    <button name="action_mt_customer_invoices" type="object" string="See invoices" class="btn btn-link p-0 ms-2 align-baseline"/>
+                </div>
+                <div class="alert alert-info mb-0" role="alert" invisible="not mt_return_pending">
+                    <field name="mt_return_pending_count" class="oe_inline fw-bold"/> return(s) received for this order.
+                    Click <b>Adjust Returns</b> to send the goods again or to give credit.
+                </div>
+                <field name="mt_return_pending" invisible="1"/>
+                <field name="mt_can_match_delivered" invisible="1"/>
+                <field name="mt_company_currency_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_mt_customer_invoices" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="not partner_id or not mt_customer_invoice_count" groups="dotbd_metal_trade.group_customer_due">
+                    <field name="mt_customer_invoice_count" widget="statinfo" string="Customer Invoices"/>
+                </button>
+                <button name="action_mt_view_returns" type="object" class="oe_stat_button" icon="fa-undo"
+                        invisible="not mt_return_count">
+                    <field name="mt_return_count" widget="statinfo" string="Returns"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="before">
+                <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                <field name="mt_count_uom_id" optional="show" options="{'no_create': True}"/>
+                <field name="mt_count_qty" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="after">
+                <field name="mt_stock_hint" optional="show" column_invisible="parent.state == 'sale'"/>
+                <field name="mt_lc_hint" optional="hide"/>
+                <field name="mt_count_delivered" optional="hide" column_invisible="parent.state != 'sale'"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//div[@name='ordered_qty']" position="after">
+                <field name="mt_allowed_count_uom_ids" invisible="1"/>
+                <field name="mt_count_uom_id" options="{'no_create': True}"/>
+                <field name="mt_count_qty" invisible="not mt_count_uom_id"/>
+                <field name="mt_stock_hint"/>
+                <field name="mt_lc_hint"/>
+            </xpath>
+            <xpath expr="//field[@name='payment_term_id']" position="after">
+                <field name="mt_count_summary" invisible="not mt_count_summary"/>
+                <field name="mt_lc_ids" widget="many2many_tags" invisible="not mt_lc_ids"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_tree_metal" model="ir.ui.view">
+        <field name="name">sale.order.list.metal.trade</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <field name="amount_total" position="after">
+                <field name="mt_company_currency_id" column_invisible="True"/>
+                <field name="mt_count_summary" optional="hide"/>
+                <field name="mt_previous_due" optional="show" string="Customer Due" groups="dotbd_metal_trade.group_customer_due"/>
+                <field name="mt_payment_state" optional="show" widget="badge"
+                       decoration-success="mt_payment_state == 'paid'" decoration-warning="mt_payment_state == 'partial'"
+                       decoration-danger="mt_payment_state == 'not_paid'"/>
+                <field name="mt_has_backorder" optional="hide" widget="boolean"/>
+                <field name="mt_return_pending" optional="hide" widget="boolean"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_metal" model="ir.ui.view">
+        <field name="name">sale.order.search.metal.trade</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="partner_id" string="Customer Phone / Email"
+                       filter_domain="['|', '|', ('partner_id.phone', 'ilike', self), ('partner_id.email', 'ilike', self), ('partner_id.ref', 'ilike', self)]"/>
+            </field>
+            <xpath expr="//filter[@name='my_sale_orders_filter']" position="after">
+                <separator/>
+                <filter name="mt_customer_due" string="Customer Has Due" domain="[('mt_previous_due', '&gt;', 0)]"
+                        groups="dotbd_metal_trade.group_customer_due"/>
+                <separator/>
+                <filter name="mt_not_delivered" string="Not Delivered" domain="[('state', '=', 'sale'), ('delivery_status', 'in', ('pending', 'started'))]"/>
+                <filter name="mt_partially_delivered" string="Partially Delivered" domain="[('delivery_status', '=', 'partial')]"/>
+                <filter name="mt_fully_delivered" string="Fully Delivered" domain="[('delivery_status', '=', 'full')]"/>
+                <filter name="mt_backorder" string="Has Backorder" domain="[('mt_has_backorder', '=', True)]"/>
+                <filter name="mt_return_pending" string="Return to Adjust" domain="[('mt_return_pending', '=', True)]"/>
+                <separator/>
+                <filter name="mt_to_invoice" string="To Invoice" domain="[('invoice_status', '=', 'to invoice')]"/>
+                <filter name="mt_not_paid" string="Not Paid" domain="[('mt_payment_state', '=', 'not_paid')]"/>
+                <filter name="mt_partial_paid" string="Partially Paid" domain="[('mt_payment_state', '=', 'partial')]"/>
+                <filter name="mt_paid" string="Paid" domain="[('mt_payment_state', '=', 'paid')]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

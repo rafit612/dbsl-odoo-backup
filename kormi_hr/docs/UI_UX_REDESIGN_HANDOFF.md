@@ -1723,3 +1723,65 @@ Reorganisation (owner: "everything on the page it belongs to"):
   (`notify_new_applicants`). App: `kormi_notification_host.dart` keys the
   bar notification and pop-up on `id:count`, replaces rather than stacks,
   and the pop-up offers Later / View applications.
+
+## Suites now depend on Kormi HR (2026-09-13, owner decision)
+
+- The owner asked that every ZKTeco / Hikvision download bring Kormi HR, like
+  bundled accounting apps. `dotbd_kormi_hr` was added to `depends` of 13 suite
+  manifests (`dotbd_hr_zk_attendance_suite`, `dotbd_hr_hikvision_attendance_suite`,
+  `dotbd_hr_zkteco_hikvision` in odoo_18.0, 18.0+e, 19.0, 19.0+e, 19.5
+  custom_addons), each with the last version number +1. 15/16/17 suites are
+  unchanged (Kormi does not support them).
+- The Apps Store bundles only dependencies from the same repository branch, and
+  an addons path with the new suite but no Kormi cannot install the suite. So each
+  of those 5 custom_addons folders carries a REAL copy of `dotbd_kormi_hr` (the
+  19.0 dev symlink was replaced). Source of truth stays
+  `kormi_hr/addons/dotbd_kormi_hr`: after any change run
+  `bash kormi_hr/tools/sync_kormi_module.sh` (`--check` compares only).
+- Existing databases: `-u` of a suite installs Kormi HR (Odoo's `button_upgrade`
+  installs newly added dependencies). Kormi has no price; if it gets one, the
+  store adds it to every suite's price.
+
+## Active rebrand — 2026-09-14
+
+Owner renamed the app to **kormiDotHRM** (exact casing). Update visible app copy,
+wordmark, native launcher/splash/icon assets, platform display names and Odoo
+backend labels. Preserve existing technical package/module identifiers and app
+installation identity. The current tree contains substantial later Claude work
+(light-only theme, notifications, module 1.7+, suite dependency copies); preserve
+those changes and use the current source, not September 11 snapshots. Create a
+new original code/vector K + Dot mark using red/green/ink palette; export assets
+from the same Flutter painter. Validate large-text wordmark and regenerate icons.
+
+
+### Rebrand implementation — kormiDotHRM
+
+- Exact visible name updated across app pages, notifications, authentication,
+  About, review emails, MaterialApp title, Android/iOS display names, web metadata,
+  macOS product name and Windows/Linux window titles.
+- New original K + green Dot vector mark, red strokes, ink background. Wordmark
+  uses `kormi` + red `Dot` + readable-green `HRM`, as one scalable text label.
+- Canonical painter: `app/lib/core/design/kormi_brand.dart`. Editable SVG:
+  `app/assets/images/app-logo/kormidothrm-mark.svg`. Exported PNG icon and wordmark
+  in the same directory. Reproduce with `flutter test tool/export_brand_test.dart`.
+- Launcher config now uses real asset paths for Android, iOS, web, Windows and
+  macOS (removed leftover path/to/image.png placeholders); all icons regenerated.
+- Backend visible labels renamed, module version 1.9.1; icon replaced and all five
+  identical distribution copies synced using tools/sync_kormi_module.sh.
+  Existing Odoo installations need the usual module upgrade to refresh menu labels.
+- Internal identifiers `kormi_hr`, `dotbd_kormi_hr`, existing bundle/application IDs
+  deliberately retained so installed users retain the same app/data and upgrades.
+- Full Flutter suite: **123 tests passed**, including narrow/large-text About.
+  Backend XML parses successfully. APK build and analyzer final results follow.
+- No emulator is connected in the September 14 environment; do not claim an
+  on-device verification for this rename. Logo exported and visually inspected.
+- Earlier broad HR/offline work now includes later Claude implementation; preserve
+  current source and subsequent guide entries instead of replaying September 11.
+
+Rebrand final verification: 123/123 Flutter tests passed; analyzer 0 errors
+(831 existing warning/info diagnostics overall); icon/wordmark export passed;
+all launcher platforms generated successfully; Android debug APK built successfully
+at `app/build/app/outputs/flutter-apk/app-debug.apk`. Distribution sync check
+passes for all five backend copies. No device runtime test on September 14
+because no emulator/device is connected. Logs: `/tmp/kormidothrm-tests.log`,
+`/tmp/kormidothrm-analyze.log`, `/tmp/kormidothrm-build.log`.

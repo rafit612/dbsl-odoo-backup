@@ -131,7 +131,7 @@ class LoginLayout extends StatelessWidget {
                                             ),
                                             SizedBox(height: 20),
                                             Text(
-                                              'Attendance, time off and your people.\nTogether in Kormi HR.',
+                                              'Attendance, time off and your people.\nTogether in kormiDotHRM.',
                                               style: TextStyle(
                                                 color: Color(0xFFC3D1C8),
                                                 fontSize: 16,

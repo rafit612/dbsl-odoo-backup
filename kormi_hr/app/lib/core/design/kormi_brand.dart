@@ -8,7 +8,7 @@ class KormiMark extends StatelessWidget {
   final bool dark;
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Kormi HR',
+    label: 'kormiDotHRM',
     image: true,
     child: SizedBox.square(
       dimension: size,
@@ -34,30 +34,36 @@ class _MarkPainter extends CustomPainter {
             ? Colors.white.withValues(alpha: .09)
             : KormiColors.inkStrong,
     );
+    // A person-shaped k: white stem, red motion arms, and a green Dot.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(16, 15, 9, 34),
-        const Radius.circular(3),
+        const Rect.fromLTWH(16, 17, 8, 32),
+        const Radius.circular(4),
       ),
       paint..color = Colors.white,
     );
     canvas.drawPath(
       Path()
-        ..moveTo(27, 30)
-        ..lineTo(40, 15)
-        ..lineTo(51, 15)
-        ..lineTo(34, 35)
+        ..moveTo(28, 33)
+        ..lineTo(42, 21)
+        ..lineTo(48, 28)
+        ..lineTo(34, 40)
         ..close(),
-      paint..color = KormiColors.accent,
+      paint..color = KormiColors.brand,
     );
     canvas.drawPath(
       Path()
-        ..moveTo(26, 35)
-        ..lineTo(33, 28)
-        ..lineTo(51, 49)
-        ..lineTo(39, 49)
+        ..moveTo(28, 35)
+        ..lineTo(36, 30)
+        ..lineTo(52, 49)
+        ..lineTo(40, 49)
         ..close(),
       paint..color = KormiColors.brand,
+    );
+    canvas.drawCircle(
+      const Offset(47, 15),
+      6,
+      paint..color = KormiColors.accent,
     );
   }
 
@@ -89,28 +95,35 @@ class KormiWordmark extends StatelessWidget {
           KormiMark(size: size, dark: onDark),
           const SizedBox(width: 12),
         ],
-        Text(
-          'kormi',
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'kormi',
+                style: TextStyle(
+                  color: onDark
+                      ? Colors.white
+                      : Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              const TextSpan(
+                text: 'Dot',
+                style: TextStyle(color: KormiColors.brand),
+              ),
+              TextSpan(
+                text: 'HRM',
+                style: TextStyle(
+                  color: onDark ? KormiColors.accent : KormiColors.success,
+                ),
+              ),
+            ],
+          ),
+          semanticsLabel: 'kormiDotHRM',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: size * .62,
+            fontSize: size * .52,
             fontWeight: FontWeight.w800,
-            letterSpacing: -1.3,
-            color: onDark
-                ? Colors.white
-                : Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: 5, top: 6),
-          child: Text(
-            'HR',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-              color: onDark ? KormiColors.accent : KormiColors.success,
-            ),
+            letterSpacing: -.7,
           ),
         ),
       ],

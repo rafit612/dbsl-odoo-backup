@@ -7,12 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Phone notifications for Kormi HR.
+/// Phone notifications for kormiDotHRM.
 ///
 /// * Time-off requests and decisions are shown in the notification bar as
 ///   soon as the app sees them in the server feed.
 /// * Public-holiday and mandatory-day reminders come from the server with the
-///   exact moments to fire (configured in Odoo › Kormi HR › Settings) and are
+///   exact moments to fire (configured in Odoo › kormiDotHRM › Settings) and are
 ///   scheduled on the phone, so they arrive even when the app is closed.
 ///   Scheduling is inexact: Android may shift them by a few minutes, but no
 ///   exact-alarm permission is needed.
@@ -30,7 +30,7 @@ class KormiNotificationService {
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'kormi_hr',
-      'Kormi HR',
+      'kormiDotHRM',
       channelDescription: 'Time off, approvals and holiday reminders',
       importance: Importance.high,
       priority: Priority.high,

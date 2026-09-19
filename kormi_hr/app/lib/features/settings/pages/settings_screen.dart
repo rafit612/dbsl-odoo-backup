@@ -308,7 +308,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildAboutContent(BuildContext context) => ListTile(
     leading: const Icon(Icons.info_outline_rounded),
-    title: const Text('About Kormi HR'),
+    title: const Text('About kormiDotHRM'),
     subtitle: const Text('Our company, connected modules and contact details'),
     trailing: const Icon(Icons.chevron_right_rounded),
     onTap: () => Navigator.push(
@@ -372,7 +372,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // No Appearance/Dark Mode section: Kormi HR is light-only by the
+              // No Appearance/Dark Mode section: kormiDotHRM is light-only by the
               // owner's decision (see ThemeProvider).
               SectionCard(
                 title: 'Security',

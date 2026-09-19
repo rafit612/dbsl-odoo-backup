@@ -16,7 +16,7 @@ _logger = logging.getLogger(__name__)
 
 class KormiAuditLog(models.Model):
     _name = 'kormi.audit.log'
-    _description = 'Kormi HR Audit Log'
+    _description = 'kormiDotHRM Audit Log'
     _order = 'id desc'
 
     user_id = fields.Many2one('res.users', required=True, index=True, readonly=True)

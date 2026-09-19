@@ -22,7 +22,7 @@ class ManagerMorePage extends StatelessWidget {
       const KormiGreeting(
         title: 'Your workspace',
         subtitle: 'The tools and preferences that keep your day running.',
-        label: 'KORMI HR',
+        label: 'kormiDotHRM',
       ),
       const SizedBox(height: 24),
       Card(
@@ -103,7 +103,7 @@ class ManagerMorePage extends StatelessWidget {
       Card(
         child: ListTile(
           leading: const Icon(Icons.info_outline_rounded),
-          title: const Text('About Kormi HR'),
+          title: const Text('About kormiDotHRM'),
           subtitle: const Text('Dot BD Solutions and connected modules'),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.push(
@@ -115,7 +115,7 @@ class ManagerMorePage extends StatelessWidget {
       const SizedBox(height: 32),
       Center(
         child: Text(
-          'Kormi HR · Dot BD Solutions Limited',
+          'kormiDotHRM · Dot BD Solutions Limited',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),

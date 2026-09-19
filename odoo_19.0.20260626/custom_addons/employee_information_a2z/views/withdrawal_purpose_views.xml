@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_a2z_withdrawal_purpose_list" model="ir.ui.view">
+        <field name="name">a2z.withdrawal.purpose.list</field>
+        <field name="model">a2z.withdrawal.purpose</field>
+        <field name="arch" type="xml">
+            <list string="Withdrawal Purposes" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="account_id" optional="show"/>
+                <field name="requires_note"/>
+                <field name="is_commission_payout" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="withdrawal_count" string="Used by" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_a2z_withdrawal_purpose_form" model="ir.ui.view">
+        <field name="name">a2z.withdrawal.purpose.form</field>
+        <field name="model">a2z.withdrawal.purpose</field>
+        <field name="arch" type="xml">
+            <form string="Withdrawal Purpose">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_withdrawals" type="object"
+                                class="oe_stat_button" icon="fa-money">
+                            <field name="withdrawal_count" widget="statinfo" string="Withdrawals"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Event Ticket"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code" placeholder="e.g. event_ticket"/>
+                            <field name="sequence"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="account_id"
+                                   placeholder="Commission expense account (default)"/>
+                            <field name="requires_note"/>
+                            <field name="is_commission_payout"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description" placeholder="Shown to the person creating the withdrawal"/>
+                    </group>
+                    <div class="text-muted">
+                        With no account set, a withdrawal for this purpose is booked
+                        to the commission expense account from
+                        Settings &gt; Installment Management, exactly as before.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_a2z_withdrawal_purpose_search" model="ir.ui.view">
+        <field name="name">a2z.withdrawal.purpose.search</field>
+        <field name="model">a2z.withdrawal.purpose</field>
+        <field name="arch" type="xml">
+            <search string="Withdrawal Purposes">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="account_id"/>
+                <filter name="no_account" string="No Account Yet"
+                        domain="[('account_id', '=', False)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_a2z_withdrawal_purpose" model="ir.actions.act_window">
+        <field name="name">Withdrawal Purposes</field>
+        <field name="res_model">a2z.withdrawal.purpose</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Set up what withdrawals can be for</p>
+            <p>
+                Commission payout, event ticket, loan, product, food, vehicle or
+                anything else. Give each one its expense account and every
+                withdrawal lands in the right place in the books.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_a2z_withdrawal_purpose"
+              name="Withdrawal Purposes"
+              parent="installment_management.menu_commission_root"
+              action="action_a2z_withdrawal_purpose"
+              sequence="21"
+              groups="installment_management.group_installment_manager,account.group_account_manager"/>
+
+</odoo>

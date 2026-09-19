@@ -1,0 +1,212 @@
+# -*- coding: utf-8 -*-
+"""Push Odoo stock levels and prices to WooCommerce.
+
+Pull (import) is the core module's job; this bridge only ever pushes. Every
+push sends the CURRENT absolute quantity/price for every bound product — no
+per-product change-tracking (a "last pushed" comparison) yet, so a push
+always sends a full, safe snapshot rather than a delta. WooCommerce's own
+`stock_quantity`/`regular_price` writes are themselves absolute values, so
+resending an unchanged number is harmless, just not free — tracking what
+actually changed is a later optimisation, not a correctness requirement.
+"""
+import logging
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
+
+# WooCommerce caps a single products/batch (or variations/batch) request at
+# 100 items (`woocommerce_rest_batch_items_limit`, default 100).
+WOO_BATCH_SIZE = 100
+
+
+class EcommerceBackend(models.Model):
+    _inherit = 'dotbd.ecommerce.backend'
+
+    def _woo_product_values(self, remote, template=None):
+        """Mark every imported WooCommerce product as storable.
+
+        Since Odoo 17, `type='consu'` (set by the core module, which does not
+        depend on `stock` and so has no reason to know this) no longer makes
+        a product stock-tracked — that is now the separate `is_storable`
+        boolean added by the `stock` module, defaulting to False. Without
+        this override, every WooCommerce-imported product would have
+        `is_storable=False`, `free_qty`/`qty_available` would always compute
+        to 0, and a stock push would silently send zero for everything.
+        This runs on both create AND write (re-import), so a product created
+        before this bridge was installed is corrected on its next sync too.
+        """
+        values = super()._woo_product_values(remote, template=template)
+        if self.platform == 'woocommerce':
+            values['is_storable'] = True
+        return values
+
+    stock_sync_mode = fields.Selection([
+        ('free_qty', 'Free to Use'),
+        ('qty_available', 'On Hand'),
+        ('virtual_available', 'Forecasted'),
+    ], string='Quantity to Publish', default='free_qty', required=True,
+        help="Which Odoo quantity is sent to WooCommerce's stock_quantity.")
+    stock_warehouse_ids = fields.Many2many(
+        'stock.warehouse', string='Warehouses',
+        help="Only these warehouses count towards the pushed quantity. "
+             "Empty means every warehouse of the shop's company.")
+    stock_buffer = fields.Integer(
+        string='Safety Buffer', default=0,
+        help="Subtracted from the computed quantity before it is sent, and "
+             "never pushed below zero — keeps a few units back from being "
+             "sold on the shop.")
+    price_pricelist_id = fields.Many2one(
+        'product.pricelist', string='Regular Price List',
+        help="Regular price sent to WooCommerce's regular_price. Empty uses "
+             "the product's own sale price (list_price).")
+    price_sale_pricelist_id = fields.Many2one(
+        'product.pricelist', string='Sale Price List',
+        help="Optional. Sent as WooCommerce's sale_price only where it "
+             "computes lower than the regular price.")
+
+    # ------------------------------------------------------------ actions ---
+    def action_push_stock(self):
+        self.ensure_one()
+        return self._notify(self._run('stock_export', self._woo_push_stock))
+
+    def action_push_prices(self):
+        self.ensure_one()
+        return self._notify(self._run('price_export', self._woo_push_prices))
+
+    # -------------------------------------------------------------- stock ---
+    def _woo_check_woocommerce(self):
+        if self.platform != 'woocommerce':
+            raise UserError(_('Stock and price push are implemented for WooCommerce shops only.'))
+
+    def _woo_bound_products(self):
+        """(template external id by template id, {parent ext id: [(binding, variant)]})
+        for every active binding of this backend — the shared lookup both
+        stock and price push need to know which WooCommerce endpoint (the
+        parent product, or one of its variations) a given Odoo record maps to.
+        """
+        binding_model = self.env['dotbd.ecommerce.binding']
+        template_bindings = binding_model.search([
+            ('backend_id', '=', self.id),
+            ('model_name', '=', 'product.template'),
+            ('active', '=', True),
+        ])
+        template_ext_id_by_tmpl_id = {}
+        simple_variants = []  # (binding, product.product) for non-variable templates
+        for binding in template_bindings:
+            template = binding._odoo_record()
+            if not template:
+                continue
+            template_ext_id_by_tmpl_id[template.id] = binding.external_id
+            if not template.attribute_line_ids:
+                simple_variants.append((binding, template.product_variant_id))
+
+        variant_bindings = binding_model.search([
+            ('backend_id', '=', self.id),
+            ('model_name', '=', 'product.product'),
+            ('active', '=', True),
+        ])
+        variations_by_parent = {}
+        for binding in variant_bindings:
+            variant = binding._odoo_record()
+            if not variant:
+                continue
+            parent_ext_id = template_ext_id_by_tmpl_id.get(variant.product_tmpl_id.id)
+            if not parent_ext_id:
+                # The parent product itself isn't bound (yet) — nothing to
+                # nest this variation's push under.
+                continue
+            variations_by_parent.setdefault(parent_ext_id, []).append((binding, variant))
+        return simple_variants, variations_by_parent
+
+    def _woo_stock_quantity(self, variant):
+        context = {}
+        if self.stock_warehouse_ids:
+            context['warehouse_id'] = self.stock_warehouse_ids.ids
+        qty = variant.with_context(**context)[self.stock_sync_mode or 'free_qty']
+        return max(0.0, qty - (self.stock_buffer or 0))
+
+    def _woo_push_stock(self):
+        self._woo_check_woocommerce()
+        client = self._get_woo_client()
+        simple_variants, variations_by_parent = self._woo_bound_products()
+
+        pushed = 0
+        simple_updates = [
+            {'id': int(binding.external_id), 'manage_stock': True,
+             'stock_quantity': self._woo_stock_quantity(variant)}
+            for binding, variant in simple_variants
+        ]
+        for chunk in self._woo_chunks(simple_updates, WOO_BATCH_SIZE):
+            client.post('products/batch', {'update': chunk})
+            pushed += len(chunk)
+
+        for parent_ext_id, pairs in variations_by_parent.items():
+            updates = [
+                {'id': int(binding.external_id), 'manage_stock': True,
+                 'stock_quantity': self._woo_stock_quantity(variant)}
+                for binding, variant in pairs
+            ]
+            for chunk in self._woo_chunks(updates, WOO_BATCH_SIZE):
+                client.post('products/%s/variations/batch' % parent_ext_id, {'update': chunk})
+                pushed += len(chunk)
+
+        return {
+            'record_count': pushed, 'created_count': 0,
+            'updated_count': pushed, 'skipped_count': 0,
+        }
+
+    # -------------------------------------------------------------- prices --
+    def _woo_prices(self, variant):
+        """(regular_price, sale_price or None) for one variant, from the
+        configured pricelist(s). The sale pricelist's price is only sent
+        when it computes strictly lower than the regular one — WooCommerce
+        treats an equal-or-higher sale_price as "no sale"."""
+        if self.price_pricelist_id:
+            regular = self.price_pricelist_id._get_product_price(variant, 1.0)
+        else:
+            regular = variant.lst_price
+        sale = None
+        if self.price_sale_pricelist_id:
+            candidate = self.price_sale_pricelist_id._get_product_price(variant, 1.0)
+            if candidate < regular:
+                sale = candidate
+        return regular, sale
+
+    def _woo_push_prices(self):
+        self._woo_check_woocommerce()
+        client = self._get_woo_client()
+        simple_variants, variations_by_parent = self._woo_bound_products()
+
+        pushed = 0
+        simple_updates = []
+        for binding, variant in simple_variants:
+            regular, sale = self._woo_prices(variant)
+            values = {'id': int(binding.external_id), 'regular_price': '%.2f' % regular}
+            values['sale_price'] = '%.2f' % sale if sale is not None else ''
+            simple_updates.append(values)
+        for chunk in self._woo_chunks(simple_updates, WOO_BATCH_SIZE):
+            client.post('products/batch', {'update': chunk})
+            pushed += len(chunk)
+
+        for parent_ext_id, pairs in variations_by_parent.items():
+            updates = []
+            for binding, variant in pairs:
+                regular, sale = self._woo_prices(variant)
+                values = {'id': int(binding.external_id), 'regular_price': '%.2f' % regular}
+                values['sale_price'] = '%.2f' % sale if sale is not None else ''
+                updates.append(values)
+            for chunk in self._woo_chunks(updates, WOO_BATCH_SIZE):
+                client.post('products/%s/variations/batch' % parent_ext_id, {'update': chunk})
+                pushed += len(chunk)
+
+        return {
+            'record_count': pushed, 'created_count': 0,
+            'updated_count': pushed, 'skipped_count': 0,
+        }
+
+    @staticmethod
+    def _woo_chunks(items, size):
+        for i in range(0, len(items), size):
+            yield items[i:i + size]

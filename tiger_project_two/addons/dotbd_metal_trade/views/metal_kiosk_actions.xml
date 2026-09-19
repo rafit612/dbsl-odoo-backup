@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_metal_sales_kiosk" model="ir.actions.client">
+        <field name="name">Sales Kiosk</field>
+        <field name="tag">metal_sales_kiosk</field>
+    </record>
+    <record id="action_metal_stock_kiosk" model="ir.actions.client">
+        <field name="name">Inventory Kiosk</field>
+        <field name="tag">metal_stock_kiosk</field>
+    </record>
+</odoo>

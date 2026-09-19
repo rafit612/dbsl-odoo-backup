@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_demo_wizard_form" model="ir.ui.view">
+        <field name="name">metal.demo.wizard.form</field>
+        <field name="model">metal.demo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Load Demo Data">
+                <p>Fills this company with a complete example: warehouses MH Store and Field Godown, 8 products counted
+                   in coils and pieces, 3 vendors, 6 customers, 4 Letters of Credit, 3 processing orders, customer dues
+                   and 10 sales orders in every state (paid, partly paid, short delivered, backorder, shortage, upcoming,
+                   returns, exchange, quotation, stock on the way).</p>
+                <p class="text-muted">Use a test database: the records are real documents (stock moves, invoices, payments). Nothing is deleted.</p>
+                <field name="summary" invisible="not summary"/>
+                <footer>
+                    <button name="action_load" string="Load Demo Data" type="object" class="btn-primary"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_metal_demo_wizard" model="ir.actions.act_window">
+        <field name="name">Load Demo Data</field>
+        <field name="res_model">metal.demo.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

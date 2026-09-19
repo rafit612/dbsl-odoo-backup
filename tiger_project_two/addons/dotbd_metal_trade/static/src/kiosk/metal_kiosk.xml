@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="dotbd_metal_trade.KioskHeader">
+        <div class="o_metal_kiosk_header d-flex flex-wrap align-items-center gap-3 p-3 border-bottom">
+            <h2 class="m-0 me-auto" t-esc="title"/>
+            <select class="form-select w-auto" t-on-change="(ev) => kiosk.onWarehouseChange(ev)">
+                <option value="">All warehouses</option>
+                <t t-foreach="kiosk.state.data.warehouses" t-as="wh" t-key="wh.id">
+                    <option t-att-value="wh.id" t-att-selected="wh.id == kiosk.state.warehouseId" t-esc="wh.name"/>
+                </t>
+            </select>
+            <span class="text-muted small">Updated <t t-esc="kiosk.state.data.refreshed"/></span>
+            <button class="btn btn-secondary" t-on-click="() => kiosk.load()">Refresh</button>
+        </div>
+    </t>
+
+    <t t-name="dotbd_metal_trade.DeliveryCard">
+        <div class="o_metal_card card mb-2" t-att-class="card.short ? 'o_metal_short' : (card.ready ? 'o_metal_ready' : '')"
+             t-on-click="() => kiosk.openRecord('stock.picking', card.id)">
+            <div class="card-body p-2">
+                <div class="d-flex justify-content-between">
+                    <strong t-esc="card.partner"/>
+                    <span class="small text-muted" t-esc="card.scheduled"/>
+                </div>
+                <div class="small">
+                    <span t-esc="card.sale_name"/> · <span t-esc="card.name"/>
+                    <span t-if="card.warehouse"> · <t t-esc="card.warehouse"/></span>
+                </div>
+                <div class="fs-5">
+                    <t t-esc="card.weight"/>
+                    <span t-if="card.items" class="text-muted fs-6"> (<t t-esc="card.items"/>)</span>
+                </div>
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                    <span t-if="card.ready" class="badge text-bg-success">Ready</span>
+                    <span t-if="card.short" class="badge text-bg-warning">Short of stock</span>
+                    <span t-if="card.backorder" class="badge text-bg-info">Backorder</span>
+                    <span t-if="card.payment" class="badge text-bg-light" t-esc="card.payment"/>
+                    <span t-if="card.due" class="badge text-bg-danger">Due <t t-esc="card.due"/></span>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="dotbd_metal_trade.SalesKiosk">
+        <div class="o_action o_metal_kiosk h-100 overflow-auto">
+            <t t-if="state.data">
+                <t t-call="dotbd_metal_trade.KioskHeader">
+                    <t t-set="kiosk" t-value="this"/>
+                    <t t-set="title">Sales Kiosk</t>
+                </t>
+                <div class="o_metal_columns p-3">
+                    <t t-foreach="[['late', 'Late — not delivered yet'], ['today', 'To deliver today'], ['upcoming', 'Coming deliveries'], ['returns', 'Returns to adjust']]" t-as="col" t-key="col[0]">
+                        <div class="o_metal_column">
+                            <h4 class="d-flex justify-content-between">
+                                <span t-esc="col[1]"/>
+                                <span class="badge text-bg-secondary" t-esc="state.data[col[0]].length"/>
+                            </h4>
+                            <t t-foreach="state.data[col[0]]" t-as="card" t-key="card.id">
+                                <t t-call="dotbd_metal_trade.DeliveryCard">
+                                    <t t-set="kiosk" t-value="this"/>
+                                </t>
+                            </t>
+                            <p t-if="!state.data[col[0]].length" class="text-muted">Nothing here.</p>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="dotbd_metal_trade.StockKiosk">
+        <div class="o_action o_metal_kiosk h-100 overflow-auto">
+            <t t-if="state.data">
+                <t t-call="dotbd_metal_trade.KioskHeader">
+                    <t t-set="kiosk" t-value="this"/>
+                    <t t-set="title">Inventory Kiosk</t>
+                </t>
+                <div class="o_metal_columns p-3">
+                    <div class="o_metal_column o_metal_wide">
+                        <h4 class="d-flex justify-content-between">
+                            <span>Deliveries due today</span>
+                            <span class="badge text-bg-secondary" t-esc="state.data.deliveries.length"/>
+                        </h4>
+                        <t t-foreach="state.data.deliveries" t-as="card" t-key="card.id">
+                            <div class="o_metal_card card mb-2" t-on-click="() => this.openRecord('stock.picking', card.id)">
+                                <div class="card-body p-2">
+                                    <div class="d-flex justify-content-between">
+                                        <strong><t t-esc="card.name"/> · <t t-esc="card.partner"/></strong>
+                                        <span class="small" t-att-class="card.late ? 'text-danger fw-bold' : 'text-muted'" t-esc="card.scheduled"/>
+                                    </div>
+                                    <table class="table table-sm mb-0 mt-1">
+                                        <tbody>
+                                            <tr t-foreach="card.lines" t-as="line" t-key="line_index">
+                                                <td t-esc="line.product"/>
+                                                <td t-esc="line.demand"/>
+                                                <td>
+                                                    <span t-if="line.status == 'ready'" class="badge text-bg-success">In stock</span>
+                                                    <span t-elif="line.status == 'elsewhere'" class="badge text-bg-warning">Missing <t t-esc="line.missing"/> — in other warehouse</span>
+                                                    <span t-else="" class="badge text-bg-danger">Missing <t t-esc="line.missing"/></span>
+                                                </td>
+                                                <td class="small text-muted" t-esc="line.elsewhere"/>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </t>
+                        <p t-if="!state.data.deliveries.length" class="text-muted">Nothing to deliver today.</p>
+                    </div>
+                    <t t-foreach="[['transfers', 'Transfers between warehouses'], ['receipts', 'Receipts expected'], ['returns', 'Customer returns to receive']]" t-as="col" t-key="col[0]">
+                        <div class="o_metal_column">
+                            <h4 class="d-flex justify-content-between">
+                                <span t-esc="col[1]"/>
+                                <span class="badge text-bg-secondary" t-esc="state.data[col[0]].length"/>
+                            </h4>
+                            <t t-foreach="state.data[col[0]]" t-as="card" t-key="card.id">
+                                <div class="o_metal_card card mb-2" t-on-click="() => this.openRecord('stock.picking', card.id)">
+                                    <div class="card-body p-2">
+                                        <strong t-esc="card.name"/>
+                                        <div class="small"><t t-esc="card.source"/> → <t t-esc="card.destination"/></div>
+                                        <div><t t-esc="card.weight"/> <span t-if="card.items" class="text-muted">(<t t-esc="card.items"/>)</span></div>
+                                        <div t-if="card.for_delivery" class="small text-muted">For <t t-esc="card.for_delivery"/></div>
+                                        <div t-if="card.partner" class="small text-muted" t-esc="card.partner"/>
+                                    </div>
+                                </div>
+                            </t>
+                            <p t-if="!state.data[col[0]].length" class="text-muted">Nothing here.</p>
+                        </div>
+                    </t>
+                    <div class="o_metal_column">
+                        <h4 class="d-flex justify-content-between">
+                            <span>Cutting to do</span>
+                            <span class="badge text-bg-secondary" t-esc="state.data.processes.length"/>
+                        </h4>
+                        <t t-foreach="state.data.processes" t-as="order" t-key="order.id">
+                            <div class="o_metal_card card mb-2" t-on-click="() => this.openRecord('metal.process.order', order.id)">
+                                <div class="card-body p-2">
+                                    <strong t-esc="order.name"/>
+                                    <div class="small"><t t-esc="order.product"/> <span t-if="order.lot">· <t t-esc="order.lot"/></span></div>
+                                    <div><t t-esc="order.weight"/> <span t-if="order.items" class="text-muted">(<t t-esc="order.items"/>)</span></div>
+                                </div>
+                            </div>
+                        </t>
+                        <p t-if="!state.data.processes.length" class="text-muted">Nothing here.</p>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'ZKteco Biometric HR Attendance Suite and Payroll',
-    'version': '18.0.5.12.0',
+    'version': '18.0.5.12.1',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with ZKteco Biometric Integration, "
@@ -226,7 +226,7 @@ queues commands that the device applies on its next check-in.
     'currency': 'USD',
 
     # Technical Information
-    'depends': ['base_setup', 'hr_attendance', 'hr_holidays'],
+    'depends': ['base_setup', 'hr_attendance', 'hr_holidays', 'dotbd_kormi_hr'],
     # NOTE: the ZKTeco library (pyzk â†’ imports as 'zk', or its fork pyzk2 â†’
     # imports as 'pyzk2') is OPTIONAL and intentionally NOT listed here.
     # Odoo's external_dependencies check uses the IMPORT name, and the two libs

@@ -14,6 +14,15 @@ class SaleOrder(models.Model):
         help="Shop this order was imported from.")
     ecommerce_external_id = fields.Char(
         string='Shop Order ID', compute='_compute_ecommerce_backend', store=True)
+    ecommerce_coupon_codes = fields.Char(
+        string='Shop Coupon Codes', copy=False,
+        help="Coupon code(s) applied on the shop side. The discount itself is "
+             "already reflected in the order line prices.")
+    ecommerce_total_mismatch = fields.Boolean(
+        string='Shop Total Mismatch', copy=False,
+        help="The Odoo total does not match the total reported by the shop "
+             "for this order. Check the shipping/fee/tax configuration for "
+             "the shop this order came from.")
 
     @api.depends('ecommerce_binding_ids')
     def _compute_ecommerce_backend(self):

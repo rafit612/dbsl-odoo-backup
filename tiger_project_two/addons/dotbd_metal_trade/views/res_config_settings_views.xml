@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_metal" model="ir.ui.view">
+        <field name="name">res.config.settings.form.metal.trade</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="45"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Metal Trade" string="Metal Trade" name="dotbd_metal_trade" groups="base.group_system">
+                    <block title="Users and Access" name="metal_access_setting_container">
+                        <setting id="mt_new_users_all_features" string="New users get every feature"
+                                 help="Every new internal user can use all Metal Trade features. Untick to give features user by user.">
+                            <field name="mt_new_users_all_features"/>
+                        </setting>
+                        <setting id="mt_access_per_user" string="Who can use what"
+                                 help="Open a user: tab Access Rights, section Metal Trade. Each feature (Letters of Credit, Coil Processing, Kiosks, Customer Due, Stock from Other Warehouse, Return Adjustment, Match Order to Delivered, Count Adjustments) can be switched on or off.">
+                            <div class="mt-2">
+                                <button name="action_mt_open_users" type="object" string="Manage Users" class="btn-link" icon="oi-arrow-right"/>
+                            </div>
+                            <div>
+                                <button name="action_mt_grant_all_users" type="object" string="Give every feature to all users" class="btn-link" icon="oi-arrow-right"
+                                        confirm="All internal users will get every Metal Trade feature. Continue?"/>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Cutting" name="metal_cutting_setting_container">
+                        <setting id="mt_wastage_mode" string="Cutting wastage goes to" company_dependent="1"
+                                 help="Default for new processing orders. Scrap writes the wastage off; a scrap product keeps it in stock so it can be sold; otherwise the lost weight raises the cost of the good output.">
+                            <field name="mt_wastage_mode"/>
+                            <div class="mt8" invisible="mt_wastage_mode != 'product'">
+                                <label for="mt_wastage_product_id" string="Scrap product"/>
+                                <field name="mt_wastage_product_id" options="{'no_create': True}"/>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Printed Documents" name="metal_documents_setting_container">
+                        <setting id="mt_invoice_show_previous_due" string="Previous due on quotations and invoices" company_dependent="1"
+                                 help="Print the previous unpaid invoices, previous due and total due on quotations, pro-forma invoices and customer invoices.">
+                            <field name="mt_invoice_show_previous_due"/>
+                        </setting>
+                    </block>
+                    <block title="Demo" name="metal_demo_setting_container">
+                        <setting id="mt_demo_data" string="Demo data" help="Warehouses, products with coil and piece forms, LCs, cutting and sales in every state.">
+                            <button name="%(dotbd_metal_trade.action_metal_demo_wizard)d" type="action" string="Load Demo Data"
+                                    class="btn-link" icon="oi-arrow-right"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_metal_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'dotbd_metal_trade', 'bin_size': False}</field>
+    </record>
+</odoo>

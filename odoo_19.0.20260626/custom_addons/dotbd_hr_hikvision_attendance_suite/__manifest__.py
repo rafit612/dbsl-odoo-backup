@@ -10,7 +10,7 @@
 ################################################################################
 {
     'name': 'Hikvision Biometric HR Attendance Suite and Payroll',
-    'version': '19.0.2.1.22',
+    'version': '19.0.2.1.23',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "Complete HR Attendance Solution with Hikvision Biometric Integration, "
@@ -93,7 +93,7 @@ Support
     'currency': 'USD',
 
     # Technical Information
-    'depends': ['base_setup', 'hr_attendance', 'hr_holidays'],
+    'depends': ['base_setup', 'hr_attendance', 'hr_holidays', 'dotbd_kormi_hr'],
     # Pure ISAPI over HTTP — no vendor SDK or binary dependency of any kind.
     'external_dependencies': {
         'python': ['xlsxwriter', 'requests'],

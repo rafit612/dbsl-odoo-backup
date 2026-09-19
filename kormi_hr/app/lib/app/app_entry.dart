@@ -124,7 +124,7 @@ class _AppEntryState extends State<AppEntry> {
 
         // `ir.module.module` is refused outright for a portal user ("You are
         // not allowed to access 'Module' records"), so asking is both useless
-        // and fatal for them. The Kormi backend already reported which HR
+        // and fatal for them. The kormiDotHRM backend already reported which HR
         // models this database actually has, from a route that checks a grant
         // instead of an ACL — use that answer for the portal plane.
         final probeModulesDirectly =
@@ -261,7 +261,7 @@ class _AppEntryState extends State<AppEntry> {
                   : const BottonnavbarPage();
             }
 
-            // No grant (or no Kormi backend): there is genuinely nothing this
+            // No grant (or no kormiDotHRM backend): there is genuinely nothing this
             // account can see, so say so instead of showing empty screens.
             if (!_roleDialogShown) {
               _roleDialogShown = true;

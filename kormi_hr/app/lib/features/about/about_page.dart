@@ -45,7 +45,7 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('About Kormi HR')),
+    appBar: AppBar(title: const Text('About kormiDotHRM')),
     body: FutureBuilder<AboutSnapshot>(
       future: _snapshot,
       builder: (context, snapshot) => RefreshIndicator(
@@ -109,7 +109,7 @@ class AboutContent extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Kormi HR is built on Odoo ERP.',
+                        'kormiDotHRM is built on Odoo ERP.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -247,7 +247,7 @@ class AboutContent extends StatelessWidget {
                 _heading(
                   context,
                   'Made by Dot BD',
-                  'The people behind Kormi HR.',
+                  'The people behind kormiDotHRM.',
                 ),
                 KormiCard(
                   child: Column(

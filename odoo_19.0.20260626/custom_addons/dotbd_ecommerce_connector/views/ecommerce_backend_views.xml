@@ -39,6 +39,9 @@
                     <button name="action_sync_all" type="object"
                             string="Sync Everything"
                             invisible="state != 'connected'"/>
+                    <button name="action_register_webhooks" type="object"
+                            string="Register Webhooks"
+                            invisible="state != 'connected' or platform != 'woocommerce'"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,connected"/>
                 </header>
@@ -51,6 +54,11 @@
                         <button name="action_view_logs" type="object"
                                 class="oe_stat_button" icon="fa-list-alt">
                             <field name="log_count" widget="statinfo" string="Sync Logs"/>
+                        </button>
+                        <button name="action_view_webhooks" type="object"
+                                class="oe_stat_button" icon="fa-bolt"
+                                invisible="platform != 'woocommerce'">
+                            <field name="webhook_count" widget="statinfo" string="Webhooks"/>
                         </button>
                     </div>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
@@ -89,6 +97,16 @@
                             <field name="product_categ_id"/>
                             <field name="team_id"/>
                             <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group name="ecommerce_order_totals" string="Order Totals"
+                               invisible="platform != 'woocommerce'">
+                            <field name="shipping_product_id"/>
+                            <field name="fee_product_id"/>
+                        </group>
+                        <group string="Webhooks" invisible="platform != 'woocommerce'">
+                            <field name="webhook_base_url"/>
+                            <field name="webhook_secret" password="True"
+                                   groups="dotbd_ecommerce_connector.group_ecommerce_manager"/>
                         </group>
                         <group string="Last Test">
                             <field name="last_test_message" nolabel="1" colspan="2"

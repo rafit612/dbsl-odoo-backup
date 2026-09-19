@@ -16,7 +16,7 @@ _logger = logging.getLogger(__name__)
 
 class KormiSite(models.Model):
     _name = 'kormi.site'
-    _description = 'Kormi HR Site'
+    _description = 'kormiDotHRM Site'
     _order = 'name'
 
     name = fields.Char(required=True)

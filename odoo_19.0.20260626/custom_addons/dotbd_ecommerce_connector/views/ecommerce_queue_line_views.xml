@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_queue_line_list" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.queue.line.list</field>
+        <field name="model">dotbd.ecommerce.queue.line</field>
+        <field name="arch" type="xml">
+            <list string="Sync Queue" create="0"
+                  decoration-danger="state == 'failed'"
+                  decoration-muted="state in ('done', 'skipped')">
+                <field name="backend_id"/>
+                <field name="topic"/>
+                <field name="resource_id"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'failed'"
+                       decoration-muted="state == 'skipped'"/>
+                <field name="attempts"/>
+                <field name="error" optional="show"/>
+                <field name="create_date"/>
+                <field name="date_done" optional="hide"/>
+                <button name="action_retry" type="object" string="Retry"
+                        invisible="state != 'failed'"/>
+                <button name="action_skip" type="object" string="Skip"
+                        invisible="state != 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecommerce_queue_line_search" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.queue.line.search</field>
+        <field name="model">dotbd.ecommerce.queue.line</field>
+        <field name="arch" type="xml">
+            <search string="Sync Queue">
+                <field name="backend_id"/>
+                <field name="resource_id"/>
+                <field name="topic"/>
+                <filter name="filter_failed" string="Failed"
+                        domain="[('state', '=', 'failed')]"/>
+                <filter name="filter_pending" string="Pending"
+                        domain="[('state', '=', 'pending')]"/>
+                <group>
+                    <filter name="group_backend" string="Shop"
+                            context="{'group_by': 'backend_id'}"/>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecommerce_queue_line" model="ir.actions.act_window">
+        <field name="name">Sync Queue</field>
+        <field name="res_model">dotbd.ecommerce.queue.line</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_filter_failed': 1}</field>
+    </record>
+</odoo>

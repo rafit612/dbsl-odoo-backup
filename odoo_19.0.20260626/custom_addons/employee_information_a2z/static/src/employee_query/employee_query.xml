@@ -1,0 +1,591 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="employee_information_a2z.EmployeeQuery">
+<div class="o_a2z_eq">
+    <div class="eq-page">
+
+        <!-- ── Search ─────────────────────────────────────────────── -->
+        <header class="eq-search-head">
+            <div class="eq-title">
+                <h1>Employee Query</h1>
+                <p>Look up any agent by agent ID, mobile, email or name.</p>
+            </div>
+            <div class="eq-search" t-if="state.allowed">
+                <label class="visually-hidden" for="eq_search_input">Search employee</label>
+                <div class="eq-search-box" t-att-class="{ 'is-open': state.open and state.suggestions.length }">
+                    <i class="fa fa-search eq-search-icon" aria-hidden="true"/>
+                    <input id="eq_search_input" t-ref="search" type="search" autocomplete="off"
+                           class="eq-search-input"
+                           placeholder="AG-000757, 01773…, name@mail.com or a name"
+                           role="combobox" aria-autocomplete="list" aria-controls="eq_suggestions"
+                           t-att-aria-expanded="state.open ? 'true' : 'false'"
+                           t-att-value="state.term"
+                           t-on-input="onInput" t-on-keydown="onKeydown" t-on-blur="onBlur"/>
+                    <span t-if="state.searching" class="eq-spinner" aria-hidden="true"/>
+                    <button t-if="state.term" type="button" class="eq-clear" t-on-click="clear" title="Clear">
+                        <i class="fa fa-times" aria-hidden="true"/>
+                    </button>
+                    <button type="button" class="eq-btn eq-btn-primary eq-search-btn" t-on-click="submit">Search</button>
+                </div>
+                <ul t-if="state.open and state.suggestions.length" id="eq_suggestions" class="eq-suggestions" role="listbox">
+                    <t t-foreach="state.suggestions" t-as="s" t-key="s.id">
+                        <li role="option" t-att-aria-selected="s_index === state.active ? 'true' : 'false'"
+                            t-att-class="{ 'is-active': s_index === state.active }"
+                            t-on-mousedown.prevent="() => this.pick(s)">
+                            <span class="eq-avatar eq-avatar-sm" t-esc="initials(s.name)"/>
+                            <span class="eq-sugg-main">
+                                <span class="eq-sugg-name"><t t-esc="s.name"/>
+                                    <span t-if="!s.active" class="eq-chip eq-chip-muted">Archived</span>
+                                </span>
+                                <span class="eq-sugg-meta">
+                                    <t t-esc="s.designation or 'No designation'"/>
+                                    <t t-if="s.mobile"> · <t t-esc="s.mobile"/></t>
+                                    <t t-if="s.email"> · <t t-esc="s.email"/></t>
+                                </span>
+                            </span>
+                            <span t-if="s.agent_code" class="eq-agent-id eq-agent-id-sm" t-esc="s.agent_code"/>
+                        </li>
+                    </t>
+                </ul>
+                <div t-if="state.searched and !state.loading and !state.summary and !state.suggestions.length and state.term.trim().length >= 2 and !state.error"
+                     class="eq-hint eq-hint-warn">No employee matches “<t t-esc="state.term"/>”. Check the agent ID or try the mobile number.</div>
+                <div t-if="state.searched and !state.summary and state.suggestions.length > 1 and !state.open"
+                     class="eq-hint">Several employees match — pick one from the list.</div>
+            </div>
+        </header>
+
+        <!-- ── No access ──────────────────────────────────────────── -->
+        <div t-if="!state.allowed" class="eq-empty">
+            <i class="fa fa-lock" aria-hidden="true"/>
+            <h2>You can’t look up other employees here</h2>
+            <p>This page shows balances, loans and commissions. Ask an administrator for
+               “Employee Commission Tab: View” (Installment Management).</p>
+        </div>
+
+        <!-- ── Empty ──────────────────────────────────────────────── -->
+        <div t-elif="!state.summary and !state.loading" class="eq-empty">
+            <i class="fa fa-id-card-o" aria-hidden="true"/>
+            <h2 t-if="state.error" t-esc="state.error"/>
+            <h2 t-else="">Search for an employee to see their full picture</h2>
+            <p>Balance, withdrawals and loans · commissions · sales and customers ·
+               installment collection · upline and downline · 12-month trends.</p>
+        </div>
+
+        <!-- ── Loading ────────────────────────────────────────────── -->
+        <div t-if="state.loading" class="eq-skeleton" aria-busy="true" aria-live="polite">
+            <div class="eq-sk eq-sk-hero"/>
+            <div class="eq-sk-row"><div class="eq-sk"/><div class="eq-sk"/><div class="eq-sk"/><div class="eq-sk"/></div>
+            <div class="eq-sk-row"><div class="eq-sk eq-sk-tall"/><div class="eq-sk eq-sk-tall"/></div>
+        </div>
+
+        <!-- ── Result ─────────────────────────────────────────────── -->
+        <t t-if="state.summary and !state.loading">
+        <t t-set="S" t-value="state.summary"/>
+        <t t-set="P" t-value="S.profile"/>
+
+        <!-- Profile -->
+        <section class="eq-card eq-profile">
+            <div class="eq-profile-main">
+                <div class="eq-avatar eq-avatar-lg">
+                    <img t-att-src="P.avatar" alt="" t-on-error="(ev) => ev.target.remove()"/>
+                    <span t-esc="initials(P.name)"/>
+                </div>
+                <div class="eq-profile-text">
+                    <div class="eq-name-row">
+                        <h2 t-esc="P.name"/>
+                        <span t-if="!P.active" class="eq-chip eq-chip-muted">Archived</span>
+                    </div>
+                    <div class="eq-agent-line">
+                        <span t-if="P.agent_code" class="eq-agent-id" title="Agent ID" t-esc="P.agent_code"/>
+                        <span t-else="" class="eq-chip eq-chip-muted">No agent ID</span>
+                        <span t-if="P.designation" class="eq-chip eq-chip-desig" t-esc="P.designation"/>
+                        <span t-if="P.department" class="eq-chip" t-esc="P.department"/>
+                    </div>
+                    <ul class="eq-contact">
+                        <li t-if="P.mobile"><i class="fa fa-phone" aria-hidden="true"/><t t-esc="P.mobile"/></li>
+                        <li t-if="P.email"><i class="fa fa-envelope-o" aria-hidden="true"/><t t-esc="P.email"/></li>
+                        <li t-if="P.joining_date"><i class="fa fa-calendar-o" aria-hidden="true"/>Joined <t t-esc="P.joining_date"/></li>
+                        <li t-if="P.company"><i class="fa fa-building-o" aria-hidden="true"/><t t-esc="P.company"/></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="eq-actions">
+                <div class="eq-smart">
+                    <button type="button" class="eq-smart-btn" t-on-click="openEmployee">
+                        <i class="fa fa-user" aria-hidden="true"/><span class="eq-smart-label">Employee</span>
+                    </button>
+                    <button type="button" class="eq-smart-btn" t-on-click="openContact" t-att-disabled="!P.contact_id">
+                        <i class="fa fa-address-book-o" aria-hidden="true"/><span class="eq-smart-label">Contact</span>
+                    </button>
+                    <button type="button" class="eq-smart-btn" t-on-click="openCommissions">
+                        <i class="fa fa-percent" aria-hidden="true"/><span class="eq-smart-num" t-esc="count(S.counts.commissions)"/><span class="eq-smart-label">Commissions</span>
+                    </button>
+                    <button type="button" class="eq-smart-btn" t-on-click="openInvestments">
+                        <i class="fa fa-line-chart" aria-hidden="true"/><span class="eq-smart-num" t-esc="count(S.counts.investments)"/><span class="eq-smart-label">Investment Plans</span>
+                    </button>
+                    <button type="button" class="eq-smart-btn" t-on-click="openPlans">
+                        <i class="fa fa-calendar-check-o" aria-hidden="true"/><span class="eq-smart-num" t-esc="count(S.counts.plans)"/><span class="eq-smart-label">Installment Plans</span>
+                    </button>
+                    <button type="button" class="eq-smart-btn" t-on-click="openCustomers">
+                        <i class="fa fa-users" aria-hidden="true"/><span class="eq-smart-num" t-esc="count(S.counts.customers)"/><span class="eq-smart-label">Customers</span>
+                    </button>
+                    <button type="button" class="eq-smart-btn" t-on-click="openWithdrawals">
+                        <i class="fa fa-bank" aria-hidden="true"/><span class="eq-smart-num" t-esc="count(S.counts.withdrawals)"/><span class="eq-smart-label">Withdrawals</span>
+                    </button>
+                </div>
+                <button t-if="S.can_withdraw" type="button" class="eq-btn eq-btn-primary eq-btn-withdraw" t-on-click="openWithdraw">
+                    <i class="fa fa-money" aria-hidden="true"/> Withdraw
+                </button>
+            </div>
+        </section>
+
+        <!-- Balance highlight -->
+        <section class="eq-balance">
+            <div class="eq-balance-hero" t-att-class="{ 'is-negative': S.balance.available &lt; 0 }">
+                <span class="eq-label">Current balance</span>
+                <span class="eq-hero-value" t-esc="money(S.balance.available)"/>
+                <span class="eq-sub">Available to withdraw now · earned <t t-esc="money(S.balance.earned)"/></span>
+                <span t-if="S.balance.draft_count" class="eq-after-drafts">
+                    <t t-esc="S.balance.draft_count"/> draft<t t-if="S.balance.draft_count > 1">s</t> · <t t-esc="money(S.balance.draft_amount)"/>
+                    → after drafts <strong t-esc="money(S.balance.available_after_drafts)"/>
+                </span>
+            </div>
+            <div class="eq-balance-grid">
+                <div class="eq-metric">
+                    <span class="eq-label">Withdrawn amount</span>
+                    <span class="eq-value" t-esc="money(S.withdrawals.paid_amount)"/>
+                    <span class="eq-sub"><t t-esc="count(S.withdrawals.paid_count)"/> paid<t t-if="S.withdrawals.last_paid_date"> · last <t t-esc="S.withdrawals.last_paid_date"/></t></span>
+                </div>
+                <div class="eq-metric">
+                    <span class="eq-label">Total withdrawals</span>
+                    <span class="eq-value" t-esc="count(S.withdrawals.request_count)"/>
+                    <span class="eq-sub"><t t-esc="count(S.withdrawals.in_process_count)"/> in process · <t t-esc="money(S.withdrawals.in_process_amount)"/></span>
+                </div>
+                <div class="eq-metric" t-att-class="{ 'is-danger': S.balance.loan_open > 0 }">
+                    <span class="eq-label">Negative balance (loan)</span>
+                    <span class="eq-value" t-esc="money(-S.balance.loan_open)"/>
+                    <span class="eq-sub" t-if="S.balance.loan_open > 0"><t t-esc="count(S.balance.loan_open_count)"/> open · recovers from new commissions</span>
+                    <span class="eq-sub" t-else="">No open loan or advance</span>
+                </div>
+                <div class="eq-metric" t-att-class="{ 'is-danger': S.balance.overdrawn > 0 }">
+                    <span class="eq-label">Overdrawn</span>
+                    <span class="eq-value" t-esc="money(S.balance.overdrawn)"/>
+                    <span class="eq-sub" t-if="S.balance.overdrawn > 0">Withdrew more than earned</span>
+                    <span class="eq-sub" t-else="">Within earnings</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- How the balance is made up -->
+        <div class="eq-reconcile" role="note" aria-label="How the current balance is calculated">
+            <span class="eq-rec-part"><span class="eq-rec-label">Approved, not yet withdrawn</span><strong t-esc="money(S.balance.approved_unwithdrawn)"/></span>
+            <span class="eq-rec-op">+</span>
+            <span class="eq-rec-part"><span class="eq-rec-label">Open credits</span><strong t-esc="money(S.balance.credit_open)"/></span>
+            <span class="eq-rec-op">−</span>
+            <span class="eq-rec-part"><span class="eq-rec-label">Open loans</span><strong t-esc="money(S.balance.loan_open)"/></span>
+            <span class="eq-rec-op">=</span>
+            <span class="eq-rec-part eq-rec-total"><span class="eq-rec-label">Current balance</span><strong t-esc="money(S.balance.available)"/></span>
+            <span t-if="S.balance.reconcile_difference" class="eq-chip eq-chip-muted">difference <t t-esc="money(S.balance.reconcile_difference)"/></span>
+        </div>
+
+        <!-- What the withdrawals were for -->
+        <section class="eq-card eq-purposes">
+            <div class="eq-card-head">
+                <h3>Withdrawals by purpose</h3>
+                <div class="eq-head-actions">
+                    <span class="eq-chip">Each purpose books to its own account</span>
+                    <button type="button" class="eq-btn eq-btn-sm" t-on-click="printWithdrawHistory"
+                            title="Withdrawal history PDF, with the purpose of every payout">
+                        <i class="fa fa-file-pdf-o" aria-hidden="true"/> History PDF
+                    </button>
+                </div>
+            </div>
+            <div class="eq-purpose-grid" t-if="S.withdrawals.by_purpose.length">
+                <t t-foreach="S.withdrawals.by_purpose" t-as="p" t-key="p.id or 'none'">
+                    <button type="button" class="eq-purpose-btn"
+                            t-on-click="() => this.openPurposeWithdrawals(p.id)"
+                            t-att-title="'Open the withdrawals for ' + p.name">
+                        <span class="eq-purpose-name" t-esc="p.name"/>
+                        <span class="eq-purpose-value" t-esc="money(p.paid_amount)"/>
+                        <span class="eq-purpose-sub">
+                            <t t-esc="count(p.paid_count)"/> paid<t t-if="p.open_count"> · <t t-esc="count(p.open_count)"/> open <t t-esc="money(p.open_amount)"/></t>
+                        </span>
+                    </button>
+                </t>
+            </div>
+            <p t-else="" class="eq-muted-note">No withdrawals yet, so nothing to split by purpose.</p>
+
+            <div class="eq-purpose-kpi" t-if="S.withdrawals.by_purpose.length">
+                <div class="eq-metric">
+                    <span class="eq-label">Biggest purpose</span>
+                    <span class="eq-value" t-esc="money(S.withdrawals.purpose_kpi.top_amount)"/>
+                    <span class="eq-sub">
+                        <t t-esc="S.withdrawals.purpose_kpi.top_name or '—'"/>
+                        <t t-if="S.withdrawals.purpose_kpi.top_share"> · <t t-esc="S.withdrawals.purpose_kpi.top_share"/>% of everything withdrawn</t>
+                    </span>
+                </div>
+                <div class="eq-metric">
+                    <span class="eq-label">Not commission payout</span>
+                    <span class="eq-value" t-esc="money(S.withdrawals.purpose_kpi.non_commission_amount)"/>
+                    <span class="eq-sub">
+                        <t t-esc="count(S.withdrawals.purpose_kpi.non_commission_count)"/> payout<t t-if="S.withdrawals.purpose_kpi.non_commission_count != 1">s</t>
+                        · <t t-esc="S.withdrawals.purpose_kpi.non_commission_share"/>% of everything withdrawn
+                    </span>
+                </div>
+                <div class="eq-metric">
+                    <span class="eq-label">Purposes used</span>
+                    <span class="eq-value" t-esc="count(S.withdrawals.purpose_kpi.purposes_used)"/>
+                    <span class="eq-sub">of <t t-esc="count(S.withdraw.purposes.length)"/> set up</span>
+                </div>
+                <div class="eq-metric" t-att-class="{ 'is-danger': S.withdrawals.purpose_kpi.open_amount > 0 }">
+                    <span class="eq-label">Not yet confirmed</span>
+                    <span class="eq-value" t-esc="money(S.withdrawals.purpose_kpi.open_amount)"/>
+                    <span class="eq-sub"><t t-esc="count(S.withdrawals.purpose_kpi.open_count)"/> request<t t-if="S.withdrawals.purpose_kpi.open_count != 1">s</t> waiting</span>
+                </div>
+            </div>
+
+            <div class="eq-purpose-charts" t-if="S.charts.withdraw_purpose_mix.length">
+                <div class="eq-chart-card">
+                    <div class="eq-card-head"><h4>Share by purpose</h4></div>
+                    <div class="eq-chart"><canvas t-ref="purposeMixChart" aria-label="Withdrawn amount by purpose" role="img"/></div>
+                </div>
+                <div class="eq-chart-card">
+                    <div class="eq-card-head"><h4>By purpose — last 12 months</h4></div>
+                    <div class="eq-chart" t-if="S.charts.withdraw_purpose_months.length">
+                        <canvas t-ref="purposeTrendChart" aria-label="Withdrawals by purpose each month" role="img"/>
+                    </div>
+                    <p t-else="" class="eq-muted-note">Nothing withdrawn in the last 12 months.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Withdraw: Draft -> Confirm -->
+        <section id="eq_withdraw_panel" class="eq-card eq-withdraw">
+            <div class="eq-card-head">
+                <h3>Withdraw</h3>
+                <span class="eq-chip">Draft → Confirm · posts the bill and the payment</span>
+            </div>
+            <div class="eq-withdraw-grid">
+                <div class="eq-wd-form" t-if="S.withdraw.can_create">
+                    <label class="eq-field">
+                        <span class="eq-label">Amount</span>
+                        <span class="eq-amount-row">
+                            <input id="eq_wd_amount" class="eq-input eq-input-amount" inputmode="decimal" autocomplete="off"
+                                   t-att-value="state.wd.amount" t-on-input="(ev) => this.state.wd.amount = ev.target.value"
+                                   placeholder="0.00"/>
+                            <button type="button" class="eq-btn eq-btn-sm" t-on-click="setMax"
+                                    title="Fill in everything available after drafts">Max</button>
+                        </span>
+                        <span class="eq-sub">Minimum <t t-esc="money(S.withdraw.min_amount)"/> · up to <t t-esc="money(S.balance.available_after_drafts)"/> after existing drafts</span>
+                    </label>
+                    <label class="eq-field">
+                        <span class="eq-label">Pay from</span>
+                        <select class="eq-input" t-on-change="(ev) => this.state.wd.journalId = ev.target.value">
+                            <t t-foreach="S.withdraw.journals" t-as="j" t-key="j.id">
+                                <option t-att-value="j.id" t-att-selected="j.id == state.wd.journalId">
+                                    <t t-esc="j.name"/><t t-if="j.is_mfs"> (mobile wallet)</t><t t-elif="j.type === 'cash'"> (cash)</t>
+                                </option>
+                            </t>
+                        </select>
+                    </label>
+                    <label class="eq-field">
+                        <span class="eq-label">Purpose</span>
+                        <select class="eq-input" t-on-change="(ev) => this.state.wd.purposeId = ev.target.value">
+                            <t t-foreach="S.withdraw.purposes" t-as="p" t-key="p.id">
+                                <option t-att-value="p.id" t-att-selected="p.id == state.wd.purposeId">
+                                    <t t-esc="p.name"/>
+                                </option>
+                            </t>
+                        </select>
+                        <span class="eq-sub" t-if="selectedPurpose">
+                            <t t-if="selectedPurpose.description"><t t-esc="selectedPurpose.description"/> · </t>
+                            <t t-if="selectedPurpose.account">books to <t t-esc="selectedPurpose.account"/></t>
+                            <t t-else="">books to the commission expense account</t>
+                        </span>
+                    </label>
+                    <label class="eq-field" t-if="selectedPurpose and selectedPurpose.requires_note">
+                        <span class="eq-label">Reason <small>(required)</small></span>
+                        <input id="eq_wd_purpose_note" class="eq-input" placeholder="Why is this money being taken?"
+                               t-att-value="state.wd.purposeNote"
+                               t-on-input="(ev) => this.state.wd.purposeNote = ev.target.value"/>
+                    </label>
+                    <label class="eq-field">
+                        <span class="eq-label">Reference <small>(TrxID, cheque no.)</small></span>
+                        <input class="eq-input" t-att-value="state.wd.reference" t-on-input="(ev) => this.state.wd.reference = ev.target.value"/>
+                    </label>
+                    <label class="eq-field">
+                        <span class="eq-label">Note</span>
+                        <input class="eq-input" t-att-value="state.wd.note" t-on-input="(ev) => this.state.wd.note = ev.target.value"/>
+                    </label>
+                    <div class="eq-wd-actions">
+                        <button type="button" class="eq-btn" t-att-disabled="state.wd.busy" t-on-click="() => this.submitWithdraw(false)">
+                            <i class="fa fa-file-o" aria-hidden="true"/> Save draft
+                        </button>
+                        <button type="button" class="eq-btn eq-btn-primary eq-btn-withdraw" t-att-disabled="state.wd.busy or !S.withdraw.can_confirm"
+                                t-att-title="S.withdraw.can_confirm ? '' : 'Only a Sales Manager or an Accountant can confirm a withdrawal.'"
+                                t-on-click="() => this.submitWithdraw(true)">
+                            <i t-attf-class="fa {{ state.wd.busy ? 'fa-spinner fa-spin' : 'fa-check' }}" aria-hidden="true"/> Confirm
+                        </button>
+                    </div>
+                </div>
+                <p t-else="" class="eq-muted-note">You cannot create withdrawals.</p>
+
+                <div class="eq-drafts">
+                    <span class="eq-label">Drafts waiting for confirmation</span>
+                    <ul t-if="S.withdraw.drafts.length">
+                        <t t-foreach="S.withdraw.drafts" t-as="d" t-key="d.id">
+                            <li>
+                                <button type="button" class="eq-draft-main" t-on-click="() => this.openWithdrawalForm(d.id)">
+                                    <span class="eq-draft-name" t-esc="d.name"/>
+                                    <span class="eq-draft-meta"><t t-esc="d.date"/><t t-if="d.purpose"> · <t t-esc="d.purpose"/></t><t t-if="d.purpose_note"> (<t t-esc="d.purpose_note"/>)</t><t t-if="d.journal"> · <t t-esc="d.journal"/></t><t t-if="d.reference"> · <t t-esc="d.reference"/></t></span>
+                                </button>
+                                <strong class="eq-num" t-esc="money(d.amount)"/>
+                                <span class="eq-draft-actions">
+                                    <button t-if="S.withdraw.can_confirm" type="button" class="eq-btn eq-btn-sm eq-btn-primary"
+                                            t-att-disabled="state.wd.busy" t-on-click="() => this.confirmDraft(d)">Confirm</button>
+                                    <button t-if="S.withdraw.can_discard" type="button" class="eq-btn eq-btn-sm"
+                                            t-att-disabled="state.wd.busy" t-on-click="() => this.discardDraft(d)" title="Discard draft">
+                                        <i class="fa fa-trash-o" aria-hidden="true"/>
+                                    </button>
+                                </span>
+                            </li>
+                        </t>
+                    </ul>
+                    <p t-else="" class="eq-muted-note">No drafts.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Statement -->
+        <section class="eq-card eq-statement">
+            <div class="eq-card-head">
+                <h3>Statement</h3>
+                <span class="eq-chip">Running balance <t t-esc="money(state.statement.final)"/></span>
+            </div>
+            <div t-if="state.statement.rows.length" class="eq-table-wrap">
+                <table class="eq-table eq-statement-table">
+                    <thead><tr><th>Date</th><th>Entry</th><th>Reference</th><th class="text-end">In</th><th class="text-end">Out</th><th class="text-end">Balance</th></tr></thead>
+                    <tbody>
+                        <t t-foreach="state.statement.rows" t-as="r" t-key="r_index">
+                            <tr t-att-class="{ 'is-pending': r.pending }"
+                                t-on-click="() => r.record_id and this.openWithdrawalForm(r.record_id)">
+                                <td class="eq-num" t-esc="r.date"/>
+                                <td><t t-esc="r.label"/><span t-if="r.pending" class="eq-chip eq-chip-muted ms-2">Draft</span></td>
+                                <td class="eq-muted-cell" t-esc="r.reference or '—'"/>
+                                <td class="text-end eq-num eq-in"><t t-if="r.amount_in" t-esc="money(r.amount_in)"/></td>
+                                <td class="text-end eq-num eq-out"><t t-if="r.amount_out" t-esc="money(r.amount_out)"/></td>
+                                <td class="text-end eq-num" t-esc="r.pending ? '—' : money(r.balance)"/>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+                <div class="eq-statement-foot">
+                    <span class="eq-muted-note">Showing <t t-esc="state.statement.rows.length"/> of <t t-esc="count(state.statement.total)"/> entries, newest first.</span>
+                    <button t-if="state.statement.rows.length &lt; state.statement.total" type="button" class="eq-btn eq-btn-sm"
+                            t-att-disabled="state.statement.loading" t-on-click="() => this.loadStatement(true)">Show older</button>
+                </div>
+                <p t-if="state.statement.difference" class="eq-muted-note">
+                    The statement ends at <t t-esc="money(state.statement.final)"/>, <t t-esc="money(state.statement.difference)"/>
+                    away from the current balance — usually history imported from the old software.
+                </p>
+            </div>
+            <p t-elif="state.statement.loading" class="eq-muted-note">Loading statement…</p>
+            <p t-else="" class="eq-muted-note">Nothing has moved this balance yet.</p>
+        </section>
+
+        <!-- Commissions -->
+        <section class="eq-section">
+            <h3 class="eq-section-title">Commissions</h3>
+            <div class="eq-tiles eq-tiles-3">
+                <button type="button" class="eq-tile eq-tone-green" t-on-click="openCommissions">
+                    <span class="eq-label">Approved</span>
+                    <span class="eq-value" t-esc="money(S.commissions.approved.amount)"/>
+                    <span class="eq-sub"><t t-esc="count(S.commissions.approved.count)"/> commissions</span>
+                </button>
+                <button type="button" class="eq-tile eq-tone-amber" t-on-click="openCommissions">
+                    <span class="eq-label">Pending</span>
+                    <span class="eq-value" t-esc="money(S.commissions.pending.amount)"/>
+                    <span class="eq-sub"><t t-esc="count(S.commissions.pending.count)"/> commissions</span>
+                </button>
+                <button type="button" class="eq-tile eq-tone-blue" t-on-click="openCommissions">
+                    <span class="eq-label">Paid</span>
+                    <span class="eq-value" t-esc="money(S.commissions.paid.amount)"/>
+                    <span class="eq-sub"><t t-esc="count(S.commissions.paid.count)"/> commissions</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Sales under reference -->
+        <section class="eq-section">
+            <div class="eq-section-headline">
+                <h3 class="eq-section-title">Sales under reference</h3>
+                <span class="eq-section-note">Sold by this employee or by anyone in their referral chain ·
+                    <strong t-esc="count(S.sales.direct_count)"/> sold directly</span>
+            </div>
+            <div class="eq-tiles eq-tiles-6">
+                <div class="eq-tile eq-tile-static">
+                    <span class="eq-label">Products sold</span>
+                    <span class="eq-value" t-esc="count(S.sales.sold_count)"/>
+                    <span class="eq-sub" t-esc="money(S.sales.sold_amount)"/>
+                </div>
+                <button type="button" class="eq-tile" t-on-click="openInvestments">
+                    <span class="eq-label">Investment plans</span>
+                    <span class="eq-value" t-esc="count(S.sales.investment_count)"/>
+                    <span class="eq-sub"><t t-esc="money(S.sales.investment_amount)"/> · <t t-esc="count(S.sales.investment_direct_count)"/> direct<t t-if="S.sales.investment_draft_count"> · <t t-esc="S.sales.investment_draft_count"/> draft</t></span>
+                </button>
+                <button type="button" class="eq-tile" t-on-click="openPlans">
+                    <span class="eq-label">Installment plans</span>
+                    <span class="eq-value" t-esc="count(S.sales.plan_count)"/>
+                    <span class="eq-sub"><t t-esc="money(S.sales.plan_amount)"/> · <t t-esc="count(S.sales.plan_direct_count)"/> direct<t t-if="S.sales.plan_draft_count"> · <t t-esc="S.sales.plan_draft_count"/> draft</t></span>
+                </button>
+                <button type="button" class="eq-tile" t-on-click="openCustomers">
+                    <span class="eq-label">Referred customers</span>
+                    <span class="eq-value" t-esc="count(S.sales.customer_count)"/>
+                    <span class="eq-sub"><t t-esc="count(S.sales.direct_customer_count)"/> direct</span>
+                </button>
+                <div class="eq-tile eq-tile-static">
+                    <span class="eq-label">Projects</span>
+                    <span class="eq-value" t-esc="count(S.sales.project_count)"/>
+                    <span class="eq-sub">Sold into</span>
+                </div>
+                <div class="eq-tile eq-tile-static">
+                    <span class="eq-label">Products</span>
+                    <span class="eq-value" t-esc="count(S.sales.product_count)"/>
+                    <span class="eq-sub">Distinct products</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="eq-grid-2">
+            <!-- Installment collection -->
+            <section class="eq-card">
+                <div class="eq-card-head">
+                    <h3>Installment collection</h3>
+                    <span class="eq-chip"><t t-esc="count(S.installment.plan_count)"/> plans under reference · <t t-esc="count(S.installment.schedule_count)"/> installments</span>
+                </div>
+                <t t-if="S.installment.plan_count">
+                    <div class="eq-progress" role="img" t-att-aria-label="`${S.installment.collected_pct}% collected`">
+                        <div class="eq-progress-bar" t-att-style="collectedWidth"/>
+                    </div>
+                    <div class="eq-progress-caption"><strong t-esc="S.installment.collected_pct"/>% collected</div>
+                    <div class="eq-rows">
+                        <div class="eq-row"><span class="eq-dot eq-dot-green"/><span>Total paid</span>
+                            <span class="eq-row-value"><t t-esc="money(S.installment.paid_amount)"/><small><t t-esc="count(S.installment.paid_count)"/> installments</small></span></div>
+                        <div class="eq-row" t-att-class="{ 'is-danger': S.installment.due_amount > 0 }"><span class="eq-dot eq-dot-red"/><span>Total due (past date)</span>
+                            <span class="eq-row-value"><t t-esc="money(S.installment.due_amount)"/><small><t t-esc="count(S.installment.due_count)"/> installments</small></span></div>
+                        <div class="eq-row"><span class="eq-dot eq-dot-blue"/><span>Total upcoming</span>
+                            <span class="eq-row-value"><t t-esc="money(S.installment.upcoming_amount)"/><small><t t-esc="count(S.installment.upcoming_count)"/> installments<t t-if="S.installment.next_due_date"> · next <t t-esc="S.installment.next_due_date"/></t></small></span></div>
+                    </div>
+                </t>
+                <p t-else="" class="eq-muted-note">No confirmed installment plans under this employee's reference.</p>
+            </section>
+
+            <!-- Hierarchy -->
+            <section class="eq-card">
+                <div class="eq-card-head">
+                    <h3>Upline &amp; downline</h3>
+                    <span class="eq-chip"><t t-esc="count(S.hierarchy.direct_count)"/> direct · <t t-esc="count(S.hierarchy.team_size)"/> in team</span>
+                </div>
+                <div class="eq-tree">
+                    <span class="eq-label">Upline</span>
+                    <ol t-if="S.hierarchy.upline.length" class="eq-upline">
+                        <t t-foreach="S.hierarchy.upline" t-as="u" t-key="u.id">
+                            <li t-att-class="{ 'is-direct': u_last }">
+                                <button type="button" class="eq-person" t-on-click="() => this.openPerson(u)">
+                                    <span class="eq-person-name" t-esc="u.name"/>
+                                    <span class="eq-person-meta"><span class="eq-code" t-if="u.agent_code" t-esc="u.agent_code"/><t t-if="u.designation"> · <t t-esc="u.designation"/></t></span>
+                                    <span t-if="u_last" class="eq-chip eq-chip-desig">Direct upline</span>
+                                </button>
+                            </li>
+                        </t>
+                    </ol>
+                    <p t-else="" class="eq-muted-note">Top of the tree — no upline.</p>
+
+                    <div class="eq-self">
+                        <span class="eq-agent-id eq-agent-id-sm" t-esc="P.agent_code or '—'"/>
+                        <strong t-esc="P.name"/>
+                    </div>
+
+                    <span class="eq-label">Downline</span>
+                    <ul t-if="S.hierarchy.downline.length" class="eq-downline">
+                        <t t-foreach="S.hierarchy.downline" t-as="d" t-key="d.id">
+                            <li>
+                                <button type="button" class="eq-person" t-on-click="() => this.openPerson(d)">
+                                    <span class="eq-person-name" t-esc="d.name"/>
+                                    <span class="eq-person-meta"><span class="eq-code" t-if="d.agent_code" t-esc="d.agent_code"/><t t-if="d.designation"> · <t t-esc="d.designation"/></t></span>
+                                    <span t-if="d.team_size" class="eq-chip">+<t t-esc="count(d.team_size)"/> below</span>
+                                </button>
+                            </li>
+                        </t>
+                    </ul>
+                    <p t-else="" class="eq-muted-note">No one reports to this employee yet.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- KPI charts -->
+        <section class="eq-section">
+            <h3 class="eq-section-title">Performance — last 12 months</h3>
+            <div class="eq-grid-charts">
+                <div class="eq-card eq-chart-card">
+                    <div class="eq-card-head"><h4>Commission trend</h4></div>
+                    <div class="eq-chart"><canvas t-ref="trendChart" aria-label="Commission earned and pending by month" role="img"/></div>
+                </div>
+                <div class="eq-card eq-chart-card">
+                    <div class="eq-card-head"><h4>Sales value under reference</h4></div>
+                    <div class="eq-chart"><canvas t-ref="salesChart" aria-label="Investment and installment sales by month" role="img"/></div>
+                </div>
+                <div class="eq-card eq-chart-card">
+                    <div class="eq-card-head"><h4>Commission mix</h4></div>
+                    <div class="eq-chart" t-if="S.charts.commission_mix.length"><canvas t-ref="mixChart" aria-label="Commission by type" role="img"/></div>
+                    <p t-else="" class="eq-muted-note">No commissions yet.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Customers -->
+        <section class="eq-card">
+            <div class="eq-card-head">
+                <h3>Referred customers</h3>
+                <span class="eq-chip"><t t-esc="count(S.sales.customer_count)"/> total</span>
+            </div>
+            <div t-if="S.customers.length" class="eq-table-wrap">
+                <table class="eq-table">
+                    <thead><tr><th>Customer</th><th>Phone</th><th class="text-end">Investments</th><th class="text-end">Installment plans</th><th class="text-end">Value</th></tr></thead>
+                    <tbody>
+                        <t t-foreach="S.customers" t-as="cu" t-key="cu.id">
+                            <tr t-on-click="() => this.openRecord('res.partner', cu.id, cu.name)">
+                                <td t-esc="cu.name"/><td t-esc="cu.phone or '—'"/>
+                                <td class="text-end" t-esc="cu.investments"/><td class="text-end" t-esc="cu.plans"/>
+                                <td class="text-end eq-num" t-esc="money(cu.amount)"/>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+                <p t-if="S.sales.customer_count > S.customers.length" class="eq-muted-note">Showing the <t t-esc="S.customers.length"/> largest of <t t-esc="count(S.sales.customer_count)"/>.</p>
+            </div>
+            <p t-else="" class="eq-muted-note">No confirmed sales under this employee's reference yet.</p>
+        </section>
+        </t>
+    </div>
+</div>
+</t>
+
+<!-- Dashboard: "Employee Query" card right after "Withdrawals" (same markup on
+     installment_management 19.0.2.1.92 and 19.0.2.3.x). -->
+<t t-inherit="installment_management.CommissionDashboard" t-inherit-mode="extension">
+    <xpath expr="//div[contains(@t-on-click, 'action_commission_withdrawal')]/.." position="after">
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card shadow-sm h-100 text-center quick-nav-card" style="cursor: pointer; border-radius: 12px; border-bottom: 4px solid #0ea5e9;"
+                 t-on-click="() =&gt; this.openAction('employee_information_a2z.action_employee_query')">
+                <div class="card-body p-3 d-flex flex-column justify-content-center">
+                    <i class="fa fa-search fa-2x mb-2" style="color: #0ea5e9;"/>
+                    <h6 class="card-title mb-0 fw-bold" style="font-size: 0.9rem;">Employee Query</h6>
+                </div>
+            </div>
+        </div>
+    </xpath>
+</t>
+
+</templates>

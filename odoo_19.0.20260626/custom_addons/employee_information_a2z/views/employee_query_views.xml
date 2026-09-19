@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_employee_query" model="ir.actions.client">
+        <field name="name">Employee Query</field>
+        <field name="tag">a2z_employee_query_action</field>
+    </record>
+
+    <!-- Installment app, near the top; and Employees > A2Z Agents. Both
+         need the same right the page itself checks. -->
+    <menuitem id="menu_employee_query"
+              name="Employee Query"
+              parent="installment_management.menu_installment_root"
+              action="action_employee_query"
+              sequence="5"
+              groups="installment_management.group_feature_employee_commission_view"/>
+    <menuitem id="menu_a2z_employee_query"
+              name="Employee Query"
+              parent="menu_a2z_agents_root"
+              action="action_employee_query"
+              sequence="5"
+              groups="installment_management.group_feature_employee_commission_view"/>
+
+</odoo>

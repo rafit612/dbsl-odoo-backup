@@ -26,12 +26,12 @@
         -->
 
         <record id="group_kormi_officer" model="res.groups">
-            <field name="name">Kormi HR: Officer</field>
+            <field name="name">kormiDotHRM: Officer</field>
             <field name="comment">Can see mobile access grants, enrolled devices and the audit log. Cannot change configuration.</field>
         </record>
 
         <record id="group_kormi_admin" model="res.groups">
-            <field name="name">Kormi HR: Administrator</field>
+            <field name="name">kormiDotHRM: Administrator</field>
             <field name="implied_ids" eval="[(4, ref('group_kormi_officer'))]"/>
             <field name="comment">Full control of the mobile backend: configuration, grants, sites, devices.</field>
         </record>

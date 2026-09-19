@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Two stages only: Draft -> Confirm. A draft shows Confirm; Submit,
+         Cancel and Reset are hidden (not removed, so other views that anchor
+         on them still load). Approve / Reject / Create Invoice / Mark as Paid /
+         View Invoice keep their original state conditions: a withdrawal that
+         goes Draft -> Confirm never sits in those states, but one created
+         under the old flow and already Submitted or Approved must still be
+         finishable. -->
+    <record id="view_commission_withdrawal_form_a2z_two_step" model="ir.ui.view">
+        <field name="name">commission.withdrawal.form.a2z.two.step</field>
+        <field name="model">commission.withdrawal</field>
+        <field name="inherit_id" ref="installment_management.view_commission_withdrawal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_submit']" position="before">
+                <button name="action_a2z_confirm" string="Confirm" type="object"
+                        class="btn-primary" invisible="state != 'draft'"
+                        confirm="Confirm this withdrawal? The commissions are allocated, the bill is posted to the employee and the payment is recorded from the Pay From journal."
+                        groups="installment_management.group_installment_manager,installment_management.group_investment_manager,account.group_account_user"/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_submit']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_cancel']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_reset_to_draft']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="attributes">
+                <attribute name="statusbar_visible">draft,paid</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The list used to open filtered to "Submitted", a stage that no longer
+         exists in the two-step flow, so it would look empty. -->
+    <record id="installment_management.action_commission_withdrawal" model="ir.actions.act_window">
+        <field name="context">{}</field>
+    </record>
+
+    <!-- Purpose: what the money was taken for. On the form next to the
+         withdrawal type, on the list as a column, and in the search bar as a
+         field, quick filters and a Group By, so "how much went on event
+         tickets this month" is two clicks. -->
+    <record id="view_commission_withdrawal_form_a2z_purpose" model="ir.ui.view">
+        <field name="name">commission.withdrawal.form.a2z.purpose</field>
+        <field name="model">commission.withdrawal</field>
+        <field name="inherit_id" ref="installment_management.view_commission_withdrawal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='balance_category']" position="after">
+                <field name="withdrawal_purpose_id"
+                       readonly="state in ('paid', 'cancelled', 'rejected')"
+                       options="{'no_quick_create': True}"/>
+                <field name="purpose_requires_note" invisible="1"/>
+                <field name="purpose_note"
+                       placeholder="e.g. Annual conference ticket, June batch"
+                       required="purpose_requires_note"
+                       readonly="state in ('paid', 'cancelled', 'rejected')"/>
+                <field name="purpose_account_id" readonly="1"
+                       invisible="not purpose_account_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_commission_withdrawal_tree_a2z_purpose" model="ir.ui.view">
+        <field name="name">commission.withdrawal.list.a2z.purpose</field>
+        <field name="model">commission.withdrawal</field>
+        <field name="inherit_id" ref="installment_management.view_commission_withdrawal_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='withdrawal_type']" position="after">
+                <field name="withdrawal_purpose_id"/>
+                <field name="purpose_note" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_commission_withdrawal_search_a2z_purpose" model="ir.ui.view">
+        <field name="name">commission.withdrawal.search.a2z.purpose</field>
+        <field name="model">commission.withdrawal</field>
+        <field name="inherit_id" ref="installment_management.view_commission_withdrawal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='partial']" position="before">
+                <field name="withdrawal_purpose_id"/>
+                <field name="purpose_note"/>
+                <filter name="purpose_commission" string="Commission Payout"
+                        domain="[('withdrawal_purpose_id.is_commission_payout', '=', True)]"/>
+                <filter name="purpose_not_commission" string="Not a Commission Payout"
+                        domain="[('withdrawal_purpose_id.is_commission_payout', '=', False)]"/>
+                <filter name="purpose_missing" string="Purpose Not Set"
+                        domain="[('withdrawal_purpose_id', '=', False)]"/>
+                <separator/>
+            </xpath>
+            <xpath expr="//filter[@name='group_by_category']" position="after">
+                <filter name="group_by_purpose" string="Purpose"
+                        context="{'group_by': 'withdrawal_purpose_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

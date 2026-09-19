@@ -1,0 +1,293 @@
+"""Replays addons/dotbd_metal_trade/HOW_TO_USE.md on a fresh database and checks every number the guide quotes.
+
+Run (the DB must have dotbd_metal_trade installed and nothing else created):
+    cd /home/odoo-dbsl/Downloads/odoo/odoo_19.0+e.20260626/odoo-19.0+e.20260626
+    ../venv/bin/python -m odoo shell -c ../odoo.conf -d tiger2_walk --db_port=5433 --db-filter=tiger2_walk \
+        --addons-path=/home/odoo-dbsl/Downloads/odoo/tiger_project_two/addons,./odoo/addons --no-http \
+        < /home/odoo-dbsl/Downloads/odoo/tiger_project_two/tools/walkthrough.py
+
+The script commits at the end, so the database shows the finished scenario for manual browsing.
+"""
+from odoo import Command, fields
+
+RESULTS = []
+env = env(context=dict(env.context, skip_sms=False))
+
+
+def check(step, label, actual, expected, places=2):
+    ok = round(actual, places) == round(expected, places) if isinstance(expected, float) else actual == expected
+    RESULTS.append(ok)
+    print('%s  %-8s %s: %r (expected %r)' % ('PASS' if ok else 'FAIL', step, label, actual, expected))
+
+
+def validate(picking, done=None, counts=None, backorder=True):
+    """What the store user does: set Quantity (and Coil/Piece Qty) on each line, click Validate.
+    done / counts are keyed by move (a product can be on two lines: coils and pieces)."""
+    picking.action_assign()
+    moves = picking.move_ids.filtered(lambda m: m.state not in ('done', 'cancel'))
+    for move in moves:
+        if done and move in done:
+            move.quantity = done[move]
+        elif picking.picking_type_code == 'incoming' or not move.quantity:
+            move.quantity = move.product_uom_qty
+        if counts and move in counts:
+            move.move_line_ids[:1].mt_count_qty = counts[move]
+    moves.picked = True
+    result = picking.button_validate()
+    # Enterprise/SMS installs ask once "send an SMS to the customer?" -> the guide clicks "Disable SMS"
+    if isinstance(result, dict) and result.get('res_model') == 'confirm.stock.sms':
+        result = env['confirm.stock.sms'].with_context(result['context']).create({
+            'pick_ids': [Command.set(picking.ids)]}).dont_send_sms()
+    if isinstance(result, dict) and result.get('res_model') == 'stock.backorder.confirmation':
+        wizard = env['stock.backorder.confirmation'].with_context(result['context']).create({})
+        wizard.process() if backorder else wizard.process_cancel_backorder()
+    if picking.state != 'done':
+        raise AssertionError('%s was not validated (state %s, popup %s)' % (
+            picking.name, picking.state, isinstance(result, dict) and result.get('res_model')))
+    return picking
+
+
+def return_goods(picking, form, qty):
+    wizard = env['stock.return.picking'].with_context(active_id=picking.id, active_ids=picking.ids,
+                                                      active_model='stock.picking').create({})
+    for line in wizard.product_return_moves:
+        line.quantity = qty if line.move_id.mt_count_uom_id == form else 0.0
+    returned = env['stock.picking'].browse(wizard.action_create_returns()['res_id'])
+    validate(returned)
+    return returned
+
+
+def forms(product, warehouse, measure):
+    env['metal.stock.form.report'].invalidate_model()  # rows are numbered on the fly: never reuse cached rows
+    rows = env['metal.stock.form.report'].search([('product_id', '=', product.id), ('warehouse_id', '=', warehouse.id)])
+    return {row.count_uom_id.name or 'loose': round(row[measure], 2) for row in rows if round(row[measure], 2)}
+
+
+company = env.company
+kg = env.ref('uom.product_uom_kgm')
+mother_uom = env.ref('dotbd_metal_trade.uom_mother_coil')
+coil_uom = env.ref('dotbd_metal_trade.uom_coil')
+piece_uom = env.ref('dotbd_metal_trade.uom_piece')
+
+# ---------------------------------------------------------------- Part 1: setup and access
+check('1.1', 'lots enabled', env.user.has_group('stock.group_production_lot'), True)
+check('1.1', 'multi-warehouse enabled', env.user.has_group('stock.group_stock_multi_warehouses'), True)
+check('1.1', 'admin has every Metal Trade feature', all(env.user.has_group('dotbd_metal_trade.%s' % g) for g in (
+    'group_lc_manager', 'group_process_user', 'group_sales_kiosk', 'group_stock_kiosk', 'group_customer_due',
+    'group_source_stock', 'group_return_adjust', 'group_match_delivered', 'group_count_adjustment')), True)
+wh = env['stock.warehouse'].search([('company_id', '=', company.id)], limit=1)
+mh = env['stock.warehouse'].create({'name': 'MH Store', 'code': 'MH'})
+check('1.2', 'second warehouse code', mh.code, 'MH')
+
+# ---------------------------------------------------------------- Part 2: products with forms
+category = env['product.category'].create({'name': 'Metal Sheets', 'property_cost_method': 'average'})
+
+
+def product(name, form_list, price):
+    return env['product.product'].create({
+        'name': name, 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'categ_id': category.id,
+        'uom_id': kg.id, 'list_price': price, 'invoice_policy': 'delivery',
+        'mt_form_ids': [Command.create({'count_uom_id': uom.id, 'weight': weight, 'sequence': index})
+                        for index, (uom, weight) in enumerate(form_list)]})
+
+
+alu = product('Aluminium Sheet 1.2 mm', [(mother_uom, 1000.0), (coil_uom, 82.5), (piece_uom, 5.0)], 330.0)
+sheet = product('Mirror 1.20-4F-304-SS Sheet', [(piece_uom, 5.0), (coil_uom, 100.0)], 370.0)
+check('2.1', 'aluminium forms', alu.product_tmpl_id.mt_form_ids.mapped('count_uom_id.name'), ['Mother Coil', 'Coil', 'Piece'])
+
+# ---------------------------------------------------------------- Part 3: LC and purchase
+vendor = env['res.partner'].create({'name': 'Shanghai Metals Co.', 'is_company': True})
+lc = env['metal.lc'].create({'name': 'LC-0425-001', 'partner_id': vendor.id, 'amount': 705000.0})
+po = env['purchase.order'].create({
+    'partner_id': vendor.id, 'mt_lc_id': lc.id,
+    'order_line': [
+        Command.create({'product_id': alu.id, 'mt_count_qty': 2, 'product_qty': 2000.0, 'price_unit': 300.0}),
+        Command.create({'product_id': sheet.id, 'mt_count_qty': 60, 'product_qty': 300.0, 'price_unit': 350.0}),
+    ]})
+check('3.2', 'PO forms default to the first form', po.order_line.mapped('mt_count_uom_id.name'), ['Mother Coil', 'Piece'])
+po.button_confirm()
+lc.action_open()
+check('3.2', 'LC state', lc.state, 'open')
+check('3.2', 'PO untaxed', po.amount_untaxed, 705000.0)
+check('3.2', 'incoming mother coils', alu.with_context(warehouse_id=wh.id).mt_stock_incoming_text, '2 Mother Coil')
+receipt = po.picking_ids
+check('3.3', 'receipt lot name pre-filled', set(receipt.move_line_ids.mapped('lot_name')), {'LC-0425-001'})
+validate(receipt)
+lc.action_received()
+lc.invalidate_recordset()
+check('3.4', 'lots of the LC', lc.lot_count, 2)
+check('3.4', 'LC received kg', lc.received_qty, 2300.0)
+check('3.4', 'LC received coils/pieces', lc.received_count_text, '2 Mother Coil · 60 Piece')
+check('3.4', 'LC stock value', lc.remaining_value, 705000.0)
+
+# ---------------------------------------------------------------- Part 4: move 50 kg of sheet to MH Store
+transfer = env['stock.picking'].create({
+    'picking_type_id': wh.int_type_id.id, 'location_id': wh.lot_stock_id.id, 'location_dest_id': mh.lot_stock_id.id,
+    'move_ids': [Command.create({'product_id': sheet.id, 'product_uom_qty': 50.0, 'mt_count_qty': 10, 'mt_count_uom_id': piece_uom.id,
+                                 'location_id': wh.lot_stock_id.id, 'location_dest_id': mh.lot_stock_id.id})]})
+transfer.action_confirm()
+validate(transfer)
+check('4.1', 'sheet hint', sheet._mt_stock_hint(company, wh), 'WH: 250 kg (50 Piece) · MH: 50 kg (10 Piece)')
+
+# ---------------------------------------------------------------- Part 5: cutting a mother coil into coils and pieces of the same product
+alu_lot = env['stock.lot'].search([('product_id', '=', alu.id), ('name', '=', 'LC-0425-001')])
+process = env['metal.process.order'].create({
+    'warehouse_id': wh.id, 'product_id': alu.id, 'lot_id': alu_lot.id, 'wastage_qty': 10.0,
+    'output_ids': [Command.create({'product_id': alu.id, 'count_uom_id': coil_uom.id, 'count_qty': 8, 'weight_qty': 660.0}),
+                   Command.create({'product_id': alu.id, 'count_uom_id': piece_uom.id, 'count_qty': 50, 'weight_qty': 250.0})]})
+check('5.2', 'input form', process.count_uom_id, mother_uom)
+check('5.2', 'available before', (process.available_qty, process.available_text), (2000.0, '2 Mother Coil'))
+check('5.2', 'weight consumed / left', (process.consumed_qty, process.remaining_qty), (920.0, 1080.0))
+process.action_process()
+check('5.3', 'state', process.state, 'done')
+check('5.3', 'input cost', process.input_value, 276000.0)
+check('5.3', 'output cost per kg', round(process.unit_cost, 2), 303.3)
+check('5.3', 'aluminium kg on hand', alu.qty_available, 1990.0)
+check('5.4', 'on hand per form', forms(alu, wh, 'on_hand_count'), {'Mother Coil': 2.0, 'Coil': 8.0, 'Piece': 50.0})
+check('5.4', 'weight per form', forms(alu, wh, 'on_hand_weight'), {'Mother Coil': 1080.0, 'Coil': 660.0, 'Piece': 250.0})
+check('5.4', 'Stock report column', alu.mt_stock_on_hand_text, '8 Coil · 2 Mother Coil · 50 Piece')
+check('5.4', 'aluminium hint', alu._mt_stock_hint(company, wh), 'WH: 1990 kg (8 Coil · 2 Mother Coil · 50 Piece)')
+
+# ---------------------------------------------------------------- Part 6: customer with previous due
+customer = env['res.partner'].create({'name': 'Rahman Steel House', 'is_company': True, 'phone': '+000 1700 000 001'})
+journal = env['account.journal'].search([('type', '=', 'sale'), ('company_id', '=', company.id)], limit=1)
+old_invoice = env['account.move'].create({
+    'move_type': 'out_invoice', 'partner_id': customer.id, 'journal_id': journal.id, 'invoice_date': fields.Date.today(),
+    'invoice_line_ids': [Command.create({'name': 'Earlier sale', 'quantity': 1, 'price_unit': 25000.0, 'tax_ids': [Command.clear()]})]})
+old_invoice.action_post()
+check('6.1', 'customer due', customer._mt_receivable_amounts(company)['due'], 25000.0)
+
+# ---------------------------------------------------------------- Part 7: quotation with coils and pieces of the same product
+order = env['sale.order'].create({
+    'partner_id': customer.id, 'warehouse_id': mh.id,
+    'order_line': [
+        Command.create({'product_id': alu.id, 'mt_count_uom_id': coil_uom.id, 'mt_count_qty': 4, 'product_uom_qty': 330.0, 'price_unit': 330.0, 'tax_ids': [Command.clear()]}),
+        Command.create({'product_id': alu.id, 'mt_count_uom_id': piece_uom.id, 'mt_count_qty': 20, 'product_uom_qty': 100.0, 'price_unit': 340.0, 'tax_ids': [Command.clear()]}),
+        Command.create({'product_id': sheet.id, 'mt_count_qty': 20, 'product_uom_qty': 100.0, 'price_unit': 370.0, 'tax_ids': [Command.clear()]}),
+    ]})
+check('7.1', 'previous due banner', order.mt_previous_due, 25000.0)
+check('7.1', 'aluminium line stock', order.order_line[0].mt_stock_hint, 'WH: 1990 kg (8 Coil · 2 Mother Coil · 50 Piece)')
+check('7.1', 'sheet line stock', order.order_line[2].mt_stock_hint, 'MH: 50 kg (10 Piece) · WH: 250 kg (50 Piece)')
+check('7.1', 'sheet line LC', order.order_line[2].mt_lc_hint, 'LC-0425-001: 300 kg')
+check('7.1', 'order total', order.amount_total, 179900.0)
+check('7.1', 'items summary', order.mt_count_summary, '4 Coil · 40 Piece')
+check('7.2', 'customer invoices button', order.mt_customer_invoice_count, 1)
+html = env['ir.actions.report']._render_qweb_html('sale.action_report_saleorder', order.ids)[0].decode()
+check('7.3', 'quotation PDF', all(t in html for t in ('(4 Coil)', '(20 Piece)', 'Previous unpaid invoices', old_invoice.name, 'Total Due')), True)
+check('7.3', 'quotation total due', order.mt_total_due, 204900.0)
+order.action_confirm()
+delivery = order.picking_ids
+delivery.action_assign()
+check('7.4', 'delivery from MH, 3 lines', (delivery.picking_type_id.warehouse_id, len(delivery.move_ids)), (mh, 3))
+
+# ---------------------------------------------------------------- Part 8: delivery with stock from the other warehouse
+check('8.1', 'shortage banner', delivery.mt_has_shortage, True)
+wizard = env['metal.source.wizard'].with_context(default_picking_id=delivery.id).create({'mode': 'direct'})
+by_form = {(l.product_id, l.move_id.mt_count_uom_id): l for l in wizard.line_ids}
+check('8.2', 'coil line', (by_form[(alu, coil_uom)].source_warehouse_id, by_form[(alu, coil_uom)].qty, by_form[(alu, coil_uom)].count_qty), (wh, 330.0, 4.0))
+check('8.2', 'piece line', (by_form[(alu, piece_uom)].qty, by_form[(alu, piece_uom)].count_qty), (100.0, 20.0))
+check('8.2', 'sheet line missing', by_form[(sheet, piece_uom)].missing_qty, 50.0)
+by_form[(sheet, piece_uom)].qty = 0.0
+wizard.action_confirm()
+direct = order.picking_ids - delivery
+check('8.2', 'direct delivery from WH', (direct.picking_type_id.warehouse_id, len(direct.move_ids), direct.mt_count_summary), (wh, 2, '4 Coil · 20 Piece'))
+check('8.2', 'WH outgoing per form', forms(alu, wh, 'outgoing_count'), {'Coil': 4.0, 'Piece': 20.0})
+check('8.2', 'WH free per form', forms(alu, wh, 'free_count'), {'Mother Coil': 2.0, 'Coil': 4.0, 'Piece': 30.0})
+wizard = env['metal.source.wizard'].with_context(default_picking_id=delivery.id).create({'mode': 'transfer'})
+check('8.3', 'only sheet left missing', wizard.line_ids.product_id, sheet)
+wizard.action_confirm()
+supply = delivery.mt_supply_picking_ids
+check('8.3', 'supply transfer', (supply.location_id, supply.move_ids.product_uom_qty, supply.move_ids.mt_count_qty), (wh.lot_stock_id, 50.0, 10.0))
+validate(supply)
+delivery.invalidate_recordset()
+check('8.4', 'MH delivery ready after transfer', delivery.state, 'assigned')
+validate(delivery)
+validate(direct)
+check('8.5', 'delivered', order.delivery_status, 'full')
+check('8.5', 'coils / pieces delivered', order.order_line.mapped('mt_count_delivered'), [4.0, 20.0, 20.0])
+check('8.5', 'WH on hand per form', forms(alu, wh, 'on_hand_count'), {'Mother Coil': 2.0, 'Coil': 4.0, 'Piece': 30.0})
+html = env['ir.actions.report']._render_qweb_html('stock.action_report_delivery', direct.ids)[0].decode()
+check('8.5', 'delivery slip prints both forms', '(4 Coil)' in html and '(20 Piece)' in html, True)
+
+# ---------------------------------------------------------------- Part 9: return one coil and exchange (before invoicing)
+return1 = return_goods(direct, coil_uom, 82.5)
+check('9.1', 'return count pre-filled', (return1.move_ids.mt_count_qty, return1.move_ids.mt_count_uom_id), (1.0, coil_uom))
+check('9.1', 'order waits for a decision', order.mt_return_pending, True)
+adjust = env['metal.return.adjust.wizard'].with_context(default_sale_order_id=order.id).create({'decision': 'exchange'})
+check('9.2', 'returned value', adjust.amount_total, 27225.0)
+adjust.action_confirm()
+replacement = order.picking_ids.filtered(lambda p: p.picking_type_code == 'outgoing' and p.state not in ('done', 'cancel'))
+check('9.2', 'replacement delivery', (replacement.move_ids.product_uom_qty, replacement.move_ids.mt_count_qty, replacement.move_ids.mt_count_uom_id), (82.5, 1.0, coil_uom))
+env['metal.source.wizard'].with_context(default_picking_id=replacement.id).create({'mode': 'direct'}).action_confirm()
+replacement_wh = order.picking_ids.filtered(lambda p: p.picking_type_code == 'outgoing' and p.state not in ('done', 'cancel'))
+validate(replacement_wh)
+check('9.3', 'coil delivered again', order.order_line[0].qty_delivered, 330.0)
+
+# ---------------------------------------------------------------- Part 10: invoice
+invoice = order._create_invoices()
+check('10.1', 'invoice coils / pieces', [(l.mt_count_qty, l.mt_count_uom_id.name) for l in invoice.invoice_line_ids],
+      [(4.0, 'Coil'), (20.0, 'Piece'), (20.0, 'Piece')])
+check('10.1', 'invoice previous due', invoice.mt_previous_due, 25000.0)
+invoice.action_post()
+check('10.2', 'total due', invoice.mt_total_due, 204900.0)
+html = env['ir.actions.report']._render_qweb_html('account.account_invoices', invoice.ids)[0].decode()
+check('10.2', 'invoice PDF', all(t in html for t in ('(4 Coil)', 'Previous unpaid invoices', old_invoice.name, 'This Invoice', 'Total Due')), True)
+env['account.payment.register'].with_context(active_model='account.move', active_ids=invoice.ids).create({'amount': 100000.0})._create_payments()
+order.invalidate_recordset()
+check('10.3', 'partially paid', order.mt_payment_state, 'partial')
+
+# ---------------------------------------------------------------- Part 11: return after invoice -> credit note
+return_goods(replacement_wh, coil_uom, 82.5)
+adjust = env['metal.return.adjust.wizard'].with_context(default_sale_order_id=order.id).create({'decision': 'credit'})
+refund = env['account.move'].browse(adjust.action_confirm()['res_id'])
+check('11.1', 'order line reduced', (order.order_line[0].product_uom_qty, order.order_line[0].mt_count_qty), (247.5, 3.0))
+check('11.1', 'credit note', (refund.move_type, refund.state, refund.amount_total, refund.invoice_line_ids.mt_count_qty), ('out_refund', 'draft', 27225.0, 1.0))
+refund.action_post()
+check('11.2', 'order invoiced', order.invoice_status, 'invoiced')
+
+# ---------------------------------------------------------------- Part 12: short delivery without backorder
+order2 = env['sale.order'].create({
+    'partner_id': customer.id, 'warehouse_id': wh.id,
+    'order_line': [Command.create({'product_id': alu.id, 'mt_count_uom_id': piece_uom.id, 'mt_count_qty': 10, 'product_uom_qty': 50.0, 'price_unit': 340.0, 'tax_ids': [Command.clear()]})]})
+order2.action_confirm()
+move2 = order2.picking_ids.move_ids
+validate(order2.picking_ids, done={move2: 40.0}, counts={move2: 8}, backorder=False)
+check('12.1', 'Match button shown', (order2.mt_has_backorder, order2.mt_can_match_delivered), (False, True))
+order2.action_mt_match_delivered()
+check('12.2', 'order matched, price kept', (order2.order_line.product_uom_qty, order2.order_line.mt_count_qty, order2.order_line.price_unit), (40.0, 8.0, 340.0))
+
+# ---------------------------------------------------------------- Part 13: kiosks
+order3 = env['sale.order'].create({
+    'partner_id': customer.id, 'warehouse_id': mh.id,
+    'order_line': [Command.create({'product_id': sheet.id, 'mt_count_qty': 12, 'product_uom_qty': 60.0, 'price_unit': 370.0, 'tax_ids': [Command.clear()]})]})
+check('13.0', 'new quotation banner (due, advance)', (order3.mt_previous_due, order3.mt_advance), (104900.0, 27225.0))
+order3.action_confirm()
+sales = env['metal.kiosk'].get_sales_data()
+card = next(c for c in sales['today'] + sales['late'] + sales['upcoming'] if c['id'] == order3.picking_ids.id)
+check('13.1', 'sales kiosk card', (card['weight'], card['items'], card['short']), ('60 kg', '12 Piece', True))
+stock = env['metal.kiosk'].get_stock_data(warehouse_id=mh.id)
+card = next((c for c in stock['deliveries'] if c['id'] == order3.picking_ids.id), None)
+check('13.2', 'inventory kiosk line', card and (card['lines'][0]['status'], card['lines'][0]['elsewhere']), ('elsewhere', 'WH: 200 kg (40 Piece)'))
+
+# ---------------------------------------------------------------- Part 14: reports and LC profit
+check('14.2', 'aluminium on hand (WH)', forms(alu, wh, 'on_hand_count'), {'Mother Coil': 2.0, 'Coil': 5.0, 'Piece': 22.0})
+lc.invalidate_recordset()
+check('14.1', 'LC sold kg', lc.sold_qty, 487.5)
+check('14.1', 'LC returned kg', lc.returned_qty, 165.0)
+check('14.1', 'LC sold coils / pieces', lc.sold_count_text, '3 Coil · 48 Piece')
+check('14.1', 'LC in stock coils / pieces', lc.remaining_count_text, '5 Coil · 2 Mother Coil · 62 Piece')
+check('14.1', 'LC cut and wastage', (lc.processed_qty, lc.wastage_qty), (920.0, 10.0))
+check('14.1', 'LC revenue', lc.revenue, 166275.0)
+check('14.1', 'LC cost of goods sold', round(lc.cogs, 0), round(387.5 * 600000 / 1990 + 100 * 350, 0))
+check('14.1', 'LC weight in stock', lc.remaining_qty, 2300.0 - 10.0 - 487.5)
+print('LC figures: revenue %.2f cogs %.2f profit %.2f margin %.2f%% stock %.2f kg value %.2f' % (
+    lc.revenue, lc.cogs, lc.gross_profit, lc.margin_pct, lc.remaining_qty, lc.remaining_value))
+
+# ---------------------------------------------------------------- Part 15: users and access
+store_user = env['res.users'].create({'name': 'Store Keeper', 'login': 'store_keeper'})
+check('15.1', 'new user gets every feature', store_user.has_group('dotbd_metal_trade.group_sales_kiosk'), True)
+store_user.write({'group_ids': [Command.unlink(env.ref('dotbd_metal_trade.group_sales_kiosk').id)]})
+check('15.2', 'feature removed per user', store_user.has_group('dotbd_metal_trade.group_sales_kiosk'), False)
+
+env.cr.commit()
+print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

@@ -1,0 +1,8 @@
+# -*- coding: utf-8 -*-
+from . import test_ecommerce_binding
+from . import test_views
+from . import test_woo_orders
+from . import test_woo_catalogue
+from . import test_woo_export
+from . import test_woo_queue
+from . import test_woo_webhook

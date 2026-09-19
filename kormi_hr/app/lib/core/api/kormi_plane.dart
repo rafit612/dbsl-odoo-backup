@@ -16,7 +16,7 @@ enum KormiPlane {
   /// come through the grant-checked endpoints instead.
   portal,
 
-  /// Not determined yet, or this server has no Kormi backend installed. Treated
+  /// Not determined yet, or this server has no kormiDotHRM backend installed. Treated
   /// as internal so that a server without the module behaves exactly as the
   /// app did before it existed.
   unknown,

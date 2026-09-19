@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'DotBD E-commerce Connector (WooCommerce & Shopify)',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.4.0',
     'category': 'Sales/Sales',
     'sequence': 12,
     'summary': "Connect Odoo 19 to WooCommerce and Shopify — products, customers "
@@ -40,19 +40,26 @@ The generated shop credentials are written to ``wp-data/woocommerce-api-keys.txt
     'company': "Dot BD Solutions Limited",
     'maintainer': "Dot BD Solutions Limited",
     'website': "https://dotbdsolutions.com",
-    'depends': ['base', 'mail', 'product', 'sale_management', 'contacts'],
+    'depends': [
+        'base', 'mail', 'product', 'sale_management', 'contacts',
+        'phone_validation',
+    ],
     'external_dependencies': {'python': ['requests']},
     'data': [
         'security/ecommerce_security.xml',
         'security/ir.model.access.csv',
         'data/ir_cron_data.xml',
+        'data/product_data.xml',
         'views/ecommerce_backend_views.xml',
         'views/ecommerce_binding_views.xml',
         'views/ecommerce_log_views.xml',
+        'views/ecommerce_queue_line_views.xml',
+        'views/ecommerce_webhook_views.xml',
         'views/product_views.xml',
         'views/sale_order_views.xml',
         'views/res_partner_views.xml',
         'views/ecommerce_menus.xml',
+        'wizard/product_export_wizard_views.xml',
     ],
     'installable': True,
     'application': True,

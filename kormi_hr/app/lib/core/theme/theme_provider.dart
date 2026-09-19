@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Kormi HR uses the light theme only — the owner's decision (2026-09-11):
+/// kormiDotHRM uses the light theme only — the owner's decision (2026-09-11):
 /// the redesign is built and checked in light, and a dark theme is not
 /// offered. The API is kept so existing callers keep compiling; a stored
 /// "darkMode" preference from older builds is ignored.

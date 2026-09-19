@@ -82,4 +82,6 @@ This module ships no data of its own.
     'application': False,
     'auto_install': False,
     'license': 'LGPL-3',
+    'currency': 'USD',
+    'price': 29.00,
 }

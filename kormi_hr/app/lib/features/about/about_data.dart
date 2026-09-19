@@ -4,7 +4,7 @@ class KormiModuleInfo {
   const KormiModuleInfo(this.id, this.name, this.description, this.benefits);
   final String id, name, description;
 
-  /// What Kormi HR adds on top when this module is installed on the server.
+  /// What kormiDotHRM adds on top when this module is installed on the server.
   final List<String> benefits;
   String get url => 'https://apps.odoo.com/apps/modules/19.0/$id';
 }
@@ -83,7 +83,7 @@ class AboutSnapshot {
     if (!result.ok) {
       return AboutSnapshot(
         notice: result.error == 'endpoint_missing'
-            ? 'Connect an updated Kormi backend to check installed modules.'
+            ? 'Connect an updated kormiDotHRM backend to check installed modules.'
             : 'Module availability could not be checked. You can still explore the links below.',
       );
     }
@@ -113,7 +113,7 @@ class AboutSnapshot {
           : const {},
       notice: installed is Map
           ? null
-          : 'Update the Kormi backend to check individual module installations.',
+          : 'Update the kormiDotHRM backend to check individual module installations.',
     );
   }
 

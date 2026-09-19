@@ -46,7 +46,7 @@ class LocationGate {
         icon: Icons.lock_outline_rounded,
         title: 'Allow location',
         body:
-            'Location access is blocked for Kormi HR. Allow it in the app '
+            'Location access is blocked for kormiDotHRM. Allow it in the app '
             'settings to record attendance with your location.',
         action: 'Open settings',
       );

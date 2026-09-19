@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Singleton settings for the Kormi HR mobile backend."""
+"""Singleton settings for the kormiDotHRM mobile backend."""
 import math
 
 from odoo import api, fields, models
@@ -9,9 +9,9 @@ from ._access_setup import ensure_access_rules
 
 class KormiConfig(models.Model):
     _name = 'kormi.config'
-    _description = 'Kormi HR Configuration'
+    _description = 'kormiDotHRM Configuration'
 
-    name = fields.Char(default='Kormi HR Configuration', readonly=True)
+    name = fields.Char(default='kormiDotHRM Configuration', readonly=True)
 
     def _register_hook(self):
         # Runs on every registry build (install, update, and every normal

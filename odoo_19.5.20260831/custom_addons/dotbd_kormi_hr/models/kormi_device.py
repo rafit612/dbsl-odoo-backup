@@ -19,7 +19,7 @@ INDEX_SIZE = 8
 
 class KormiDevice(models.Model):
     _name = 'kormi.device'
-    _description = 'Kormi HR Enrolled Device'
+    _description = 'kormiDotHRM Enrolled Device'
     _order = 'last_seen desc, id desc'
     _rec_name = 'label'
 
@@ -98,7 +98,7 @@ class KormiDevice(models.Model):
         # with_user() is what makes this correct, and the assert below is what
         # makes a future refactor fail loudly instead of silently.
         key = self.env['res.users.apikeys'].with_user(user).sudo()._generate(
-            'rpc', 'Kormi HR — %s' % label, expiry)
+            'rpc', 'kormiDotHRM — %s' % label, expiry)
 
         # `index` is a raw SQL column on res.users.apikeys (created via init(),
         # never declared as an ORM field) — it cannot be used in a `search()`

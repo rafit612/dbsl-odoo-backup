@@ -172,9 +172,9 @@ class ReviewService {
         // Dot BD support, not the open-source base's address.
         path: 'info@dotbdsolutions.com',
         query: encodeQueryParameters(<String, String>{
-          'subject': 'Feedback for Kormi HR (${rating.toInt()} Stars)',
+          'subject': 'Feedback for kormiDotHRM (${rating.toInt()} Stars)',
           'body':
-              'Rating: ${rating.toInt()}/5\n\nComment:\n$comment\n\n---\nSent from Kormi HR',
+              'Rating: ${rating.toInt()}/5\n\nComment:\n$comment\n\n---\nSent from kormiDotHRM',
         }),
       );
 

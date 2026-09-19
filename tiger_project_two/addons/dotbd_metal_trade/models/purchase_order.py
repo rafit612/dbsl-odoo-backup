@@ -1,0 +1,62 @@
+from collections import defaultdict
+
+from odoo import api, fields, models
+
+from .product import counts_text
+
+
+class PurchaseOrder(models.Model):
+    _inherit = 'purchase.order'
+
+    mt_lc_id = fields.Many2one(
+        'metal.lc', string='Letter of Credit', index='btree_not_null', tracking=True, copy=False,
+        domain="[('company_id', 'parent_of', company_id), ('state', 'not in', ('closed', 'cancel'))]",
+        help="Goods received for this order get a lot named after the LC number.")
+    mt_count_summary = fields.Char('Coils / Pieces', compute='_compute_mt_count_summary')
+
+    @api.depends('order_line.mt_count_qty', 'order_line.mt_count_uom_id')
+    def _compute_mt_count_summary(self):
+        for order in self:
+            totals = defaultdict(float)
+            for line in order.order_line.filtered(lambda l: l.mt_count_qty and l.mt_count_uom_id):
+                totals[line.mt_count_uom_id] += line.mt_count_qty
+            order.mt_count_summary = counts_text(totals)
+
+
+class PurchaseOrderLine(models.Model):
+    _inherit = 'purchase.order.line'
+
+    mt_allowed_count_uom_ids = fields.Many2many('uom.uom', compute='_compute_mt_allowed_count_uom_ids')
+    mt_count_uom_id = fields.Many2one(
+        'uom.uom', 'Coil/Piece', compute='_compute_mt_count_uom_id', store=True, readonly=False, precompute=True,
+        domain="[('id', 'in', mt_allowed_count_uom_ids)]")
+    mt_count_qty = fields.Float('Coil/Piece Qty', digits='Product Unit', help="Coils or pieces ordered.")
+
+    @api.depends('product_id')
+    def _compute_mt_allowed_count_uom_ids(self):
+        for line in self:
+            line.mt_allowed_count_uom_ids = line.product_id.product_tmpl_id.mt_form_ids.count_uom_id
+
+    @api.depends('product_id')
+    def _compute_mt_count_uom_id(self):
+        for line in self:
+            forms = line.product_id.product_tmpl_id.mt_form_ids.count_uom_id
+            if line.mt_count_uom_id not in forms:
+                line.mt_count_uom_id = forms[:1]
+
+    @api.onchange('mt_count_qty', 'mt_count_uom_id')
+    def _onchange_mt_count_qty(self):
+        for line in self:
+            nominal = line.product_id.product_tmpl_id._mt_nominal_weight(line.mt_count_uom_id) if line.product_id else 0.0
+            if line.mt_count_qty and nominal:
+                line.product_qty = line.product_id.uom_id._compute_quantity(
+                    line.mt_count_qty * nominal, line.product_uom_id or line.product_id.uom_id, round=False)
+
+    def _prepare_stock_move_vals(self, picking, price_unit, product_uom_qty, product_uom):
+        values = super()._prepare_stock_move_vals(picking, price_unit, product_uom_qty, product_uom)
+        values['mt_count_uom_id'] = self.mt_count_uom_id.id
+        if self.mt_count_qty:
+            planned = sum(self.move_ids.filtered(
+                lambda m: m.state != 'cancel' and m.location_dest_id.usage != 'supplier').mapped('mt_count_qty'))
+            values['mt_count_qty'] = max(self.mt_count_qty - planned, 0.0)
+        return values

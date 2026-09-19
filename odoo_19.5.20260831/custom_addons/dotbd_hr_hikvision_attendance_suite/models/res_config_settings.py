@@ -73,7 +73,7 @@ class ResConfigSettings(models.TransientModel):
     # production databases with thousands of invoices/journal entries.
     dotbd_currency_id = fields.Many2one(
         'res.currency',
-        string='Company Currency',
+        string='Attendance Deduction Currency',
         default=lambda self: self.env.company.currency_id.id)
 
     # ── Weekend day configuration ──────────────────────────────────────────

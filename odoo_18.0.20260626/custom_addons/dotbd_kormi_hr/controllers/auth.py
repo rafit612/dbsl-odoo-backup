@@ -109,7 +109,7 @@ class KormiAuthController(http.Controller):
     @http.route('/kormi/api/v1/info', type=JSON, auth='public')
     def info(self):
         return ok({
-            'service': 'Kormi HR',
+            'service': 'kormiDotHRM',
             'vendor': 'Dot BD Solutions Limited',
             'api_version': 1,
             'odoo_version': release.version,

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""In-app / phone notifications for the Kormi HR app.
+"""In-app / phone notifications for the kormiDotHRM app.
 
 Two kinds of message, two mechanisms:
 
@@ -24,7 +24,7 @@ _logger = logging.getLogger(__name__)
 
 class KormiNotification(models.Model):
     _name = 'kormi.notification'
-    _description = 'Kormi HR App Notification'
+    _description = 'kormiDotHRM App Notification'
     _order = 'id desc'
 
     user_id = fields.Many2one('res.users', required=True, index=True,

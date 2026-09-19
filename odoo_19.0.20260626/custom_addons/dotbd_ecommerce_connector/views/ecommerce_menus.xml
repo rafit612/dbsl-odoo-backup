@@ -23,4 +23,16 @@
               parent="menu_ecommerce_root"
               action="action_ecommerce_log"
               sequence="30"/>
+
+    <menuitem id="menu_ecommerce_queue_line"
+              name="Sync Queue"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_queue_line"
+              sequence="40"/>
+
+    <menuitem id="menu_ecommerce_webhook"
+              name="Webhooks"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_webhook"
+              sequence="50"/>
 </odoo>

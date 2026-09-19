@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="action_report_a2z_withdrawal_history" model="ir.actions.report">
+        <field name="name">Withdrawal History</field>
+        <field name="model">hr.employee</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">employee_information_a2z.report_a2z_withdrawal_history</field>
+        <field name="report_file">employee_information_a2z.report_a2z_withdrawal_history</field>
+        <field name="binding_model_id" ref="hr.model_hr_employee"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('installment_management.group_feature_employee_commission_view'))]"/>
+        <field name="print_report_name">'Withdrawal History - %s' % (object.name)</field>
+    </record>
+
+    <template id="report_a2z_withdrawal_history_document">
+        <t t-set="h" t-value="history[doc.id]"/>
+        <t t-set="currency" t-value="h['currency']"/>
+        <t t-call="web.external_layout">
+            <div class="page">
+                <h2 class="mb-0">Withdrawal History</h2>
+                <div class="row mt-3 mb-3">
+                    <div class="col-7">
+                        <strong t-field="doc.name"/>
+                        <div t-if="doc.legacy_agent_code">Agent ID: <span t-field="doc.legacy_agent_code"/></div>
+                        <div t-if="doc.job_title"><span t-field="doc.job_title"/></div>
+                        <div t-if="doc.work_phone"><span t-field="doc.work_phone"/></div>
+                    </div>
+                    <div class="col-5 text-end">
+                        <div>Printed: <span t-esc="today"/></div>
+                        <div t-if="doc.company_id"><span t-field="doc.company_id.name"/></div>
+                    </div>
+                </div>
+
+                <table class="table table-sm table-borderless mb-4">
+                    <tr>
+                        <td class="text-muted">Total withdrawn (confirmed)</td>
+                        <td class="text-end">
+                            <strong t-esc="h['paid_total']"
+                                    t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            <span class="text-muted"> · <t t-esc="h['paid_count']"/> payout(s)</span>
+                        </td>
+                        <td class="text-muted">Current balance</td>
+                        <td class="text-end">
+                            <strong t-esc="h['balance']"
+                                    t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Not yet confirmed</td>
+                        <td class="text-end">
+                            <span t-esc="h['open_total']"
+                                  t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            <span class="text-muted"> · <t t-esc="h['open_count']"/> request(s)</span>
+                        </td>
+                        <td class="text-muted">Total earned</td>
+                        <td class="text-end">
+                            <span t-esc="h['earned']"
+                                  t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                        </td>
+                    </tr>
+                </table>
+
+                <h4>By purpose</h4>
+                <table class="table table-sm o_main_table">
+                    <thead>
+                        <tr>
+                            <th>Purpose</th>
+                            <th class="text-end">Payouts</th>
+                            <th class="text-end">Withdrawn</th>
+                            <th class="text-end">Not yet confirmed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="h['purposes']" t-as="p">
+                            <td><span t-esc="p['name']"/></td>
+                            <td class="text-end"><span t-esc="p['paid_count']"/></td>
+                            <td class="text-end">
+                                <span t-esc="p['paid']"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </td>
+                            <td class="text-end">
+                                <span t-if="p['open']" t-esc="p['open']"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                <span t-else="" class="text-muted">—</span>
+                            </td>
+                        </tr>
+                        <tr t-if="not h['purposes']">
+                            <td colspan="4" class="text-muted">No withdrawals yet.</td>
+                        </tr>
+                    </tbody>
+                    <tfoot t-if="h['purposes']">
+                        <tr>
+                            <th>Total</th>
+                            <th class="text-end"><span t-esc="h['paid_count']"/></th>
+                            <th class="text-end">
+                                <span t-esc="h['paid_total']"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </th>
+                            <th class="text-end">
+                                <span t-esc="h['open_total']"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </th>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <h4 class="mt-4">Every withdrawal</h4>
+                <table class="table table-sm o_main_table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Reference</th>
+                            <th>Purpose</th>
+                            <th>Reason</th>
+                            <th>Paid from</th>
+                            <th>Bill</th>
+                            <th>Status</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="h['withdrawals']" t-as="w">
+                            <td><span t-field="w.payment_date" t-if="w.payment_date"/><span t-else="" t-field="w.date"/></td>
+                            <td><span t-field="w.name"/></td>
+                            <td><span t-esc="w.withdrawal_purpose_id.name or '—'"/></td>
+                            <td><span t-esc="w.purpose_note or ''"/></td>
+                            <td><span t-esc="w.payment_journal_id.name or ''"/></td>
+                            <td><span t-esc="w.invoice_id.name or ''"/></td>
+                            <td><span t-field="w.state"/></td>
+                            <td class="text-end">
+                                <span t-field="w.withdrawal_amount"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </td>
+                        </tr>
+                        <tr t-if="not h['withdrawals']">
+                            <td colspan="8" class="text-muted">No withdrawals yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="text-muted mt-3" style="font-size: 9px;">
+                    Rejected and cancelled requests are listed for the record but are
+                    not counted in any total.
+                </p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_a2z_withdrawal_history">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="employee_information_a2z.report_a2z_withdrawal_history_document"/>
+            </t>
+        </t>
+    </template>
+
+    <!-- The withdrawal slip itself says what the money was for, right under
+         the reference the agent signs against. -->
+    <template id="report_commission_withdrawal_core_a2z_purpose"
+              inherit_id="installment_management.report_commission_withdrawal_core">
+        <xpath expr="//strong[text()='Request Date:']" position="before">
+            <t t-if="o.withdrawal_purpose_id">
+                <strong>Purpose:</strong> <span t-field="o.withdrawal_purpose_id.name"/>
+                <t t-if="o.purpose_note"> — <span t-field="o.purpose_note"/></t><br/>
+            </t>
+        </xpath>
+    </template>
+
+</odoo>

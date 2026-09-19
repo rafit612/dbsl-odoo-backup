@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Project: when this project's investments release their commission.
+         Next to the royalty schedule, because that is what it follows. Only
+         users with "Commission Timing: Change" see the field at all — the
+         model refuses the write too, so the view is convenience, not the
+         actual protection. -->
+    <record id="view_project_form_a2z_commission_timing" model="ir.ui.view">
+        <field name="name">project.project.form.a2z.commission.timing</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="installment_management.view_project_project_form_inherit_re"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='royalty_tenure_unit']" position="after">
+                <label for="a2z_commission_timing"
+                       groups="employee_information_a2z.group_feature_commission_timing"/>
+                <div groups="employee_information_a2z.group_feature_commission_timing">
+                    <field name="a2z_commission_timing" class="oe_inline"/>
+                    <div class="text-muted" style="font-size:0.9em;">
+                        <b>Yearly</b>: nothing reaches the employee's balance until every
+                        royalty period of the year is paid, then the whole year approves
+                        at once.<br/>
+                        <b>Interval-wise</b>: each royalty payment approves its share of the
+                        same yearly commission — with a 3-month interval a ৳12,000 year
+                        approves ৳3,000 four times. <b>The total is identical either way.</b><br/>
+                        Frozen onto each investment when it is confirmed, so investments
+                        already sold keep what they were sold with.
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Investment: the frozen value, read-only, so anyone looking at a sold
+         investment can see which rule it pays under. -->
+    <record id="view_investment_form_a2z_commission_timing" model="ir.ui.view">
+        <field name="name">investment.record.form.a2z.commission.timing</field>
+        <field name="model">investment.record</field>
+        <field name="inherit_id" ref="installment_management.view_investment_record_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='royalty_tenure_value']" position="after">
+                <field name="a2z_commission_timing" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Commission list/form: which royalty period released this share. -->
+    <record id="view_commission_record_form_a2z_interval" model="ir.ui.view">
+        <field name="name">commission.record.form.a2z.interval</field>
+        <field name="model">commission.record</field>
+        <field name="inherit_id" ref="installment_management.view_commission_record_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='royalty_line_id']" position="after">
+                <field name="a2z_interval_period_id" readonly="1"
+                       invisible="not a2z_interval_period_id"/>
+                <field name="a2z_interval_source_id" readonly="1"
+                       invisible="not a2z_interval_source_id"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

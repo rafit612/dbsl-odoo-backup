@@ -12,6 +12,8 @@ class EcommerceLog(models.Model):
     backend_id = fields.Many2one(
         'dotbd.ecommerce.backend', string='Backend',
         required=True, ondelete='cascade', index=True)
+    company_id = fields.Many2one(
+        related='backend_id.company_id', store=True, index=True)
     operation = fields.Selection([
         ('test', 'Connection test'),
         ('product', 'Products'),

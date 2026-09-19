@@ -4,7 +4,7 @@
         <field name="name">kormi.config.form</field>
         <field name="model">kormi.config</field>
         <field name="arch" type="xml">
-            <form string="Kormi HR Configuration">
+            <form string="kormiDotHRM Configuration">
                 <sheet>
                     <group>
                         <group string="Mobile Check-in">

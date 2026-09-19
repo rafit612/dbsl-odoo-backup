@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_metal" model="ir.ui.view">
+        <field name="name">stock.picking.form.metal.trade</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_cancel']" position="before">
+                <button name="action_mt_source_stock" string="Get Stock from Other Warehouse" type="object"
+                        invisible="picking_type_code != 'outgoing' or state not in ('confirmed', 'waiting', 'assigned') or not mt_has_shortage"
+                        class="btn-secondary" groups="dotbd_metal_trade.group_source_stock"/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" invisible="not mt_has_shortage">
+                    Some products are short in this warehouse. The <b>Stock in Warehouses</b> column shows where they are;
+                    use <b>Get Stock from Other Warehouse</b> to bring them here or ship them from there.
+                </div>
+                <div class="alert alert-info mb-0" role="alert" invisible="mt_adjust_state != 'pending'">
+                    Customer return received. The salesperson decides on the sales order (<b>Adjust Returns</b>): exchange or credit.
+                </div>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_mt_view_supply" type="object" class="oe_stat_button" icon="fa-exchange"
+                        invisible="not mt_supply_count">
+                    <field name="mt_supply_count" widget="statinfo" string="Supply Transfers"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="mt_count_summary" invisible="not mt_count_summary"/>
+                <field name="mt_source_for_picking_id" invisible="not mt_source_for_picking_id"/>
+                <field name="mt_adjust_state" invisible="mt_adjust_state == 'none'"/>
+                <field name="mt_has_shortage" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='move_ids']/list/field[@name='product_uom_qty']" position="before">
+                <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                <field name="mt_count_uom_id" optional="show" options="{'no_create': True}" readonly="state == 'done'"/>
+                <field name="mt_count_qty" optional="show" readonly="state == 'done'"/>
+            </xpath>
+            <xpath expr="//field[@name='move_ids']/list/field[@name='quantity']" position="after">
+                <field name="mt_count_done" optional="show" column_invisible="parent.state == 'draft'"/>
+                <field name="mt_stock_hint" optional="show" column_invisible="parent.picking_type_code == 'incoming'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_stock_move_line_detailed_operation_tree_metal" model="ir.ui.view">
+        <field name="name">stock.move.line.operations.list.metal.trade</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_stock_move_line_detailed_operation_tree"/>
+        <field name="arch" type="xml">
+            <field name="quantity" position="after">
+                <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                <field name="mt_count_uom_id" optional="show" options="{'no_create': True}" readonly="state in ('done', 'cancel') and is_locked"/>
+                <field name="mt_count_qty" optional="show" readonly="state in ('done', 'cancel') and is_locked"/>
+                <field name="mt_lc_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Inventory > Reporting > Moves History -->
+    <record id="view_move_line_tree_metal" model="ir.ui.view">
+        <field name="name">stock.move.line.list.metal.trade</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_move_line_tree"/>
+        <field name="arch" type="xml">
+            <field name="product_uom_id" position="after">
+                <field name="mt_count_qty" optional="show" sum="Coils / Pieces"/>
+                <field name="mt_count_uom_id" optional="show"/>
+                <field name="mt_lc_id" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="stock_move_line_view_search_metal" model="ir.ui.view">
+        <field name="name">stock.move.line.search.metal.trade</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.stock_move_line_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="mt_count_uom_id"/>
+                <group>
+                    <filter name="mt_group_form" string="Coil / Piece" context="{'group_by': 'mt_count_uom_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inventory > Reporting > Moves Analysis -->
+    <record id="view_move_tree_metal" model="ir.ui.view">
+        <field name="name">stock.move.list.metal.trade</field>
+        <field name="model">stock.move</field>
+        <field name="inherit_id" ref="stock.view_move_tree"/>
+        <field name="arch" type="xml">
+            <field name="product_uom" position="after">
+                <field name="mt_count_qty" optional="show" sum="Coils / Pieces" readonly="1"/>
+                <field name="mt_count_uom_id" optional="show" readonly="1"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_move_search_metal" model="ir.ui.view">
+        <field name="name">stock.move.search.metal.trade</field>
+        <field name="model">stock.move</field>
+        <field name="inherit_id" ref="stock.view_move_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='status']" position="after">
+                <filter string="Coil / Piece" name="mt_group_form" domain="[]" context="{'group_by': 'mt_count_uom_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="vpicktree_metal" model="ir.ui.view">
+        <field name="name">stock.picking.list.metal.trade</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="mt_count_summary" optional="show"/>
+                <field name="mt_adjust_state" optional="hide" invisible="mt_adjust_state == 'none'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_picking_internal_search_metal" model="ir.ui.view">
+        <field name="name">stock.picking.search.metal.trade</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='backorder']" position="after">
+                <filter name="mt_return_pending" string="Returns to Adjust" domain="[('mt_adjust_state', '=', 'pending')]"/>
+                <filter name="mt_supply" string="Supply Transfers" domain="[('mt_source_for_picking_id', '!=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

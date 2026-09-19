@@ -27,6 +27,15 @@
                 <header>
                     <button name="action_open_record" type="object"
                             string="Open Odoo Record" class="btn-primary"/>
+                    <button name="action_export_now" type="object"
+                            string="Re-export Now"
+                            invisible="sync_direction != 'export' or model_name != 'product.template' or platform != 'woocommerce'"/>
+                    <button name="action_publish" type="object"
+                            string="Publish"
+                            invisible="sync_direction != 'export' or model_name != 'product.template' or platform != 'woocommerce'"/>
+                    <button name="action_unpublish" type="object"
+                            string="Unpublish"
+                            invisible="sync_direction != 'export' or model_name != 'product.template' or platform != 'woocommerce'"/>
                 </header>
                 <sheet>
                     <group>

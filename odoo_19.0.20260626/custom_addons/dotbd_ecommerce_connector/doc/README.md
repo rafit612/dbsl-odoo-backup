@@ -57,16 +57,126 @@ fake Admin API on `http://localhost:8095` that answers `shop.json`,
 ## What is synced today
 
 * **Products** — Woo simple products and Shopify products → `product.template`.
-  Variable/variant products are counted as skipped; variant mapping is the next
-  step.
-* **Customers** → `res.partner` (billing/default address, country matched by code).
+  A WooCommerce **variable** product becomes a template with
+  `attribute_line_ids` built from its own attributes (only the ones flagged
+  "used for variations" — others are informational and skipped); each
+  WooCommerce **variation** is matched to the Odoo variant Odoo generated for
+  the same attribute/value combination and bound individually. A second
+  import only ever ADDS attributes/values — nothing already there is
+  removed, so a variant a user has since customised (price, stock, barcode)
+  survives every re-sync. WooCommerce's own category and tags come along too
+  (`categ_id` from the product's first category, found-or-created under the
+  backend's configured root; `product_tag_ids` from its tags), plus the first
+  product image, downloaded once on first import — never re-downloaded on a
+  later sync, and a failed or oversized (>5MB) download is skipped with a
+  warning rather than failing the whole import.
+* **Customers** → `res.partner` (billing/default address, country matched by
+  code). A WooCommerce order's customer is matched, in order: an existing
+  binding, then email, then phone (E.164) — so a guest checkout with a new
+  email but a known phone doesn't create a duplicate contact.
 * **Orders** → `sale.order`, confirmed or cancelled to follow the shop status.
   An already-imported order is never rewritten — only its state is followed.
+  For WooCommerce, the order lines include the product lines (using WooCommerce's
+  post-discount `total`, so a per-line coupon is reflected in the price), a
+  shipping line and a fee line (each on a configurable product, see **Shipping
+  and fee products** below), and the coupon code(s) are kept on the order
+  (`ecommerce_coupon_codes`). If the resulting Odoo total still doesn't match
+  what WooCommerce reports — most commonly because the shop applies taxes,
+  which this module does not map yet — the order is flagged
+  (`ecommerce_total_mismatch`, shown as a red ribbon) with a chatter note
+  instead of importing a silently wrong total.
 
 Incremental syncs use `Import Records Modified After`, which is stamped after
 every successful full sync.
 
+## Shipping and fee products (WooCommerce)
+
+Each backend has a **Shipping Product** and a **Fee / Discount Product**
+(*Order Totals* section of the shop form), defaulting to two service products
+this module creates on install (`Shipping`, `Fee / Adjustment`) — rename or
+replace them per shop as needed. A WooCommerce shipping or fee line with no
+product configured is dropped from the order (logged as a warning) rather
+than silently under-totalling it; the total-mismatch guard above then catches
+the resulting difference.
+
+## Not yet mapped (WooCommerce)
+
+* **Taxes** — order totals assume the shop's lines are tax-exempt/tax-exclusive
+  for now; a shop that applies taxes will trip the total-mismatch guard rather
+  than import a wrong total. Tax mapping ships in a later module that depends
+  on Accounting.
+* **Payment method** and a configurable **order-status mapping** (today's
+  status handling covers every standard WooCommerce status via a fixed table)
+  are likewise planned for a later release.
+
+## Real-time sync (WooCommerce webhooks)
+
+On a connected shop, set a **Webhook Base URL** (an address WooCommerce
+itself can reach this Odoo on — defaults to this database's own address) and
+click **Register Webhooks**. Order, product and customer changes then arrive
+within seconds instead of waiting for the next scheduled sync, processed
+through a retry queue (*E-commerce → Sync Queue*) rather than inline — a
+failing change retries automatically up to 3 times, then raises an activity
+on the shop for someone to look at (Retry / Skip buttons on the queue line).
+
+WooCommerce disables a webhook after 5 failed deliveries; an hourly check
+(*E-commerce → Webhooks*) notices this and raises an activity, with a
+**Re-enable** button once the delivery URL is reachable again. The scheduled
+sync below keeps running as a fallback for anything a webhook ever misses.
+
 ## Scheduled sync
 
 `data/ir_cron_data.xml` installs a 30-minute cron, **inactive by default**.
-Enable it once a backend is connected and its mapping has been checked.
+Enable it once a backend is connected and its mapping has been checked. The
+same file also installs (also inactive by default) the sync-queue worker
+(every 5 minutes) and the webhook health check (hourly).
+
+## Exporting products to a shop (WooCommerce)
+
+Select one or more products, then **Action → Export to Shop** (also on a
+single product's own form) opens a wizard: pick the shop, and Draft or
+Publish. A product with variants is skipped with a warning — only simple
+products can be exported for now. Re-exporting an already-exported product
+updates the same WooCommerce record instead of creating a second one.
+
+Once exported, its binding (*Shops* smart button on the product, or
+*E-commerce → External IDs*) has its own **Publish**, **Unpublish** and
+**Re-export Now** buttons — a product can be exported to more than one shop,
+and each shop's publish state is independent. Category and tags are sent by
+name (WooCommerce creates the term if it doesn't already exist); images are
+not exported yet.
+
+## Version history
+
+* **19.0.1.4.0** — Real-time sync: webhooks (order/product/customer,
+  HMAC-verified, WooCommerce's activation ping recognised) processed through
+  a retry queue rather than inline; hourly webhook health check; the
+  scheduled sync stays as a fallback. Company-scoped record rules extended
+  to bindings and logs (previously only the shop record itself had one).
+  `woo_consumer_key/secret` and `shopify_access_token` are now readable only
+  by managers, matching the existing `webhook_secret` (a "user"-role member
+  could previously read them in plaintext via RPC despite the form masking
+  them visually).
+* **19.0.1.3.0** — Product export Odoo → WooCommerce: a wizard (Draft or
+  Publish) reachable from product.template's own Action menu; Publish /
+  Unpublish / Re-export on the product's binding record, since a product can
+  be exported to several shops independently. Simple products only —
+  exporting one with variants is refused with a clear error.
+* **19.0.1.2.0** — WooCommerce catalogue: variable products → attributes,
+  values and matched variants; category and tags; the first product image
+  (fetched once, on first import only). Re-importing a variable product only
+  adds attributes/values, never removes them, so a customised variant is
+  never silently archived. `product.product` also exposes its own shop
+  bindings (a variant's WooCommerce variation), separate from its parent
+  template's.
+* **19.0.1.1.0** — WooCommerce order totals: shipping/fee lines, coupon codes,
+  a total-mismatch guard, and a real bug fix (line prices were read from
+  WooCommerce's pre-discount `subtotal` instead of the post-discount `total`,
+  silently dropping per-line coupon discounts). Customer matching now falls
+  back to phone. Order lines prefer a variant-level binding over the parent
+  product. The external-ID binding's uniqueness is now actually enforced
+  (`_sql_constraints` was silently ignored by Odoo 19); a migration script
+  deduplicates any pre-existing violations on upgrade.
+* **19.0.1.0.0** — initial release: connection test, product/customer/order
+  import for WooCommerce and Shopify, external-ID bindings, sync log,
+  scheduled sync.

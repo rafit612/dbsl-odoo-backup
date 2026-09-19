@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Kormi HR</string>
+	<string>kormiDotHRM</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -17,7 +17,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Kormi HR</string>
+	<string>kormiDotHRM</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -69,7 +69,7 @@
 	     terminates the app the moment it asks for location. Only
 	     when-in-use: the app never tracks in the background. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Kormi HR records where you check in or out, so your attendance shows the right place.</string>
+	<string>kormiDotHRM records where you check in or out, so your attendance shows the right place.</string>
 
 	<!-- In-App WebView -->
 	<key>io.flutter.embedded_views_preview</key>

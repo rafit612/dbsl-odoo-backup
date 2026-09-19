@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The purposes the owner asked for. noupdate: once installed the client
+         owns them — renaming one, attaching an account or adding a new purpose
+         survives every module upgrade. No account is set here on purpose; an
+         empty account keeps the bill on the commission expense account, so the
+         module behaves exactly as before until the accountant assigns one. -->
+    <data noupdate="1">
+
+        <record id="withdrawal_purpose_commission" model="a2z.withdrawal.purpose">
+            <field name="name">Commission Payout</field>
+            <field name="code">commission</field>
+            <field name="sequence">1</field>
+            <field name="is_commission_payout" eval="True"/>
+            <field name="description">Ordinary payment of the agent's own commission balance</field>
+        </record>
+
+        <record id="withdrawal_purpose_event_ticket" model="a2z.withdrawal.purpose">
+            <field name="name">Event Ticket</field>
+            <field name="code">event_ticket</field>
+            <field name="sequence">10</field>
+            <field name="description">Ticket for a company event, paid out of the balance</field>
+        </record>
+
+        <record id="withdrawal_purpose_loan" model="a2z.withdrawal.purpose">
+            <field name="name">Loan / Advance</field>
+            <field name="code">loan</field>
+            <field name="sequence">20</field>
+            <field name="description">Money lent or advanced to the agent</field>
+        </record>
+
+        <record id="withdrawal_purpose_product" model="a2z.withdrawal.purpose">
+            <field name="name">Product Purchase</field>
+            <field name="code">product</field>
+            <field name="sequence">30</field>
+            <field name="description">A product taken by the agent against the balance</field>
+        </record>
+
+        <record id="withdrawal_purpose_food" model="a2z.withdrawal.purpose">
+            <field name="name">Food / Refreshment</field>
+            <field name="code">food</field>
+            <field name="sequence">40</field>
+        </record>
+
+        <record id="withdrawal_purpose_vehicle" model="a2z.withdrawal.purpose">
+            <field name="name">Vehicle / Transport</field>
+            <field name="code">vehicle</field>
+            <field name="sequence">50</field>
+        </record>
+
+        <record id="withdrawal_purpose_other" model="a2z.withdrawal.purpose">
+            <field name="name">Other Expense</field>
+            <field name="code">other</field>
+            <field name="sequence">90</field>
+            <field name="requires_note" eval="True"/>
+            <field name="description">Anything else — the reason is written down and kept with the withdrawal</field>
+        </record>
+
+    </data>
+</odoo>

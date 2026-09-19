@@ -3,3 +3,6 @@ access_a2z_agent_import_wizard,a2z.agent.import.wizard,model_a2z_agent_import_wi
 access_a2z_agent_import_line,a2z.agent.import.line,model_a2z_agent_import_line,hr.group_hr_manager,1,1,1,1
 access_a2z_agent_sync_log_user,a2z.agent.sync.log user,model_a2z_agent_sync_log,hr.group_hr_user,1,0,0,0
 access_a2z_agent_sync_log_manager,a2z.agent.sync.log manager,model_a2z_agent_sync_log,hr.group_hr_manager,1,0,0,1
+access_a2z_withdrawal_purpose_user,a2z.withdrawal.purpose user,model_a2z_withdrawal_purpose,base.group_user,1,0,0,0
+access_a2z_withdrawal_purpose_manager,a2z.withdrawal.purpose manager,model_a2z_withdrawal_purpose,installment_management.group_installment_manager,1,1,1,1
+access_a2z_withdrawal_purpose_account,a2z.withdrawal.purpose accountant,model_a2z_withdrawal_purpose,account.group_account_manager,1,1,1,1

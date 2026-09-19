@@ -81,7 +81,7 @@ class GetStartedScreen extends StatelessWidget {
         children: [
           const SizedBox(height: 12),
           Text(
-            'Welcome to Kormi HR',
+            'Welcome to kormiDotHRM',
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 12),

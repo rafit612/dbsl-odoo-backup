@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {
-    'name': 'Kormi HR — Mobile Backend',
+    'name': 'kormiDotHRM — Mobile Backend',
     # Bumped for the stored fields added in this release (kormi.access.grant
     # role / is_manager, kormi.config require_login_with_token; 1.7.0:
     # kormi.notification applicant_* and kormi.config notify_new_applicants).
@@ -9,15 +9,15 @@
     # 1.8.0: /kormi/api/v1/leave/stats (time-off statistics on Approvals).
     # 1.9.0: statistics filters and group by; hr.attendance check-in/out
     # source labels (computed, not stored).
-    'version': '1.9.0',
+    'version': '1.9.1',
     'category': 'Human Resources/Attendance',
-    'summary': 'Backend for the Kormi HR mobile app. Serves internal users and '
+    'summary': 'Backend for the kormiDotHRM mobile app. Serves internal users and '
                'portal users, on Odoo 18.0, 19.0 and 19.5.',
     'description': """
-Kormi HR — Mobile Backend
+kormiDotHRM — Mobile Backend
 =========================
 
-Backend companion to the **Kormi HR** Flutter application.
+Backend companion to the **kormiDotHRM** Flutter application.
 
 Two audiences, two data paths
 -----------------------------

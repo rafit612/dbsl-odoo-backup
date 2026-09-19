@@ -96,7 +96,7 @@ class _AccountAccessScreenState extends State<AccountAccessScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Ask your HR team for an account invitation and mobile access. After setting your password, return to Kormi and connect your workplace.',
+            'Ask your HR team for an account invitation and mobile access. After setting your password, return to kormiDotHRM and connect your workplace.',
           ),
           const SizedBox(height: 12),
           TextButton(

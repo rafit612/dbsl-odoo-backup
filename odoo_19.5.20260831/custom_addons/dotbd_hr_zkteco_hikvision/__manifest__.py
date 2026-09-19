@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'ZKTeco + Hikvision Biometric HR Attendance Suite and Payroll',
-    'version': '19.0.1.2.2',
+    'version': '19.0.1.2.3',
     'category': 'Human Resources/Attendance',
     'sequence': 10,
     'summary': "ZKTeco and Hikvision biometric devices in one Odoo database — "
@@ -93,7 +93,7 @@ Support
     'price': 89.99,
     'currency': 'USD',
 
-    'depends': ['base_setup', 'hr_attendance', 'hr_holidays'],
+    'depends': ['base_setup', 'hr_attendance', 'hr_holidays', 'dotbd_kormi_hr'],
     'external_dependencies': {
         'python': ['xlsxwriter', 'pytz', 'requests'],
     },
