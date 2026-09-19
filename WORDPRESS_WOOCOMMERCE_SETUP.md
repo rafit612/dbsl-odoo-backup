@@ -93,9 +93,16 @@ Odoo → E-commerce → Shops → New
   `PHP_CLI_SERVER_WORKERS=8`. That is fine for development — Odoo calling the
   shop while the shop renders a page needs more than one worker — but it is not
   a production server. There is no nginx/Apache vhost to maintain.
-* The shop is plain HTTP on localhost, so the connector sends the consumer
-  key/secret as query parameters (WooCommerce's documented non-TLS fallback).
-  Over HTTPS it uses HTTP Basic instead.
+* The shop is plain HTTP on localhost, so the connector signs every call with
+  OAuth 1.0a (HMAC-SHA256): WooCommerce only accepts a plain key/secret over
+  HTTPS, and answers 401 "Sorry, you cannot list resources" otherwise. Over
+  HTTPS the client switches to HTTP Basic by itself.
+* Ubuntu's AppArmor profile confines `mariadbd` to `/var/lib/mysql`, so the
+  private datadir needs a one-time override — `./wp-apparmor-fix.sh` (the only
+  command in the stack that needs root). Without it `mariadb-install-db` fails
+  with Errcode 13 even though the files are yours.
+* `intl` and `bcmath` are not installed; WooCommerce runs but will mention them.
+  `sudo apt install php-intl php-bcmath` silences that.
 * `./wp-bootstrap.sh --reset` destroys the shop database and starts over.
   `./wp-bootstrap.sh --keys` only re-issues the API credentials.
 * Shopify cannot be installed locally. Use a free Shopify development store, or

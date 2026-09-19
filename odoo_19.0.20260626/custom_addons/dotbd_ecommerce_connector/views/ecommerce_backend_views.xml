@@ -96,6 +96,7 @@
                         <group string="Odoo Defaults">
                             <field name="product_categ_id"/>
                             <field name="team_id"/>
+                            <field name="pricelist_id"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                         <group name="ecommerce_order_totals" string="Order Totals"

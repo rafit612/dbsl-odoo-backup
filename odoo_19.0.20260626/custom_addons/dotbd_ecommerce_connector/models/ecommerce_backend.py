@@ -107,6 +107,13 @@ class EcommerceBackend(models.Model):
                                           raise_if_not_found=False),
         help="Category given to products created by the import.")
     team_id = fields.Many2one('crm.team', string='Sales Team')
+    pricelist_id = fields.Many2one(
+        'product.pricelist', string='Pricelist',
+        help="Pricelist used for imported orders. sale.order.currency_id is "
+             "computed from the pricelist, so this is what makes an imported "
+             "order carry the shop's currency instead of the company's. Leave "
+             "empty to let the connector pick a pricelist matching the shop "
+             "currency automatically.")
     shipping_product_id = fields.Many2one(
         'product.product', string='Shipping Product',
         default=lambda self: self.env.ref(
@@ -856,6 +863,7 @@ class EcommerceBackend(models.Model):
             self, order, remote['id'],
             external_ref=remote.get('number'),
             external_write_date=self._parse_datetime(remote.get('date_modified_gmt')))
+        self._check_order_currency(order, remote.get('currency'))
         self._woo_check_order_total(order, remote)
         self._woo_sync_order_state(order, remote)
         return 'created'
@@ -892,9 +900,9 @@ class EcommerceBackend(models.Model):
             values['ecommerce_coupon_codes'] = coupon_codes
         if self.team_id:
             values['team_id'] = self.team_id.id
-        currency = self._find_currency(remote.get('currency'))
-        if currency:
-            values['currency_id'] = currency.id
+        pricelist = self._pricelist_for_currency(remote.get('currency'))
+        if pricelist:
+            values['pricelist_id'] = pricelist.id
         return values
 
     def _woo_order_lines(self, remote):
@@ -1284,14 +1292,20 @@ class EcommerceBackend(models.Model):
                     'product_uom_qty': self._to_float(line.get('quantity')) or 1.0,
                     'price_unit': self._to_float(line.get('price')),
                 }))
-            order = self.env['sale.order'].create({
+            order_values = {
                 'partner_id': partner.id,
                 'origin': '%s %s' % (self.name, remote.get('name') or remote.get('id')),
                 'client_order_ref': remote.get('name') or False,
                 'date_order': self._parse_datetime(remote.get('created_at')) or fields.Datetime.now(),
                 'order_line': lines,
                 'company_id': self.company_id.id,
-            })
+            }
+            shop_currency = remote.get('currency') or remote.get('presentment_currency')
+            pricelist = self._pricelist_for_currency(shop_currency)
+            if pricelist:
+                order_values['pricelist_id'] = pricelist.id
+            order = self.env['sale.order'].create(order_values)
+            self._check_order_currency(order, shop_currency)
             binding_model.bind(
                 self, order, remote['id'], external_ref=remote.get('name'),
                 external_write_date=self._parse_datetime(remote.get('updated_at')))
@@ -1402,6 +1416,43 @@ class EcommerceBackend(models.Model):
         if not code:
             return self.env['res.country'].browse()
         return self.env['res.country'].search([('code', '=', code.upper())], limit=1)
+
+    def _pricelist_for_currency(self, code):
+        """Pricelist to put on an imported order, so it carries the shop currency.
+
+        `sale.order.currency_id` is computed from `pricelist_id` and stored, so
+        writing the currency directly is silently dropped — the order would keep
+        the company currency while showing the shop's amounts. Explicit backend
+        pricelist wins; otherwise the first pricelist in the shop's currency.
+        Returning an empty recordset leaves Odoo's own default in place, and
+        _check_order_currency() records the mismatch in the sync log.
+        """
+        if self.pricelist_id:
+            return self.pricelist_id
+        currency = self._find_currency(code)
+        if not currency:
+            return self.env['product.pricelist'].browse()
+        return self.env['product.pricelist'].search([
+            ('currency_id', '=', currency.id),
+            '|', ('company_id', '=', False), ('company_id', '=', self.company_id.id),
+        ], limit=1)
+
+    def _check_order_currency(self, order, code):
+        """Flag an order that did not end up in the shop's currency.
+
+        Same reasoning as _woo_check_order_total: the amounts are right as
+        numbers but would be read in the wrong currency, which is worse than a
+        visible warning. Happens when no pricelist exists in the shop currency.
+        """
+        currency = self._find_currency(code)
+        if not currency or not order.currency_id or order.currency_id == currency:
+            return
+        order.message_post(body=_(
+            'This order was imported in %(got)s but the shop charges %(want)s. '
+            'Its totals are the shop amounts and are NOT converted. Set a '
+            '%(want)s pricelist on the "%(backend)s" backend (or create one) '
+            'and re-import.',
+            got=order.currency_id.name, want=currency.name, backend=self.name))
 
     def _find_currency(self, code):
         if not code:

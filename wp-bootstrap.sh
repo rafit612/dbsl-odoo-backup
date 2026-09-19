@@ -45,11 +45,13 @@ ensure_packages() {
     sudo apt-get install -y "${APT_PKGS[@]}" || return 1
   fi
 
-  # We run our OWN mysqld from wp-start.sh — make sure the distro service
-  # is not also running and holding memory / port 3306.
+  # We run our OWN mysqld (port 3307, own socket, own datadir) from
+  # wp-start.sh, so the distro service on 3306 does not conflict — it only
+  # costs RAM. Say so rather than demanding sudo for something optional.
   if systemctl is-active --quiet mariadb 2>/dev/null; then
-    echo ">>> Disabling the system-wide mariadb service (we run our own instance)."
-    sudo systemctl disable --now mariadb || true
+    echo ">>> Note: the system-wide mariadb service is running on 3306."
+    echo "    This stack is independent (port $MYSQL_PORT, socket $MYSQL_SOCKET),"
+    echo "    so nothing will clash. To reclaim its RAM:  sudo systemctl disable --now mariadb"
   fi
 
   # Re-resolve binaries now that packages exist.

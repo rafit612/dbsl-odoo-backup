@@ -39,10 +39,12 @@ authenticate, page, and raise a readable error.
 
 4. **Test Connection**, then **Import Products**.
 
-Because the local shop is plain HTTP, the client sends the key and secret as
-query parameters — WooCommerce's documented fallback for non-TLS shops. Over
-HTTPS it switches to HTTP Basic automatically. Never point a production
-backend at an `http://` URL.
+Because the local shop is plain HTTP, the client signs every request with
+OAuth 1.0a (HMAC-SHA256) — WooCommerce ignores a plain key/secret in the query
+string on a non-TLS shop and answers 401. Over HTTPS it switches to HTTP Basic
+automatically. The signature is built against the shop's own `home_url`
+(discovered from `/wp-json/`), so pointing the backend at `http://127.0.0.1:8090`
+still works when the shop's home is `http://localhost:8090`.
 
 ## Connecting Shopify
 
@@ -180,3 +182,17 @@ not exported yet.
 * **19.0.1.0.0** — initial release: connection test, product/customer/order
   import for WooCommerce and Shopify, external-ID bindings, sync log,
   scheduled sync.
+
+## Running the tests
+
+```bash
+cd odoo_19.0.20260626
+PYTHONPATH=odoo-19.0.post20260626 ./venv/bin/python -m odoo -c odoo.conf \
+  -d <testdb> --db-filter='^<testdb>$' \
+  -u dotbd_ecommerce_connector --test-enable \
+  --test-tags /dotbd_ecommerce_connector --stop-after-init
+```
+
+`--db-filter` is not optional. `odoo.conf` pins `db_name = odoo19ce`, so without
+it the HttpCase webhook tests send their requests to *that* database instead of
+the test one, and all eight fail with 500s that have nothing to do with the code.
