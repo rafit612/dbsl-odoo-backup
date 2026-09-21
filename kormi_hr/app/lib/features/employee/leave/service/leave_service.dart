@@ -27,7 +27,12 @@ class LeaveService {
         'domain': [
           ['employee_id', '=', employeeId],
         ],
-        'fields': ['state', 'number_of_days', 'holiday_status_id', 'date_to'],
+        'fields': [
+          'state',
+          'number_of_days',
+          await OdooSessionManager.leaveTypeField(),
+          'date_to',
+        ],
       },
     });
 
@@ -39,7 +44,11 @@ class LeaveService {
         'domain': [
           ['employee_id', '=', employeeId],
         ],
-        'fields': ['state', 'number_of_days', 'holiday_status_id'],
+        'fields': [
+          'state',
+          'number_of_days',
+          await OdooSessionManager.leaveTypeField(),
+        ],
       },
     });
 
@@ -53,7 +62,7 @@ class LeaveService {
     String? trainingValidUntil;
     int pendingAllocations = 0;
 
-    for (var a in allocations) {
+    for (var a in OdooSessionManager.aliasLeaveType(allocations)) {
       final state = a['state'];
       final days = (a['number_of_days'] ?? 0).toDouble();
       final type = a['holiday_status_id']?[1]?.toLowerCase() ?? '';
@@ -72,7 +81,7 @@ class LeaveService {
       }
     }
 
-    for (var l in leaves) {
+    for (var l in OdooSessionManager.aliasLeaveType(leaves)) {
       final state = l['state'];
       final days = (l['number_of_days'] ?? 0).toDouble();
       final type = l['holiday_status_id']?[1]?.toLowerCase() ?? '';
@@ -162,7 +171,7 @@ class LeaveService {
             'state',
             'date_from',
             'date_to',
-            'holiday_status_id',
+            await OdooSessionManager.leaveTypeField(),
             'activity_state',
           ],
           'context': {'uid': userId},
@@ -171,7 +180,7 @@ class LeaveService {
 
       if (response is! List) return [];
 
-      return response
+      return OdooSessionManager.aliasLeaveType(response)
           .map(
             (e) => LeaveMyCalenderModel.fromJson(Map<String, dynamic>.from(e)),
           )
@@ -216,7 +225,7 @@ class LeaveService {
       final employeeId = employee.isNotEmpty ? employee[0]['id'] : null;
 
       final response = await OdooSessionManager.callKwWithCompany({
-        'model': 'hr.leave.type',
+        'model': await OdooSessionManager.leaveTypeModel(),
         'method': 'web_search_read',
         'args': [],
         'kwargs': {

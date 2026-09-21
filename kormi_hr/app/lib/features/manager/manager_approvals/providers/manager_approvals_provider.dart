@@ -366,14 +366,17 @@ class ManagerApprovalsProvider extends ChangeNotifier {
       action: '$verb later',
     );
     if (!agreed) return;
-    await OfflineQueue.instance.enqueue(
-      'leave_decision',
-      {'plane': 'internal', 'leave_id': leaveId, 'method': method, 'action': action},
-      label: '$verb time off #$leaveId',
-    );
+    await OfflineQueue.instance.enqueue('leave_decision', {
+      'plane': 'internal',
+      'leave_id': leaveId,
+      'method': method,
+      'action': action,
+    }, label: '$verb time off #$leaveId');
     scaffoldMessengerKey.currentState?.showSnackBar(
       const SnackBar(
-        content: Text('Saved on this phone — it will be sent when you are back online.'),
+        content: Text(
+          'Saved on this phone — it will be sent when you are back online.',
+        ),
       ),
     );
   }
@@ -519,7 +522,8 @@ class ManagerApprovalsProvider extends ChangeNotifier {
       final values = {
         'employee_id': selectedEmployeeId,
         'state': 'confirm',
-        'holiday_status_id': selectedLeaveType.id,
+        // 19.5 renamed this to work_entry_type_id.
+        await OdooSessionManager.leaveTypeField(): selectedLeaveType.id,
         'request_date_from': _formatDate(fromDate!),
         'request_date_to': _formatDate(toDate!),
         'name': descriptionController.text,
@@ -539,11 +543,10 @@ class ManagerApprovalsProvider extends ChangeNotifier {
           action: 'Send later',
         );
         if (!agreed) return 'Not sent — you are offline.';
-        await OfflineQueue.instance.enqueue(
-          'leave_request',
-          {'plane': 'internal', 'values': values},
-          label: 'Time-off request for ${employeeController.text}',
-        );
+        await OfflineQueue.instance.enqueue('leave_request', {
+          'plane': 'internal',
+          'values': values,
+        }, label: 'Time-off request for ${employeeController.text}');
         clearForm();
         return null;
       }

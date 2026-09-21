@@ -533,11 +533,13 @@ class LeavePageProvider extends ChangeNotifier {
       final toDate = _convertToOdooDate(toDateController.text);
 
       Map<String, dynamic> payload;
+      // 19.5 renamed this to work_entry_type_id.
+      final leaveTypeKey = await OdooSessionManager.leaveTypeField();
 
       if (majorVersion >= 19) {
         payload = {
           'employee_id': employeeId,
-          'holiday_status_id': leaveTypeId,
+          leaveTypeKey: leaveTypeId,
           'request_date_from': fromDate,
           'request_date_to': toDate,
           'request_hour_from': 8,
@@ -551,7 +553,7 @@ class LeavePageProvider extends ChangeNotifier {
       } else {
         payload = {
           'employee_id': employeeId,
-          'holiday_status_id': leaveTypeId,
+          leaveTypeKey: leaveTypeId,
           'request_date_from': "$fromDate 08:00:00",
           'request_date_to': "$toDate 17:00:00",
           'name': descriptionController.text,
@@ -574,7 +576,8 @@ class LeavePageProvider extends ChangeNotifier {
         await OfflineQueue.instance.enqueue(
           'leave_request',
           {'plane': 'internal', 'values': payload},
-          label: 'Time-off request ${fromDateController.text} – ${toDateController.text}',
+          label:
+              'Time-off request ${fromDateController.text} – ${toDateController.text}',
         );
         clearForm();
         return null;

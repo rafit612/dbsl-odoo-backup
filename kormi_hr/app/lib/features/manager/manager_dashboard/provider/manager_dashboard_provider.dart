@@ -10,6 +10,10 @@ import 'package:kormi_hr/features/manager/manager_dashboard/service/manager_dash
 import 'package:provider/provider.dart';
 
 class ManagerDashboardProvider extends ChangeNotifier {
+  /// Why the last refresh failed, or null. Without this the screen sat on
+  /// its loading skeleton forever whenever the server was unreachable — the
+  /// catch below swallowed everything and the flags never left "loading".
+  String? loadError;
   bool isManagerDashboardLoading = true;
   bool isManagerDashboardDataLoading = false;
   bool _isDisposed = false;
@@ -318,6 +322,7 @@ class ManagerDashboardProvider extends ChangeNotifier {
 
     isManagerDashboardLoading = true;
     isManagerDashboardDataLoading = true;
+    loadError = null;
     safeNotify();
 
     clearDashboard();
@@ -343,10 +348,19 @@ class ManagerDashboardProvider extends ChangeNotifier {
         setGreetings();
         buildDashboardModel();
       }
+      loadError = null;
       isManagerDashboardLoading = false;
       isManagerDashboardDataLoading = true;
       safeNotify();
-    } catch (e) {}
+    } catch (e) {
+      // Stop loading and say what happened, so the screen can offer Retry.
+      loadError = e.toString().contains('SocketException')
+          ? 'Cannot reach your Odoo server. Check the connection and try again.'
+          : 'Could not load the dashboard. $e';
+      isManagerDashboardLoading = false;
+      isManagerDashboardDataLoading = true;
+      safeNotify();
+    }
   }
 
   /// Icon Handle

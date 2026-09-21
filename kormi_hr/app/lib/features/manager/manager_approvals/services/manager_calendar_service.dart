@@ -104,7 +104,7 @@ class ManagerCalendarService {
     else if (majorVersion == 18) {
       final result = await OdooSessionManager.callKwWithCompany(
         {
-          'model': 'hr.leave.type',
+          'model': await OdooSessionManager.leaveTypeModel(),
           'method': 'search_read',
           'args': [],
           'kwargs': {'fields': []},
@@ -151,7 +151,7 @@ class ManagerCalendarService {
     } else {
       final result = await OdooSessionManager.callKwWithCompany(
         {
-          'model': 'hr.leave.type',
+          'model': await OdooSessionManager.leaveTypeModel(),
           'method': 'search_read',
           'args': [],
           'kwargs': {
@@ -325,7 +325,7 @@ class ManagerCalendarService {
             'state',
             'date_from',
             'date_to',
-            'holiday_status_id',
+            await OdooSessionManager.leaveTypeField(),
             'activity_state',
           ],
           'context': {'uid': userId},
@@ -334,7 +334,7 @@ class ManagerCalendarService {
 
       if (response is! List) return [];
 
-      return response
+      return OdooSessionManager.aliasLeaveType(response)
           .map((e) => LeaveCalendarEvent.fromJson(Map<String, dynamic>.from(e)))
           .toList();
     } catch (e, stackTrace) {
@@ -354,13 +354,22 @@ class ManagerCalendarService {
       final int majorVersion = await OdooSessionManager.serverMajorVersion();
       final userId = session?.userId.toInt();
 
+      // 19.5 replaced start_datetime / stop_datetime on this report with
+      // request_date_from / request_date_to. Read whichever the server has and
+      // hand the events back under the old keys.
+      final bool newDates = await OdooSessionManager.serverAtLeast(19, 5);
+      final String startField = newDates
+          ? 'request_date_from'
+          : 'start_datetime';
+      final String stopField = newDates ? 'request_date_to' : 'stop_datetime';
+
       final response = await odooClient({
         'model': 'hr.leave.report.calendar',
         'method': 'search_read',
         'args': [
           [
-            ['start_datetime', '<=', _formatOdooDateTime(to)],
-            ['stop_datetime', '>=', _formatOdooDateTime(from)],
+            [startField, '<=', _formatOdooDateTime(to)],
+            [stopField, '>=', _formatOdooDateTime(from)],
             ['state', '!=', 'cancel'],
           ],
         ],
@@ -369,11 +378,11 @@ class ManagerCalendarService {
             'id',
             'name',
             'state',
-            'start_datetime',
-            'stop_datetime',
+            startField,
+            stopField,
             'display_name',
             if (majorVersion >= 19) 'duration_display',
-            if (majorVersion >= 18) 'holiday_status_id',
+            if (majorVersion >= 18) await OdooSessionManager.leaveTypeField(),
           ],
           'context': {'uid': userId},
         },
@@ -381,7 +390,16 @@ class ManagerCalendarService {
 
       if (response is! List) return [];
 
-      return response
+      if (newDates) {
+        for (final row in response) {
+          if (row is Map) {
+            row['start_datetime'] ??= row[startField];
+            row['stop_datetime'] ??= row[stopField];
+          }
+        }
+      }
+
+      return OdooSessionManager.aliasLeaveType(response)
           .map((e) => LeaveCalendarEvent.fromJson(Map<String, dynamic>.from(e)))
           .toList();
     } catch (e, stackTrace) {
@@ -420,7 +438,7 @@ class ManagerCalendarService {
             'date_from',
             'date_to',
             majorVersion >= 18 ? 'duration_display' : 'number_of_days_display',
-            'holiday_status_id',
+            await OdooSessionManager.leaveTypeField(),
             'employee_id',
             'department_id',
             'can_approve',
@@ -436,7 +454,7 @@ class ManagerCalendarService {
         return [];
       }
 
-      return result
+      return OdooSessionManager.aliasLeaveType(result)
           .map<ModelTimeOffData>(
             (e) => ModelTimeOffData.fromJson(Map<String, dynamic>.from(e)),
           )
@@ -534,7 +552,7 @@ class ManagerCalendarService {
       final version = session!.odooSession.serverVersion;
 
       final response = await odooClient({
-        'model': 'hr.leave.type',
+        'model': await OdooSessionManager.leaveTypeModel(),
         'method': 'web_search_read',
         'args': [],
         'kwargs': {

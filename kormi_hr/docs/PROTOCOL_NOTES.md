@@ -465,3 +465,49 @@ trusting a "still running" assumption from earlier in the conversation.
 
 Same commands as Phase 1 (see above) — the token/refresh tests are part of the same
 `--test-tags /dotbd_kormi_hr` run, in `tests/test_token.py`.
+
+---
+
+# Odoo 20 addendum — ORM drift that emptied whole screens
+
+**Date run:** 2026-09-21
+**Rigs:** `odoo200ce` on stable `odoo_20.0.20260920` (port 8069, `version_info = (20, 0, 0, FINAL, 0)`)
+and `v20_work` on the migration tree (port 8099). Both trees ship an identical `odoo/orm/models.py`.
+
+The app pointed at Odoo 20 showed a spinner that never ended on Attendance, "No Employee Records
+Found" on Team and zeros on Approvals. Every call the app made was refused; nothing was a
+permission problem. Run against `odoo200ce` as `admin`:
+
+| Call the app used to make | Odoo 20 answer |
+|---|---|
+| `hr.attendance.read_group(fields=…, groupby=…)` | `read_group() got an unexpected keyword argument 'fields'` |
+| `hr.attendance.search_read(['overtime_hours'…])` | `Invalid field 'overtime_hours' on 'hr.attendance'` |
+| `hr.employee.search_read(['employee_type'…])` | `Invalid field 'employee_type' on 'hr.employee'` |
+| `hr.leave.type.search_read(…)` | 404 — the model is gone |
+| `hr.leave.search_read(['holiday_status_id'…])` | `Invalid field 'holiday_status_id' on 'hr.leave'` |
+
+What changed, and what the app does now (all in `OdooSessionManager`):
+
+* **Grouped reads.** 19.5 rewrote `read_group` to `(domain, groupby, aggregates)` returning tuples;
+  `formatted_read_group` is what returns the web-client shape. `groupRead()` picks the right one from
+  `serverAtLeast(19, 5)` and rewrites the order string (`check_in desc` → `check_in:month desc`),
+  because the new API sorts by the groupby spec, not the bare field.
+* **Removed fields.** `existingFields(model, wanted)` asks `fields_get` once per model per run and
+  drops what the server does not define. A single removed field used to fail the whole read, so the
+  app lost a screen where it should have lost a column.
+* **Time off renames.** `hr.leave.type` → `hr.work.entry.type`, `holiday_status_id` →
+  `work_entry_type_id`, and on `hr.leave.report.calendar` `start_datetime`/`stop_datetime` →
+  `request_date_from`/`request_date_to`. `leaveTypeModel()`, `leaveTypeField()` and
+  `aliasLeaveType()` read under the new names and hand results back under the old keys, so the
+  models and screens stayed as they are. The fields on the type itself (`name`, `max_leaves`,
+  `virtual_remaining_leaves`, `allocation_count`, `requires_allocation`, `has_valid_allocation`)
+  are unchanged.
+
+Verified afterwards on both rigs: employees, attendance, month and employee groups, leave types,
+leaves, allocations and the calendar report all answer without error, and `dotbd_kormi_hr` installs
+clean on `odoo200ce` with `/capabilities`, `/workspaces/catalog` and `/notifications/feed` all
+returning `success: true`.
+
+Unrelated to the ORM, the manager dashboard swallowed every exception (`catch (e) {}`) and left its
+loading flag set, which is why an unreachable server looked like an endless spinner. It now keeps a
+`loadError` and the Overview shows it with a Retry button.

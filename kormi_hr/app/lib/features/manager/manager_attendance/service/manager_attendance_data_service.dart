@@ -30,7 +30,9 @@ class ManagerAttendanceDataService {
           ...?domain,
           if (search.isNotEmpty) ['employee_id', 'ilike', search],
         ],
-        'fields': [
+        // Odoo 20 dropped the overtime fields; asking for one that is gone
+        // fails the whole read, so the list is filtered to what the server has.
+        'fields': await OdooSessionManager.existingFields('hr.attendance', [
           'employee_id',
           'check_in',
           'check_out',
@@ -48,7 +50,7 @@ class ManagerAttendanceDataService {
           'write_uid',
           'write_date',
           'color',
-        ],
+        ]),
         'limit': limit,
         'offset': offset,
         'order': 'check_in desc',
@@ -65,32 +67,25 @@ class ManagerAttendanceDataService {
     required String search,
     List<dynamic>? domain,
   }) async {
-    final odooClient = await OdooSessionManager.callKwWithCompany;
-
     // Saved with the session: works offline, unlike getClient().
     final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
-    final result = await odooClient({
-      'model': 'hr.attendance',
-      'method': 'read_group',
-      'args': [],
-      'kwargs': {
-        'domain': [
-          ...?domain,
-          if (search.isNotEmpty) ['employee_id', 'ilike', search],
-        ],
-        'fields': [
-          'worked_hours',
-          'overtime_hours',
-          if (majorVersion >= 18) 'validated_overtime_hours',
-        ],
-        'groupby': ['check_in:month'],
-        'lazy': false,
-        'limit': limit,
-        'offset': offset,
-        'orderby': 'check_in desc',
-      },
-    });
+    final result = await OdooSessionManager.groupRead(
+      model: 'hr.attendance',
+      domain: [
+        ...?domain,
+        if (search.isNotEmpty) ['employee_id', 'ilike', search],
+      ],
+      groupby: ['check_in:month'],
+      aggregates: [
+        'worked_hours:sum',
+        'overtime_hours:sum',
+        if (majorVersion >= 18) 'validated_overtime_hours:sum',
+      ],
+      limit: limit,
+      offset: offset,
+      order: 'check_in desc',
+    );
 
     return ModelAttendanceGroupByData.fromJson(result);
   }
@@ -102,33 +97,25 @@ class ManagerAttendanceDataService {
     String search = '',
     List<dynamic>? domain,
   }) async {
-    final odooClient = await OdooSessionManager.callKwWithCompany;
     // Saved with the session: works offline, unlike getClient().
     final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
-    final result = await odooClient({
-      'model': 'hr.attendance',
-      'method': 'read_group',
-      'args': [
-        [
-          ...?domain,
-          if (search.isNotEmpty) ['employee_id', 'ilike', search],
-        ],
-        [
-          'worked_hours',
-          'overtime_hours',
-          if (majorVersion >= 18) 'validated_overtime_hours',
-          'employee_id',
-        ],
-        ['employee_id'],
+    final result = await OdooSessionManager.groupRead(
+      model: 'hr.attendance',
+      domain: [
+        ...?domain,
+        if (search.isNotEmpty) ['employee_id', 'ilike', search],
       ],
-      'kwargs': {
-        'limit': limit,
-        'offset': offset,
-        'lazy': false,
-        'orderby': 'employee_id',
-      },
-    });
+      groupby: ['employee_id'],
+      aggregates: [
+        'worked_hours:sum',
+        'overtime_hours:sum',
+        if (majorVersion >= 18) 'validated_overtime_hours:sum',
+      ],
+      limit: limit,
+      offset: offset,
+      order: 'employee_id',
+    );
 
     return ModelAttendanceGroupByEmployeeData.fromJson(result);
   }

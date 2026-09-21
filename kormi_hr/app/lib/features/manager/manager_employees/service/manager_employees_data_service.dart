@@ -29,7 +29,9 @@ class ManagerEmployeesDataService {
           'domain': domain,
           'offset': offset,
           'limit': limit,
-          'fields': [
+          // employee_type is gone in Odoo 20; without this filter the whole
+          // list came back as "No Employee Records Found".
+          'fields': await OdooSessionManager.existingFields('hr.employee', [
             'id',
             'name',
             'display_name',
@@ -42,7 +44,7 @@ class ManagerEmployeesDataService {
             'company_id',
             'work_location_id',
             'avatar_128',
-          ],
+          ]),
         },
       });
 

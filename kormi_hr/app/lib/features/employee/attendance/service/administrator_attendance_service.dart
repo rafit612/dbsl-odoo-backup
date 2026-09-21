@@ -33,40 +33,10 @@ class AdministratorAttendanceService {
         1,
       ).subtract(const Duration(seconds: 1));
 
-      final session = await OdooSessionManager.getCurrentSession();
-      final version = session!.odooSession.serverVersion;
-
-      /// Handle version-specific logic for Odoo 19 and earlier (e.g., Odoo 18)
-      if (version.contains("19")) {
-        final response = await odooClient({
-          'model': 'hr.attendance',
-          'method': 'web_read_group',
-          'args': [],
-          'kwargs': {
-            'domain': [
-              ['employee_id', '=', employeeId],
-              [
-                'check_in',
-                '>=',
-                DateFormat('yyyy-MM-dd HH:mm:ss').format(from),
-              ],
-              ['check_in', '<=', DateFormat('yyyy-MM-dd HH:mm:ss').format(to)],
-            ],
-            'groupby': ['check_in:day'],
-          },
-        });
-        final Set<DateTime> dates = {};
-        if (response is Map && response['groups'] is List) {
-          for (final group in response['groups']) {
-            final raw = group['check_in:day']?[0];
-            if (raw != null) {
-              final dt = DateTime.parse(raw).toLocal();
-              dates.add(_normalize(dt));
-            }
-          }
-        }
-        return dates;
-      } else {
+      // One search_read instead of a grouped read: the group API changed
+      // shape in 19.5 (see OdooSessionManager.groupRead) and this only needs
+      // the distinct check-in days, which a plain read already gives.
+      {
         final response = await odooClient({
           'model': 'hr.attendance',
           'method': 'search_read',
@@ -122,20 +92,15 @@ class AdministratorAttendanceService {
     final fromDate = DateTime(month.year, month.month, 1);
     final toDate = DateTime(month.year, month.month + 1, 1);
 
-    final result = await odooClient({
-      'model': 'hr.attendance',
-      'method': 'read_group',
-      'args': [
-        [
-          ['employee_id', '=', employeeId],
-          ['check_in', '>=', _odooDate(fromDate)],
-          ['check_in', '<', _odooDate(toDate)],
-        ],
-        [],
-        ['check_in:day'],
+    final result = await OdooSessionManager.groupRead(
+      model: 'hr.attendance',
+      domain: [
+        ['employee_id', '=', employeeId],
+        ['check_in', '>=', _odooDate(fromDate)],
+        ['check_in', '<', _odooDate(toDate)],
       ],
-      'kwargs': {},
-    });
+      groupby: ['check_in:day'],
+    );
 
     if (result is List) {
       return result.length;

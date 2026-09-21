@@ -543,6 +543,164 @@ class OdooSessionManager {
   static Future<int> serverMajorVersion() async =>
       int.tryParse((await serverVersion()).split(RegExp(r'[^0-9]')).first) ?? 0;
 
+  /// Version as (major, minor) — "19.5+e" is (19, 5), "20.0" is (20, 0).
+  static Future<List<int>> serverVersionParts() async {
+    final digits = RegExp(
+      r'\d+',
+    ).allMatches(await serverVersion()).map((m) => m.group(0)!).toList();
+    final major = digits.isNotEmpty ? int.tryParse(digits[0]) ?? 0 : 0;
+    final minor = digits.length > 1 ? int.tryParse(digits[1]) ?? 0 : 0;
+    return [major, minor];
+  }
+
+  /// Odoo 19.5 rewrote `read_group`: it now takes
+  /// (domain, groupby, aggregates) and returns tuples, and
+  /// `formatted_read_group` is what returns the web-client shape the old
+  /// `read_group(fields:, groupby:, lazy:)` used to. Calling the old
+  /// signature on 19.5 / 20 raises "unexpected keyword argument 'fields'",
+  /// which is why grouped screens came back empty there.
+  static Future<bool> usesFormattedReadGroup() => serverAtLeast(19, 5);
+
+  /// The new API sorts by the groupby spec, not by the bare field, so
+  /// "check_in desc" has to become "check_in:month desc" when that is how
+  /// the groups were asked for.
+  static String _groupOrder(String order, List<String> groupby) {
+    final parts = order.split(' ');
+    final field = parts.first;
+    for (final spec in groupby) {
+      if (spec.contains(':') && spec.split(':').first == field) {
+        return [spec, ...parts.skip(1)].join(' ');
+      }
+    }
+    return order;
+  }
+
+  // ── Time off renames (19.5 / 20) ───────────────────────────────────────
+  // Odoo 19.5 merged hr.leave.type into hr.work.entry.type and renamed
+  // hr.leave.holiday_status_id to work_entry_type_id. The field names on the
+  // type itself (name, max_leaves, virtual_remaining_leaves, allocation_count,
+  // requires_allocation, has_valid_allocation) did not change, so reading the
+  // other model under the other key is enough.
+  static Future<bool> serverAtLeast(int major, int minor) async {
+    final v = await serverVersionParts();
+    return v[0] > major || (v[0] == major && v[1] >= minor);
+  }
+
+  static Future<String> leaveTypeModel() async =>
+      await serverAtLeast(19, 5) ? 'hr.work.entry.type' : 'hr.leave.type';
+
+  static Future<String> leaveTypeField() async =>
+      await serverAtLeast(19, 5) ? 'work_entry_type_id' : 'holiday_status_id';
+
+  /// Copies work_entry_type_id onto holiday_status_id in read results, so the
+  /// models and screens keep one key whatever the server calls it.
+  static List<dynamic> aliasLeaveType(dynamic records) {
+    if (records is! List) return const [];
+    for (final row in records) {
+      if (row is Map &&
+          !row.containsKey('holiday_status_id') &&
+          row.containsKey('work_entry_type_id')) {
+        row['holiday_status_id'] = row['work_entry_type_id'];
+      }
+    }
+    return records;
+  }
+
+  // ── Field drift between Odoo versions ──────────────────────────────────
+  // Odoo 20 dropped fields the app has always asked for (hr.attendance's
+  // overtime_hours / validated_overtime_hours / overtime_status,
+  // hr.employee's employee_type). A search_read naming one of them fails
+  // outright, so a single removed field emptied whole screens instead of
+  // losing one column. Ask the server what it actually has, once per model
+  // per run, and drop what it does not.
+  static final Map<String, Set<String>> _modelFields = {};
+
+  static Future<Set<String>> modelFields(String model) async {
+    final cached = _modelFields[model];
+    if (cached != null) return cached;
+    final res = await callKwWithCompany({
+      'model': model,
+      'method': 'fields_get',
+      'args': [],
+      'kwargs': {
+        'attributes': ['type'],
+      },
+    });
+    final names = res is Map
+        ? res.keys.map((k) => k.toString()).toSet()
+        : <String>{};
+    if (names.isNotEmpty) _modelFields[model] = names;
+    return names;
+  }
+
+  /// [wanted] minus whatever this server does not define. Aggregate specs
+  /// ("worked_hours:sum") and granularities ("check_in:month") keep their
+  /// suffix; only the field part is checked. Returns [wanted] unchanged when
+  /// the server cannot be asked, so nothing breaks offline.
+  static Future<List<String>> existingFields(
+    String model,
+    List<String> wanted,
+  ) async {
+    Set<String> have;
+    try {
+      have = await modelFields(model);
+    } catch (_) {
+      return wanted;
+    }
+    if (have.isEmpty) return wanted;
+    return wanted.where((f) => have.contains(f.split(':').first)).toList();
+  }
+
+  /// Clears the cached field lists — call on logout or server switch.
+  static void clearFieldCache() => _modelFields.clear();
+
+  /// One grouped read that works on 18.0 through 20.0.
+  ///
+  /// [aggregates] are new-style specs ("worked_hours:sum"); on the old API
+  /// they are passed as `fields`, which accepts the same strings. The
+  /// result keeps whichever shape the server returns — the group models
+  /// already read both `__domain`/`__extra_domain` and `x`/`x:sum`.
+  static Future<dynamic> groupRead({
+    required String model,
+    required List<dynamic> domain,
+    required List<String> groupby,
+    List<String> aggregates = const [],
+    int? limit,
+    int? offset,
+    String? order,
+  }) async {
+    final safeAggregates = await existingFields(model, aggregates);
+    if (await usesFormattedReadGroup()) {
+      return callKwWithCompany({
+        'model': model,
+        'method': 'formatted_read_group',
+        'args': [],
+        'kwargs': {
+          'domain': domain,
+          'groupby': groupby,
+          'aggregates': ['__count', ...safeAggregates],
+          if (limit != null) 'limit': limit,
+          if (offset != null) 'offset': offset,
+          if (order != null) 'order': _groupOrder(order, groupby),
+        },
+      });
+    }
+    return callKwWithCompany({
+      'model': model,
+      'method': 'read_group',
+      'args': [],
+      'kwargs': {
+        'domain': domain,
+        'fields': safeAggregates,
+        'groupby': groupby,
+        'lazy': false,
+        if (limit != null) 'limit': limit,
+        if (offset != null) 'offset': offset,
+        if (order != null) 'orderby': order,
+      },
+    });
+  }
+
   static Future<OdooClient?> getClient() async {
     try {
       return await getClientEnsured();
@@ -645,9 +803,7 @@ class OdooSessionManager {
     // success.
     final revision = ConnectivityService.instance.requestRevision;
     try {
-      final result = await _callWithSession(
-        action,
-      ).timeout(timeout);
+      final result = await _callWithSession(action).timeout(timeout);
       ConnectivityService.instance.reportSuccess(revision: revision);
       return result;
     } catch (e) {

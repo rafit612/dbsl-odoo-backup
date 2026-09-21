@@ -184,16 +184,11 @@ class ReportService {
       searchText: searchText,
     );
 
-    final result = await OdooSessionManager.callKwWithCompany({
-      'model': 'hr.attendance',
-      'method': 'read_group',
-      'args': [
-        domain,
-        ['employee_id'],
-        ['employee_id'],
-      ],
-      'kwargs': {},
-    });
+    final result = await OdooSessionManager.groupRead(
+      model: 'hr.attendance',
+      domain: domain,
+      groupby: ['employee_id'],
+    );
 
     return (result as List).length;
   }
@@ -298,16 +293,15 @@ class ReportService {
       'check_in:min',
       'check_out:max',
     ];
-    final result = await OdooSessionManager.callKwWithCompany({
-      'model': 'hr.attendance',
-      'method': 'read_group',
-      'args': [domain, fields, groupByList],
-      'kwargs': {
-        'orderby': dateGroupBy != null ? dateGroupBy : 'employee_id',
-        'limit': itemsPerPage,
-        'offset': offset,
-      },
-    });
+    final result = await OdooSessionManager.groupRead(
+      model: 'hr.attendance',
+      domain: domain,
+      groupby: groupByList,
+      aggregates: fields,
+      order: dateGroupBy ?? 'employee_id',
+      limit: itemsPerPage,
+      offset: offset,
+    );
 
     return List<Map<String, dynamic>>.from(result ?? []);
   }
