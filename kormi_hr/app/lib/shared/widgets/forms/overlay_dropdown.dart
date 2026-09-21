@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 class OverlayDropdownOption<T> {
@@ -166,7 +167,7 @@ class _OverlayDropdownFieldState<T> extends State<OverlayDropdownField<T>> {
         Text(
           widget.labelText,
           style: TextStyle(
-            color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+            color: isDark ? Colors.white70 : KormiColors.inkMuted,
             fontSize: 14,
             fontWeight: FontWeight.w400,
           ),
@@ -211,8 +212,8 @@ class _OverlayDropdownFieldState<T> extends State<OverlayDropdownField<T>> {
                     ),
                     filled: true,
                     fillColor: isDark
-                        ? const Color(0xFF2A2A2A)
-                        : const Color(0xffF8FAFB),
+                        ? KormiColors.surfaceRaisedDark
+                        : KormiColors.surface,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 14,
@@ -228,10 +229,12 @@ class _OverlayDropdownFieldState<T> extends State<OverlayDropdownField<T>> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: isEmpty
-                                ? (isDark ? Colors.white54 : Colors.grey[600])
+                                ? (isDark
+                                      ? Colors.white54
+                                      : KormiColors.inkMuted)
                                 : (isDark
                                       ? Colors.white70
-                                      : const Color(0xff000000)),
+                                      : KormiColors.surfaceDark),
                             fontStyle: isEmpty
                                 ? FontStyle.italic
                                 : FontStyle.normal,

@@ -1,19 +1,20 @@
+import 'package:kormi_hr/core/design/kormi_ui.dart';
+import 'package:kormi_hr/core/design/kormi_type.dart';
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
+import 'dart:typed_data';
 import '../../workforce/workspaces_page.dart';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:kormi_hr/core/providers/logout_view_model.dart';
 import 'package:kormi_hr/features/profile/pages/profile_detail_screen.dart';
-import 'package:kormi_hr/shared/widgets/action_tile.dart';
 import 'package:kormi_hr/shared/widgets/connection_status_widget.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:provider/provider.dart';
 import '../../../shared/widgets/snackbars/custom_snackbar.dart';
 import '../providers/profile_provider.dart';
 import '../../settings/pages/settings_screen.dart';
-import '../widgets/profile_header_card.dart';
 import '../widgets/switch_account_widget.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -69,6 +70,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // Photo upload is built but hidden (product decision: the camera
+  // button stays off until avatars sync back to Odoo reliably).
+  // ignore: unused_element
   void _showImageSourceActionSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
@@ -86,7 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             height: 4,
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: isDark ? Colors.grey[700] : Colors.grey[300],
+              color: isDark ? KormiColors.inkBody : KormiColors.border,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -113,7 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Divider(
             height: 1,
             thickness: 1,
-            color: isDark ? Colors.grey[800] : Colors.grey[200],
+            color: isDark ? KormiColors.surfaceRaisedDark : KormiColors.border,
           ),
           InkWell(
             onTap: () {
@@ -147,22 +151,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    double rs(double size) {
-      final w = MediaQuery.of(context).size.width;
-      final scale = (w / 390.0).clamp(0.85, 1.2);
-      return size * scale;
-    }
-
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'My profile',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : Colors.black,
-            fontSize: rs(22),
-          ),
-        ),
+        title: const Text('My profile'),
         // This screen is both a pushed page (from More / the avatar) and the
         // root of the employee "Me" tab. A back arrow on a tab root has
         // nowhere to go, so only offer it when there is a route to return to.
@@ -171,15 +162,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ? IconButton(
                 tooltip: 'Back',
                 onPressed: () => Navigator.of(context).pop(),
-                icon: HugeIcon(
-                  icon: HugeIcons.strokeRoundedArrowLeft01,
-                  color: isDark ? Colors.white : Colors.black,
-                ),
+                icon: const BackButtonIcon(),
               )
             : null,
-        backgroundColor: Theme.of(context).colorScheme.surface,
       ),
-      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Consumer<ProfileProvider>(
         builder: (context, provider, child) {
           /// Do not show shimmer when offline
@@ -201,32 +187,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 12),
-                  ProfileHeaderCard(
-                    name:
-                        provider.userData!['name']?.toString() ??
-                        'Unknown User',
-                    email: provider.normalizeForEdit(
-                      provider.userData!['email'],
-                    ),
-                    jobFunction: provider.normalizeForEdit(
-                      provider.userData!['function'],
-                    ),
-                    avatar: provider.userAvatar,
-                    onCameraPressed: _showImageSourceActionSheet,
-                    showCameraButton: false,
-
-                    /// Hide camera button for now
-                    onTap: () {
-                      Navigator.of(context).push(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: _ProfileHero(
+                      name:
+                          provider.userData!['name']?.toString() ??
+                          'Unknown User',
+                      email: provider.normalizeForEdit(
+                        provider.userData!['email'],
+                      ),
+                      job: provider.normalizeForEdit(
+                        provider.userData!['function'],
+                      ),
+                      avatar: provider.userAvatar,
+                      onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const ProfileDetailScreen(),
                         ),
-                      );
-                    },
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 12),
-
+                  const SizedBox(height: 24),
                   _buildQuickActionsSection(context),
                   const SizedBox(height: 20),
                 ],
@@ -238,81 +219,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// Two named groups, as in the kits' profile screen: what is about you,
+  /// and how the app behaves. Logout is last and red.
   Widget _buildQuickActionsSection(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = Theme.of(context).colorScheme.surface;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.08)
-              : Colors.black.withOpacity(0.06),
-        ),
-        boxShadow: [
-          if (!isDark)
-            BoxShadow(
-              blurRadius: 16,
-              spreadRadius: 2,
-              offset: const Offset(0, 6),
-              color: Colors.black.withOpacity(0.06),
-            ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
-            leading: const Icon(Icons.work_outline),
-            title: const Text('HR workspace'),
-            subtitle: const Text('Time off, payroll, devices and reports'),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const WorkspacesPage()),
-            ),
-          ),
-          ActionTile(
-            title: 'Settings',
-            subtitle: 'App preferences and sync options',
-            icon: HugeIcons.strokeRoundedSettings01,
-            onTap: () async {
-              try {
-                await Navigator.push(
-                  context,
+          const KormiGroupLabel('Account'),
+          KormiGroup(
+            children: [
+              KormiGroupRow(
+                icon: Icons.badge_rounded,
+                tone: KormiColors.success,
+                title: 'My details',
+                subtitle: 'Personal, work and contact information',
+                onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (context) => const SettingsScreen(),
+                    builder: (_) => const ProfileDetailScreen(),
                   ),
-                );
-              } catch (_) {}
-            },
-          ),
-          Divider(
-            height: 1,
-            color: isDark ? Colors.grey[800] : Colors.grey[200],
-          ),
-          const SwitchAccountWidget(),
-          Divider(
-            height: 1,
-            color: isDark ? Colors.grey[800] : Colors.grey[200],
-          ),
-
-          /// Scope a local provider to guarantee availability even after hot-reload
-          Builder(
-            builder: (outerCtx) => ChangeNotifierProvider<LogoutViewModel>(
-              create: (_) => LogoutViewModel(),
-              child: Builder(
-                builder: (ctx) => ActionTile(
-                  title: 'Logout',
-                  subtitle: 'Sign out from this device',
-                  icon: HugeIcons.strokeRoundedLogout05,
-                  destructive: true,
-                  trailing: const SizedBox.shrink(),
-                  onTap: () => ctx.read<LogoutViewModel>().confirmLogout(ctx),
                 ),
               ),
-            ),
+              KormiGroupRow(
+                icon: Icons.work_rounded,
+                tone: KormiColors.brand,
+                title: 'HR workspace',
+                subtitle: 'Time off, payroll, devices and reports',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const WorkspacesPage()),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const KormiGroupLabel('Settings'),
+          KormiGroup(
+            children: [
+              KormiGroupRow(
+                icon: Icons.tune_rounded,
+                tone: KormiColors.info,
+                title: 'Settings',
+                subtitle: 'App preferences and sync options',
+                onTap: () async {
+                  try {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const SettingsScreen(),
+                      ),
+                    );
+                  } catch (_) {}
+                },
+              ),
+              const SwitchAccountWidget(),
+              // Scoped provider so logout works after a hot reload too.
+              Builder(
+                builder: (outerCtx) => ChangeNotifierProvider<LogoutViewModel>(
+                  create: (_) => LogoutViewModel(),
+                  child: Builder(
+                    builder: (ctx) => KormiGroupRow(
+                      icon: Icons.logout_rounded,
+                      tone: KormiColors.danger,
+                      title: 'Logout',
+                      subtitle: 'Sign out from this device',
+                      destructive: true,
+                      onTap: () =>
+                          ctx.read<LogoutViewModel>().confirmLogout(ctx),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -320,9 +299,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildLoadingShimmer(bool isDark) {
-    final shimmerBase = isDark ? Colors.grey[800]! : Colors.grey[300]!;
-    final shimmerHighlight = isDark ? Colors.grey[700]! : Colors.grey[100]!;
-    final placeholderColor = isDark ? Colors.grey[900]! : Colors.white;
+    final shimmerBase = isDark
+        ? KormiColors.surfaceRaisedDark
+        : KormiColors.border;
+    final shimmerHighlight = isDark
+        ? KormiColors.inkBody
+        : KormiColors.surfaceSunk;
+    final placeholderColor = isDark ? KormiColors.surfaceDark : Colors.white;
     final cardColor = Theme.of(context).colorScheme.surface;
 
     return SingleChildScrollView(
@@ -359,7 +342,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       shape: BoxShape.circle,
                       color: placeholderColor,
                       border: Border.all(
-                        color: isDark ? Colors.grey[800]! : Colors.grey[200]!,
+                        color: isDark
+                            ? KormiColors.surfaceRaisedDark
+                            : KormiColors.border,
                         width: 2,
                       ),
                     ),
@@ -461,6 +446,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileHero extends StatelessWidget {
+  const _ProfileHero({
+    required this.name,
+    required this.email,
+    required this.job,
+    required this.avatar,
+    required this.onTap,
+  });
+
+  final String name;
+  final String email;
+  final String job;
+  final Uint8List? avatar;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = avatar;
+    return ClipRRect(
+      borderRadius: KormiRadius.allXl,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(gradient: KormiGradient.hero),
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: KormiGradient.heroLift),
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: KormiGradient.heroGlow),
+            child: Padding(
+              padding: const EdgeInsets.all(KormiSpace.lg),
+              child: Column(
+                // Full width: without this the Column shrink-wraps to its
+                // widest child and the hero sat as a narrow card on the left.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    alignment: Alignment.center,
+                    margin: const EdgeInsets.symmetric(horizontal: 96),
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: .24),
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        width: 84,
+                        height: 84,
+                        color: Colors.white.withValues(alpha: .1),
+                        child: bytes != null && bytes.isNotEmpty
+                            ? Image.memory(bytes, fit: BoxFit.cover)
+                            : const Icon(
+                                Icons.person_rounded,
+                                size: 40,
+                                color: Colors.white,
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: KormiSpace.sm),
+                  Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    style: KormiType.title(color: Colors.white),
+                  ),
+                  if (job.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      job,
+                      textAlign: TextAlign.center,
+                      style: KormiType.caption(color: KormiColors.accent),
+                    ),
+                  ],
+                  if (email.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      email,
+                      textAlign: TextAlign.center,
+                      style: KormiType.caption(
+                        color: Colors.white.withValues(alpha: .7),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: KormiSpace.md),
+                  Center(
+                    child: OutlinedButton.icon(
+                      onPressed: onTap,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: .35),
+                        ),
+                        minimumSize: const Size(0, 40),
+                      ),
+                      icon: const Icon(Icons.edit_rounded, size: 18),
+                      label: const Text('View and edit details'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

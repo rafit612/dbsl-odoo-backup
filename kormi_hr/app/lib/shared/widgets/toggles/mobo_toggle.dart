@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 
@@ -23,17 +24,19 @@ class MoboToggle extends StatelessWidget {
           height: 32,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
+            // Off must look off: the old red outline and red knob read as
+            // "on" at a glance. Only the on state carries brand colour.
             color: value
                 ? AppTheme.primaryColor
                 : (isDark
-                      ? Colors.transparent
-                      : AppTheme.primaryColor.withOpacity(0.06)),
+                      ? KormiColors.surfaceRaisedDark
+                      : KormiColors.surfaceSunk),
             border: Border.all(
               color: value
                   ? AppTheme.primaryColor
                   : (isDark
-                        ? Colors.grey[400]!
-                        : AppTheme.primaryColor.withOpacity(1)),
+                        ? KormiColors.borderDark
+                        : KormiColors.borderStrong),
               width: 2,
             ),
           ),
@@ -49,7 +52,7 @@ class MoboToggle extends StatelessWidget {
               margin: const EdgeInsets.all(3),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: value ? Colors.white : AppTheme.primaryColor,
+                color: value ? Colors.white : KormiColors.inkFaint,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.15),

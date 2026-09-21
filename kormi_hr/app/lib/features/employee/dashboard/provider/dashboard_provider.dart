@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:kormi_hr/core/exceptions/odoo_user_message.dart';
 import 'package:kormi_hr/core/events/workday_refresh_bus.dart';
 import 'package:kormi_hr/core/services/location_gate.dart';
@@ -232,7 +233,10 @@ class DashboardProvider extends ChangeNotifier {
   /// queued — the server clock is the only one that counts) and reload the
   /// employee record if the dashboard first opened without a connection.
   /// Returns false, with a message shown, when it cannot go ahead.
-  Future<bool> _readyToRecord(BuildContext context, {required bool isOut}) async {
+  Future<bool> _readyToRecord(
+    BuildContext context, {
+    required bool isOut,
+  }) async {
     if (isCheckInOutLoading) return false;
     if (!ConnectivityService.instance.online.value) {
       await _recordOffline(context, isOut: isOut);
@@ -261,7 +265,10 @@ class DashboardProvider extends ChangeNotifier {
   /// time and the GPS fix (or why there is none). [OfflineQueue] sends it when
   /// the app is back online; the server stores it marked "Offline" with both
   /// times, so managers can tell it from a live punch.
-  Future<void> _recordOffline(BuildContext context, {required bool isOut}) async {
+  Future<void> _recordOffline(
+    BuildContext context, {
+    required bool isOut,
+  }) async {
     final word = isOut ? 'check-out' : 'check-in';
     final agreed = await OfflineQueue.confirm(
       context: context,
@@ -916,14 +923,14 @@ class DashboardProvider extends ChangeNotifier {
   Color getLeaveStatusColor(String state) {
     switch (state) {
       case 'validate':
-        return Colors.green;
+        return KormiColors.success;
       case 'refuse':
-        return Colors.red;
+        return KormiColors.danger;
       case 'confirm':
       case 'validate1':
-        return Colors.orange;
+        return KormiColors.warning;
       default:
-        return Colors.grey;
+        return KormiColors.inkFaint;
     }
   }
 

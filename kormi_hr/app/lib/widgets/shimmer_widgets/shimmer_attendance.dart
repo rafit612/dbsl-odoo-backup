@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 class AttendancePageShimmer extends StatelessWidget {
@@ -8,7 +9,7 @@ class AttendancePageShimmer extends StatelessWidget {
       height: height,
       width: width,
       decoration: BoxDecoration(
-        color: Colors.grey.shade300,
+        color: KormiColors.border,
         borderRadius: BorderRadius.circular(8),
       ),
     );

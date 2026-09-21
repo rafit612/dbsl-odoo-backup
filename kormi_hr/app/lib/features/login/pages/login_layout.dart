@@ -37,19 +37,17 @@ class LoginLayout extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!wide) ...[
-                    const KormiWordmark(),
-                    const SizedBox(height: 40),
-                  ],
-                  Text(title, style: theme.textTheme.headlineLarge),
-                  const SizedBox(height: 12),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  if (wide) ...[
+                    Text(title, style: theme.textTheme.headlineLarge),
+                    const SizedBox(height: 12),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 28),
+                    const SizedBox(height: 28),
+                  ],
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
@@ -58,8 +56,26 @@ class LoginLayout extends StatelessWidget {
                         color: theme.colorScheme.outlineVariant,
                       ),
                       borderRadius: BorderRadius.circular(24),
+                      boxShadow: KormiShadow.card,
                     ),
-                    child: child,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!wide) ...[
+                          Text(title, style: theme.textTheme.titleLarge),
+                          const SizedBox(height: 6),
+                          Text(
+                            subtitle,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        child,
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Row(
@@ -73,7 +89,7 @@ class LoginLayout extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'Your workplace. Your account.',
+                          'Your workplace. Your account. Your own Odoo.',
                           style: theme.textTheme.bodySmall,
                         ),
                       ),
@@ -82,6 +98,28 @@ class LoginLayout extends StatelessWidget {
                 ],
               ),
             );
+            // Phones: the Kormi banner's ink band with the mark tile, and the
+            // form card lifted over its edge — the kits' centred logo +
+            // "register using your credentials" header, in our colours.
+            if (!wide) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Column(
+                    children: [
+                      _AuthBand(showBack: backButton != null),
+                      Transform.translate(
+                        offset: const Offset(0, -36),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Center(child: form),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
             return Stack(
               children: [
                 Positioned.fill(
@@ -115,7 +153,10 @@ class LoginLayout extends StatelessWidget {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            KormiWordmark(onDark: true, showMark: false),
+                                            KormiWordmark(
+                                              onDark: true,
+                                              showMark: false,
+                                            ),
                                             Center(
                                               child: KormiOrbit(size: 280),
                                             ),
@@ -133,7 +174,7 @@ class LoginLayout extends StatelessWidget {
                                             Text(
                                               'Attendance, time off and your people.\nTogether in kormiDotHRM.',
                                               style: TextStyle(
-                                                color: Color(0xFFC3D1C8),
+                                                color: KormiColors.borderStrong,
                                                 fontSize: 16,
                                                 height: 1.5,
                                               ),
@@ -156,10 +197,10 @@ class LoginLayout extends StatelessWidget {
                   Positioned(
                     top: 12,
                     left: 12,
-                    child: IconButton.filledTonal(
+                    child: IconButton(
                       tooltip: 'Back',
                       onPressed: () => Navigator.maybePop(context),
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      icon: const BackButtonIcon(),
                     ),
                   ),
               ],
@@ -244,20 +285,39 @@ class LoginTextField extends StatelessWidget {
         ),
         prefixIconColor: WidgetStateColor.resolveWith(
           (states) => states.contains(WidgetState.disabled)
-              ? Colors.black26
-              : Colors.black54,
+              ? KormiColors.inkFaint
+              : KormiColors.inkMuted,
         ),
         suffixIcon: hasError
-            ? Icon(Icons.error_outline, color: Colors.red, size: 20)
+            ? const Icon(
+                Icons.error_outline,
+                color: KormiColors.danger,
+                size: 20,
+              )
             : suffixIcon,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.onSurface,
+            width: 1.5,
+          ),
         ),
         filled: true,
         fillColor: Theme.of(context).colorScheme.surface,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
+          horizontal: 16,
           vertical: 16,
         ),
       ),
@@ -483,7 +543,7 @@ class _LoginDropdownFieldState extends State<LoginDropdownField> {
                           : Colors.black54,
                     ),
                     suffixIcon: showErrorIcon
-                        ? Icon(Icons.error, color: Colors.red[900], size: 20)
+                        ? Icon(Icons.error, color: KormiColors.danger, size: 20)
                         : InkWell(
                             borderRadius: BorderRadius.circular(20),
                             onTap: () {
@@ -820,7 +880,7 @@ class _LoginUrlTextFieldState extends State<LoginUrlTextField> {
         ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         suffixIcon: widget.hasError
-            ? Icon(Icons.error_outline, color: Colors.red, size: 20)
+            ? Icon(Icons.error_outline, color: KormiColors.danger, size: 20)
             : widget.isLoading
             ? Padding(
                 padding: const EdgeInsets.all(12.0),
@@ -891,9 +951,7 @@ class LoginButton extends StatelessWidget {
           overlayColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
         ),
         child: isLoading
             ? FittedBox(
@@ -912,6 +970,97 @@ class LoginButton extends StatelessWidget {
                 text,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               ),
+      ),
+    );
+  }
+}
+
+/// Ink band at the top of the entry screens: the gradient, green lift and red
+/// glow from the module banner, the Kormi mark in a raised tile, and the
+/// wordmark. Tall enough for the form card to overlap its lower edge.
+class _AuthBand extends StatelessWidget {
+  const _AuthBand({required this.showBack});
+
+  final bool showBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(gradient: KormiGradient.hero),
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: KormiGradient.heroLift),
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: KormiGradient.heroGlow),
+            child: SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 60),
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: showBack
+                          ? IconButton(
+                              tooltip: 'Back',
+                              onPressed: () => Navigator.maybePop(context),
+                              icon: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: .24),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.chevron_left_rounded,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            )
+                          : const SizedBox(height: 48),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: .14),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: KormiColors.brand.withValues(alpha: .35),
+                            blurRadius: 28,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: const KormiMark(size: 56),
+                    ),
+                    const SizedBox(height: 16),
+                    const KormiWordmark(
+                      onDark: true,
+                      showMark: false,
+                      size: 30,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Mobile HR for your own Odoo',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .72),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

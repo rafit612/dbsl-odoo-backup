@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Comprehensive error widget for missing Odoo modules
@@ -37,13 +38,13 @@ class ModuleNotInstalledError extends StatelessWidget {
                     width: 120,
                     height: 120,
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.1),
+                      color: KormiColors.warning.withOpacity(0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.extension_off_rounded,
                       size: 60,
-                      color: Colors.orange.shade700,
+                      color: KormiColors.warning,
                     ),
                   ),
                 );
@@ -66,10 +67,10 @@ class ModuleNotInstalledError extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.15),
+                color: KormiColors.warning.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: Colors.orange.withOpacity(0.3),
+                  color: KormiColors.warning.withOpacity(0.3),
                   width: 1,
                 ),
               ),
@@ -79,13 +80,13 @@ class ModuleNotInstalledError extends StatelessWidget {
                   Icon(
                     Icons.inventory_2_outlined,
                     size: 18,
-                    color: Colors.orange.shade700,
+                    color: KormiColors.warning,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     moduleName,
                     style: theme.textTheme.titleSmall?.copyWith(
-                      color: Colors.orange.shade700,
+                      color: KormiColors.warning,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -101,7 +102,7 @@ class ModuleNotInstalledError extends StatelessWidget {
                 color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: Colors.orange.withOpacity(0.2),
+                  color: KormiColors.warning.withOpacity(0.2),
                   width: 1,
                 ),
                 boxShadow: [
@@ -127,7 +128,7 @@ class ModuleNotInstalledError extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
+                      color: KormiColors.info.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -135,14 +136,14 @@ class ModuleNotInstalledError extends StatelessWidget {
                         Icon(
                           Icons.info_outline,
                           size: 20,
-                          color: Colors.blue.shade700,
+                          color: KormiColors.info,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             'This feature requires the module to be installed by your administrator.',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.blue.shade700,
+                              color: KormiColors.info,
                               height: 1.4,
                             ),
                           ),
@@ -184,7 +185,7 @@ class ModuleNotInstalledError extends StatelessWidget {
                         horizontal: 24,
                         vertical: 14,
                       ),
-                      backgroundColor: Colors.orange.shade700,
+                      backgroundColor: KormiColors.warning,
                       foregroundColor: Colors.white,
                     ),
                   ),

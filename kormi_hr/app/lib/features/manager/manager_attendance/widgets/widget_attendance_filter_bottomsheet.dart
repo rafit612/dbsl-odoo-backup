@@ -22,7 +22,8 @@ class WidgetAttendanceFilterBottomSheet extends StatelessWidget {
 
         return KormiSheet(
           title: 'Group attendance',
-          subtitle: 'Pick how the list is stacked. Choose both to see each '
+          subtitle:
+              'Pick how the list is stacked. Choose both to see each '
               'employee inside every month.',
           primaryLabel: 'Show results',
           onPrimary: () {

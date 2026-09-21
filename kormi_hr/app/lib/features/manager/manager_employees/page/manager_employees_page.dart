@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:lottie/lottie.dart';
@@ -208,7 +209,7 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                                             return Container(
                                               height: 56,
                                               width: 56,
-                                              color: Colors.grey.shade300,
+                                              color: KormiColors.border,
                                               alignment: Alignment.center,
                                               child: employee.name.isNotEmpty
                                                   ? Text(
@@ -223,7 +224,8 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                                                   : const Icon(
                                                       Icons.person,
                                                       size: 28,
-                                                      color: Colors.grey,
+                                                      color:
+                                                          KormiColors.inkFaint,
                                                     ),
                                             );
                                           },
@@ -231,7 +233,7 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                                   : Container(
                                       height: 56,
                                       width: 56,
-                                      color: Colors.grey.shade300,
+                                      color: KormiColors.border,
                                       alignment: Alignment.center,
                                       child: employee.name.isNotEmpty
                                           ? Text(
@@ -244,7 +246,7 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                                           : const Icon(
                                               Icons.person,
                                               size: 28,
-                                              color: Colors.grey,
+                                              color: KormiColors.inkFaint,
                                             ),
                                     ),
                             ),

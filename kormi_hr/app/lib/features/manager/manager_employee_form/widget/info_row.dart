@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -89,14 +90,14 @@ class InfoText extends StatelessWidget {
                                   fontWeight: FontWeight.w400,
                                   color: isDark
                                       ? Colors.white54
-                                      : Colors.grey[600],
+                                      : KormiColors.inkMuted,
                                   fontStyle: FontStyle.italic,
                                 )
                               : TextStyle(
                                   fontWeight: FontWeight.w600,
                                   color: isDark
                                       ? Colors.white70
-                                      : Color(0xff000000),
+                                      : KormiColors.surfaceDark,
                                 ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -125,7 +126,9 @@ class InfoText extends StatelessWidget {
                                 "${translationService.getCached("Search")} ${translationService.getCached('$label')}",
                             hintStyle: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                             prefixIcon: Icon(Icons.search),
@@ -152,7 +155,9 @@ class InfoText extends StatelessWidget {
                               "${translationService.getCached("Select")} ${translationService.getCached('$label')}",
                           hintStyle: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                           contentPadding: const EdgeInsets.symmetric(
@@ -164,7 +169,7 @@ class InfoText extends StatelessWidget {
                                   icon: prefixIcon!,
                                   color: isDark
                                       ? Colors.white70
-                                      : const Color(0xff7F7F7F),
+                                      : KormiColors.inkMuted,
                                 )
                               : null,
                           border: OutlineInputBorder(
@@ -214,14 +219,14 @@ class InfoText extends StatelessWidget {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white54
-                                        : Colors.grey[600],
+                                        : KormiColors.inkMuted,
                                     fontStyle: FontStyle.italic,
                                   )
                                 : TextStyle(
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white70
-                                        : Color(0xff000000),
+                                        : KormiColors.surfaceDark,
                                   ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -274,7 +279,9 @@ class InfoText extends StatelessWidget {
                                 "${translationService.getCached('Select')} ${translationService.getCached('$label')}",
                             hintStyle: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
@@ -286,7 +293,7 @@ class InfoText extends StatelessWidget {
                                     icon: prefixIcon!,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   )
                                 : null,
                             border: OutlineInputBorder(
@@ -325,7 +332,7 @@ class InfoText extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: isDark
                             ? Colors.white70
-                            : const Color(0xff000000),
+                            : KormiColors.surfaceDark,
                       ),
                       readOnly: onTapEditing != null,
                       onTap: onTapEditing,
@@ -341,15 +348,15 @@ class InfoText extends StatelessWidget {
                         hintStyle: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         prefixIcon: prefixIcon != null
                             ? HugeIcon(
                                 icon: prefixIcon!,
                                 color: isDark
-                                    ? Colors.grey[400]
-                                    : Colors.grey[500],
+                                    ? KormiColors.borderStrong
+                                    : KormiColors.inkFaint,
                               )
                             : null,
                         border: OutlineInputBorder(

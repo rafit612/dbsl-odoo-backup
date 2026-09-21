@@ -202,14 +202,17 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
           await OfflineQueue.instance.enqueue(
             'leave_decision',
             {'plane': 'notification', 'notification_id': id, 'action': action},
-            label: '${action == 'refuse' ? 'Refuse' : 'Approve'}: ${popup.title}',
+            label:
+                '${action == 'refuse' ? 'Refuse' : 'Approve'}: ${popup.title}',
           );
         }
         scaffoldMessengerKey.currentState?.showSnackBar(
           SnackBar(
             content: Text(
               result.ok
-                  ? (action == 'approve' ? 'Time off approved' : 'Time off refused')
+                  ? (action == 'approve'
+                        ? 'Time off approved'
+                        : 'Time off refused')
                   : result.error == 'network_error'
                   ? 'No internet — your decision is saved and will be sent when you are back online.'
                   : result.displayMessage,
@@ -223,7 +226,8 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
         if (action == 'view') {
           navigatorKey.currentState?.push(
             MaterialPageRoute(
-              builder: (_) => const RecruitmentApplicationsPage(title: 'All applications'),
+              builder: (_) =>
+                  const RecruitmentApplicationsPage(title: 'All applications'),
             ),
           );
         }

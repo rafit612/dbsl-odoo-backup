@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Reusable pagination controls widget with prev/next buttons and page info
@@ -36,7 +37,7 @@ class PaginationControls extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF2B2B2B) : const Color(0xFFF3F4F6),
+            color: isDark ? KormiColors.surfaceRaisedDark : KormiColors.surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: isDark
@@ -60,7 +61,7 @@ class PaginationControls extends StatelessWidget {
               fontWeight: FontWeight.w600,
               color: isDark
                   ? Colors.white.withOpacity(0.9)
-                  : const Color(0xFF4B5563),
+                  : KormiColors.inkBody,
             ),
           ),
         ),

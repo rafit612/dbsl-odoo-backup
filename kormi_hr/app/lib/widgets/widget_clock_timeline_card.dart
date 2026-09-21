@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
 
@@ -14,18 +15,7 @@ class WidgetClockTimelineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.color000000.withOpacity(.04),
-            offset: const Offset(3, 11),
-            blurRadius: 8.5,
-            spreadRadius: -3,
-          ),
-        ],
-      ),
+      decoration: KormiDecor.card,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(

@@ -33,6 +33,13 @@ class KormiColors {
   static const dangerSoft = Color(0xFFFFEBEE);
   static const info = Color(0xFF246775);
   static const infoSoft = Color(0xFFE9F4F6);
+
+  /// Odoo's own aubergine. Used ONLY to mark what comes from Odoo itself —
+  /// a backend-connected chip, the server badge. Never for our own actions,
+  /// so "purple" always reads as "this is your Odoo", not as Kormi brand.
+  static const odoo = Color(0xFF714B67);
+  static const odooSoft = Color(0xFFF3ECF1);
+  static const odooDark = Color(0xFF8F6483);
 }
 
 /// A shared spacing scale for every screen and control.
@@ -87,7 +94,7 @@ class KormiRadius {
   );
 }
 
-/// Soft, brand-tinted shadows.
+/// Soft, neutral shadows.
 ///
 /// A pure black or grey shadow on a plum-tinted paper reads as dirt. These are
 /// the brand hue at very low alpha with a wide blur and a small downward
@@ -97,7 +104,7 @@ class KormiShadow {
 
   static List<BoxShadow> get subtle => [
     BoxShadow(
-      color: KormiColors.brand.withValues(alpha: 0.06),
+      color: KormiColors.inkStrong.withValues(alpha: 0.06),
       blurRadius: 12,
       offset: const Offset(0, 2),
     ),
@@ -106,7 +113,7 @@ class KormiShadow {
   /// Resting card.
   static List<BoxShadow> get card => [
     BoxShadow(
-      color: KormiColors.brand.withValues(alpha: 0.07),
+      color: KormiColors.inkStrong.withValues(alpha: 0.07),
       blurRadius: 20,
       offset: const Offset(0, 4),
     ),
@@ -120,7 +127,7 @@ class KormiShadow {
   /// Lifted: sheets, menus, the primary CTA.
   static List<BoxShadow> get lifted => [
     BoxShadow(
-      color: KormiColors.brand.withValues(alpha: 0.18),
+      color: KormiColors.inkStrong.withValues(alpha: 0.18),
       blurRadius: 28,
       offset: const Offset(0, 8),
     ),
@@ -155,3 +162,51 @@ class KormiMotion {
 
 /// Minimum tap target, per platform accessibility guidance.
 const double kKormiMinTapTarget = 44;
+
+/// Brand gradients. The dark ink wash with a green lift top-left and a red
+/// glow bottom-right is the same figure used on the module banner and the
+/// posters, so a screen and an advert read as one product.
+class KormiGradient {
+  const KormiGradient._();
+
+  static const LinearGradient hero = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF16221F), Color(0xFF111A18), Color(0xFF1C1416)],
+    stops: [0, 0.55, 1],
+  );
+
+  /// Sits on top of [hero] as a soft leaf-green corner light.
+  static RadialGradient get heroLift => RadialGradient(
+    center: const Alignment(-1.1, -1.2),
+    radius: 1.25,
+    colors: [
+      KormiColors.accent.withValues(alpha: 0.30),
+      KormiColors.accent.withValues(alpha: 0),
+    ],
+  );
+
+  /// And this as the red glow in the opposite corner.
+  static RadialGradient get heroGlow => RadialGradient(
+    center: const Alignment(1.25, 1.35),
+    radius: 1.1,
+    colors: [
+      KormiColors.brand.withValues(alpha: 0.34),
+      KormiColors.brand.withValues(alpha: 0),
+    ],
+  );
+}
+
+/// Ready-made decorations for the light-only app (owner decision), so a
+/// legacy screen can adopt the v2 card in one token instead of rebuilding
+/// its own white-box-plus-shadow recipe.
+class KormiDecor {
+  const KormiDecor._();
+
+  /// The v2 card: white, 16px radius, hairline border, no heavy shadow.
+  static const BoxDecoration card = BoxDecoration(
+    color: Colors.white,
+    borderRadius: KormiRadius.allLg,
+    border: Border.fromBorderSide(BorderSide(color: KormiColors.border)),
+  );
+}

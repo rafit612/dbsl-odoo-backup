@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/services/connectivity_service.dart';
 
@@ -59,14 +60,12 @@ class _ConnectionStatusBannerState extends State<ConnectionStatusBanner> {
               height: 22,
               width: double.infinity,
               alignment: Alignment.center,
-              color: isDark ? const Color(0xFF3B2C2C) : const Color(0xFFFFEAEA),
+              color: isDark ? KormiColors.borderDark : KormiColors.dangerSoft,
               child: Text(
                 message,
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark
-                      ? const Color(0xFFFFB3B3)
-                      : const Color(0xFFB00020),
+                  color: isDark ? const Color(0xFFFFB3B3) : KormiColors.danger,
                   fontWeight: FontWeight.w600,
                 ),
               ),

@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -43,7 +44,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      backgroundColor: isDark ? const Color(0xFF232323) : Colors.white,
+      backgroundColor: isDark ? KormiColors.surfaceRaisedDark : Colors.white,
       child: Container(
         width: MediaQuery.of(context).size.width * 0.9,
         height: MediaQuery.of(context).size.height * 0.8,
@@ -86,14 +87,18 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                 hintText: 'Search by name, code, or barcode...',
                 prefixIcon: HugeIcon(
                   icon: HugeIcons.strokeRoundedSearch01,
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  color: isDark
+                      ? KormiColors.borderStrong
+                      : KormiColors.inkMuted,
                   size: 20,
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
                         icon: Icon(
                           Icons.clear,
-                          color: isDark ? Colors.grey[400] : Colors.grey,
+                          color: isDark
+                              ? KormiColors.borderStrong
+                              : KormiColors.inkFaint,
                           size: 20,
                         ),
                         onPressed: () {
@@ -103,7 +108,9 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                       )
                     : null,
                 filled: true,
-                fillColor: isDark ? Colors.grey[850] : Colors.grey[50],
+                fillColor: isDark
+                    ? KormiColors.surfaceDark
+                    : KormiColors.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -131,7 +138,9 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                     Text(
                       '${filteredProducts.length} ${filteredProducts.length == 1 ? 'product' : 'products'}',
                       style: TextStyle(
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        color: isDark
+                            ? KormiColors.borderStrong
+                            : KormiColors.inkMuted,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -152,7 +161,9 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                 ? HugeIcons.strokeRoundedPackageOpen
                                 : HugeIcons.strokeRoundedSearch01,
                             size: 64,
-                            color: isDark ? Colors.grey[600] : Colors.grey[400],
+                            color: isDark
+                                ? KormiColors.inkMuted
+                                : KormiColors.borderStrong,
                           ),
                           const SizedBox(height: 16),
                           Text(
@@ -161,8 +172,8 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                 : 'No products match your search',
                             style: TextStyle(
                               color: isDark
-                                  ? Colors.grey[400]
-                                  : Colors.grey[600],
+                                  ? KormiColors.borderStrong
+                                  : KormiColors.inkMuted,
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
                             ),
@@ -187,12 +198,14 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.grey[50],
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : KormiColors.surface,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: isDark
-                                  ? Colors.grey[800]!
-                                  : Colors.grey[200]!,
+                                  ? KormiColors.surfaceRaisedDark
+                                  : KormiColors.border,
                             ),
                           ),
                           child: InkWell(
@@ -224,8 +237,12 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: qtyAvailable > 0
-                                              ? Colors.green.withOpacity(0.1)
-                                              : Colors.orange.withOpacity(0.1),
+                                              ? KormiColors.success.withOpacity(
+                                                  0.1,
+                                                )
+                                              : KormiColors.warning.withOpacity(
+                                                  0.1,
+                                                ),
                                           borderRadius: BorderRadius.circular(
                                             8,
                                           ),
@@ -236,8 +253,8 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
                                             color: qtyAvailable > 0
-                                                ? Colors.green
-                                                : Colors.orange,
+                                                ? KormiColors.success
+                                                : KormiColors.warning,
                                           ),
                                         ),
                                       ),
@@ -253,8 +270,8 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             icon: HugeIcons.strokeRoundedTag01,
                                             size: 14,
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
@@ -262,8 +279,8 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             style: TextStyle(
                                               fontSize: 13,
                                               color: isDark
-                                                  ? Colors.grey[400]
-                                                  : Colors.grey[600],
+                                                  ? KormiColors.borderStrong
+                                                  : KormiColors.inkMuted,
                                             ),
                                           ),
                                         ],
@@ -277,8 +294,8 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                               '•',
                                               style: TextStyle(
                                                 color: isDark
-                                                    ? Colors.grey[600]
-                                                    : Colors.grey[400],
+                                                    ? KormiColors.inkMuted
+                                                    : KormiColors.borderStrong,
                                               ),
                                             ),
                                           ),
@@ -287,8 +304,8 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             Icons.qr_code_2,
                                             size: 14,
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
@@ -296,8 +313,8 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             style: TextStyle(
                                               fontSize: 13,
                                               color: isDark
-                                                  ? Colors.grey[400]
-                                                  : Colors.grey[600],
+                                                  ? KormiColors.borderStrong
+                                                  : KormiColors.inkMuted,
                                             ),
                                           ),
                                         ],

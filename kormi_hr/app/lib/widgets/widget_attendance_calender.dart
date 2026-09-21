@@ -22,18 +22,7 @@ class _WidgetAttendanceCalenderState extends State<WidgetAttendanceCalender> {
     final employeeId = attendanceProvider.attendanceEmployeeModel?.id;
     final focusedDay = attendanceProvider.focusedDay;
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.color000000.withOpacity(.04),
-            offset: const Offset(3, 11),
-            blurRadius: 8.5,
-            spreadRadius: -3,
-          ),
-        ],
-      ),
+      decoration: KormiDecor.card,
       child: Column(
         children: [
           Padding(
@@ -221,7 +210,7 @@ class _CalendarDayContainer extends StatelessWidget {
 
                   border: Border.all(
                     color: highlight
-                        ? AppColors.blue
+                        ? KormiColors.info
                         : isMandatory
                         ? KormiColors.inkStrong
                         : Colors.white,
@@ -246,7 +235,7 @@ class _CalendarDayContainer extends StatelessWidget {
                 else if (isPresent)
                   _CalendarDot(color: AppColors.Color00A63E)
                 else if (isHoliday)
-                  _CalendarDot(color: AppColors.grey)
+                  _CalendarDot(color: KormiColors.inkFaint)
                 else
                   const SizedBox(height: 6),
               ] else

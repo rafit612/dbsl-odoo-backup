@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -55,7 +56,7 @@ class OdooDropdownTile extends StatelessWidget {
     return ListTile(
       leading: HugeIcon(
         icon: icon,
-        color: isDark ? Colors.grey[400] : Colors.black,
+        color: isDark ? KormiColors.borderStrong : Colors.black,
         size: 22,
       ),
       title: Text(
@@ -74,7 +75,7 @@ class OdooDropdownTile extends StatelessWidget {
             subtitle,
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
             ),
           ),
           if (lastUpdated != null)
@@ -84,7 +85,7 @@ class OdooDropdownTile extends StatelessWidget {
                 'Last updated • ${_formatLastUpdated(lastUpdated)}',
                 style: TextStyle(
                   fontSize: 11,
-                  color: isDark ? Colors.grey[500] : Colors.grey[500],
+                  color: isDark ? KormiColors.inkFaint : KormiColors.inkFaint,
                 ),
               ),
             ),

@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -84,14 +85,14 @@ class PersonalInfo extends StatelessWidget {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white54
-                                        : Colors.grey[600],
+                                        : KormiColors.inkMuted,
                                     fontStyle: FontStyle.italic,
                                   )
                                 : TextStyle(
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white70
-                                        : Color(0xff000000),
+                                        : KormiColors.surfaceDark,
                                   ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -122,7 +123,7 @@ class PersonalInfo extends StatelessWidget {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white54
-                                    : Colors.grey[600],
+                                    : KormiColors.inkMuted,
                                 fontStyle: FontStyle.italic,
                               ),
                               prefixIcon: Icon(Icons.search),
@@ -151,7 +152,9 @@ class PersonalInfo extends StatelessWidget {
                                 "${translationService.getCached("Select")} ${translationService.getCached("$label")}",
                             hintStyle: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
@@ -163,7 +166,7 @@ class PersonalInfo extends StatelessWidget {
                                     icon: prefixIcon!,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   )
                                 : null,
                             border: OutlineInputBorder(
@@ -208,7 +211,7 @@ class PersonalInfo extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: isDark
                             ? Colors.white70
-                            : const Color(0xff000000),
+                            : KormiColors.surfaceDark,
                       ),
                       maxLines: 1,
                       decoration: InputDecoration(
@@ -218,7 +221,7 @@ class PersonalInfo extends StatelessWidget {
                             "${translationService.getCached("Enter")} ${translationService.getCached("$label")}",
                         hintStyle: TextStyle(
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
@@ -230,7 +233,7 @@ class PersonalInfo extends StatelessWidget {
                                 icon: prefixIcon!,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               )
                             : null,
                         border: OutlineInputBorder(

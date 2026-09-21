@@ -129,7 +129,8 @@ class KormiNotificationService {
           );
           scheduled.add('$id');
         } catch (error) {
-          if (kDebugMode) debugPrint('kormi notifications: schedule failed: $error');
+          if (kDebugMode)
+            debugPrint('kormi notifications: schedule failed: $error');
         }
       }
     }

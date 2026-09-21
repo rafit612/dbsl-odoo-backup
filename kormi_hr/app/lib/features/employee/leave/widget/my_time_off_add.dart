@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
@@ -284,7 +285,7 @@ class _MyTimeOffAddState extends State<MyTimeOffAdd> {
                                           child: const Icon(
                                             Icons.close,
                                             size: 18,
-                                            color: Colors.red,
+                                            color: KormiColors.danger,
                                           ),
                                         ),
                                       ],

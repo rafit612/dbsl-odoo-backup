@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -7,9 +8,9 @@ class ListShimmer {
   /// Build standard list item shimmer (for customers, contacts, etc.)
   static Widget buildListItemShimmer(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? Colors.grey[800]! : Colors.grey[300]!;
-    final highlight = isDark ? Colors.grey[700]! : Colors.grey[100]!;
-    final cardBg = isDark ? Colors.grey[850]! : Colors.white;
+    final base = isDark ? KormiColors.surfaceRaisedDark : KormiColors.border;
+    final highlight = isDark ? KormiColors.inkBody : KormiColors.surfaceSunk;
+    final cardBg = isDark ? KormiColors.surfaceDark : Colors.white;
 
     return Shimmer.fromColors(
       baseColor: base,
@@ -112,9 +113,9 @@ class ListShimmer {
   /// Build simple list item shimmer (compact version)
   static Widget buildSimpleListItemShimmer(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? Colors.grey[800]! : Colors.grey[300]!;
-    final highlight = isDark ? Colors.grey[700]! : Colors.grey[100]!;
-    final cardBg = isDark ? Colors.grey[850]! : Colors.white;
+    final base = isDark ? KormiColors.surfaceRaisedDark : KormiColors.border;
+    final highlight = isDark ? KormiColors.inkBody : KormiColors.surfaceSunk;
+    final cardBg = isDark ? KormiColors.surfaceDark : Colors.white;
 
     return Shimmer.fromColors(
       baseColor: base,
@@ -161,9 +162,9 @@ class ListShimmer {
   /// Build product list item shimmer
   static Widget buildProductListItemShimmer(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? Colors.grey[800]! : Colors.grey[300]!;
-    final highlight = isDark ? Colors.grey[700]! : Colors.grey[100]!;
-    final cardBg = isDark ? Colors.grey[850]! : Colors.white;
+    final base = isDark ? KormiColors.surfaceRaisedDark : KormiColors.border;
+    final highlight = isDark ? KormiColors.inkBody : KormiColors.surfaceSunk;
+    final cardBg = isDark ? KormiColors.surfaceDark : Colors.white;
 
     return Shimmer.fromColors(
       baseColor: base,
@@ -280,8 +281,8 @@ class ListShimmer {
     ShimmerType type = ShimmerType.standard,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? Colors.grey[800]! : Colors.grey[300]!;
-    final highlight = isDark ? Colors.grey[700]! : Colors.grey[100]!;
+    final base = isDark ? KormiColors.surfaceRaisedDark : KormiColors.border;
+    final highlight = isDark ? KormiColors.inkBody : KormiColors.surfaceSunk;
 
     return Column(
       children: List.generate(groupCount, (groupIndex) {

@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import '../../about/about_page.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -133,7 +134,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           hasDataToClear
               ? 'This will clear ${settingsProvider.cacheSize.toStringAsFixed(1)} MB of temporary data and reset all cached data. This action cannot be undone. Are you sure you want to continue?'
               : 'No cached data to clear right now.',
-          style: TextStyle(color: isDark ? Colors.grey[300] : Colors.grey[700]),
+          style: TextStyle(
+            color: isDark ? KormiColors.border : KormiColors.inkBody,
+          ),
         ),
         actions: [
           if (hasDataToClear)
@@ -148,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ElevatedButton(
                   onPressed: () => Navigator.of(ctx).pop(true),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange[700],
+                    backgroundColor: KormiColors.warning,
                   ),
                   child: const Text('Clear Cache'),
                 ),
@@ -237,7 +240,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: isDark ? Colors.grey[300] : Colors.grey[700],
+                      color: isDark ? KormiColors.border : KormiColors.inkBody,
                     ),
                   ),
                 ],
@@ -344,7 +347,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor = isDark ? Colors.grey[900]! : Colors.grey[50]!;
+    final backgroundColor = isDark
+        ? KormiColors.surfaceDark
+        : KormiColors.surface;
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -361,10 +366,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: HugeIcon(
-            icon: HugeIcons.strokeRoundedArrowLeft01,
-            color: isDark ? Colors.white : Colors.black,
-          ),
+          icon: const BackButtonIcon(),
         ),
       ),
       body: Consumer<SettingsProvider>(

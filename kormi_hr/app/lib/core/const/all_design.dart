@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import '../theme/themeData.dart';
+import '../design/kormi_tokens.dart';
 
+/// Legacy palette, kept by NAME so the ~37 older screens keep compiling, but
+/// every value now points at a Kormi token (redesign v2). A screen still on
+/// `AppColors.color6A7282` gets muted ink, `colorC03355` gets brand red,
+/// `Color9C27B0` gets Odoo aubergine — so no page is left in the inherited
+/// rainbow while it waits for its own rewrite.
 class AppColors {
   static const Color appColor = AppTheme.primaryColor;
 
@@ -14,93 +20,93 @@ class AppColors {
   /// secondary to Odoo's mauve made it visible all at once: the nav bar turned
   /// lavender. Fixed at the source rather than at 30 call sites.
   static const Color whiteColor = Colors.white;
-  static const Color blackColor = Colors.black;
+  static const Color blackColor = KormiColors.inkStrong;
 
   static Color white = Colors.white;
 
-  static Color grey = Colors.grey;
-  static Color grey50 = Colors.grey.shade50;
-  static Color greyShade100Color = Colors.grey.shade100;
-  static Color greyShade300Color = Colors.grey.shade300;
-  static Color greyShade400Color = Colors.grey.shade400;
-  static Color greyShade500Color = Colors.grey.shade500;
-  static Color greyShade600Color = Colors.grey.shade600;
-  static Color greyShade700Color = Colors.grey.shade700;
-  static Color greyShade800Color = Colors.grey.shade800;
-  static Color greyShade900Color = Colors.grey.shade900;
+  static Color grey = KormiColors.inkFaint;
+  static Color grey50 = KormiColors.surface;
+  static Color greyShade100Color = KormiColors.surfaceSunk;
+  static Color greyShade300Color = KormiColors.border;
+  static Color greyShade400Color = KormiColors.borderStrong;
+  static Color greyShade500Color = KormiColors.inkFaint;
+  static Color greyShade600Color = KormiColors.inkMuted;
+  static Color greyShade700Color = KormiColors.inkBody;
+  static Color greyShade800Color = KormiColors.surfaceRaisedDark;
+  static Color greyShade900Color = KormiColors.surfaceDark;
 
-  static Color yellow500 = Colors.yellow.shade500;
+  static Color yellow500 = KormiColors.warning;
 
-  static Color red = Colors.red;
-  static Color red50 = Colors.red.shade50;
-  static Color red500 = Colors.red.shade500;
+  static Color red = KormiColors.danger;
+  static Color red50 = KormiColors.dangerSoft;
+  static Color red500 = KormiColors.danger;
 
   static Color black12 = Colors.black12;
   static Color black26 = Colors.black26;
   static Color black54 = Colors.black54;
 
-  static Color green = Colors.green;
-  static Color green50 = Colors.green.shade50;
-  static Color green600 = Colors.green.shade600;
+  static Color green = KormiColors.success;
+  static Color green50 = KormiColors.successSoft;
+  static Color green600 = KormiColors.success;
 
-  static Color blue = Colors.blue;
-  static Color blue50 = Colors.blue.shade50;
+  static Color blue = KormiColors.info;
+  static Color blue50 = KormiColors.infoSoft;
 
-  static Color ColorB7B7B7 = Color(0xFFB7B7B7);
-  static Color Color0095FF = Color(0xFF0095FF);
-  static Color Color43B75D = Color(0xFF43B75D);
-  static Color Color9C27B0 = Color(0xFF9C27B0);
-  static Color ColorFF9800 = Color(0xFFFF9800);
+  static Color ColorB7B7B7 = KormiColors.inkFaint;
+  static Color Color0095FF = KormiColors.info;
+  static Color Color43B75D = KormiColors.success;
+  static Color Color9C27B0 = KormiColors.odoo;
+  static Color ColorFF9800 = KormiColors.warning;
 
   /// Legacy aliases retained while screens move onto semantic theme colors.
-  static Color colorC03355 = Color(0xFFD71920);
-  static Color Color009688 = Color(0xFF009688);
-  static Color Color616161 = Color(0xFF616161);
+  static Color colorC03355 = KormiColors.brand;
+  static Color Color009688 = KormiColors.info;
+  static Color Color616161 = KormiColors.inkBody;
 
-  static Color color000000 = Color(0xFF000000);
-  static Color Color3F3F3F = Color(0xFF3F3F3F);
-  static Color Color4E4E4E = Color(0xFF4E4E4E);
-  static Color Color00A63E = Color(0xFF00A63E);
-  static Color colorFFAA00 = Color(0xFFFFAA00);
-  static Color ColorF90000 = Color(0xFFF90000);
-  static Color ColorD9D9D9 = Color(0xFFD9D9D9);
-  static Color color6A7282 = Color(0xFF6A7282);
-  static Color color101828 = Color(0xFF101828);
-  static Color colorF09DA9 = Color(0xFFF2B2B5);
-  static Color colorF59E0B = Color(0xFFF59E0B);
-  static Color color43B75D = Color(0xFF43B75D);
-  static Color colorE5E5E5 = Color(0xFFE5E5E5);
-  static Color colorF9EAED = Color(0xFFFFEFF0);
-  static Color colorF8F9FA = Color(0xFFF8F9FA);
-  static Color colorB3B3B3 = Color(0xFFB3B3B3);
-  static Color colorFFCC00 = Color(0xFFFFCC00);
-  static Color color009688 = Color(0xFF009688);
-  static Color color007AFF = Color(0xFF007AFF);
-  static Color colorF30B0B = Color(0xFFF30B0B);
-  static Color color666666 = Color(0xFF666666);
-  static Color color4A5565 = Color(0xFF4A5565);
+  static Color color000000 = KormiColors.inkStrong;
+  static Color Color3F3F3F = KormiColors.inkStrong;
+  static Color Color4E4E4E = KormiColors.inkBody;
+  static Color Color00A63E = KormiColors.success;
+  static Color colorFFAA00 = KormiColors.warning;
+  static Color ColorF90000 = KormiColors.danger;
+  static Color ColorD9D9D9 = KormiColors.border;
+  static Color color6A7282 = KormiColors.inkMuted;
+  static Color color101828 = KormiColors.inkStrong;
+  static Color colorF09DA9 = KormiColors.brandLift;
+  static Color colorF59E0B = KormiColors.warning;
+  static Color color43B75D = KormiColors.success;
+  static Color colorE5E5E5 = KormiColors.border;
+  static Color colorF9EAED = KormiColors.brandTint;
+  static Color colorF8F9FA = KormiColors.surface;
+  static Color colorB3B3B3 = KormiColors.inkFaint;
+  static Color colorFFCC00 = KormiColors.warning;
+  static Color color009688 = KormiColors.info;
+  static Color color007AFF = KormiColors.info;
+  static Color colorF30B0B = KormiColors.danger;
+  static Color color666666 = KormiColors.inkBody;
+  static Color color4A5565 = KormiColors.inkBody;
   static Color colorFFFFFF = Color(0xFFFFFFFF);
-  static Color colorE5E7EB = Color(0xFFE5E7EB);
-  static Color color364153 = Color(0xFF364153);
-  static Color colorE53E5A = Color(0xFF9B8194);
-  static Color colorBDBDBD = Color(0xFFBDBDBD);
-  static Color colorD14D72 = Color(0xFF866A7E);
-  static Color color65BA68 = Color(0xFF65BA68);
-  static Color colorEDEDEB = Color(0xFFEDEDEB);
-  static Color colorFFCC3D = Color(0xFFFFCC3D);
-  static Color color616161 = Color(0xFF616161);
-  static Color colorF3F3F5 = Color(0xFFF3F3F5);
-  static Color color6D717F = Color(0xFF6D717F);
-  static Color colorF0F0F0 = Color(0xFFF0F0F0);
-  static Color colorFF0700 = Color(0xFFFF0700);
-  static Color color22C55E = Color(0xFF22C55E);
-  static Color colorEEEEEE = Color(0xFFEEEEEE);
-  static Color colorD1D5DC = Color(0xFFD1D5DC);
-  static Color color2196F3 = Color(0xFF2196F3);
-  static Color color339BC0 = Color(0xFF339BC0);
-  static Color colorF9FAFB = Color(0xFFF9FAFB);
+  static Color colorE5E7EB = KormiColors.border;
+  static Color color364153 = KormiColors.inkStrong;
+  static Color colorE53E5A = KormiColors.odoo;
+  static Color colorBDBDBD = KormiColors.borderStrong;
+  static Color colorD14D72 = KormiColors.odoo;
+  static Color color65BA68 = KormiColors.success;
+  static Color colorEDEDEB = KormiColors.surfaceSunk;
+  static Color colorFFCC3D = KormiColors.warning;
+  static Color color616161 = KormiColors.inkBody;
+  static Color colorF3F3F5 = KormiColors.surfaceSunk;
+  static Color color6D717F = KormiColors.inkMuted;
+  static Color colorF0F0F0 = KormiColors.surfaceSunk;
+  static Color colorFF0700 = KormiColors.danger;
+  static Color color22C55E = KormiColors.success;
+  static Color colorEEEEEE = KormiColors.border;
+  static Color colorD1D5DC = KormiColors.borderStrong;
+  static Color color2196F3 = KormiColors.info;
+  static Color color339BC0 = KormiColors.info;
+  static Color colorF9FAFB = KormiColors.surface;
 
-  static Color appColor2551925185 = Color.fromARGB(255, 113, 75, 103);
+  static Color appColor2551925185 = KormiColors.odoo;
 }
 
 class AssetImageConvert {

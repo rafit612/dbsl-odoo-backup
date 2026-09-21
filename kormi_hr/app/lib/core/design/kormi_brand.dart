@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'kormi_tokens.dart';
+import 'kormi_ui.dart';
 
 /// Original Kormi mark: a strong K stem and two check-shaped strokes.
 class KormiMark extends StatelessWidget {
@@ -200,54 +201,15 @@ class KormiGreeting extends StatelessWidget {
   });
   final String title, subtitle, label;
   final Widget? trailing;
+
+  /// v2: the greeting is the shared hero panel (ink gradient, green lift,
+  /// red glow), so every screen still calling KormiGreeting looks like the
+  /// redesigned dashboards without being rewritten.
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(24),
-    decoration: BoxDecoration(
-      color: KormiColors.inkStrong,
-      borderRadius: BorderRadius.circular(24),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: KormiColors.accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.8,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  height: 1.25,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -.6,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  color: Color(0xFFC3D1C8),
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (trailing != null) ...[const SizedBox(width: 16), trailing!],
-      ],
-    ),
+  Widget build(BuildContext context) => KormiHeroPanel(
+    label: label,
+    title: title,
+    subtitle: subtitle,
+    trailing: trailing,
   );
 }

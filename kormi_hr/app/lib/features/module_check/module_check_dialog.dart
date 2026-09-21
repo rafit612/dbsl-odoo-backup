@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/const/app_colors.dart';
 
@@ -30,7 +31,7 @@ class ModuleCheckDialog extends StatelessWidget {
           children: [
             Row(
               children: const [
-                Icon(Icons.error_outline, color: Colors.red, size: 26),
+                Icon(Icons.error_outline, color: KormiColors.danger, size: 26),
                 SizedBox(width: 10),
                 Text(
                   "Module Missing",

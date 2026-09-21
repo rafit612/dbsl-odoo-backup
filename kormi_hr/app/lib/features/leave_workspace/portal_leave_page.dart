@@ -96,15 +96,17 @@ class _PortalLeavePageState extends State<PortalLeavePage> {
         action: '$verb later',
       );
       if (!agreed) return;
-      await OfflineQueue.instance.enqueue(
-        'leave_decision',
-        {'plane': 'portal', 'leave_id': id, 'action': refuse ? 'refuse' : 'approve'},
-        label: '$verb time off · ${row['employee_name']}',
-      );
+      await OfflineQueue.instance.enqueue('leave_decision', {
+        'plane': 'portal',
+        'leave_id': id,
+        'action': refuse ? 'refuse' : 'approve',
+      }, label: '$verb time off · ${row['employee_name']}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Saved on this phone — it will be sent when you are back online.'),
+            content: Text(
+              'Saved on this phone — it will be sent when you are back online.',
+            ),
           ),
         );
       }

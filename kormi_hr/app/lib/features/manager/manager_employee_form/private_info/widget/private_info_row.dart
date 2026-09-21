@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -126,7 +127,7 @@ class PrivateInfoRow extends StatelessWidget {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white54
-                                    : Colors.grey[600],
+                                    : KormiColors.inkMuted,
                                 fontStyle: FontStyle.italic,
                               ),
                             );
@@ -140,7 +141,7 @@ class PrivateInfoRow extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                               color: isDark
                                   ? Colors.white70
-                                  : const Color(0xff000000),
+                                  : KormiColors.surfaceDark,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -171,7 +172,7 @@ class PrivateInfoRow extends StatelessWidget {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white54
-                                    : Colors.grey[600],
+                                    : KormiColors.inkMuted,
                                 fontStyle: FontStyle.italic,
                               ),
                               prefixIcon: Icon(Icons.search),
@@ -202,7 +203,9 @@ class PrivateInfoRow extends StatelessWidget {
                                 "${translationService.getCached("Select")} ${translationService.getCached('$label')}",
                             hintStyle: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
@@ -214,7 +217,7 @@ class PrivateInfoRow extends StatelessWidget {
                                     icon: prefixIcon!,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   )
                                 : null,
                             border: OutlineInputBorder(
@@ -261,7 +264,9 @@ class PrivateInfoRow extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.upload_file,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -278,7 +283,7 @@ class PrivateInfoRow extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white54
-                                            : Colors.grey[600],
+                                            : KormiColors.inkMuted,
                                         fontStyle: FontStyle.italic,
                                       )
                                     : TextStyle(
@@ -286,7 +291,7 @@ class PrivateInfoRow extends StatelessWidget {
                                         fontWeight: FontWeight.w600,
                                         color: isDark
                                             ? Colors.white70
-                                            : Color(0xff000000),
+                                            : KormiColors.surfaceDark,
                                         fontStyle: FontStyle.italic,
                                       ),
                               ),
@@ -325,7 +330,7 @@ class PrivateInfoRow extends StatelessWidget {
                                   fontWeight: FontWeight.w400,
                                   color: isDark
                                       ? Colors.white54
-                                      : Colors.grey[600],
+                                      : KormiColors.inkMuted,
                                   fontStyle: FontStyle.italic,
                                 ),
                                 contentPadding: const EdgeInsets.symmetric(
@@ -355,7 +360,7 @@ class PrivateInfoRow extends StatelessWidget {
                                 fontWeight: FontWeight.w600,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff000000),
+                                    : KormiColors.surfaceDark,
                               ),
                             ),
                           ),
@@ -423,7 +428,7 @@ class PrivateInfoRow extends StatelessWidget {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white54
-                                    : Colors.grey[600],
+                                    : KormiColors.inkMuted,
                                 fontStyle: FontStyle.italic,
                               ),
 
@@ -450,7 +455,7 @@ class PrivateInfoRow extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                               color: isDark
                                   ? Colors.white70
-                                  : const Color(0xff000000),
+                                  : KormiColors.surfaceDark,
                             ),
                             readOnly: true,
                           ),
@@ -484,14 +489,14 @@ class PrivateInfoRow extends StatelessWidget {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white54
-                                        : Colors.grey[600],
+                                        : KormiColors.inkMuted,
                                     fontStyle: FontStyle.italic,
                                   )
                                 : TextStyle(
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff000000),
+                                        : KormiColors.surfaceDark,
                                   ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -522,7 +527,7 @@ class PrivateInfoRow extends StatelessWidget {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white54
-                                    : Colors.grey[600],
+                                    : KormiColors.inkMuted,
                                 fontStyle: FontStyle.italic,
                               ),
                               prefixIcon: Icon(Icons.search),
@@ -561,7 +566,9 @@ class PrivateInfoRow extends StatelessWidget {
                                 "${translationService.getCached("Select")} ${translationService.getCached('$label')}",
                             hintStyle: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
@@ -573,7 +580,7 @@ class PrivateInfoRow extends StatelessWidget {
                                     icon: prefixIcon!,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   )
                                 : null,
                             border: OutlineInputBorder(
@@ -618,7 +625,7 @@ class PrivateInfoRow extends StatelessWidget {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white54
-                                    : Colors.grey[600],
+                                    : KormiColors.inkMuted,
                                 fontStyle: FontStyle.italic,
                               ),
                             );
@@ -632,7 +639,7 @@ class PrivateInfoRow extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                               color: isDark
                                   ? Colors.white70
-                                  : const Color(0xff000000),
+                                  : KormiColors.surfaceDark,
                             ),
                           );
                         },
@@ -661,7 +668,7 @@ class PrivateInfoRow extends StatelessWidget {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white54
-                                    : Colors.grey[600],
+                                    : KormiColors.inkMuted,
                                 fontStyle: FontStyle.italic,
                               ),
                               prefixIcon: Icon(Icons.search),
@@ -699,7 +706,9 @@ class PrivateInfoRow extends StatelessWidget {
                                 "${translationService.getCached("Select")} ${translationService.getCached('$label')}",
                             hintStyle: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
@@ -711,7 +720,7 @@ class PrivateInfoRow extends StatelessWidget {
                                     icon: prefixIcon!,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   )
                                 : null,
                             border: OutlineInputBorder(
@@ -750,7 +759,7 @@ class PrivateInfoRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: isDark
                             ? Colors.white70
-                            : const Color(0xff000000),
+                            : KormiColors.surfaceDark,
                       ),
                       readOnly: onTapEditing != null,
                       onTap: onTapEditing,
@@ -765,7 +774,7 @@ class PrivateInfoRow extends StatelessWidget {
                             "${translationService.getCached("Enter")} ${translationService.getCached('$label')}",
                         hintStyle: TextStyle(
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
@@ -777,7 +786,7 @@ class PrivateInfoRow extends StatelessWidget {
                                 icon: prefixIcon!,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               )
                             : null,
                         border: OutlineInputBorder(

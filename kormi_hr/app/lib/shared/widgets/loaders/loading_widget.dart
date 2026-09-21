@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
@@ -69,7 +70,7 @@ class LoadingWidget extends StatelessWidget {
         /// Centered card
         Center(
           child: Card(
-            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            color: isDark ? KormiColors.inkStrong : Colors.white,
             elevation: 8,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -89,7 +90,7 @@ class LoadingWidget extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: isDark ? Colors.grey[300] : Colors.black87,
+                        color: isDark ? KormiColors.border : Colors.black87,
                       ),
                     ),
                   ],
@@ -113,7 +114,7 @@ class LoadingWidget extends StatelessWidget {
             Text(
               message!,
               style: TextStyle(
-                color: isDark ? Colors.grey[300] : Colors.black87,
+                color: isDark ? KormiColors.border : Colors.black87,
                 fontSize: 14,
               ),
               textAlign: TextAlign.center,

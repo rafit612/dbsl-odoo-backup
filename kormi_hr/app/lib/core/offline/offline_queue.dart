@@ -31,7 +31,9 @@ class OfflineQueue {
   OfflineQueue._();
   static final instance = OfflineQueue._();
 
-  final ValueNotifier<List<Map<String, Object?>>> pending = ValueNotifier(const []);
+  final ValueNotifier<List<Map<String, Object?>>> pending = ValueNotifier(
+    const [],
+  );
   bool _syncing = false;
   String? _key;
   StreamSubscription<void>? _reconnect;
@@ -47,7 +49,9 @@ class OfflineQueue {
   Future<void> start() async {
     _key = await _scopeKey();
     await _load();
-    _reconnect ??= ConnectivityService.instance.onReconnected.listen((_) => sync());
+    _reconnect ??= ConnectivityService.instance.onReconnected.listen(
+      (_) => sync(),
+    );
     _timer ??= Timer.periodic(const Duration(seconds: 45), (_) {
       if (pending.value.isNotEmpty) sync();
     });
@@ -86,11 +90,16 @@ class OfflineQueue {
     await prefs.setString(key, jsonEncode(items));
   }
 
-  int get pendingPunches => pending.value.where((i) => i['kind'] == 'attendance').length;
+  int get pendingPunches =>
+      pending.value.where((i) => i['kind'] == 'attendance').length;
 
   /// Keep [payload] for later. [label] is what the user will read when it
   /// syncs ("Check-in at 09:02", "Approve time off · Rumana Akter").
-  Future<void> enqueue(String kind, Map<String, Object?> payload, {required String label}) async {
+  Future<void> enqueue(
+    String kind,
+    Map<String, Object?> payload, {
+    required String label,
+  }) async {
     final item = <String, Object?>{
       'id': _newId(),
       'kind': kind,
@@ -103,7 +112,10 @@ class OfflineQueue {
 
   static String _newId() {
     final r = Random.secure();
-    return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    return List.generate(
+      16,
+      (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
   }
 
   /// Ask before keeping something for later. True when the user agreed.
@@ -113,7 +125,9 @@ class OfflineQueue {
     required String body,
     required String action,
   }) async {
-    final ctx = (context != null && context.mounted) ? context : navigatorKey.currentContext;
+    final ctx = (context != null && context.mounted)
+        ? context
+        : navigatorKey.currentContext;
     if (ctx == null) return false;
     return await showDialog<bool>(
           context: ctx,
@@ -138,7 +152,10 @@ class OfflineQueue {
 
   /// Send everything waiting. Safe to call any time.
   Future<void> sync() async {
-    if (_syncing || pending.value.isEmpty || !ConnectivityService.instance.online.value) return;
+    if (_syncing ||
+        pending.value.isEmpty ||
+        !ConnectivityService.instance.online.value)
+      return;
     _syncing = true;
     final batch = [...pending.value];
     final keep = <Map<String, Object?>>[];
@@ -153,24 +170,43 @@ class OfflineQueue {
           if (OfflineCache.isNetworkError(e)) {
             keep.add(item);
           } else {
-            _report(item, false, odooUserMessage(e) ?? 'The server refused this.');
+            _report(
+              item,
+              false,
+              odooUserMessage(e) ?? 'The server refused this.',
+            );
           }
         }
       }
     } finally {
       // Items added while this ran are kept too.
       final sent = batch.map((i) => i['id']).toSet();
-      await _save([...keep, ...pending.value.where((i) => !sent.contains(i['id']))]);
+      await _save([
+        ...keep,
+        ...pending.value.where((i) => !sent.contains(i['id'])),
+      ]);
       _syncing = false;
     }
   }
 
-  Future<void> _syncPunches(List<Map<String, Object?>> punches, List<Map<String, Object?>> keep) async {
+  Future<void> _syncPunches(
+    List<Map<String, Object?>> punches,
+    List<Map<String, Object?>> keep,
+  ) async {
     final result = await KormiApi.offlineSync([
-      for (final p in punches) {...Map<String, Object?>.from(p['payload'] as Map), 'client_ref': p['id']},
+      for (final p in punches)
+        {
+          ...Map<String, Object?>.from(p['payload'] as Map),
+          'client_ref': p['id'],
+        },
     ]);
     if (!result.ok) {
-      const retry = {'network_error', 'server_error', 'endpoint_missing', 'bad_response'};
+      const retry = {
+        'network_error',
+        'server_error',
+        'endpoint_missing',
+        'bad_response',
+      };
       if (retry.contains(result.error)) {
         keep.addAll(punches);
       } else {
@@ -181,7 +217,9 @@ class OfflineQueue {
       return;
     }
     final byRef = {
-      for (final r in (result.data['results'] as List? ?? const []).whereType<Map>()) '${r['client_ref']}': r,
+      for (final r
+          in (result.data['results'] as List? ?? const []).whereType<Map>())
+        '${r['client_ref']}': r,
     };
     var applied = false;
     for (final p in punches) {
@@ -192,7 +230,11 @@ class OfflineQueue {
       }
       final done = r['status'] == 'applied' || r['status'] == 'duplicate';
       applied |= done;
-      _report(p, done, done ? null : '${r['message'] ?? 'Refused by the server.'}');
+      _report(
+        p,
+        done,
+        done ? null : '${r['message'] ?? 'Refused by the server.'}',
+      );
     }
     if (applied) WorkdayRefreshBus.notify();
   }
@@ -225,7 +267,10 @@ class OfflineQueue {
         case 'portal':
           kormi = await KormiApi.approveLeave(id, refuse: refuse);
         case 'notification':
-          kormi = await KormiApi.notificationsAct((p['notification_id'] as num).toInt(), refuse: refuse);
+          kormi = await KormiApi.notificationsAct(
+            (p['notification_id'] as num).toInt(),
+            refuse: refuse,
+          );
         default:
           await OdooSessionManager.callKwWithCompany({
             'model': 'hr.leave',
@@ -238,7 +283,8 @@ class OfflineQueue {
       }
     }
     if (kormi != null && !kormi.ok) {
-      if (kormi.error == 'network_error') throw const SocketException('offline');
+      if (kormi.error == 'network_error')
+        throw const SocketException('offline');
       return kormi.displayMessage;
     }
     return null;
@@ -247,8 +293,16 @@ class OfflineQueue {
   void _report(Map<String, Object?> item, bool done, String? reason) {
     final label = '${item['label']}';
     final title = done ? 'Sent to Odoo: $label' : 'Could not record: $label';
-    final body = done ? 'Your offline action has been recorded.' : (reason ?? 'The server refused it.');
-    KormiNotificationService.instance.showNow(key: 'offline-${item['id']}', title: title, body: body);
-    scaffoldMessengerKey.currentState?.showSnackBar(SnackBar(content: Text('$title\n$body')));
+    final body = done
+        ? 'Your offline action has been recorded.'
+        : (reason ?? 'The server refused it.');
+    KormiNotificationService.instance.showNow(
+      key: 'offline-${item['id']}',
+      title: title,
+      body: body,
+    );
+    scaffoldMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text('$title\n$body')),
+    );
   }
 }

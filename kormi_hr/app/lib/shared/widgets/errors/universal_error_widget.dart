@@ -167,4 +167,5 @@ class UniversalErrorWidget extends StatelessWidget {
       default:
         return 'assets/lotties/kormi/kormi_error.json';
     }
-  }}
+  }
+}

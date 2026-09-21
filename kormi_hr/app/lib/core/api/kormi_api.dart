@@ -101,11 +101,8 @@ class KormiApi {
     required String from,
     required String to,
     bool team = false,
-  }) => _call('/geo/overview', {
-    'date_from': from,
-    'date_to': to,
-    'team': team,
-  });
+  }) =>
+      _call('/geo/overview', {'date_from': from, 'date_to': to, 'team': team});
 
   /// Punches the attendance suite flagged for HR, by state.
   static Future<KormiResult> reviewList({
@@ -178,10 +175,18 @@ class KormiApi {
       _call('/recruitment/applicant', {'applicant_id': applicantId});
 
   static Future<KormiResult> recruitmentMove(int applicantId, int stageId) =>
-      _call('/recruitment/move', {'applicant_id': applicantId, 'stage_id': stageId});
+      _call('/recruitment/move', {
+        'applicant_id': applicantId,
+        'stage_id': stageId,
+      });
 
-  static Future<KormiResult> recruitmentPriority(int applicantId, int priority) =>
-      _call('/recruitment/priority', {'applicant_id': applicantId, 'priority': priority});
+  static Future<KormiResult> recruitmentPriority(
+    int applicantId,
+    int priority,
+  ) => _call('/recruitment/priority', {
+    'applicant_id': applicantId,
+    'priority': priority,
+  });
 
   static Future<KormiResult> recruitmentNote(int applicantId, String body) =>
       _call('/recruitment/note', {'applicant_id': applicantId, 'body': body});

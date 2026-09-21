@@ -39,9 +39,16 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
   /// One colour per employee, so a team map reads at a glance. Stable for an
   /// employee id, so the same person keeps their colour between loads.
   static const List<Color> _palette = [
-    Color(0xFFD71920), Color(0xFF1E88E5), Color(0xFF2E7D32), Color(0xFF8E24AA),
-    Color(0xFFEF6C00), Color(0xFF00897B), Color(0xFF5E35B1), Color(0xFFC2185B),
-    Color(0xFF3949AB), Color(0xFF7CB342),
+    KormiColors.brand,
+    Color(0xFF1E88E5),
+    KormiColors.success,
+    Color(0xFF8E24AA),
+    Color(0xFFEF6C00),
+    KormiColors.info,
+    Color(0xFF5E35B1),
+    KormiColors.danger,
+    Color(0xFF3949AB),
+    KormiColors.accent,
   ];
 
   Color _employeeColor(Object? id) {
@@ -63,7 +70,10 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
     final points = (data['points'] as List? ?? const []).cast<Map>();
     return <LatLng>[
       for (final f in fences) ?_at(f),
-      for (final p in points) ...[?_at(p['in'] as Map?), ?_at(p['out'] as Map?)],
+      for (final p in points) ...[
+        ?_at(p['in'] as Map?),
+        ?_at(p['out'] as Map?),
+      ],
       // Not the phone's own position: standing far from the office would
       // zoom the map out to fit both.
     ];
@@ -109,7 +119,9 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
     };
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(reason[fix.gps] ?? 'Your location is not available right now.'),
+        content: Text(
+          reason[fix.gps] ?? 'Your location is not available right now.',
+        ),
       ),
     );
   }
@@ -167,7 +179,11 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                for (final option in const [(1, 'Today'), (7, '7 days'), (30, '30 days')])
+                for (final option in const [
+                  (1, 'Today'),
+                  (7, '7 days'),
+                  (30, '30 days'),
+                ])
                   ChoiceChip(
                     label: Text(option.$2),
                     selected: _days == option.$1,
@@ -230,10 +246,8 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
                     point: Map<String, dynamic>.from(points[i]),
                     showName: _team,
                     dotColor: _employeeColor(points[i]['employee_id']),
-                    onTap: () => _details(
-                      Map<String, dynamic>.from(points[i]),
-                      canEdit,
-                    ),
+                    onTap: () =>
+                        _details(Map<String, dynamic>.from(points[i]), canEdit),
                   ),
                 ),
         ),
@@ -304,12 +318,7 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
                 ),
             ],
             if (_me != null)
-              Marker(
-                point: _me!,
-                width: 26,
-                height: 26,
-                child: const _MeDot(),
-              ),
+              Marker(point: _me!, width: 26, height: 26, child: const _MeDot()),
           ],
         ),
         // OpenStreetMap's tile policy requires visible attribution.
@@ -321,7 +330,10 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
               decoration: BoxDecoration(color: Color(0xCCFFFFFF)),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 10)),
+                child: Text(
+                  '© OpenStreetMap contributors',
+                  style: TextStyle(fontSize: 10),
+                ),
               ),
             ),
           ),
@@ -372,9 +384,17 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
                 style: Theme.of(sheetContext).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
-              _PlaceDetail(label: 'Check in', time: point['check_in'], place: point['in']),
+              _PlaceDetail(
+                label: 'Check in',
+                time: point['check_in'],
+                place: point['in'],
+              ),
               const SizedBox(height: 8),
-              _PlaceDetail(label: 'Check out', time: point['check_out'], place: point['out']),
+              _PlaceDetail(
+                label: 'Check out',
+                time: point['check_out'],
+                place: point['out'],
+              ),
               const SizedBox(height: 16),
               for (final kind in const ['in', 'out'])
                 if ((point[kind] as Map?)?['maps_url'] is String)
@@ -464,7 +484,9 @@ class _PointTile extends StatelessWidget {
         children: [
           _Pin(
             color: outside ? KormiColors.danger : KormiColors.success,
-            icon: outside ? Icons.wrong_location_outlined : Icons.place_outlined,
+            icon: outside
+                ? Icons.wrong_location_outlined
+                : Icons.place_outlined,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -477,7 +499,10 @@ class _PointTile extends StatelessWidget {
                       Container(
                         width: 10,
                         height: 10,
-                        decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                        decoration: BoxDecoration(
+                          color: dotColor,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                       const SizedBox(width: 6),
                     ],
@@ -508,7 +533,11 @@ class _PointTile extends StatelessWidget {
 }
 
 class _PlaceDetail extends StatelessWidget {
-  const _PlaceDetail({required this.label, required this.time, required this.place});
+  const _PlaceDetail({
+    required this.label,
+    required this.time,
+    required this.place,
+  });
 
   final String label;
   final Object? time;
@@ -543,7 +572,6 @@ class _Pin extends StatelessWidget {
     child: Icon(icon, size: 16, color: Colors.white),
   );
 }
-
 
 /// The phone's own position: a blue dot, the convention people expect.
 class _MeDot extends StatelessWidget {
@@ -586,7 +614,10 @@ class _MapButton extends StatelessWidget {
         icon: busy
             ? SizedBox.square(
                 dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: scheme.primary,
+                ),
               )
             : Icon(icon, size: 20, color: scheme.onSurface),
       ),

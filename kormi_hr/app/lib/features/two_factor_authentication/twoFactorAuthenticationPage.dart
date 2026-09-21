@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_ui.dart';
 import '../login/pages/login_layout.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
@@ -468,24 +469,17 @@ class _TotpPageState extends State<TotpPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextFormField(
-          controller: _totpController,
-          keyboardType: TextInputType.number,
-          autofillHints: const [AutofillHints.oneTimeCode],
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(6),
-          ],
+        Text(
+          'Enter the 6-digit code from your authenticator app.',
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineMedium?.copyWith(letterSpacing: 8),
-          enabled: !_loading && !_verifying,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Authentication code',
-            hintText: '000000',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
+        ),
+        const SizedBox(height: 16),
+        KormiOtpField(
+          controller: _totpController,
+          enabled: !_loading && !_verifying,
           onChanged: (value) => setState(() {
             _isButtonEnabled = value.length == 6;
             _error = null;
@@ -493,7 +487,7 @@ class _TotpPageState extends State<TotpPage> {
           validator: (value) => RegExp(r'^\d{6}$').hasMatch(value ?? '')
               ? null
               : 'Enter all six digits.',
-          onFieldSubmitted: (_) {
+          onSubmitted: (_) {
             if (!_loading && !_verifying && _isButtonEnabled) _submitTotp();
           },
         ),

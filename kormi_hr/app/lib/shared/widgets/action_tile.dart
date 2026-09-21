@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -23,11 +24,11 @@ class ActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final Color titleColor = destructive
-        ? const Color(0xFFD32F2F)
+        ? KormiColors.brand
         : (isDark ? Colors.white : Colors.black87);
     final Color iconColor = destructive
-        ? const Color(0xFFD32F2F)
-        : (isDark ? Colors.grey[400]! : Colors.grey[600]!);
+        ? KormiColors.brand
+        : (isDark ? KormiColors.borderStrong : KormiColors.inkMuted);
 
     return ListTile(
       leading: HugeIcon(icon: icon, color: iconColor),
@@ -42,7 +43,7 @@ class ActionTile extends StatelessWidget {
         subtitle,
         style: TextStyle(
           fontSize: 13,
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
         ),
       ),
       trailing: trailing ?? const Icon(Icons.chevron_right_rounded),

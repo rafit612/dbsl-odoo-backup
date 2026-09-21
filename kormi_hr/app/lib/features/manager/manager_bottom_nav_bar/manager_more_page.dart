@@ -1,168 +1,179 @@
-import '../../about/my_company_page.dart';
-import '../../recruitment/recruitment_pages.dart';
-import '../../workforce/workspaces_page.dart';
-import '../../about/about_page.dart';
 import 'package:flutter/material.dart';
-import '../../profile/pages/profile_screen.dart';
-import '../../settings/pages/settings_screen.dart';
+
 import '../../../core/api/kormi_plane.dart';
-import '../../../core/design/kormi_brand.dart';
+import '../../../core/design/kormi_tokens.dart';
+import '../../../core/design/kormi_type.dart';
+import '../../../core/design/kormi_ui.dart';
+import '../../about/about_page.dart';
+import '../../about/my_company_page.dart';
 import '../../employee/attendance/page/attendance_page.dart';
 import '../../employee/dashboard/page/dashboard_page.dart';
 import '../../employee/leave/pages/leave_page.dart';
 import '../../leave_workspace/portal_leave_page.dart';
 import '../../leave_workspace/portal_workspace.dart';
+import '../../profile/pages/profile_screen.dart';
+import '../../recruitment/recruitment_pages.dart';
+import '../../settings/pages/settings_screen.dart';
+import '../../workforce/workspaces_page.dart';
 
+/// More: three named groups instead of a stack of look-alike cards, so
+/// "my own stuff" and "the company's stuff" stop competing for the same
+/// glance.
 class ManagerMorePage extends StatelessWidget {
   const ManagerMorePage({super.key});
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(20),
-    children: [
-      const KormiGreeting(
-        title: 'Your workspace',
-        subtitle: 'The tools and preferences that keep your day running.',
-        label: 'kormiDotHRM',
-      ),
-      const SizedBox(height: 24),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.work_outline),
-          title: const Text('HR workspace'),
-          subtitle: const Text('Payroll and every HR tool in one list'),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const WorkspacesPage()),
-          ),
-        ),
-      ),
-      // A manager is an employee too. The manager shell only had team
-      // screens, so an HR or attendance officer could not check themselves
-      // in or ask for their own time off.
-      if (_selfService(context).isNotEmpty) ...[
-        Card(child: Column(children: _divided(_selfService(context)))),
-        const SizedBox(height: 12),
-      ],
-      const SizedBox(height: 12),
-      Card(
-        child: Column(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.person_outline_rounded),
-              title: const Text('My profile'),
-              subtitle: const Text('Personal details and accounts'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()),
-              ),
-            ),
-            const Divider(height: 1, indent: 20, endIndent: 20),
-            ListTile(
-              leading: const Icon(Icons.tune_rounded),
-              title: const Text('Settings'),
-              subtitle: const Text('Language and security'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 12),
-      if (KormiAccess.canViewRecruitment) ...[
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.person_search_outlined),
-            title: const Text('Recruitment'),
-            subtitle: const Text('Job positions, applications and CVs'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const RecruitmentJobsPage()),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-      ],
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.apartment_rounded),
-          title: const Text('My company'),
-          subtitle: const Text('Your company details from Odoo'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const MyCompanyPage()),
-          ),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Card(
-        child: ListTile(
-          leading: const Icon(Icons.info_outline_rounded),
-          title: const Text('About kormiDotHRM'),
-          subtitle: const Text('Dot BD Solutions and connected modules'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AboutPage()),
-          ),
-        ),
-      ),
-      const SizedBox(height: 32),
-      Center(
-        child: Text(
-          'kormiDotHRM · Dot BD Solutions Limited',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ),
-    ],
-  );
 
-  List<Widget> _selfService(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final portal = KormiAccess.usesPortalPlane;
-    return [
+    final self = <Widget>[
       if (KormiAccess.canCheckIn)
-        _tile(
+        _row(
           context,
           Icons.fingerprint_rounded,
           'My day',
           'Check in or out and see today',
+          KormiColors.success,
           () => const DashboardPage(),
         ),
       if (KormiAccess.canViewAttendance)
-        _tile(
+        _row(
           context,
           Icons.history_rounded,
           'My attendance',
           'Your own check-ins and hours',
+          KormiColors.info,
           () => portal ? const PortalAttendancePage() : AttendancePage(),
         ),
       if (KormiAccess.canRequestLeave)
-        _tile(
+        _row(
           context,
-          Icons.event_available_outlined,
+          Icons.event_available_rounded,
           'My time off',
           'Balances and your own requests',
+          KormiColors.warning,
           () => portal ? const PortalLeavePage() : LeavePage(),
         ),
     ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        KormiSpace.md,
+        KormiSpace.md,
+        KormiSpace.md,
+        KormiSpace.xxl,
+      ),
+      children: [
+        const KormiHeroPanel(
+          label: 'kormiDotHRM',
+          title: 'Your workspace',
+          subtitle: 'The tools and preferences that keep your day running.',
+        ),
+        const SizedBox(height: KormiSpace.lg),
+        if (self.isNotEmpty) ...[
+          const KormiSectionHeader(title: 'Just for you'),
+          ..._spaced(self),
+          const SizedBox(height: KormiSpace.lg),
+        ],
+        const KormiSectionHeader(title: 'Your company'),
+        ..._spaced([
+          KormiInsightRow(
+            icon: Icons.work_rounded,
+            tone: KormiColors.brand,
+            title: 'HR workspace',
+            subtitle: 'Payroll and every HR tool in one list',
+            trailing: const KormiOdooTag(),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const WorkspacesPage()),
+            ),
+          ),
+          if (KormiAccess.canViewRecruitment)
+            KormiInsightRow(
+              icon: Icons.person_search_rounded,
+              tone: KormiColors.info,
+              title: 'Recruitment',
+              subtitle: 'Job positions, applications and CVs',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const RecruitmentJobsPage()),
+              ),
+            ),
+          KormiInsightRow(
+            icon: Icons.apartment_rounded,
+            tone: KormiColors.odoo,
+            title: 'My company',
+            subtitle: 'Your company details from Odoo',
+            trailing: const KormiOdooTag(),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MyCompanyPage()),
+            ),
+          ),
+        ]),
+        const SizedBox(height: KormiSpace.lg),
+        const KormiSectionHeader(title: 'Account'),
+        ..._spaced([
+          KormiInsightRow(
+            icon: Icons.person_rounded,
+            tone: KormiColors.success,
+            title: 'My profile',
+            subtitle: 'Personal details and accounts',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            ),
+          ),
+          KormiInsightRow(
+            icon: Icons.tune_rounded,
+            tone: KormiColors.inkMuted,
+            title: 'Settings',
+            subtitle: 'Language and security',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+          ),
+          KormiInsightRow(
+            icon: Icons.info_rounded,
+            tone: KormiColors.brand,
+            title: 'About kormiDotHRM',
+            subtitle: 'Dot BD Solutions and connected modules',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AboutPage()),
+            ),
+          ),
+        ]),
+        const SizedBox(height: KormiSpace.xl),
+        Center(
+          child: Text(
+            'kormiDotHRM · Dot BD Solutions Limited',
+            style: KormiType.caption(),
+          ),
+        ),
+      ],
+    );
   }
 
-  static Widget _tile(
+  static List<Widget> _spaced(List<Widget> rows) => [
+    for (var i = 0; i < rows.length; i++) ...[
+      if (i > 0) const SizedBox(height: KormiSpace.xs),
+      rows[i],
+    ],
+  ];
+
+  static Widget _row(
     BuildContext context,
     IconData icon,
     String title,
     String subtitle,
+    Color tone,
     Widget Function() page,
-  ) => ListTile(
-    leading: Icon(icon),
-    title: Text(title),
-    subtitle: Text(subtitle),
-    trailing: const Icon(Icons.chevron_right_rounded),
+  ) => KormiInsightRow(
+    icon: icon,
+    tone: tone,
+    title: title,
+    subtitle: subtitle,
     onTap: () => Navigator.push(
       context,
       MaterialPageRoute(
@@ -173,11 +184,4 @@ class ManagerMorePage extends StatelessWidget {
       ),
     ),
   );
-
-  static List<Widget> _divided(List<Widget> tiles) => [
-    for (var i = 0; i < tiles.length; i++) ...[
-      if (i > 0) const Divider(height: 1, indent: 20, endIndent: 20),
-      tiles[i],
-    ],
-  ];
 }

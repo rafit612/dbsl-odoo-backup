@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -38,18 +39,7 @@ class WidgetTimeOffCard extends StatelessWidget {
     final lowerCaseStatus = status.toLowerCase();
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.color000000.withOpacity(.04),
-            offset: const Offset(3, 11),
-            blurRadius: 8.5,
-            spreadRadius: -3,
-          ),
-        ],
-      ),
+      decoration: KormiDecor.card,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -271,29 +261,29 @@ class WidgetTimeOffCard extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'confirm':
       case 'to approve':
-        bg = Colors.orange.withOpacity(0.15);
-        fg = Colors.orange;
+        bg = KormiColors.warning.withOpacity(0.15);
+        fg = KormiColors.warning;
         break;
 
       case 'second approval':
-        bg = Colors.orange.withOpacity(0.15);
-        fg = Colors.orange;
+        bg = KormiColors.warning.withOpacity(0.15);
+        fg = KormiColors.warning;
         break;
 
       case 'approved':
-        bg = Colors.green.withOpacity(0.15);
-        fg = Colors.green;
+        bg = KormiColors.success.withOpacity(0.15);
+        fg = KormiColors.success;
         break;
 
       case 'refused':
       case 'cancelled':
-        bg = Colors.red.withOpacity(0.15);
-        fg = Colors.red;
+        bg = KormiColors.danger.withOpacity(0.15);
+        fg = KormiColors.danger;
         break;
 
       default:
-        bg = Colors.grey.withOpacity(0.15);
-        fg = Colors.grey;
+        bg = KormiColors.inkFaint.withOpacity(0.15);
+        fg = KormiColors.inkFaint;
     }
 
     return Container(

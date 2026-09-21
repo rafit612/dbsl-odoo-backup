@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -138,7 +139,7 @@ class ReviewService {
       SnackBar(
         content: const Text('🔄 Requesting Google Play review...'),
         duration: const Duration(seconds: 2),
-        backgroundColor: Colors.blue[700],
+        backgroundColor: KormiColors.info,
       ),
     );
 

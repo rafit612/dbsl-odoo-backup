@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -182,11 +183,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           surfaceTintColor: Colors.transparent,
           leading: IconButton(
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedArrowLeft01,
-              color: isDark ? Colors.white : Colors.black,
-              size: 28,
-            ),
+            icon: const BackButtonIcon(),
             onPressed: () async {
               final canLeave = await _handleBack();
               if (canLeave) Navigator.pop(context);
@@ -212,7 +209,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -241,14 +238,18 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.grey[900],
+                                color: isDark
+                                    ? Colors.white
+                                    : KormiColors.surfaceDark,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           Divider(
                             height: 1,
-                            color: isDark ? Colors.grey[700] : Colors.grey[200],
+                            color: isDark
+                                ? KormiColors.inkBody
+                                : KormiColors.border,
                           ),
 
                           /// Editable Employee Dropdown
@@ -264,7 +265,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                       fontWeight: FontWeight.w400,
                                       color: isDark
                                           ? Colors.white70
-                                          : const Color(0xff7F7F7F),
+                                          : KormiColors.inkMuted,
                                     ),
                                   ),
 
@@ -306,7 +307,9 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                color: isDark ? Colors.grey[850] : Colors.white,
+                                color: isDark
+                                    ? KormiColors.surfaceDark
+                                    : Colors.white,
                                 child: Padding(
                                   padding: const EdgeInsets.all(16.0),
                                   child: Row(
@@ -314,8 +317,8 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                       CircleAvatar(
                                         radius: 30,
                                         backgroundColor: isDark
-                                            ? Colors.grey[100]
-                                            : Colors.grey[200],
+                                            ? KormiColors.surfaceSunk
+                                            : KormiColors.border,
                                         child:
                                             selectedEmployeeImage != null &&
                                                 selectedEmployeeImage!
@@ -372,8 +375,10 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                                           .strokeRoundedWork,
                                                       size: 14,
                                                       color: isDark
-                                                          ? Colors.grey[400]
-                                                          : Colors.grey[600],
+                                                          ? KormiColors
+                                                                .borderStrong
+                                                          : KormiColors
+                                                                .inkMuted,
                                                     ),
                                                     const SizedBox(width: 6),
                                                     Expanded(
@@ -381,7 +386,8 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                                         selectedEmployeeJob!,
                                                         style: TextStyle(
                                                           color: isDark
-                                                              ? Colors.grey[300]
+                                                              ? KormiColors
+                                                                    .border
                                                               : Colors
                                                                     .grey[600],
                                                           fontSize: 13,
@@ -407,8 +413,10 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                                           .strokeRoundedMail02,
                                                       size: 14,
                                                       color: isDark
-                                                          ? Colors.grey[400]
-                                                          : Colors.grey[600],
+                                                          ? KormiColors
+                                                                .borderStrong
+                                                          : KormiColors
+                                                                .inkMuted,
                                                     ),
                                                     const SizedBox(width: 6),
                                                     Expanded(
@@ -416,7 +424,8 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                                         selectedEmployeeEmail!,
                                                         style: TextStyle(
                                                           color: isDark
-                                                              ? Colors.grey[300]
+                                                              ? KormiColors
+                                                                    .border
                                                               : Colors
                                                                     .grey[600],
                                                           fontSize: 13,
@@ -445,8 +454,8 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                             icon: HugeIcons
                                                 .strokeRoundedCancelCircleHalfDot,
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             size: 24,
                                           ),
                                           onPressed: () {
@@ -467,7 +476,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -495,14 +504,18 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.grey[900],
+                                color: isDark
+                                    ? Colors.white
+                                    : KormiColors.surfaceDark,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           Divider(
                             height: 1,
-                            color: isDark ? Colors.grey[700] : Colors.grey[200],
+                            color: isDark
+                                ? KormiColors.inkBody
+                                : KormiColors.border,
                           ),
                           Padding(
                             padding: const EdgeInsets.all(24),
@@ -515,7 +528,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -533,7 +546,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -555,7 +568,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -583,14 +596,18 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.grey[900],
+                                color: isDark
+                                    ? Colors.white
+                                    : KormiColors.surfaceDark,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           Divider(
                             height: 1,
-                            color: isDark ? Colors.grey[700] : Colors.grey[200],
+                            color: isDark
+                                ? KormiColors.inkBody
+                                : KormiColors.border,
                           ),
                           Padding(
                             padding: const EdgeInsets.all(24),
@@ -606,7 +623,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     TranslateText(
@@ -631,8 +648,8 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                       "Extra Hours",
                                       style: TextStyle(
                                         color: isDark
-                                            ? Colors.grey[400]
-                                            : Colors.grey[600],
+                                            ? KormiColors.borderStrong
+                                            : KormiColors.inkMuted,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -697,8 +714,8 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                           elevation: 0,
                           shadowColor: Colors.transparent,
                           disabledBackgroundColor: isDark
-                              ? Colors.grey[700]!
-                              : Colors.grey[400]!,
+                              ? KormiColors.inkBody
+                              : KormiColors.borderStrong,
                         ),
                         child: TranslateText(
                           "Save Changes",

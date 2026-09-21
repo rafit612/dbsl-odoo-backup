@@ -18,7 +18,8 @@ class _MyCompanyPageState extends State<MyCompanyPage> {
 
   Future<void> _open(String target) async {
     final uri = Uri.tryParse(target);
-    if (uri == null || !['https', 'http', 'mailto', 'tel'].contains(uri.scheme)) return;
+    if (uri == null || !['https', 'http', 'mailto', 'tel'].contains(uri.scheme))
+      return;
     try {
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
         throw StateError('No application');
@@ -26,7 +27,9 @@ class _MyCompanyPageState extends State<MyCompanyPage> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open this link. Please try again.')),
+          const SnackBar(
+            content: Text('Could not open this link. Please try again.'),
+          ),
         );
       }
     }
@@ -58,7 +61,9 @@ class _MyCompanyPageState extends State<MyCompanyPage> {
                   body: 'Connect to your Odoo workplace to see them.',
                 )
               else
-                KormiCard(child: _CompanyDetails(company: company, onOpen: _open)),
+                KormiCard(
+                  child: _CompanyDetails(company: company, onOpen: _open),
+                ),
             ],
           ),
         );
@@ -90,24 +95,44 @@ class _CompanyDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.apartment_rounded, color: theme.colorScheme.primary, size: 30),
+        Icon(
+          Icons.apartment_rounded,
+          color: theme.colorScheme.primary,
+          size: 30,
+        ),
         const SizedBox(height: 12),
-        Text(company['name'] ?? 'Your company', style: theme.textTheme.titleLarge),
+        Text(
+          company['name'] ?? 'Your company',
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 4),
-        Text('From your connected Odoo database.', style: theme.textTheme.bodySmall),
+        Text(
+          'From your connected Odoo database.',
+          style: theme.textTheme.bodySmall,
+        ),
         if (company['address'] != null) ...[
           const SizedBox(height: 12),
           SelectableText(company['address']!),
         ],
         if (company['email'] != null)
-          _link(Icons.alternate_email_rounded, company['email']!, 'mailto:${company['email']}'),
+          _link(
+            Icons.alternate_email_rounded,
+            company['email']!,
+            'mailto:${company['email']}',
+          ),
         if (company['phone'] != null)
-          _link(Icons.phone_outlined, company['phone']!, 'tel:${company['phone']}'),
+          _link(
+            Icons.phone_outlined,
+            company['phone']!,
+            'tel:${company['phone']}',
+          ),
         if (website != null)
           _link(
             Icons.language_rounded,
             website,
-            website.startsWith(RegExp(r'https?://')) ? website : 'https://$website',
+            website.startsWith(RegExp(r'https?://'))
+                ? website
+                : 'https://$website',
           ),
       ],
     );

@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:hugeicons/hugeicons.dart';
-import 'package:kormi_hr/core/const/all_design.dart';
+import 'package:kormi_hr/features/employee/dashboard/page/dashboard_page.dart';
+import 'package:kormi_hr/core/routing/page_transition.dart';
+import 'package:kormi_hr/core/api/kormi_plane.dart';
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
+import 'package:kormi_hr/core/design/kormi_ui.dart';
+import 'package:kormi_hr/core/design/kormi_widgets.dart';
 import 'package:kormi_hr/features/manager/manager_dashboard/provider/manager_dashboard_provider.dart';
-import 'package:kormi_hr/widgets/managers/widget_manager_welcome_card.dart';
 import 'package:kormi_hr/widgets/managers/widget_shimmer_manager_dashboard.dart';
-import 'package:kormi_hr/widgets/widget_costoverviewcard.dart';
-import 'package:kormi_hr/widgets/widget_recentActivity.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../review/services/review_service.dart';
 
+/// Overview: the hero says who and how today looks, four tiles carry the
+/// counts, and the reports below are rows rather than a second grid — a
+/// screen should have one grid, or the eye has nowhere to rest.
 class ManagerDashboardPage extends StatefulWidget {
   final bool isTest;
   const ManagerDashboardPage({super.key, this.isTest = false});
@@ -39,178 +43,197 @@ class _ManagerDashboardPageState extends State<ManagerDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.isTest) {
-      return _buildDashboardContent(context);
-    }
-    return _buildDashboardContent(context);
-  }
-
-  Widget _buildDashboardContent(BuildContext context) {
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Consumer<ManagerDashboardProvider>(
-          builder: (context, provider, _) {
-            final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
+      body: Consumer<ManagerDashboardProvider>(
+        builder: (context, provider, _) {
+          if (provider.isInitialLoading ||
+              provider.isManagerDashboardDataLoading == false) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(horizontal: KormiSpace.md),
+              child: WidgetShimmerManagerDashboard(),
+            );
+          }
 
-            if (provider.isInitialLoading ||
-                provider.isManagerDashboardDataLoading == false) {
-              return const WidgetShimmerManagerDashboard();
-            }
+          if (provider.loadError != null &&
+              provider.dashboard.overview.totalEmployees == 0) {
+            return KormiEmpty(
+              icon: Icons.cloud_off_rounded,
+              title: 'Cannot load your dashboard',
+              body: provider.loadError!,
+              action: KormiButton(
+                label: 'Try again',
+                fullWidth: false,
+                onPressed: _onRefresh,
+              ),
+            );
+          }
 
-            return RefreshIndicator(
-              onRefresh: provider.isManagerDashboardLoading
-                  ? () async {}
-                  : _onRefresh,
-              displacement: 60,
-              edgeOffset: 0,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          final overview = provider.dashboard.overview;
+          final report = provider.dashboard.todayReport;
+          final total = overview.totalEmployees;
+          final present = overview.todayAttendance;
+          final wide = MediaQuery.sizeOf(context).width >= 800;
+
+          return RefreshIndicator(
+            onRefresh: provider.isManagerDashboardLoading
+                ? () async {}
+                : _onRefresh,
+            displacement: 60,
+            edgeOffset: 0,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                KormiSpace.md,
+                KormiSpace.md,
+                KormiSpace.md,
+                KormiSpace.xxl,
+              ),
+              children: [
+                KormiHeroPanel(
+                  label: 'Team workspace',
+                  title:
+                      'Good ${provider.dashboard.user.greetings}, '
+                      '${provider.dashboard.user.name}',
+                  subtitle: 'See how your team is doing. Keep the day moving.',
+                  trailing: _Avatar(provider: provider),
+                  // Today, at a glance. The tiles below carry the totals, so
+                  // no number appears twice on one screen.
+                  stats: [
+                    KormiHeroStat(
+                      value: '$present',
+                      label: 'Present',
+                      tone: KormiColors.accent,
+                    ),
+                    KormiHeroStat(
+                      value: '${overview.todayLeaves}',
+                      label: 'On leave',
+                    ),
+                    KormiHeroStat(
+                      value: '${report.lateCheckIns}',
+                      label: 'Late',
+                      tone: report.lateCheckIns > 0
+                          ? KormiColors.brandLift
+                          : null,
+                    ),
+                  ],
+                  // Check-in lives here rather than in a floating button that
+                  // covered the tiles; My day owns the real flow (GPS,
+                  // geofence, offline), this only opens it.
+                  action: KormiAccess.canCheckIn
+                      ? SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: KormiColors.inkStrong,
+                              shape: const StadiumBorder(),
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            onPressed: () => Navigator.push(
+                              context,
+                              dynamicRoute(context, const DashboardPage()),
+                            ),
+                            icon: const Icon(Icons.fingerprint_rounded),
+                            label: const Text('Check in / out'),
+                          ),
+                        )
+                      : null,
+                ),
+                if (total > 0) ...[
+                  const SizedBox(height: KormiSpace.md),
+                  Container(
+                    padding: const EdgeInsets.all(KormiSpace.md),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: KormiRadius.allLg,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
+                    child: KormiMeter(
+                      label: 'Attendance today',
+                      value: present / total,
+                      valueLabel: '$present of $total in',
+                    ),
+                  ),
+                ],
+                const SizedBox(height: KormiSpace.lg),
+                const KormiSectionHeader(title: 'Team at a glance'),
+                KormiTileGrid(
+                  wide: wide,
                   children: [
-                    const SizedBox(height: 20),
-                    WidgetManagerWelcomeCard(
-                      wishText:
-                          "Good ${provider.dashboard.user.greetings}, ${provider.dashboard.user.name}",
-                      subText:
-                          "See how your team is doing. Keep the day moving.",
-                      wishTextFontSize: 16,
-                      subTextFontSize: 14,
-                      provider: provider,
-                      isDarkTheme: isDarkTheme,
+                    KormiStatTile(
+                      icon: Icons.groups_rounded,
+                      value: '$total',
+                      label: 'Employees',
+                      caption: 'On the payroll',
+                      tone: KormiColors.info,
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      "Team at a glance",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                    KormiStatTile(
+                      icon: Icons.fact_check_rounded,
+                      value: '${overview.leaveRequests}',
+                      label: 'Approvals',
+                      caption: 'Waiting for you',
+                      tone: KormiColors.brand,
                     ),
-
-                    const SizedBox(height: 15),
-                    StaggeredGrid.count(
-                      crossAxisCount: MediaQuery.sizeOf(context).width >= 800
-                          ? 4
-                          : 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      children: [
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            count: provider.dashboard.overview.totalEmployees
-                                .toString(),
-                            title: "Employees",
-                            subtitle: "Total Employees",
-                            color: AppColors.Color43B75D,
-                            icon: HugeIcons.strokeRoundedUserMultiple,
-                            isDarkTheme: isDarkTheme,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            count: provider.dashboard.overview.todayAttendance
-                                .toString(),
-                            title: "Present today",
-                            subtitle: "Daily attendance",
-                            color: AppColors.color007AFF,
-                            icon: HugeIcons.strokeRoundedUserCheck01,
-                            isDarkTheme: isDarkTheme,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            isDarkTheme: isDarkTheme,
-                            count: provider.dashboard.overview.todayLeaves
-                                .toString(),
-                            title: "Leaves",
-                            subtitle: "Away today",
-
-                            color: AppColors.colorF30B0B,
-                            icon: HugeIcons.strokeRoundedUserRemove01,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            isDarkTheme: isDarkTheme,
-                            count: provider.dashboard.overview.leaveRequests
-                                .toString(),
-                            title: "Approvals",
-                            subtitle:
-                                "${provider.dashboard.overview.leaveRequests} Leave requests",
-
-                            color: AppColors.Color009688,
-                            icon: HugeIcons.strokeRoundedDocumentValidation,
-                          ),
-                        ),
-                      ],
+                    KormiStatTile(
+                      icon: Icons.mark_email_unread_rounded,
+                      value: '${report.newLeaveRequestsForToday}',
+                      label: 'New requests',
+                      caption: 'Arrived today',
+                      tone: KormiColors.warning,
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      "Today's Reports",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 15),
-                    StaggeredGrid.count(
-                      crossAxisCount: MediaQuery.sizeOf(context).width >= 800
-                          ? 4
-                          : 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      children: [
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 2,
-                          child: WidgetRecentActivity(
-                            isDarkTheme: isDarkTheme,
-                            title: "Late Check-ins",
-                            subtitle:
-                                "${provider.dashboard.todayReport.lateCheckIns} Late check-ins",
-                            color: AppColors.colorFFCC00,
-                            icon: HugeIcons.strokeRoundedAlert02,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 2,
-                          child: WidgetRecentActivity(
-                            isDarkTheme: isDarkTheme,
-                            title: "Payslip",
-                            subtitle: " payslip Generated",
-                            color: AppColors.color009688,
-                            icon: HugeIcons.strokeRoundedInvoice01,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 2,
-                          child: WidgetRecentActivity(
-                            isDarkTheme: isDarkTheme,
-                            title: "Leave request",
-                            subtitle:
-                                "${provider.dashboard.todayReport.newLeaveRequestsForToday} new Leave requests",
-                            color: AppColors.colorC03355,
-                            icon: HugeIcons.strokeRoundedInvoice01,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
+                    KormiStatTile(
+                      icon: Icons.running_with_errors_rounded,
+                      value: '${report.lateCheckIns}',
+                      label: 'Late check-ins',
+                      caption: 'So far today',
+                      tone: KormiColors.danger,
                     ),
                   ],
                 ),
-              ),
-            );
-          },
-        ),
+                const SizedBox(height: KormiSpace.lg),
+                const KormiSectionHeader(title: 'From your Odoo'),
+                const KormiInsightRow(
+                  icon: Icons.receipt_long_rounded,
+                  tone: KormiColors.odoo,
+                  title: 'Payroll',
+                  subtitle: 'Payslips are issued and kept in Odoo',
+                  trailing: KormiOdooTag(),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.provider});
+
+  final ManagerDashboardProvider provider;
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = provider.userImageBytes;
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+      ),
+      child: CircleAvatar(
+        radius: 22,
+        backgroundColor: Colors.white.withValues(alpha: 0.12),
+        foregroundColor: Colors.white,
+        backgroundImage: bytes != null && bytes.isNotEmpty
+            ? MemoryImage(bytes)
+            : null,
+        child: bytes == null || bytes.isEmpty
+            ? const Icon(Icons.person_outline_rounded)
+            : null,
       ),
     );
   }

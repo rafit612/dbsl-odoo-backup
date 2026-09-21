@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -27,8 +28,12 @@ class SwitchAccountWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color subtitleColor = isDark ? Colors.grey[400]! : Colors.grey[600]!;
-    final Color iconColor = isDark ? Colors.grey[400]! : Colors.grey[600]!;
+    final Color subtitleColor = isDark
+        ? KormiColors.borderStrong
+        : KormiColors.inkMuted;
+    final Color iconColor = isDark
+        ? KormiColors.borderStrong
+        : KormiColors.inkMuted;
 
     return Consumer<SessionService>(
       builder: (context, sessionService, child) {
@@ -125,7 +130,7 @@ class SwitchAccountWidget extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
             ),
           ),
         ],
@@ -146,12 +151,14 @@ class SwitchAccountWidget extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         color: isCurrent
-            ? (isDark ? Colors.blue[900]!.withOpacity(0.3) : Colors.blue[50])
-            : (isDark ? Colors.grey[800] : Colors.grey[50]),
+            ? (isDark
+                  ? KormiColors.info.withOpacity(0.3)
+                  : KormiColors.infoSoft)
+            : (isDark ? KormiColors.surfaceRaisedDark : KormiColors.surface),
         border: Border.all(
           color: isCurrent
-              ? (isDark ? Colors.blue[700]! : Colors.blue[300]!)
-              : (isDark ? Colors.grey[700]! : Colors.grey[200]!),
+              ? (isDark ? KormiColors.info : KormiColors.info)
+              : (isDark ? KormiColors.inkBody : KormiColors.border),
           width: isCurrent ? 2 : 1,
         ),
       ),
@@ -174,7 +181,7 @@ class SwitchAccountWidget extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.blue[700] : Colors.blue[600],
+                  color: isDark ? KormiColors.info : KormiColors.info,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -202,7 +209,7 @@ class SwitchAccountWidget extends StatelessWidget {
             Text(
               account['database'] ?? 'Unknown Database',
               style: TextStyle(
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
                 fontSize: 12,
               ),
             ),
@@ -214,13 +221,13 @@ class SwitchAccountWidget extends StatelessWidget {
                   Icon(
                     Icons.warning_amber_rounded,
                     size: 12,
-                    color: Colors.orange[600],
+                    color: KormiColors.warning,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     'Needs re-authentication',
                     style: TextStyle(
-                      color: Colors.orange[600],
+                      color: KormiColors.warning,
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                     ),
@@ -416,7 +423,9 @@ class SwitchAccountWidget extends StatelessWidget {
         ),
         content: Text(
           'Are you sure you want to remove ${account['userName']} from your saved accounts?',
-          style: TextStyle(color: isDark ? Colors.grey[300] : Colors.grey[700]),
+          style: TextStyle(
+            color: isDark ? KormiColors.border : KormiColors.inkBody,
+          ),
         ),
         actions: [
           TextButton(
@@ -424,14 +433,14 @@ class SwitchAccountWidget extends StatelessWidget {
             child: Text(
               'Cancel',
               style: TextStyle(
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
               ),
             ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red[600],
+              backgroundColor: KormiColors.danger,
               foregroundColor: Colors.white,
             ),
             child: const Text('Remove'),
@@ -473,7 +482,7 @@ class SwitchAccountWidget extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isDark ? Colors.grey[600]! : Colors.grey[300]!,
+          color: isDark ? KormiColors.inkMuted : KormiColors.border,
           width: 2,
         ),
       ),
@@ -521,11 +530,11 @@ class SwitchAccountWidget extends StatelessWidget {
       fadeInDuration: const Duration(milliseconds: 200),
       placeholder: (context, url) {
         return Container(
-          color: isDark ? Colors.grey[700] : Colors.grey[100],
+          color: isDark ? KormiColors.inkBody : KormiColors.surfaceSunk,
           child: HugeIcon(
             icon: HugeIcons.strokeRoundedUser,
             size: 20,
-            color: isDark ? Colors.grey[400] : Colors.grey[600],
+            color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
           ),
         );
       },
@@ -544,14 +553,14 @@ class SwitchAccountWidget extends StatelessWidget {
     if (userName != null && userName.isNotEmpty) {
       final initials = _getUserInitials(userName);
       return Container(
-        color: isDark ? Colors.grey[700] : Colors.grey[100],
+        color: isDark ? KormiColors.inkBody : KormiColors.surfaceSunk,
         child: Center(
           child: Text(
             initials,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.grey[300] : Colors.grey[700],
+              color: isDark ? KormiColors.border : KormiColors.inkBody,
             ),
           ),
         ),
@@ -559,11 +568,11 @@ class SwitchAccountWidget extends StatelessWidget {
     }
 
     return Container(
-      color: isDark ? Colors.grey[700] : Colors.grey[100],
+      color: isDark ? KormiColors.inkBody : KormiColors.surfaceSunk,
       child: HugeIcon(
         icon: HugeIcons.strokeRoundedUser,
         size: 20,
-        color: isDark ? Colors.grey[400] : Colors.grey[600],
+        color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
       ),
     );
   }
@@ -572,7 +581,7 @@ class SwitchAccountWidget extends StatelessWidget {
     return HugeIcon(
       icon: HugeIcons.strokeRoundedUserCircle02,
       size: 35,
-      color: isDark ? Colors.grey[400] : Colors.grey[600],
+      color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
     );
   }
 
@@ -728,13 +737,13 @@ class SwitchAccountWidget extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.red.shade50,
+                color: KormiColors.dangerSoft,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.error_outline_rounded,
                 size: 24,
-                color: Colors.red.shade400,
+                color: KormiColors.danger,
               ),
             ),
             const SizedBox(width: 12),

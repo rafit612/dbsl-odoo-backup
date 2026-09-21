@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
@@ -99,7 +100,7 @@ class _WidgetManagerTimeOffAddPageState
                     suggestionItemBuilder: (context, emp) {
                       return ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: Colors.grey.shade200,
+                          backgroundColor: KormiColors.border,
                           child: emp.imageBytes != null
                               ? ClipOval(
                                   child: Image.memory(
@@ -194,7 +195,7 @@ class _WidgetManagerTimeOffAddPageState
                     suggestionItemBuilder: (context, lt) {
                       return ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: Colors.blue.shade100,
+                          backgroundColor: KormiColors.infoSoft,
                           child: Text(
                             lt.name.isNotEmpty ? lt.name[0].toUpperCase() : '?',
                             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -392,7 +393,7 @@ class _WidgetManagerTimeOffAddPageState
                                           child: const Icon(
                                             Icons.close,
                                             size: 18,
-                                            color: Colors.red,
+                                            color: KormiColors.danger,
                                           ),
                                         ),
                                       ],

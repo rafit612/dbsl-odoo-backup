@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -182,11 +183,7 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           surfaceTintColor: Colors.transparent,
           leading: IconButton(
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedArrowLeft01,
-              color: isDark ? Colors.white : Colors.black,
-              size: 28,
-            ),
+            icon: const BackButtonIcon(),
             onPressed: () => _handleBackNavigation(context),
           ),
           title: BlocBuilder<AttendanceFormBloc, AttendanceFormState>(
@@ -257,7 +254,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                     tooltip: catchTranslate(context, 'Edit Attendance'),
                     icon: HugeIcon(
                       icon: HugeIcons.strokeRoundedPencilEdit02,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: isDark
+                          ? KormiColors.borderStrong
+                          : KormiColors.inkMuted,
                     ),
                   );
                 }
@@ -326,7 +325,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -387,7 +388,7 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                                 fontWeight: FontWeight.bold,
                                                 color: isDark
                                                     ? Colors.white
-                                                    : const Color(0xFF1A1A1A),
+                                                    : KormiColors.surfaceDark,
                                               ),
                                             ),
                                             const SizedBox(height: 2),
@@ -405,8 +406,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                                       icon: HugeIcons
                                                           .strokeRoundedNewJob,
                                                       color: isDark
-                                                          ? Colors.grey[400]
-                                                          : Colors.grey[700],
+                                                          ? KormiColors
+                                                                .borderStrong
+                                                          : KormiColors.inkBody,
                                                       size: 14,
                                                     ),
                                                     const SizedBox(width: 4),
@@ -433,8 +435,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                                       icon: HugeIcons
                                                           .strokeRoundedMail02,
                                                       color: isDark
-                                                          ? Colors.grey[400]
-                                                          : Colors.grey[700],
+                                                          ? KormiColors
+                                                                .borderStrong
+                                                          : KormiColors.inkBody,
                                                       size: 14,
                                                     ),
                                                     SizedBox(width: 5),
@@ -465,7 +468,7 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                 Divider(
                                   color: isDark
                                       ? Colors.white.withOpacity(0.1)
-                                      : Colors.grey.shade200,
+                                      : KormiColors.border,
                                   thickness: 1,
                                   height: 1,
                                 ),
@@ -480,8 +483,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "Check In",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -510,8 +513,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "Check Out",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -540,8 +543,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "Worked Hours",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -570,8 +573,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "Extra Hours",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -602,7 +605,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                           Container(
                             margin: const EdgeInsets.only(bottom: 24),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.grey[850] : Colors.white,
+                              color: isDark
+                                  ? KormiColors.surfaceDark
+                                  : Colors.white,
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
@@ -626,7 +631,7 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                       fontWeight: FontWeight.bold,
                                       color: isDark
                                           ? Colors.white
-                                          : const Color(0xFF1A1A1A),
+                                          : KormiColors.surfaceDark,
                                     ),
                                   ),
                                   const SizedBox(height: 20),
@@ -638,8 +643,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         "Mode",
                                         style: TextStyle(
                                           color: isDark
-                                              ? Colors.grey[400]
-                                              : Colors.grey[600],
+                                              ? KormiColors.borderStrong
+                                              : KormiColors.inkMuted,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -665,8 +670,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         "IP Address",
                                         style: TextStyle(
                                           color: isDark
-                                              ? Colors.grey[400]
-                                              : Colors.grey[600],
+                                              ? KormiColors.borderStrong
+                                              : KormiColors.inkMuted,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -692,8 +697,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         "Browser",
                                         style: TextStyle(
                                           color: isDark
-                                              ? Colors.grey[400]
-                                              : Colors.grey[600],
+                                              ? KormiColors.borderStrong
+                                              : KormiColors.inkMuted,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -719,8 +724,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         "Localisation",
                                         style: TextStyle(
                                           color: isDark
-                                              ? Colors.grey[400]
-                                              : Colors.grey[600],
+                                              ? KormiColors.borderStrong
+                                              : KormiColors.inkMuted,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -751,8 +756,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "GPS Coordinates",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -826,7 +831,9 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                             Container(
                               margin: const EdgeInsets.only(bottom: 24),
                               decoration: BoxDecoration(
-                                color: isDark ? Colors.grey[850] : Colors.white,
+                                color: isDark
+                                    ? KormiColors.surfaceDark
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
@@ -850,7 +857,7 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         fontWeight: FontWeight.bold,
                                         color: isDark
                                             ? Colors.white
-                                            : const Color(0xFF1A1A1A),
+                                            : KormiColors.surfaceDark,
                                       ),
                                     ),
                                     const SizedBox(height: 20),
@@ -862,8 +869,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "Mode",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -889,8 +896,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "IP Address",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -916,8 +923,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "Browser",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -943,8 +950,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                           "Localisation",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -974,8 +981,8 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                             "GPS Coordinates",
                                             style: TextStyle(
                                               color: isDark
-                                                  ? Colors.grey[400]
-                                                  : Colors.grey[600],
+                                                  ? KormiColors.borderStrong
+                                                  : KormiColors.inkMuted,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),

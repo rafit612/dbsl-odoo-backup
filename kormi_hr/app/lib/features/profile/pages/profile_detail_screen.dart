@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -177,7 +178,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
             height: 4,
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: isDark ? Colors.grey[700] : Colors.grey[300],
+              color: isDark ? KormiColors.inkBody : KormiColors.border,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -204,7 +205,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           Divider(
             height: 1,
             thickness: 1,
-            color: isDark ? Colors.grey[800] : Colors.grey[200],
+            color: isDark ? KormiColors.surfaceRaisedDark : KormiColors.border,
           ),
           InkWell(
             onTap: () {
@@ -391,7 +392,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       barrierDismissible: false,
       builder: (ctx) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: isDark ? const Color(0xFF212121) : Colors.white,
+        backgroundColor: isDark ? KormiColors.surfaceRaisedDark : Colors.white,
         elevation: 8,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
@@ -404,11 +405,11 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 decoration: BoxDecoration(
                   color: isDark
                       ? Colors.white.withOpacity(0.12)
-                      : const Color(0xFF1E88E5).withOpacity(0.1),
+                      : KormiColors.info.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: LoadingAnimationWidget.fourRotatingDots(
-                  color: isDark ? Colors.white : const Color(0xFF1E88E5),
+                  color: isDark ? Colors.white : KormiColors.info,
                   size: 32,
                 ),
               ),
@@ -417,14 +418,16 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 message,
                 style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.grey[900],
+                  color: isDark ? Colors.white : KormiColors.surfaceDark,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Please wait while we process your request',
                 style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  color: isDark
+                      ? KormiColors.borderStrong
+                      : KormiColors.inkMuted,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -481,7 +484,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           }
 
           return AlertDialog(
-            backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+            backgroundColor: isDark ? KormiColors.surfaceDark : Colors.white,
             surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -574,7 +577,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   zipController.dispose();
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor: isDark ? Colors.grey[400] : Colors.grey[700],
+                  foregroundColor: isDark
+                      ? KormiColors.borderStrong
+                      : KormiColors.inkBody,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -833,7 +838,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
         return StatefulBuilder(
           builder: (ctx, setDlg) {
             return AlertDialog(
-              backgroundColor: isDark ? Colors.grey[850] : Colors.white,
+              backgroundColor: isDark ? KormiColors.surfaceDark : Colors.white,
               surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -879,8 +884,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                                 'No companies found',
                                 style: TextStyle(
                                   color: isDark
-                                      ? Colors.grey[400]
-                                      : Colors.grey[600],
+                                      ? KormiColors.borderStrong
+                                      : KormiColors.inkMuted,
                                 ),
                               ),
                             )
@@ -890,8 +895,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                                 height: .01,
                                 thickness: .01,
                                 color: isDark
-                                    ? Colors.grey[800]
-                                    : Colors.grey[200],
+                                    ? KormiColors.surfaceRaisedDark
+                                    : KormiColors.border,
                               ),
                               itemBuilder: (ctx, i) {
                                 final c = companies[i];
@@ -979,7 +984,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           labelText,
           style: TextStyle(
             fontFamily: TextStyle(fontWeight: FontWeight.w400).fontFamily,
-            color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+            color: isDark ? Colors.white70 : KormiColors.inkMuted,
           ),
         ),
         const SizedBox(height: 8),
@@ -1029,7 +1034,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: isDark ? const Color(0xFF2A2A2A) : const Color(0xffF8FAFB),
+          color: isDark ? KormiColors.surfaceRaisedDark : KormiColors.surface,
           border: Border.all(color: Colors.transparent, width: 1),
         ),
         child: Padding(
@@ -1050,8 +1055,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                       fontWeight: FontWeight.w600,
                     ).fontFamily,
                     color: displayValue == 'Not set'
-                        ? (isDark ? Colors.grey[500] : Colors.grey[500])
-                        : (isDark ? Colors.white70 : const Color(0xff000000)),
+                        ? (isDark ? KormiColors.inkFaint : KormiColors.inkFaint)
+                        : (isDark ? Colors.white70 : KormiColors.surfaceDark),
                     fontStyle: displayValue == 'Not set'
                         ? FontStyle.italic
                         : FontStyle.normal,
@@ -1086,8 +1091,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   color: isDark
-                      ? const Color(0xFF2A2A2A)
-                      : const Color(0xffF8FAFB),
+                      ? KormiColors.surfaceRaisedDark
+                      : KormiColors.surface,
                   border: Border.all(
                     color: hasFocus
                         ? Theme.of(context).primaryColor
@@ -1120,7 +1125,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                             ).fontFamily,
                             color: isDark
                                 ? Colors.white70
-                                : const Color(0xff000000),
+                                : KormiColors.surfaceDark,
                             fontSize: 14,
                             height: 1.2,
                             letterSpacing: 0.0,
@@ -1139,8 +1144,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                                 fontWeight: FontWeight.w600,
                               ).fontFamily,
                               color: isDark
-                                  ? Colors.grey[500]
-                                  : Colors.grey[500],
+                                  ? KormiColors.inkFaint
+                                  : KormiColors.inkFaint,
                               fontStyle: FontStyle.italic,
                               fontSize: 14,
                               height: 1.2,
@@ -1228,7 +1233,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           child: Text(
             errorMessage,
             style: TextStyle(
-              color: Colors.red[400],
+              color: KormiColors.danger,
               fontSize: 12,
               fontWeight: FontWeight.w400,
             ),
@@ -1295,7 +1300,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: isDark ? Colors.grey[600]! : Colors.grey[300]!,
+                      color: isDark ? KormiColors.inkMuted : KormiColors.border,
                       width: 3,
                     ),
                     boxShadow: [
@@ -1323,7 +1328,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                           color: Theme.of(context).primaryColor,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: isDark ? Colors.grey[900]! : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             width: 3,
                           ),
                           boxShadow: [
@@ -1356,7 +1363,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                   style: TextStyle(
                     fontSize: _rs(context, 15),
                     fontWeight: FontWeight.w400,
-                    color: isDark ? Colors.grey[400] : Colors.grey[800],
+                    color: isDark
+                        ? KormiColors.borderStrong
+                        : KormiColors.surfaceRaisedDark,
                     letterSpacing: 0.1,
                   ),
                   textAlign: TextAlign.center,
@@ -1400,10 +1409,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
             onPressed: () async {
               await _handleBack();
             },
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedArrowLeft01,
-              color: isDark ? Colors.white : Colors.black,
-            ),
+            icon: const BackButtonIcon(),
           ),
           actions: [
             /// Pending sync action (visible when there are queued updates)
@@ -1450,7 +1456,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                       letterSpacing: 0.2,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: isDark
+                          ? KormiColors.borderStrong
+                          : KormiColors.inkMuted,
                     ),
                   ),
                 ),
@@ -1485,9 +1493,9 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
               ),
             ),
           ],
-          backgroundColor: isDark ? Colors.grey[900]! : Colors.white,
+          backgroundColor: isDark ? KormiColors.surfaceDark : Colors.white,
         ),
-        backgroundColor: isDark ? Colors.grey[900]! : Colors.white,
+        backgroundColor: isDark ? KormiColors.surfaceDark : Colors.white,
         body: Consumer<ProfileProvider>(
           builder: (context, provider, child) {
             /// Prefer cached data; avoid shimmer when offline
@@ -1503,7 +1511,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                         const Icon(
                           Icons.wifi_off_rounded,
                           size: 40,
-                          color: Colors.grey,
+                          color: KormiColors.inkFaint,
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -1546,13 +1554,13 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? const Color(0xFF2A2A2A)
-                                : const Color(0xFFFFF3CD),
+                                ? KormiColors.surfaceRaisedDark
+                                : KormiColors.warningSoft,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: isDark
                                   ? Colors.white12
-                                  : const Color(0xFFFFEEBA),
+                                  : KormiColors.warningSoft,
                             ),
                           ),
                           child: Row(
@@ -1562,7 +1570,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                                 size: 18,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xFF856404),
+                                    : KormiColors.warning,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -1572,7 +1580,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                                     fontSize: 12.5,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xFF856404),
+                                        : KormiColors.warning,
                                   ),
                                 ),
                               ),
@@ -1635,8 +1643,10 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
                             const SizedBox(height: 16),
                             // 19.0 has no res.partner.mobile; don't offer a row
                             // whose edits could never be saved.
-                            if (context.watch<ProfileProvider>().hasMobileField) ...[
-                            _buildCustomTextField(
+                            if (context
+                                .watch<ProfileProvider>()
+                                .hasMobileField) ...[
+                              _buildCustomTextField(
                                 context,
                                 'Mobile',
                                 userData['mobile']?.toString(),

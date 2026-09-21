@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -16,13 +17,13 @@ class AppShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: Colors.grey.shade300,
-      highlightColor: Colors.grey.shade100,
+      baseColor: KormiColors.border,
+      highlightColor: KormiColors.surfaceSunk,
       child: Container(
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: Colors.grey,
+          color: KormiColors.inkFaint,
           borderRadius: borderRadius,
         ),
       ),
@@ -98,8 +99,8 @@ class WidgetTimeOffCardShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: Colors.grey.shade300,
-      highlightColor: Colors.grey.shade100,
+      baseColor: KormiColors.border,
+      highlightColor: KormiColors.surfaceSunk,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(

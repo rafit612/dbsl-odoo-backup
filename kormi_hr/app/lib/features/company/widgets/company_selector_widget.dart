@@ -245,9 +245,7 @@ class _CompanySwitcherState extends State<_CompanySwitcher> {
       }
       if (!(_allowedIds.length ==
               widget.provider.selectedAllowedCompanyIds.length &&
-          _allowedIds.containsAll(
-            widget.provider.selectedAllowedCompanyIds,
-          ))) {
+          _allowedIds.containsAll(widget.provider.selectedAllowedCompanyIds))) {
         await widget.provider.setAllowedCompanies(_allowedIds.toList());
         changed = true;
       }
@@ -309,8 +307,7 @@ class _CompanySwitcherState extends State<_CompanySwitcher> {
                   // Odoo requires the active company to be allowed.
                   _allowedIds.add(_activeId);
                 }),
-          onAllowedChanged:
-              _applying || (company['id'] as int) == _activeId
+          onAllowedChanged: _applying || (company['id'] as int) == _activeId
               ? null
               : (value) => setState(() {
                   value == true

@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dropdown_search/dropdown_search.dart';
@@ -93,12 +94,12 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
           },
           child: Scaffold(
             backgroundColor: Theme.of(context).brightness == Brightness.dark
-                ? Colors.grey[900]
-                : Colors.grey[50],
+                ? KormiColors.surfaceDark
+                : KormiColors.surface,
             appBar: AppBar(
               backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.grey[900]
-                  : Colors.grey[50],
+                  ? KormiColors.surfaceDark
+                  : KormiColors.surface,
               title: BlocBuilder<WorkInfoBloc, WorkInfoState>(
                 builder: (context, state) {
                   return Text(
@@ -113,13 +114,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                 },
               ),
               leading: IconButton(
-                icon: HugeIcon(
-                  icon: HugeIcons.strokeRoundedArrowLeft01,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                  size: 28,
-                ),
+                icon: const BackButtonIcon(),
                 onPressed: () async {
                   final state = context.read<WorkInfoBloc>().state;
 
@@ -144,7 +139,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                         tooltip: translationService.getCached('Edit Employee'),
                         icon: HugeIcon(
                           icon: HugeIcons.strokeRoundedPencilEdit02,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                          color: isDark
+                              ? KormiColors.borderStrong
+                              : KormiColors.inkMuted,
                         ),
                       );
                     }
@@ -181,7 +178,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                           Container(
                             margin: const EdgeInsets.only(bottom: 24),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.grey[850] : Colors.white,
+                              color: isDark
+                                  ? KormiColors.surfaceDark
+                                  : Colors.white,
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
@@ -200,7 +199,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                             Container(
                               margin: const EdgeInsets.only(bottom: 24),
                               decoration: BoxDecoration(
-                                color: isDark ? Colors.grey[850] : Colors.white,
+                                color: isDark
+                                    ? KormiColors.surfaceDark
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
@@ -219,7 +220,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                           Container(
                             margin: const EdgeInsets.only(bottom: 24),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.grey[850] : Colors.white,
+                              color: isDark
+                                  ? KormiColors.surfaceDark
+                                  : Colors.white,
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
@@ -238,7 +241,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                             Container(
                               margin: const EdgeInsets.only(bottom: 24),
                               decoration: BoxDecoration(
-                                color: isDark ? Colors.grey[850] : Colors.white,
+                                color: isDark
+                                    ? KormiColors.surfaceDark
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
@@ -287,8 +292,8 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                                   elevation: 0,
                                   shadowColor: Colors.transparent,
                                   disabledBackgroundColor: isDark
-                                      ? Colors.grey[700]!
-                                      : Colors.grey[400]!,
+                                      ? KormiColors.inkBody
+                                      : KormiColors.borderStrong,
                                 ),
                                 child: TranslateText(
                                   "Save Changes",
@@ -352,14 +357,14 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : Colors.grey[900],
+                color: isDark ? Colors.white : KormiColors.surfaceDark,
                 letterSpacing: -0.3,
               ),
             ),
           ),
           Divider(
             height: 1,
-            color: isDark ? Colors.grey[700] : Colors.grey[200],
+            color: isDark ? KormiColors.inkBody : KormiColors.border,
           ),
           Padding(
             padding: const EdgeInsets.all(24.0),
@@ -370,7 +375,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                   'Work Address',
                   style: TextStyle(
                     fontWeight: FontWeight.w400,
-                    color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                    color: isDark ? Colors.white70 : KormiColors.inkMuted,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -387,7 +392,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                           "${translationService.getCached("Select")} ${translationService.getCached("Employee")}",
                           style: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                         );
@@ -401,7 +408,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? Colors.white70
-                              : const Color(0xff000000),
+                              : KormiColors.surfaceDark,
                         ),
                       );
                     },
@@ -428,7 +435,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                           hintText: "Search Employee",
                           hintStyle: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                           prefixIcon: Icon(Icons.search),
@@ -502,7 +511,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                 TranslateText(
                   'Work Location',
                   style: TextStyle(
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: isDark
+                        ? KormiColors.borderStrong
+                        : KormiColors.inkMuted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -541,7 +552,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                color: isDark ? Colors.white : KormiColors.surfaceDark,
               ),
             ),
             const SizedBox(height: 20),
@@ -556,7 +567,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                     TranslateText(
                       "Work Address",
                       style: TextStyle(
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        color: isDark
+                            ? KormiColors.borderStrong
+                            : KormiColors.inkMuted,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -572,7 +585,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                     TranslateText(
                       "Work Location",
                       style: TextStyle(
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        color: isDark
+                            ? KormiColors.borderStrong
+                            : KormiColors.inkMuted,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -621,14 +636,14 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : Colors.grey[900],
+                color: isDark ? Colors.white : KormiColors.surfaceDark,
                 letterSpacing: -0.3,
               ),
             ),
           ),
           Divider(
             height: 1,
-            color: isDark ? Colors.grey[700] : Colors.grey[200],
+            color: isDark ? KormiColors.inkBody : KormiColors.border,
           ),
           Padding(
             padding: const EdgeInsets.all(24.0),
@@ -639,7 +654,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                   'Attendance',
                   style: TextStyle(
                     fontWeight: FontWeight.w400,
-                    color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                    color: isDark ? Colors.white70 : KormiColors.inkMuted,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -679,7 +694,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                color: isDark ? Colors.white : KormiColors.surfaceDark,
               ),
             ),
             const SizedBox(height: 20),
@@ -689,7 +704,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                 TranslateText(
                   "Attendance",
                   style: TextStyle(
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: isDark
+                        ? KormiColors.borderStrong
+                        : KormiColors.inkMuted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -736,14 +753,14 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : Colors.grey[900],
+                color: isDark ? Colors.white : KormiColors.surfaceDark,
                 letterSpacing: -0.3,
               ),
             ),
           ),
           Divider(
             height: 1,
-            color: isDark ? Colors.grey[700] : Colors.grey[200],
+            color: isDark ? KormiColors.inkBody : KormiColors.border,
           ),
           Padding(
             padding: const EdgeInsets.all(24.0),
@@ -754,7 +771,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                   'Working Hours',
                   style: TextStyle(
                     fontWeight: FontWeight.w400,
-                    color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                    color: isDark ? Colors.white70 : KormiColors.inkMuted,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -781,7 +798,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                 TranslateText(
                   'Timezone',
                   style: TextStyle(
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: isDark
+                        ? KormiColors.borderStrong
+                        : KormiColors.inkMuted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -818,7 +837,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                color: isDark ? Colors.white : KormiColors.surfaceDark,
               ),
             ),
             const SizedBox(height: 20),
@@ -832,7 +851,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                     TranslateText(
                       "Working Hours",
                       style: TextStyle(
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        color: isDark
+                            ? KormiColors.borderStrong
+                            : KormiColors.inkMuted,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -860,7 +881,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                     TranslateText(
                       "Timezone",
                       style: TextStyle(
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        color: isDark
+                            ? KormiColors.borderStrong
+                            : KormiColors.inkMuted,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -890,7 +913,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
       hintText: label,
       hintStyle: TextStyle(
         fontWeight: FontWeight.w400,
-        color: isDark ? Colors.white54 : Colors.grey[600],
+        color: isDark ? Colors.white54 : KormiColors.inkMuted,
         fontStyle: FontStyle.italic,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -993,8 +1016,12 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
     double? width,
     required bool isDark,
   }) {
-    final baseColor = isDark ? Colors.grey[800]! : Colors.grey[300]!;
-    final highlightColor = isDark ? Colors.grey[700]! : Colors.grey[100]!;
+    final baseColor = isDark
+        ? KormiColors.surfaceRaisedDark
+        : KormiColors.border;
+    final highlightColor = isDark
+        ? KormiColors.inkBody
+        : KormiColors.surfaceSunk;
 
     return Shimmer.fromColors(
       baseColor: baseColor,

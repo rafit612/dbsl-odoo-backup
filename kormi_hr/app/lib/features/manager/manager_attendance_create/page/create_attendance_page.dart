@@ -1,4 +1,6 @@
-import '../../manager_attendance_form/bloc/attendance_form_bloc.dart' show AttendanceFormBloc;
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
+import '../../manager_attendance_form/bloc/attendance_form_bloc.dart'
+    show AttendanceFormBloc;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -313,11 +315,7 @@ class CreateAttendanceView extends StatelessWidget {
         elevation: 0,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         leading: IconButton(
-          icon: HugeIcon(
-            icon: HugeIcons.strokeRoundedArrowLeft01,
-            color: isDark ? Colors.white : Colors.black,
-            size: 28,
-          ),
+          icon: const BackButtonIcon(),
           onPressed: () => Navigator.pop(context),
         ),
         title: TranslateText(
@@ -372,7 +370,9 @@ class CreateAttendanceView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -402,7 +402,7 @@ class CreateAttendanceView extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white
-                                        : Colors.grey[900],
+                                        : KormiColors.surfaceDark,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -410,8 +410,8 @@ class CreateAttendanceView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? Colors.grey[700]
-                                    : Colors.grey[200],
+                                    ? KormiColors.inkBody
+                                    : KormiColors.border,
                               ),
                               if (!state.isEmployeeSelect)
                                 Padding(
@@ -426,7 +426,7 @@ class CreateAttendanceView extends StatelessWidget {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 10),
@@ -460,7 +460,7 @@ class CreateAttendanceView extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     color: isDark
-                                        ? Colors.grey[850]
+                                        ? KormiColors.surfaceDark
                                         : Colors.white,
                                     child: Padding(
                                       padding: const EdgeInsets.all(16.0),
@@ -471,8 +471,8 @@ class CreateAttendanceView extends StatelessWidget {
                                             backgroundColor:
                                                 Theme.of(context).brightness ==
                                                     Brightness.dark
-                                                ? Colors.grey[100]
-                                                : Colors.grey[200],
+                                                ? KormiColors.surfaceSunk
+                                                : KormiColors.border,
                                             child:
                                                 state.employeeImage != null &&
                                                     state
@@ -531,7 +531,8 @@ class CreateAttendanceView extends StatelessWidget {
                                                               .strokeRoundedWork,
                                                           size: 14,
                                                           color: isDark
-                                                              ? Colors.grey[400]
+                                                              ? KormiColors
+                                                                    .borderStrong
                                                               : Colors
                                                                     .grey[600],
                                                         ),
@@ -572,7 +573,8 @@ class CreateAttendanceView extends StatelessWidget {
                                                               .strokeRoundedMail02,
                                                           size: 14,
                                                           color: isDark
-                                                              ? Colors.grey[400]
+                                                              ? KormiColors
+                                                                    .borderStrong
                                                               : Colors
                                                                     .grey[600],
                                                         ),
@@ -618,8 +620,8 @@ class CreateAttendanceView extends StatelessWidget {
                                                   icon: HugeIcons
                                                       .strokeRoundedCancelCircleHalfDot,
                                                   color: isDark
-                                                      ? Colors.grey[400]
-                                                      : Colors.grey[600],
+                                                      ? KormiColors.borderStrong
+                                                      : KormiColors.inkMuted,
                                                   size: 24,
                                                 ),
                                                 onPressed: () {
@@ -645,7 +647,9 @@ class CreateAttendanceView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -675,7 +679,7 @@ class CreateAttendanceView extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white
-                                        : Colors.grey[900],
+                                        : KormiColors.surfaceDark,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -683,8 +687,8 @@ class CreateAttendanceView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? Colors.grey[700]
-                                    : Colors.grey[200],
+                                    ? KormiColors.inkBody
+                                    : KormiColors.border,
                               ),
                               Padding(
                                 padding: const EdgeInsets.all(24),
@@ -697,7 +701,7 @@ class CreateAttendanceView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
 
@@ -721,7 +725,7 @@ class CreateAttendanceView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -746,7 +750,9 @@ class CreateAttendanceView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -776,7 +782,7 @@ class CreateAttendanceView extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white
-                                        : Colors.grey[900],
+                                        : KormiColors.surfaceDark,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -784,8 +790,8 @@ class CreateAttendanceView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? Colors.grey[700]
-                                    : Colors.grey[200],
+                                    ? KormiColors.inkBody
+                                    : KormiColors.border,
                               ),
                               Padding(
                                 padding: const EdgeInsets.all(24),
@@ -801,7 +807,7 @@ class CreateAttendanceView extends StatelessWidget {
                                             fontWeight: FontWeight.w400,
                                             color: isDark
                                                 ? Colors.white70
-                                                : const Color(0xff7F7F7F),
+                                                : KormiColors.inkMuted,
                                           ),
                                         ),
                                         TranslateText(
@@ -829,8 +835,8 @@ class CreateAttendanceView extends StatelessWidget {
                                           "Extra Hours",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -858,7 +864,7 @@ class CreateAttendanceView extends StatelessWidget {
                                             fontWeight: FontWeight.w400,
                                             color: isDark
                                                 ? Colors.white70
-                                                : const Color(0xff7F7F7F),
+                                                : KormiColors.inkMuted,
                                           ),
                                         ),
                                         TranslateText(
@@ -890,7 +896,7 @@ class CreateAttendanceView extends StatelessWidget {
                                             fontWeight: FontWeight.w400,
                                             color: isDark
                                                 ? Colors.white70
-                                                : const Color(0xff7F7F7F),
+                                                : KormiColors.inkMuted,
                                           ),
                                         ),
                                         TranslateText(
@@ -956,8 +962,8 @@ class CreateAttendanceView extends StatelessWidget {
                                   elevation: 0,
                                   shadowColor: Colors.transparent,
                                   disabledBackgroundColor: isDark
-                                      ? Colors.grey[700]!
-                                      : Colors.grey[400]!,
+                                      ? KormiColors.inkBody
+                                      : KormiColors.borderStrong,
                                 ),
                                 icon: HugeIcon(
                                   icon: HugeIcons.strokeRoundedNoteAdd,

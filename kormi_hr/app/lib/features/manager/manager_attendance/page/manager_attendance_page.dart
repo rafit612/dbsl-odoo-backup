@@ -220,14 +220,18 @@ class _ManagerAttendancePageState extends State<ManagerAttendancePage> {
                       ),
                       const SizedBox(height: 10),
                       Expanded(
+                        // No card around the list: the month groups are
+                        // cards themselves, and a card inside a card drew
+                        // the double border the redesign removes.
                         child: Card(
-                          color: Theme.of(context).colorScheme.surface,
-                          elevation: 1,
+                          color: Colors.transparent,
+                          elevation: 0,
+                          margin: EdgeInsets.zero,
+                          shape: const RoundedRectangleBorder(
+                            side: BorderSide.none,
+                          ),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
+                            padding: EdgeInsets.zero,
                             child: RefreshIndicator(
                               onRefresh: provider.refreshPage,
                               child: ListView(
@@ -382,21 +386,28 @@ class _RecursiveGroupViewState extends State<_RecursiveGroupView> {
       itemBuilder: (context, index) {
         final g = groups[index];
         return Container(
-          margin: const EdgeInsets.symmetric(vertical: 4),
+          margin: const EdgeInsets.symmetric(vertical: 5),
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.colorE5E7EB, width: 1),
-            borderRadius: BorderRadius.circular(8),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+            borderRadius: BorderRadius.circular(16),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
-              tilePadding: EdgeInsets.symmetric(horizontal: 8),
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 2,
+              ),
               childrenPadding: EdgeInsets.symmetric(horizontal: 8),
 
               title: Text(
                 '${g.label} (${g.count})',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: expandedIndexes.contains(index)
                       ? AppColors.appColor

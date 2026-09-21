@@ -1,17 +1,19 @@
-import '../../../workforce/live_workdays.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:hugeicons/hugeicons.dart';
-import 'package:kormi_hr/core/const/all_design.dart';
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
+import 'package:kormi_hr/core/design/kormi_type.dart';
+import 'package:kormi_hr/core/design/kormi_ui.dart';
+import 'package:kormi_hr/core/design/kormi_widgets.dart';
 import 'package:kormi_hr/widgets/shimmer_widgets/shimmer_dashboard.dart';
-import 'package:kormi_hr/widgets/widget_checkin_card.dart';
-import 'package:kormi_hr/widgets/widget_costoverviewcard.dart';
-import 'package:kormi_hr/widgets/widget_recentActivity.dart';
-import 'package:kormi_hr/widgets/widget_welcomecard.dart';
 import 'package:provider/provider.dart';
+
 import '../../../review/services/review_service.dart';
+import '../../../workforce/live_workdays.dart';
 import '../provider/dashboard_provider.dart';
 
+/// My day: the clock state first, because that is the one thing an employee
+/// opens the app to check, then balances and recent activity.
 class DashboardPage extends StatefulWidget {
   final bool isTest;
   const DashboardPage({super.key, this.isTest = false});
@@ -38,216 +40,237 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.isTest) {
-      return _buildDashboardContent(context);
-    }
-    return _buildDashboardContent(context);
-  }
-
-  Widget _buildDashboardContent(BuildContext context) {
-    final bool isDarkTheme = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Consumer<DashboardProvider>(
-          builder: (context, provider, _) {
-            final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
+      body: Consumer<DashboardProvider>(
+        builder: (context, provider, _) {
+          final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
+          if (provider.isDashboardLoading ||
+              provider.isDashboardNewDataLoading == false) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: KormiSpace.md),
+              child: DashboardShimmer(isDarkTheme: isDarkTheme),
+            );
+          }
+          final data = provider.dashboard;
+          final checkedIn = provider.isAttendanceCheckedIn;
+          final wide = MediaQuery.sizeOf(context).width >= 800;
 
-            if (provider.isDashboardLoading ||
-                provider.isDashboardNewDataLoading == false) {
-              return DashboardShimmer(isDarkTheme: isDarkTheme);
-            }
-            final data = provider.dashboard;
-            return RefreshIndicator(
-              onRefresh: _onRefresh,
-              displacement: 60,
-              edgeOffset: 0,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (provider.loadError != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: MaterialBanner(
-                          content: Text(provider.loadError!),
-                          actions: [
-                            TextButton(
-                              onPressed: _onRefresh,
-                              child: const Text('Retry'),
+          return RefreshIndicator(
+            onRefresh: _onRefresh,
+            displacement: 60,
+            edgeOffset: 0,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                KormiSpace.md,
+                KormiSpace.md,
+                KormiSpace.md,
+                KormiSpace.xxl,
+              ),
+              children: [
+                if (provider.loadError != null) ...[
+                  MaterialBanner(
+                    content: Text(provider.loadError!),
+                    actions: [
+                      TextButton(
+                        onPressed: _onRefresh,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: KormiSpace.sm),
+                ],
+                KormiHeroPanel(
+                  label: 'My day',
+                  title: 'Good ${data.greetings}, ${data.userName}',
+                  subtitle: 'A clear view of your time, leave and activity.',
+                  trailing: _Avatar(bytes: provider.userImageBytes),
+                  stats: [
+                    KormiHeroStat(
+                      value: checkedIn ? 'In' : 'Out',
+                      label: checkedIn
+                          ? (provider.checkInn ?? 'Checked in')
+                          : 'Not checked in',
+                      tone: checkedIn
+                          ? KormiColors.accent
+                          : KormiColors.brandLift,
+                    ),
+                    KormiHeroStat(
+                      value: data.leaveBalance.toStringAsFixed(0),
+                      label: 'Leave days',
+                    ),
+                    KormiHeroStat(
+                      value: '${data.leaveRequestCount}',
+                      label: 'Requests',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: KormiSpace.md),
+                Container(
+                  padding: const EdgeInsets.all(KormiSpace.md),
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    borderRadius: KormiRadius.allLg,
+                    border: Border.all(color: scheme.outlineVariant),
+                    boxShadow: KormiShadow.subtle,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color:
+                              (checkedIn
+                                      ? KormiColors.success
+                                      : KormiColors.inkMuted)
+                                  .withValues(alpha: 0.12),
+                          borderRadius: KormiRadius.allMd,
+                        ),
+                        child: Icon(
+                          checkedIn
+                              ? Icons.fingerprint_rounded
+                              : Icons.schedule_rounded,
+                          color: checkedIn
+                              ? KormiColors.success
+                              : KormiColors.inkMuted,
+                        ),
+                      ),
+                      const SizedBox(width: KormiSpace.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              checkedIn ? 'Checked in' : 'Ready for your day',
+                              style: KormiType.bodyStrong(
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            Text(
+                              checkedIn
+                                  ? 'Since ${provider.checkInn ?? ''}'
+                                  : provider.currentTime,
+                              style: KormiType.caption(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    const SizedBox(height: 20),
-                    WelcomeCard(
-                      wishText: "Good ${data.greetings}, ${data.userName}",
-                      subText: "A clear view of your time, leave and activity.",
-                      wishTextFontSize: 16,
-                      subTextFontSize: 14,
-                      provider: provider,
-                      isDarkTheme: isDarkTheme,
-                    ),
-                    const SizedBox(height: 10),
-                    if (!widget.isTest) const LiveWorkdays(),
-                    const SizedBox(height: 12),
-                    WidgetCheckInCard(
-                      isDarkTheme: isDarkTheme,
-                      text: provider.isAttendanceCheckedIn
-                          ? "Checked in"
-                          : "Ready for your day",
-                      subtext: provider.isAttendanceCheckedIn
-                          ? (provider.checkInn ?? "")
-                          : provider.currentTime,
-                      color: AppColors.Color4E4E4E,
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      "At a glance",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0,
+                      KormiStatusPill(
+                        label: checkedIn ? 'On the clock' : 'Off the clock',
+                        tone: checkedIn ? KormiTone.success : KormiTone.neutral,
                       ),
-                      overflow: TextOverflow.ellipsis,
+                    ],
+                  ),
+                ),
+                if (!widget.isTest) ...[
+                  const SizedBox(height: KormiSpace.sm),
+                  const LiveWorkdays(),
+                ],
+                const SizedBox(height: KormiSpace.lg),
+                const KormiSectionHeader(title: 'At a glance'),
+                KormiTileGrid(
+                  wide: wide,
+                  children: [
+                    KormiStatTile(
+                      icon: Icons.timelapse_rounded,
+                      value: data.yesterdayWorkingHours.toStringAsFixed(1),
+                      label: 'Hours',
+                      caption: 'Worked yesterday',
+                      tone: KormiColors.info,
                     ),
-
-                    const SizedBox(height: 15),
-                    StaggeredGrid.count(
-                      crossAxisCount: MediaQuery.sizeOf(context).width >= 800
-                          ? 4
-                          : 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      children: [
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            count:
-                                "${data.yesterdayWorkingHours.toStringAsFixed(2)} hrs",
-                            title: "Working hours",
-                            subtitle: "Yesterday",
-                            color: AppColors.Color0095FF,
-                            icon: HugeIcons.strokeRoundedClock01,
-                            isDarkTheme: isDarkTheme,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            isDarkTheme: isDarkTheme,
-                            count:
-                                "${data.leaveBalance.toStringAsFixed(0)} Days",
-                            title: "Leave",
-                            subtitle: "Leave Balance",
-                            color: AppColors.Color9C27B0,
-                            icon: HugeIcons.strokeRoundedCalendar04,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            isDarkTheme: isDarkTheme,
-                            count: data.leaveRequestCount.toString(),
-                            title: "Requests",
-                            subtitle: "Leave Requests",
-                            color: AppColors.ColorFF9800,
-                            icon: HugeIcons.strokeRoundedAlertCircle,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            isDarkTheme: isDarkTheme,
-                            count: data.nextLeaveDate != null
-                                ? "${data.nextLeaveDate}"
-                                : 'No upcoming leave',
-                            title: "Next leave",
-                            subtitle: "Upcoming time off",
-                            color: AppColors.colorC03355,
-                            icon: HugeIcons.strokeRoundedProfile,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 1,
-                          child: WidgetQuickOverview(
-                            isDarkTheme: isDarkTheme,
-                            count: "",
-                            title: "Payslip",
-                            subtitle: "Available to download",
-                            color: AppColors.Color009688,
-                            icon: HugeIcons.strokeRoundedInvoice01,
-                          ),
-                        ),
-                      ],
+                    KormiStatTile(
+                      icon: Icons.event_available_rounded,
+                      value: data.leaveBalance.toStringAsFixed(0),
+                      label: 'Leave left',
+                      caption: 'Days in balance',
+                      tone: KormiColors.success,
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      "Recent Activity",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                    KormiStatTile(
+                      icon: Icons.pending_actions_rounded,
+                      value: '${data.leaveRequestCount}',
+                      label: 'Requests',
+                      caption: 'Yours, this year',
+                      tone: KormiColors.warning,
                     ),
-                    const SizedBox(height: 15),
-                    StaggeredGrid.count(
-                      crossAxisCount: MediaQuery.sizeOf(context).width >= 800
-                          ? 4
-                          : 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      children: [
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 2,
-                          child: WidgetRecentActivity(
-                            isDarkTheme: isDarkTheme,
-                            title: data.recentLeave != null
-                                ? data.recentLeave!.holidayStatusName
-                                : "No Recent Leave",
-                            subtitle: data.recentLeave != null
-                                ? "Your Leave request ${provider.getLeaveStatusText(data.recentLeave!.state)}"
-                                : "No recent leave activity",
-                            color: data.recentLeave != null
-                                ? AppColors.colorC03355
-                                : Colors.grey,
-                            icon: HugeIcons.strokeRoundedCalendar04,
-                            statusText: data.recentLeave != null
-                                ? provider.getLeaveStatusText(
-                                    data.recentLeave!.state,
-                                  )
-                                : "",
-                            statusColor: data.recentLeave != null
-                                ? provider.getLeaveStatusColor(
-                                    data.recentLeave!.state,
-                                  )
-                                : Colors.grey,
-                          ),
-                        ),
-                        StaggeredGridTile.fit(
-                          crossAxisCellCount: 2,
-                          child: WidgetRecentActivity(
-                            isDarkTheme: isDarkTheme,
-                            statusText: "sss",
-                            statusColor: Colors.green,
-                            title: "Payslip",
-                            subtitle: "Your Pay slip is on processing",
-                            color: AppColors.Color009688,
-                            icon: HugeIcons.strokeRoundedInvoice01,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
+                    KormiStatTile(
+                      icon: Icons.flight_takeoff_rounded,
+                      value: data.nextLeaveDate ?? '—',
+                      label: 'Next leave',
+                      caption: data.nextLeaveDate == null
+                          ? 'Nothing booked'
+                          : 'Upcoming time off',
+                      tone: KormiColors.brand,
                     ),
                   ],
                 ),
-              ),
-            );
-          },
-        ),
+                const SizedBox(height: KormiSpace.lg),
+                const KormiSectionHeader(title: 'Recent activity'),
+                KormiInsightRow(
+                  icon: Icons.event_note_rounded,
+                  tone: data.hasRecentLeave
+                      ? KormiColors.brand
+                      : KormiColors.inkMuted,
+                  title: data.recentLeaveTitle,
+                  subtitle: data.recentLeaveSubtitle,
+                  trailing: data.hasRecentLeave
+                      ? KormiStatusPill(
+                          label: provider.getLeaveStatusText(data.stateText),
+                          tone: _leaveTone(data.stateText),
+                        )
+                      : null,
+                ),
+                const SizedBox(height: KormiSpace.xs),
+                const KormiInsightRow(
+                  icon: Icons.receipt_long_rounded,
+                  tone: KormiColors.info,
+                  title: 'Payslips',
+                  subtitle: 'Issued and stored in your Odoo',
+                  trailing: KormiOdooTag(),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
+
+  /// Odoo's leave states, mapped to the four tones the pill knows.
+  KormiTone _leaveTone(String state) => switch (state) {
+    'validate' || 'validate1' => KormiTone.success,
+    'refuse' => KormiTone.danger,
+    'confirm' => KormiTone.warning,
+    _ => KormiTone.neutral,
+  };
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.bytes});
+
+  final Uint8List? bytes;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(2),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+    ),
+    child: CircleAvatar(
+      radius: 22,
+      backgroundColor: Colors.white.withValues(alpha: 0.12),
+      foregroundColor: Colors.white,
+      backgroundImage: bytes != null && bytes!.isNotEmpty
+          ? MemoryImage(bytes!)
+          : null,
+      child: bytes == null || bytes!.isEmpty
+          ? const Icon(Icons.person_outline_rounded)
+          : null,
+    ),
+  );
 }

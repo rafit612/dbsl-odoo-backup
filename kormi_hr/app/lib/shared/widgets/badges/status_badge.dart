@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Reusable status badge widget for displaying states with colors
@@ -28,13 +29,13 @@ class StatusBadge extends StatelessWidget {
       case 'draft':
         return StatusBadgeStyle(
           label: 'Draft',
-          color: Colors.grey,
+          color: KormiColors.inkFaint,
           icon: Icons.edit_outlined,
         );
       case 'waiting':
         return StatusBadgeStyle(
           label: 'Waiting',
-          color: Colors.orange,
+          color: KormiColors.warning,
           icon: Icons.hourglass_empty,
         );
       case 'confirmed':
@@ -42,69 +43,72 @@ class StatusBadge extends StatelessWidget {
           label: 'Waiting',
 
           /// Odoo shows 'confirmed' state as 'Waiting'
-          color: Colors.orange,
+          color: KormiColors.warning,
           icon: Icons.hourglass_empty,
         );
       case 'assigned':
         return StatusBadgeStyle(
           label: 'Ready',
-          color: Colors.blue,
+          color: KormiColors.info,
           icon: Icons.assignment_turned_in_outlined,
         );
       case 'done':
         return StatusBadgeStyle(
           label: 'Done',
-          color: Colors.green,
+          color: KormiColors.success,
           icon: Icons.check_circle,
         );
       case 'cancel':
       case 'cancelled':
         return StatusBadgeStyle(
           label: 'Cancelled',
-          color: Colors.red,
+          color: KormiColors.danger,
           icon: Icons.cancel_outlined,
         );
       default:
-        return StatusBadgeStyle(label: state, color: Colors.grey);
+        return StatusBadgeStyle(label: state, color: KormiColors.inkFaint);
     }
   }
 
   static StatusBadgeStyle _getOrderStyle(String state) {
     switch (state.toLowerCase()) {
       case 'draft':
-        return StatusBadgeStyle(label: 'Draft', color: Colors.grey);
+        return StatusBadgeStyle(label: 'Draft', color: KormiColors.inkFaint);
       case 'sent':
-        return StatusBadgeStyle(label: 'Sent', color: Colors.blue);
+        return StatusBadgeStyle(label: 'Sent', color: KormiColors.info);
       case 'sale':
-        return StatusBadgeStyle(label: 'Sale Order', color: Colors.green);
+        return StatusBadgeStyle(
+          label: 'Sale Order',
+          color: KormiColors.success,
+        );
       case 'done':
-        return StatusBadgeStyle(label: 'Done', color: Colors.green);
+        return StatusBadgeStyle(label: 'Done', color: KormiColors.success);
       case 'cancel':
-        return StatusBadgeStyle(label: 'Cancelled', color: Colors.red);
+        return StatusBadgeStyle(label: 'Cancelled', color: KormiColors.danger);
       default:
-        return StatusBadgeStyle(label: state, color: Colors.grey);
+        return StatusBadgeStyle(label: state, color: KormiColors.inkFaint);
     }
   }
 
   static StatusBadgeStyle _getInvoiceStyle(String state) {
     switch (state.toLowerCase()) {
       case 'draft':
-        return StatusBadgeStyle(label: 'Draft', color: Colors.grey);
+        return StatusBadgeStyle(label: 'Draft', color: KormiColors.inkFaint);
       case 'posted':
-        return StatusBadgeStyle(label: 'Posted', color: Colors.blue);
+        return StatusBadgeStyle(label: 'Posted', color: KormiColors.info);
       case 'paid':
-        return StatusBadgeStyle(label: 'Paid', color: Colors.green);
+        return StatusBadgeStyle(label: 'Paid', color: KormiColors.success);
       case 'cancel':
-        return StatusBadgeStyle(label: 'Cancelled', color: Colors.red);
+        return StatusBadgeStyle(label: 'Cancelled', color: KormiColors.danger);
       default:
-        return StatusBadgeStyle(label: state, color: Colors.grey);
+        return StatusBadgeStyle(label: state, color: KormiColors.inkFaint);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final badgeStyle =
-        style ?? StatusBadgeStyle(label: status, color: Colors.grey);
+        style ?? StatusBadgeStyle(label: status, color: KormiColors.inkFaint);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

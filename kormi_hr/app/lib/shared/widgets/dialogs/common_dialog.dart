@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -51,7 +52,7 @@ class CommonDialog extends StatelessWidget {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      backgroundColor: isDark ? KormiColors.inkStrong : Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -70,7 +71,7 @@ class CommonDialog extends StatelessWidget {
                     child: HugeIcon(
                       icon: icon ?? [],
                       size: 26,
-                      color: destructivePrimary ? Colors.red : primary,
+                      color: destructivePrimary ? KormiColors.danger : primary,
                     ),
                   ),
                 ),
@@ -93,7 +94,7 @@ class CommonDialog extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.35,
-                    color: isDark ? Colors.grey[300] : Colors.grey[700],
+                    color: isDark ? KormiColors.border : KormiColors.inkBody,
                   ),
                 ),
               ],
@@ -105,18 +106,24 @@ class CommonDialog extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: (destructivePrimary ? Colors.red : primary)
-                            .withOpacity(0.1),
+                        color:
+                            (destructivePrimary ? KormiColors.danger : primary)
+                                .withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: (destructivePrimary ? Colors.red : primary)
-                              .withOpacity(0.2),
+                          color:
+                              (destructivePrimary
+                                      ? KormiColors.danger
+                                      : primary)
+                                  .withOpacity(0.2),
                         ),
                       ),
                       child: HugeIcon(
                         icon: icon ?? [],
                         size: 20,
-                        color: destructivePrimary ? Colors.red : primary,
+                        color: destructivePrimary
+                            ? KormiColors.danger
+                            : primary,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -140,7 +147,7 @@ class CommonDialog extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.35,
-                    color: isDark ? Colors.grey[300] : Colors.grey[700],
+                    color: isDark ? KormiColors.border : KormiColors.inkBody,
                   ),
                 ),
               ],
@@ -154,7 +161,9 @@ class CommonDialog extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: inputHint ?? 'Placeholder',
                   filled: true,
-                  fillColor: isDark ? Colors.grey[850] : Colors.grey[50],
+                  fillColor: isDark
+                      ? KormiColors.surfaceDark
+                      : KormiColors.surface,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
@@ -162,7 +171,7 @@ class CommonDialog extends StatelessWidget {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
+                      color: isDark ? KormiColors.inkBody : KormiColors.border,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
@@ -182,10 +191,12 @@ class CommonDialog extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         side: BorderSide(
-                          color: isDark ? Colors.grey[600]! : Colors.grey[300]!,
+                          color: isDark
+                              ? KormiColors.inkMuted
+                              : KormiColors.border,
                         ),
                         backgroundColor: isDark
-                            ? const Color(0xFF1E1E1E)
+                            ? KormiColors.inkStrong
                             : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -195,7 +206,7 @@ class CommonDialog extends StatelessWidget {
                       child: Text(
                         secondaryLabel!,
                         style: TextStyle(
-                          color: isDark ? Colors.grey[300] : Colors.black87,
+                          color: isDark ? KormiColors.border : Colors.black87,
                         ),
                       ),
                     ),

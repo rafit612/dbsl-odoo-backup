@@ -36,7 +36,12 @@ class _ReviewPageState extends State<ReviewPage> {
     });
   }
 
-  Future<void> _act(Map row, String action, {String? checkIn, String? checkOut}) async {
+  Future<void> _act(
+    Map row,
+    String action, {
+    String? checkIn,
+    String? checkOut,
+  }) async {
     final result = await KormiApi.reviewAct(
       row['id'] as int,
       action,
@@ -48,7 +53,9 @@ class _ReviewPageState extends State<ReviewPage> {
       SnackBar(
         content: Text(
           result.ok
-              ? (action == 'approve' ? 'Approved as recorded' : 'Attendance corrected')
+              ? (action == 'approve'
+                    ? 'Approved as recorded'
+                    : 'Attendance corrected')
               : result.message ?? 'Could not update this attendance.',
         ),
       ),
@@ -167,7 +174,11 @@ String _show(Object? server) {
   return local == null ? '—' : kormiShortDateTime(local);
 }
 
-Future<DateTime?> _pick(BuildContext context, String title, DateTime initial) async {
+Future<DateTime?> _pick(
+  BuildContext context,
+  String title,
+  DateTime initial,
+) async {
   final day = await showDatePicker(
     context: context,
     helpText: title,
@@ -211,18 +222,26 @@ class _ReviewCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('${row['employee_name']}', style: theme.textTheme.titleSmall),
+                child: Text(
+                  '${row['employee_name']}',
+                  style: theme.textTheme.titleSmall,
+                ),
               ),
               if (reason.isNotEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: KormiColors.danger.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     reason,
-                    style: theme.textTheme.labelSmall?.copyWith(color: KormiColors.danger),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: KormiColors.danger,
+                    ),
                   ),
                 ),
             ],

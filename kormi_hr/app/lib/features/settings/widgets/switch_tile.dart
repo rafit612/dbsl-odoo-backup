@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:kormi_hr/shared/widgets/toggles/mobo_toggle.dart';
@@ -25,7 +26,7 @@ class SwitchTile extends StatelessWidget {
     return ListTile(
       leading: HugeIcon(
         icon: icon,
-        color: isDark ? Colors.grey[400] : Colors.grey[600],
+        color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
       ),
       title: Text(
         title,
@@ -38,7 +39,7 @@ class SwitchTile extends StatelessWidget {
         subtitle,
         style: TextStyle(
           fontSize: 13,
-          color: isDark ? Colors.grey[400] : Colors.grey[600],
+          color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
         ),
       ),
       trailing: MoboToggle(value: value, onChanged: onChanged),

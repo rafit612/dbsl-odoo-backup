@@ -88,7 +88,9 @@ class _WorkspaceShortcutsState extends State<WorkspaceShortcuts> {
                 .whereType<Map>()
                 .map((e) => Map<String, dynamic>.from(e))
                 .toList();
-      final keys = widget.group == ShortcutGroup.attendance ? _attendanceKeys : _timeOffKeys;
+      final keys = widget.group == ShortcutGroup.attendance
+          ? _attendanceKeys
+          : _timeOffKeys;
       int rank(Map<String, dynamic> e) {
         final key = '${e['key']}';
         final i = keys.indexOf(key);
@@ -98,14 +100,23 @@ class _WorkspaceShortcutsState extends State<WorkspaceShortcuts> {
       final picked = entries.where((e) {
         final key = '${e['key']}';
         return keys.contains(key) ||
-            (widget.group == ShortcutGroup.attendance && key.startsWith('report_'));
+            (widget.group == ShortcutGroup.attendance &&
+                key.startsWith('report_'));
       }).toList()..sort((a, b) => rank(a).compareTo(rank(b)));
 
       final chips = <(IconData, String, VoidCallback)>[
         if (widget.group == ShortcutGroup.attendance) ...[
           if (KormiAccess.canViewTeamAttendance)
-            (Icons.timer_outlined, 'Working today', () => _push(const LiveWorkdaysPage())),
-          (Icons.map_outlined, 'Attendance map', () => _push(const AttendanceMapPage())),
+            (
+              Icons.timer_outlined,
+              'Working today',
+              () => _push(const LiveWorkdaysPage()),
+            ),
+          (
+            Icons.map_outlined,
+            'Attendance map',
+            () => _push(const AttendanceMapPage()),
+          ),
           // Reports read everyone's attendance: internal team rights only.
           if (!KormiAccess.usesPortalPlane && KormiAccess.canViewTeamAttendance)
             (
@@ -120,7 +131,11 @@ class _WorkspaceShortcutsState extends State<WorkspaceShortcuts> {
             ),
         ],
         for (final e in picked)
-          (workspaceIcon(e), '${e['label']}', () => _push(workspaceDestination(e))),
+          (
+            workspaceIcon(e),
+            '${e['label']}',
+            () => _push(workspaceDestination(e)),
+          ),
       ];
       if (chips.isEmpty) return const SizedBox.shrink();
       return SizedBox(

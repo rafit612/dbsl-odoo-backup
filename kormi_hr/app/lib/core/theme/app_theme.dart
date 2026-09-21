@@ -42,6 +42,20 @@ class AppTheme {
       surfaceContainerLow: dark
           ? const Color(0xFF23332B)
           : const Color(0xFFEEF3F0),
+      // fromSeed derives these from the red seed, which made every stat box,
+      // menu and container quietly pink. Neutral grey-greens instead.
+      surfaceContainer: dark
+          ? const Color(0xFF1E2B27)
+          : const Color(0xFFF1F5F3),
+      surfaceContainerHigh: dark
+          ? const Color(0xFF243330)
+          : const Color(0xFFECF1EE),
+      surfaceContainerHighest: dark
+          ? const Color(0xFF2A3A35)
+          : const Color(0xFFE6ECE8),
+      // Material 3 tints raised surfaces with the primary colour; with a
+      // red primary that is a pink wash on dialogs, sheets and menus.
+      surfaceTint: Colors.transparent,
       outline: dark ? KormiColors.inkMutedDark : KormiColors.inkMuted,
       outlineVariant: border,
       error: dark ? const Color(0xFFFFA6AE) : KormiColors.danger,
@@ -98,6 +112,10 @@ class AppTheme {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
     );
+    // Redesign v2: things you press are pills, things that hold content are
+    // rounded rectangles. One rule, applied by the theme, so every screen —
+    // including the ones not rewritten yet — follows it.
+    const pill = StadiumBorder();
     OutlineInputBorder inputBorder(Color c) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: c),
@@ -126,7 +144,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: border),
         ),
       ),
@@ -158,7 +176,7 @@ class AppTheme {
           foregroundColor: Colors.white,
           minimumSize: const Size(48, 52),
           elevation: 0,
-          shape: shape,
+          shape: pill,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: text.labelLarge,
         ),
@@ -168,16 +186,16 @@ class AppTheme {
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           minimumSize: const Size(48, 52),
-          shape: shape,
+          shape: pill,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: ink,
-          side: BorderSide(color: border),
+          foregroundColor: scheme.primary,
+          side: BorderSide(color: scheme.primary.withValues(alpha: 0.45)),
           minimumSize: const Size(48, 52),
-          shape: shape,
+          shape: pill,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -186,10 +204,11 @@ class AppTheme {
           foregroundColor: scheme.primary,
         ),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
@@ -242,13 +261,19 @@ class AppTheme {
         ),
         side: BorderSide(color: border),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: pill,
       ),
+      // Segmented pills instead of an underline (both kits do this).
       tabBarTheme: TabBarThemeData(
         labelColor: scheme.primary,
         unselectedLabelColor: muted,
-        indicatorColor: scheme.primary,
-        dividerColor: border,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        dividerColor: Colors.transparent,
+        splashBorderRadius: BorderRadius.circular(999),
         labelStyle: text.labelLarge,
         unselectedLabelStyle: text.labelLarge,
       ),
@@ -267,6 +292,56 @@ class AppTheme {
         shape: shape,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
+      checkboxTheme: CheckboxThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        side: BorderSide(
+          color: dark ? KormiColors.borderDark : KormiColors.borderStrong,
+          width: 1.5,
+        ),
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? scheme.primary : null,
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? Colors.white : null,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? scheme.primary : null,
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          shape: pill,
+          selectedBackgroundColor: scheme.primaryContainer,
+          selectedForegroundColor: scheme.primary,
+          side: BorderSide(color: border),
+        ),
+      ),
+      // The back arrow sits in a small bordered rounded square, as in the
+      // kits' form screens — applied here so every pushed page gets it.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) =>
+            _BackGlyph(border: border, ink: ink),
+      ),
     );
   }
+}
+
+class _BackGlyph extends StatelessWidget {
+  const _BackGlyph({required this.border, required this.ink});
+
+  final Color border;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 36,
+    height: 36,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: border),
+    ),
+    child: Icon(Icons.chevron_left_rounded, size: 22, color: ink),
+  );
 }

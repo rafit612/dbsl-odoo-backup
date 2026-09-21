@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -67,7 +68,9 @@ class AttendanceCreateInfo extends StatelessWidget {
               TextSpan(
                 text: "${translationService.getCached("$label")}: ",
                 style: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  color: isDark
+                      ? KormiColors.borderStrong
+                      : KormiColors.inkMuted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -104,12 +107,12 @@ class AttendanceCreateInfo extends StatelessWidget {
               style: isHint
                   ? TextStyle(
                       fontWeight: FontWeight.w400,
-                      color: isDark ? Colors.white54 : Colors.grey[600],
+                      color: isDark ? Colors.white54 : KormiColors.inkMuted,
                       fontStyle: FontStyle.italic,
                     )
                   : TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : Color(0xff000000),
+                      color: isDark ? Colors.white70 : KormiColors.surfaceDark,
                     ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -137,7 +140,7 @@ class AttendanceCreateInfo extends StatelessWidget {
                     "${translationService.getCached("Search")} ${translationService.getCached('$label')}",
                 hintStyle: TextStyle(
                   fontWeight: FontWeight.w400,
-                  color: isDark ? Colors.white54 : Colors.grey[600],
+                  color: isDark ? Colors.white54 : KormiColors.inkMuted,
                   fontStyle: FontStyle.italic,
                 ),
                 prefixIcon: Icon(Icons.search),
@@ -164,7 +167,7 @@ class AttendanceCreateInfo extends StatelessWidget {
                   "${translationService.getCached("Select")} ${translationService.getCached('$label')}",
               hintStyle: TextStyle(
                 fontWeight: FontWeight.w400,
-                color: isDark ? Colors.white54 : Colors.grey[600],
+                color: isDark ? Colors.white54 : KormiColors.inkMuted,
                 fontStyle: FontStyle.italic,
               ),
               contentPadding: const EdgeInsets.symmetric(
@@ -174,7 +177,7 @@ class AttendanceCreateInfo extends StatelessWidget {
               prefixIcon: prefixIcon != null
                   ? HugeIcon(
                       icon: prefixIcon!,
-                      color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                      color: isDark ? Colors.white70 : KormiColors.inkMuted,
                     )
                   : null,
               border: OutlineInputBorder(
@@ -254,13 +257,13 @@ class AttendanceCreateInfo extends StatelessWidget {
               style: value == 'N/A'
                   ? TextStyle(
                       fontWeight: FontWeight.w400,
-                      color: isDark ? Colors.white54 : Colors.grey[600],
+                      color: isDark ? Colors.white54 : KormiColors.inkMuted,
                       fontStyle: FontStyle.italic,
                     )
                   : TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : const Color(0xff000000),
+                      color: isDark ? Colors.white70 : KormiColors.surfaceDark,
                     ),
               key: ValueKey(value),
               readOnly: true,
@@ -276,12 +279,12 @@ class AttendanceCreateInfo extends StatelessWidget {
                 hintStyle: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
-                  color: isDark ? Colors.white54 : Colors.grey[600],
+                  color: isDark ? Colors.white54 : KormiColors.inkMuted,
                   fontStyle: FontStyle.italic,
                 ),
                 prefixIcon: HugeIcon(
                   icon: HugeIcons.strokeRoundedCalendar03,
-                  color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                  color: isDark ? Colors.white70 : KormiColors.inkMuted,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -319,14 +322,14 @@ class AttendanceCreateInfo extends StatelessWidget {
         hintText: translationService.getCached(label),
         hintStyle: TextStyle(
           fontWeight: FontWeight.w400,
-          color: isDark ? Colors.white54 : Colors.grey[600],
+          color: isDark ? Colors.white54 : KormiColors.inkMuted,
           fontStyle: FontStyle.italic,
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         prefixIcon: prefixIcon != null
             ? HugeIcon(
                 icon: prefixIcon!,
-                color: isDark ? Colors.grey[400] : Colors.grey[500],
+                color: isDark ? KormiColors.borderStrong : KormiColors.inkFaint,
               )
             : null,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

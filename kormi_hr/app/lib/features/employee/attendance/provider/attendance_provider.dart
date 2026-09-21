@@ -14,6 +14,7 @@ class AttendanceProvider extends ChangeNotifier {
   final Set<DateTime> unusualDates = {};
   final Set<DateTime> leaveDates = {};
   final Set<DateTime> holidayDates = {};
+
   /// Company mandatory days: working days on which time off is blocked.
   final Set<DateTime> mandatoryDates = {};
   final Set<DateTime> attendanceDates = {};

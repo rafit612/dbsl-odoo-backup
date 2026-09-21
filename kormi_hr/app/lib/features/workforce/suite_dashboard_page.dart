@@ -25,8 +25,18 @@ class SuiteDashboardPage extends StatefulWidget {
 
 class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
   static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July',
-    'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   final _now = DateTime.now();
@@ -252,13 +262,43 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
     return _CardGrid(
       title: 'Today',
       cards: [
-        _Kpi('Total employees', '${today['total'] ?? 0}', Icons.groups_outlined, KormiColors.inkStrong),
-        _Kpi('Present', '${today['present'] ?? 0}', Icons.check_circle_outline, KormiColors.success),
-        _Kpi('Absent', '${today['absent'] ?? 0}', Icons.cancel_outlined, KormiColors.danger),
-        _Kpi('On leave', '${today['on_leave'] ?? 0}', Icons.flight_takeoff_rounded, const Color(0xFFB7791F)),
-        _Kpi('Late today', '${today['late'] ?? 0}', Icons.schedule_rounded, const Color(0xFFC05621)),
+        _Kpi(
+          'Total employees',
+          '${today['total'] ?? 0}',
+          Icons.groups_outlined,
+          KormiColors.inkStrong,
+        ),
+        _Kpi(
+          'Present',
+          '${today['present'] ?? 0}',
+          Icons.check_circle_outline,
+          KormiColors.success,
+        ),
+        _Kpi(
+          'Absent',
+          '${today['absent'] ?? 0}',
+          Icons.cancel_outlined,
+          KormiColors.danger,
+        ),
+        _Kpi(
+          'On leave',
+          '${today['on_leave'] ?? 0}',
+          Icons.flight_takeoff_rounded,
+          KormiColors.warning,
+        ),
+        _Kpi(
+          'Late today',
+          '${today['late'] ?? 0}',
+          Icons.schedule_rounded,
+          KormiColors.warning,
+        ),
         if (today['late_enabled'] == true)
-          _Kpi('Total fine', '$currency$fine', Icons.payments_outlined, KormiColors.brand),
+          _Kpi(
+            'Total fine',
+            '$currency$fine',
+            Icons.payments_outlined,
+            KormiColors.brand,
+          ),
       ],
     );
   }
@@ -268,20 +308,60 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
     final review = Map<String, dynamic>.from(data['review'] as Map? ?? {});
     final cards = <_Kpi>[
       if (roster['enabled'] == true) ...[
-        _Kpi('Rostered today', '${roster['rostered'] ?? 0}', Icons.event_available_outlined, KormiColors.inkStrong),
-        _Kpi('On shift now', '${roster['on_shift'] ?? 0}', Icons.hourglass_bottom_rounded, KormiColors.success),
-        _Kpi('Present / rostered', '${roster['present'] ?? 0} / ${roster['rostered'] ?? 0}', Icons.how_to_reg_outlined, KormiColors.success),
-        _Kpi('Rostered, no punch', '${roster['missing'] ?? 0}', Icons.person_off_outlined, KormiColors.danger),
-        _Kpi('Off-schedule', '${roster['off_schedule'] ?? 0}', Icons.shuffle_rounded, const Color(0xFFC05621)),
-        _Kpi('Night shifts', '${roster['night'] ?? 0}', Icons.nightlight_outlined, KormiColors.inkStrong),
-        _Kpi('Flexible', '${roster['flexible'] ?? 0}', Icons.schedule_outlined, KormiColors.inkStrong),
+        _Kpi(
+          'Rostered today',
+          '${roster['rostered'] ?? 0}',
+          Icons.event_available_outlined,
+          KormiColors.inkStrong,
+        ),
+        _Kpi(
+          'On shift now',
+          '${roster['on_shift'] ?? 0}',
+          Icons.hourglass_bottom_rounded,
+          KormiColors.success,
+        ),
+        _Kpi(
+          'Present / rostered',
+          '${roster['present'] ?? 0} / ${roster['rostered'] ?? 0}',
+          Icons.how_to_reg_outlined,
+          KormiColors.success,
+        ),
+        _Kpi(
+          'Rostered, no punch',
+          '${roster['missing'] ?? 0}',
+          Icons.person_off_outlined,
+          KormiColors.danger,
+        ),
+        _Kpi(
+          'Off-schedule',
+          '${roster['off_schedule'] ?? 0}',
+          Icons.shuffle_rounded,
+          KormiColors.warning,
+        ),
+        _Kpi(
+          'Night shifts',
+          '${roster['night'] ?? 0}',
+          Icons.nightlight_outlined,
+          KormiColors.inkStrong,
+        ),
+        _Kpi(
+          'Flexible',
+          '${roster['flexible'] ?? 0}',
+          Icons.schedule_outlined,
+          KormiColors.inkStrong,
+        ),
       ],
       if (review['enabled'] == true)
-        _Kpi('Needs review', '${review['pending'] ?? 0}', Icons.fact_check_outlined, KormiColors.danger,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ReviewPage()),
-            )),
+        _Kpi(
+          'Needs review',
+          '${review['pending'] ?? 0}',
+          Icons.fact_check_outlined,
+          KormiColors.danger,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ReviewPage()),
+          ),
+        ),
     ];
     if (cards.isEmpty) return const SizedBox();
     // The roster section only exists when the suite's roster is on; with
@@ -297,10 +377,18 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
   Widget _todayChart(Map<String, dynamic> data) {
     final today = Map<String, dynamic>.from(data['today'] as Map? ?? {});
     final bars = [
-      ('Present', (today['present'] as num? ?? 0).toDouble(), KormiColors.success),
+      (
+        'Present',
+        (today['present'] as num? ?? 0).toDouble(),
+        KormiColors.success,
+      ),
       ('Absent', (today['absent'] as num? ?? 0).toDouble(), KormiColors.danger),
-      ('Leave', (today['on_leave'] as num? ?? 0).toDouble(), const Color(0xFFB7791F)),
-      ('Late', (today['late'] as num? ?? 0).toDouble(), const Color(0xFFC05621)),
+      (
+        'Leave',
+        (today['on_leave'] as num? ?? 0).toDouble(),
+        KormiColors.warning,
+      ),
+      ('Late', (today['late'] as num? ?? 0).toDouble(), KormiColors.warning),
     ];
     return _ChartCard(
       title: 'Today at a glance',
@@ -309,29 +397,41 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
           gridData: const FlGridData(show: false),
           borderData: FlBorderData(show: false),
           titlesData: FlTitlesData(
-            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28)),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: true, reservedSize: 28),
+            ),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
                 getTitlesWidget: (value, meta) => Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(bars[value.toInt()].$1, style: const TextStyle(fontSize: 11)),
+                  child: Text(
+                    bars[value.toInt()].$1,
+                    style: const TextStyle(fontSize: 11),
+                  ),
                 ),
               ),
             ),
           ),
           barGroups: [
             for (var i = 0; i < bars.length; i++)
-              BarChartGroupData(x: i, barRods: [
-                BarChartRodData(
-                  toY: bars[i].$2,
-                  color: bars[i].$3,
-                  width: 26,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ]),
+              BarChartGroupData(
+                x: i,
+                barRods: [
+                  BarChartRodData(
+                    toY: bars[i].$2,
+                    color: bars[i].$3,
+                    width: 26,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ],
+              ),
           ],
         ),
       ),
@@ -357,9 +457,15 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
           gridData: const FlGridData(show: false),
           borderData: FlBorderData(show: false),
           titlesData: FlTitlesData(
-            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28)),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: true, reservedSize: 28),
+            ),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
@@ -369,16 +475,26 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
                   if (i < 0 || i >= days.length || (days[i] % 5 != 1)) {
                     return const SizedBox();
                   }
-                  return Text('${days[i]}', style: const TextStyle(fontSize: 10));
+                  return Text(
+                    '${days[i]}',
+                    style: const TextStyle(fontSize: 10),
+                  );
                 },
               ),
             ),
           ),
           barGroups: [
             for (var i = 0; i < days.length; i++)
-              BarChartGroupData(x: i, barRods: [
-                BarChartRodData(toY: present[i], color: KormiColors.success, width: 6),
-              ]),
+              BarChartGroupData(
+                x: i,
+                barRods: [
+                  BarChartRodData(
+                    toY: present[i],
+                    color: KormiColors.success,
+                    width: 6,
+                  ),
+                ],
+              ),
           ],
         ),
       ),
@@ -392,7 +508,8 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
     var rows = (data['calendar'] as List? ?? []).cast<Map>().toList();
     if (rows.isEmpty) return const SizedBox();
     if (_sort.isNotEmpty) {
-      int count(Map row) => ((row['summary'] as Map?)?[_sort] as num? ?? 0).toInt();
+      int count(Map row) =>
+          ((row['summary'] as Map?)?[_sort] as num? ?? 0).toInt();
       rows.sort((a, b) => count(b).compareTo(count(a)));
     }
     final theme = Theme.of(context);
@@ -401,17 +518,26 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Monthly attendance — ${data['month_name'] ?? ''}', style: theme.textTheme.titleMedium),
+          Text(
+            'Monthly attendance — ${data['month_name'] ?? ''}',
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final option in const [('P', 'Top present'), ('A', 'Top absent'), ('LT', 'Top late'), ('L', 'Top leave')])
+              for (final option in const [
+                ('P', 'Top present'),
+                ('A', 'Top absent'),
+                ('LT', 'Top late'),
+                ('L', 'Top leave'),
+              ])
                 ChoiceChip(
                   label: Text(option.$2),
                   selected: _sort == option.$1,
-                  onSelected: (on) => setState(() => _sort = on ? option.$1 : ''),
+                  onSelected: (on) =>
+                      setState(() => _sort = on ? option.$1 : ''),
                 ),
             ],
           ),
@@ -429,7 +555,8 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
                 Column(
                   children: [
                     const _NameCell(text: 'Employee', header: true),
-                    for (final row in rows) _NameCell(text: '${row['employee_name']}'),
+                    for (final row in rows)
+                      _NameCell(text: '${row['employee_name']}'),
                   ],
                 ),
                 Expanded(
@@ -440,13 +567,21 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
                       children: [
                         Row(
                           children: [
-                            for (final day in days) _HeaderCell(day: day.toInt(), month: _month, year: _year),
+                            for (final day in days)
+                              _HeaderCell(
+                                day: day.toInt(),
+                                month: _month,
+                                year: _year,
+                              ),
                           ],
                         ),
                         for (final row in rows)
                           Row(
                             children: [
-                              for (final (i, cell) in (row['days'] as List? ?? []).cast<Map>().indexed)
+                              for (final (i, cell)
+                                  in (row['days'] as List? ?? [])
+                                      .cast<Map>()
+                                      .indexed)
                                 _DayCell(
                                   cell: cell,
                                   onTap: () => _openDay(
@@ -488,8 +623,10 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
       ('Check out', kormiClockText(v(cell['check_out']))),
       if (cell['worked_hours'] is num && (cell['worked_hours'] as num) > 0)
         ('Worked', '${(cell['worked_hours'] as num).toStringAsFixed(2)} h'),
-      if ((cell['late_minutes'] as num? ?? 0) > 0) ('Late', '${cell['late_minutes']} min'),
-      if (cell['leave_type'] is String && '${cell['leave_type']}'.isNotEmpty) ('Leave', '${cell['leave_type']}'),
+      if ((cell['late_minutes'] as num? ?? 0) > 0)
+        ('Late', '${cell['late_minutes']} min'),
+      if (cell['leave_type'] is String && '${cell['leave_type']}'.isNotEmpty)
+        ('Leave', '${cell['leave_type']}'),
     ];
     await showModalBottomSheet<void>(
       context: context,
@@ -503,16 +640,27 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('${row['employee_name']}', style: theme.textTheme.titleLarge),
-                Text(DateFormat('EEEE d MMMM y').format(date), style: theme.textTheme.bodySmall),
+                Text(
+                  '${row['employee_name']}',
+                  style: theme.textTheme.titleLarge,
+                ),
+                Text(
+                  DateFormat('EEEE d MMMM y').format(date),
+                  style: theme.textTheme.bodySmall,
+                ),
                 const SizedBox(height: 12),
                 for (final f in facts)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Row(
                       children: [
-                        SizedBox(width: 110, child: Text(f.$1, style: theme.textTheme.bodySmall)),
-                        Expanded(child: Text(f.$2, style: theme.textTheme.bodyMedium)),
+                        SizedBox(
+                          width: 110,
+                          child: Text(f.$1, style: theme.textTheme.bodySmall),
+                        ),
+                        Expanded(
+                          child: Text(f.$2, style: theme.textTheme.bodyMedium),
+                        ),
                       ],
                     ),
                   ),
@@ -579,7 +727,9 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
                   for (final r in records)
                     ListTile(
                       leading: const Icon(Icons.schedule_rounded),
-                      title: Text('In ${_hm(r['check_in'])} · Out ${_hm(r['check_out'])}'),
+                      title: Text(
+                        'In ${_hm(r['check_in'])} · Out ${_hm(r['check_out'])}',
+                      ),
                       onTap: () => Navigator.pop(sheet, r['id'] as int),
                     ),
                 ],
@@ -634,7 +784,8 @@ class _CardGrid extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final columns = constraints.maxWidth >= 700 ? 4 : 2;
-              final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
+              final width =
+                  (constraints.maxWidth - (columns - 1) * 10) / columns;
               return Wrap(
                 spacing: 10,
                 runSpacing: 10,
@@ -660,10 +811,16 @@ class _CardGrid extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(kpi.label, style: theme.textTheme.bodySmall, maxLines: 2),
+                                  Text(
+                                    kpi.label,
+                                    style: theme.textTheme.bodySmall,
+                                    maxLines: 2,
+                                  ),
                                   Text(
                                     kpi.value,
-                                    style: theme.textTheme.titleLarge?.copyWith(color: kpi.color),
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      color: kpi.color,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -704,12 +861,12 @@ class _ChartCard extends StatelessWidget {
 }
 
 const _cellColors = {
-  'o_cell_present': (Color(0xFFE6F4EA), Color(0xFF1E7B34)),
-  'o_cell_present_late': (Color(0xFFFFEFD9), Color(0xFFC05621)),
-  'o_cell_absent': (Color(0xFFFDE8E8), Color(0xFFC62828)),
-  'o_cell_leave': (Color(0xFFFFF7D6), Color(0xFF8A6D00)),
-  'o_cell_weekend': (Color(0xFFF1F3F4), Color(0xFF9AA0A6)),
-  'o_cell_holiday': (Color(0xFFE3EDFD), Color(0xFF1A56DB)),
+  'o_cell_present': (KormiColors.successSoft, KormiColors.success),
+  'o_cell_present_late': (KormiColors.warningSoft, KormiColors.warning),
+  'o_cell_absent': (KormiColors.dangerSoft, KormiColors.danger),
+  'o_cell_leave': (KormiColors.warningSoft, KormiColors.warning),
+  'o_cell_weekend': (KormiColors.surfaceSunk, KormiColors.inkFaint),
+  'o_cell_holiday': (KormiColors.infoSoft, Color(0xFF1A56DB)),
 };
 
 class _Legend extends StatelessWidget {
@@ -737,7 +894,14 @@ class _Legend extends StatelessWidget {
                 color: _cellColors[item.$3]!.$1,
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: Text(item.$1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _cellColors[item.$3]!.$2)),
+              child: Text(
+                item.$1,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: _cellColors[item.$3]!.$2,
+                ),
+              ),
             ),
             const SizedBox(width: 4),
             Text(item.$2, style: Theme.of(context).textTheme.bodySmall),
@@ -766,14 +930,20 @@ class _NameCell extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: header
-          ? Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)
+          ? Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)
           : Theme.of(context).textTheme.bodySmall,
     ),
   );
 }
 
 class _HeaderCell extends StatelessWidget {
-  const _HeaderCell({required this.day, required this.month, required this.year});
+  const _HeaderCell({
+    required this.day,
+    required this.month,
+    required this.year,
+  });
   final int day;
   final int month;
   final int year;
@@ -787,9 +957,15 @@ class _HeaderCell extends StatelessWidget {
       height: 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
+        ),
       ),
-      child: Text('$weekday\n$day', textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, height: 1.2)),
+      child: Text(
+        '$weekday\n$day',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 10, height: 1.2),
+      ),
     );
   }
 }
@@ -806,7 +982,8 @@ class _DayCell extends StatelessWidget {
     final tip = [
       if ('${cell['check_in'] ?? ''}'.isNotEmpty) 'In ${cell['check_in']}',
       if ('${cell['check_out'] ?? ''}'.isNotEmpty) 'Out ${cell['check_out']}',
-      if ((cell['late_minutes'] as num? ?? 0) > 0) 'Late ${cell['late_minutes']} min',
+      if ((cell['late_minutes'] as num? ?? 0) > 0)
+        'Late ${cell['late_minutes']} min',
       if ('${cell['leave_type'] ?? ''}'.isNotEmpty) '${cell['leave_type']}',
     ].join(' · ');
     final box = Container(
@@ -815,11 +992,17 @@ class _DayCell extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: colors?.$1,
-        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
+        ),
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: colors?.$2),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: colors?.$2,
+        ),
       ),
     );
     final tappable = InkWell(onTap: onTap, child: box);

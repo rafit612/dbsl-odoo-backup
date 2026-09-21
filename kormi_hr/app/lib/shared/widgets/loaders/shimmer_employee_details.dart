@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -22,10 +23,12 @@ class ShimmerEmployeeDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Shimmer base color (background of placeholders)
-    Color baseColor = isDark ? Colors.grey[850]! : Colors.grey[300]!;
+    Color baseColor = isDark ? KormiColors.surfaceDark : KormiColors.border;
 
     // Shimmer highlight color (moving gradient that creates the shine effect)
-    Color highlightColor = isDark ? Colors.grey[700]! : Colors.grey[100]!;
+    Color highlightColor = isDark
+        ? KormiColors.inkBody
+        : KormiColors.surfaceSunk;
 
     return Shimmer.fromColors(
       baseColor: baseColor,

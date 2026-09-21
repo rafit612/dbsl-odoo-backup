@@ -74,7 +74,9 @@ class AboutSnapshot {
   /// (they refuse to install next to it), so with it installed they are
   /// included, not missing.
   bool includedViaCombined(String id) =>
-      id != combinedSuite && modules[id] != true && modules[combinedSuite] == true;
+      id != combinedSuite &&
+      modules[id] != true &&
+      modules[combinedSuite] == true;
 
   /// True when this module's features are available in the app.
   bool unlocked(String id) => modules[id] == true || includedViaCombined(id);

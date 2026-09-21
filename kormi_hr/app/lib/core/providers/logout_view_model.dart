@@ -203,7 +203,8 @@ class LogoutViewModel extends ChangeNotifier {
 
     /// Clear Dashboard while logging out
     dashboardProvider.clearDashboard();
-    if (rootContext.mounted) await ClearProviders.clearAllProviders(rootContext);
+    if (rootContext.mounted)
+      await ClearProviders.clearAllProviders(rootContext);
 
     /// Perform logout using SessionService
     await sessionService.logout();

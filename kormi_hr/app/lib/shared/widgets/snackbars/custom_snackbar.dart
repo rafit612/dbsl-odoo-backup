@@ -1,3 +1,4 @@
+import '../../../core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 enum SnackbarType { info, success, warning, error }
@@ -58,38 +59,38 @@ class CustomSnackbar {
       case SnackbarType.info:
         return _SnackbarColors(
           icon: Icons.info_outline,
-          iconColor: Colors.blue[300]!,
-          iconBackgroundColor: Colors.blue.withValues(alpha: 0.2),
+          iconColor: KormiColors.info,
+          iconBackgroundColor: KormiColors.info.withValues(alpha: 0.2),
           backgroundColor: isDark
-              ? const Color(0xFF2D3748)
-              : const Color(0xFF4A5568),
+              ? KormiColors.surfaceRaisedDark
+              : KormiColors.inkStrong,
         );
       case SnackbarType.success:
         return _SnackbarColors(
           icon: Icons.check_circle_outline,
-          iconColor: Colors.green[300]!,
-          iconBackgroundColor: Colors.green.withValues(alpha: 0.2),
+          iconColor: KormiColors.accent,
+          iconBackgroundColor: KormiColors.accent.withValues(alpha: 0.2),
           backgroundColor: isDark
-              ? const Color(0xFF2D4A3D)
-              : const Color(0xFF4A6B5A),
+              ? KormiColors.surfaceRaisedDark
+              : KormiColors.inkStrong,
         );
       case SnackbarType.warning:
         return _SnackbarColors(
           icon: Icons.warning_outlined,
-          iconColor: Colors.orange[300]!,
-          iconBackgroundColor: Colors.orange.withValues(alpha: 0.2),
+          iconColor: KormiColors.warning,
+          iconBackgroundColor: KormiColors.warning.withValues(alpha: 0.2),
           backgroundColor: isDark
-              ? const Color(0xFF4A3D2D)
-              : const Color(0xFF6B5A4A),
+              ? KormiColors.surfaceRaisedDark
+              : KormiColors.inkStrong,
         );
       case SnackbarType.error:
         return _SnackbarColors(
           icon: Icons.error_outline,
-          iconColor: Colors.red[300]!,
-          iconBackgroundColor: Colors.red.withValues(alpha: 0.2),
+          iconColor: KormiColors.brandLift,
+          iconBackgroundColor: KormiColors.brandLift.withValues(alpha: 0.2),
           backgroundColor: isDark
-              ? const Color(0xFF4A2D2D)
-              : const Color(0xFF6B4A4A),
+              ? KormiColors.surfaceRaisedDark
+              : KormiColors.inkStrong,
         );
     }
   }
@@ -234,7 +235,9 @@ class _SnackBarContent extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? Colors.grey[300] : Colors.grey[100],
+                      color: isDark
+                          ? KormiColors.border
+                          : KormiColors.surfaceSunk,
                     ),
                   ),
                 ],
@@ -246,7 +249,7 @@ class _SnackBarContent extends StatelessWidget {
               child: Icon(
                 Icons.close,
                 size: 16,
-                color: isDark ? Colors.grey[300] : Colors.grey[100],
+                color: isDark ? KormiColors.border : KormiColors.surfaceSunk,
               ),
             ),
           ],

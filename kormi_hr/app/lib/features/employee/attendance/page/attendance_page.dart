@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
@@ -8,7 +9,6 @@ import 'package:kormi_hr/features/employee/dashboard/provider/dashboard_provider
 import 'package:kormi_hr/widgets/shimmer_widgets/shimmer_attendance.dart';
 import 'package:kormi_hr/widgets/widget_attendance_calender.dart';
 import 'package:kormi_hr/widgets/widget_attendance_checkout_card.dart';
-import 'package:kormi_hr/widgets/widget_checkin_card.dart';
 import 'package:kormi_hr/widgets/widget_clock_timeline_card.dart';
 import 'package:provider/provider.dart';
 
@@ -157,18 +157,7 @@ Widget _attendanceStatusCard() {
       if (emp == null) return const SizedBox.shrink();
       final shiftTime = provider1.getCompanyShiftTime();
       return Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.color000000.withOpacity(.04),
-              offset: const Offset(3, 11),
-              blurRadius: 8.5,
-              spreadRadius: -3,
-            ),
-          ],
-        ),
+        decoration: KormiDecor.card,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -219,9 +208,9 @@ Widget _attendanceSkeleton() {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(height: 16, width: 120, color: Colors.grey.shade300),
+          Container(height: 16, width: 120, color: KormiColors.border),
           const SizedBox(height: 8),
-          Container(height: 12, width: 180, color: Colors.grey.shade300),
+          Container(height: 12, width: 180, color: KormiColors.border),
         ],
       ),
     ),
@@ -238,18 +227,7 @@ Widget _monthlyOverviewCard() {
 
       if (emp == null)
         return Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.color000000.withOpacity(.04),
-                offset: const Offset(3, 11),
-                blurRadius: 8.5,
-                spreadRadius: -3,
-              ),
-            ],
-          ),
+          decoration: KormiDecor.card,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 12),
             child: Column(
@@ -264,18 +242,7 @@ Widget _monthlyOverviewCard() {
         );
       //final hours = provider.hoursToHHMM(emp.hoursLastMonth);
       return Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.color000000.withOpacity(.04),
-              offset: const Offset(3, 11),
-              blurRadius: 8.5,
-              spreadRadius: -3,
-            ),
-          ],
-        ),
+        decoration: KormiDecor.card,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 12),
           child: Column(
@@ -310,8 +277,8 @@ Widget _attendanceChip(bool isPrecent, bool isleave) {
     decoration: BoxDecoration(
       color: isPrecent
           ? isleave
-                ? Colors.red.shade100
-                : Colors.orange.withOpacity(0.1)
+                ? KormiColors.dangerSoft
+                : KormiColors.warning.withOpacity(0.1)
           : AppColors.Color43B75D.withOpacity(0.1),
       borderRadius: BorderRadius.circular(20),
     ),
@@ -326,8 +293,8 @@ Widget _attendanceChip(bool isPrecent, bool isleave) {
         fontWeight: FontWeight.w700,
         color: isPrecent
             ? isleave
-                  ? Colors.red
-                  : Colors.orange
+                  ? KormiColors.danger
+                  : KormiColors.warning
             : AppColors.Color43B75D,
       ),
     ),
@@ -363,7 +330,7 @@ Widget _skeletonRow() {
         height: 12,
         width: 100,
         decoration: BoxDecoration(
-          color: Colors.grey.shade300,
+          color: KormiColors.border,
           borderRadius: BorderRadius.circular(4),
         ),
       ),
@@ -371,7 +338,7 @@ Widget _skeletonRow() {
         height: 14,
         width: 50,
         decoration: BoxDecoration(
-          color: Colors.grey.shade300,
+          color: KormiColors.border,
           borderRadius: BorderRadius.circular(4),
         ),
       ),

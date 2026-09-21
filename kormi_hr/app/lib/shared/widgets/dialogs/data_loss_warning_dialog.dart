@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -65,7 +66,7 @@ class DataLossWarningDialog extends StatelessWidget {
               message,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.grey[300] : Colors.grey[700],
+                color: isDark ? KormiColors.border : KormiColors.inkBody,
                 height: 1.4,
               ),
               textAlign: TextAlign.center,
@@ -84,7 +85,9 @@ class DataLossWarningDialog extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
-                          color: isDark ? Colors.grey[600]! : Colors.grey[300]!,
+                          color: isDark
+                              ? KormiColors.inkMuted
+                              : KormiColors.border,
                         ),
                       ),
                     ),
@@ -93,7 +96,9 @@ class DataLossWarningDialog extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
-                        color: isDark ? Colors.grey[300] : Colors.grey[700],
+                        color: isDark
+                            ? KormiColors.border
+                            : KormiColors.inkBody,
                       ),
                     ),
                   ),

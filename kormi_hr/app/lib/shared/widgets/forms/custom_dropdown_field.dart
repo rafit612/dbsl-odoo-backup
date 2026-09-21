@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 class CustomDropdownField extends StatelessWidget {
@@ -31,7 +32,7 @@ class CustomDropdownField extends StatelessWidget {
           labelText,
           style: TextStyle(
             fontFamily: TextStyle(fontWeight: FontWeight.w400).fontFamily,
-            color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+            color: isDark ? Colors.white70 : KormiColors.inkMuted,
           ),
         ),
         const SizedBox(height: 8),
@@ -45,7 +46,7 @@ class CustomDropdownField extends StatelessWidget {
                     fontFamily: TextStyle(
                       fontWeight: FontWeight.w400,
                     ).fontFamily,
-                    color: isDark ? Colors.white54 : Colors.grey[600],
+                    color: isDark ? Colors.white54 : KormiColors.inkMuted,
                     fontStyle: FontStyle.italic,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -75,16 +76,16 @@ class CustomDropdownField extends StatelessWidget {
             ),
             filled: true,
             fillColor: isDark
-                ? const Color(0xFF2A2A2A)
-                : const Color(0xffF8FAFB),
+                ? KormiColors.surfaceRaisedDark
+                : KormiColors.surface,
             labelStyle: TextStyle(
               fontFamily: TextStyle(fontWeight: FontWeight.w400).fontFamily,
-              color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+              color: isDark ? Colors.white70 : KormiColors.inkMuted,
             ),
           ),
           style: TextStyle(
             fontFamily: TextStyle(fontWeight: FontWeight.w600).fontFamily,
-            color: isDark ? Colors.white70 : const Color(0xff000000),
+            color: isDark ? Colors.white70 : KormiColors.surfaceDark,
           ),
           dropdownColor: Theme.of(context).colorScheme.surface,
           items: items,
@@ -96,6 +97,6 @@ class CustomDropdownField extends StatelessWidget {
   }
 
   Color _getBorderColor() {
-    return isDark ? Colors.grey[700]! : Colors.grey[400]!;
+    return isDark ? KormiColors.inkBody : KormiColors.borderStrong;
   }
 }

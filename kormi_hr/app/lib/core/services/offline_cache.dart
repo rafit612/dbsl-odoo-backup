@@ -145,7 +145,10 @@ class OfflineCache {
       final root = await _rootDir();
       if (!await root.exists()) return 0;
       var total = 0;
-      await for (final entity in root.list(recursive: true, followLinks: false)) {
+      await for (final entity in root.list(
+        recursive: true,
+        followLinks: false,
+      )) {
         if (entity is File) total += await entity.length();
       }
       return total;

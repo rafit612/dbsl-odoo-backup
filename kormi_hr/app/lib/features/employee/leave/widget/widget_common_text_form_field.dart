@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
 
@@ -84,7 +85,7 @@ class WidgetCommonTextFormField extends StatelessWidget {
 
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red, width: 1),
+              borderSide: const BorderSide(color: KormiColors.danger, width: 1),
             ),
           ),
         ),

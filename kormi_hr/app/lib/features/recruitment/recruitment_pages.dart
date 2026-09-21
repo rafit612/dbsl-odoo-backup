@@ -49,13 +49,17 @@ class _Stars extends StatelessWidget {
       for (var i = 1; i <= 3; i++)
         InkWell(
           customBorder: const CircleBorder(),
-          onTap: onChanged == null ? null : () => onChanged!(value == i ? 0 : i),
+          onTap: onChanged == null
+              ? null
+              : () => onChanged!(value == i ? 0 : i),
           child: Padding(
             padding: EdgeInsets.all(onChanged == null ? 0 : 6),
             child: Icon(
               i <= value ? Icons.star_rounded : Icons.star_border_rounded,
               size: size,
-              color: i <= value ? const Color(0xFFF2A900) : Theme.of(context).colorScheme.outline,
+              color: i <= value
+                  ? const Color(0xFFF2A900)
+                  : Theme.of(context).colorScheme.outline,
             ),
           ),
         ),
@@ -134,7 +138,13 @@ class _RecruitmentJobsPageState extends State<RecruitmentJobsPage> {
                   body: 'Job positions from Odoo Recruitment appear here.',
                 ),
               for (final job in jobs) ...[
-                _JobCard(job: job, onTap: () => _open(jobId: (job['id'] as num).toInt(), title: '${job['name']}')),
+                _JobCard(
+                  job: job,
+                  onTap: () => _open(
+                    jobId: (job['id'] as num).toInt(),
+                    title: '${job['name']}',
+                  ),
+                ),
                 const SizedBox(height: KormiSpace.sm),
               ],
             ],
@@ -155,24 +165,26 @@ class _JobCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final published = job['published'];
-    final sub = [_name(job['department']), _name(job['recruiter'])]
-        .where((v) => v != null && v.isNotEmpty)
-        .join(' · ');
-    Widget metric(String label, Object? value, {bool strong = false}) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${value ?? 0}',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: strong ? theme.colorScheme.primary : null,
-              fontWeight: FontWeight.w700,
-            ),
+    final sub = [
+      _name(job['department']),
+      _name(job['recruiter']),
+    ].where((v) => v != null && v.isNotEmpty).join(' · ');
+    Widget metric(String label, Object? value, {bool strong = false}) =>
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${value ?? 0}',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: strong ? theme.colorScheme.primary : null,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(label, style: theme.textTheme.bodySmall),
+            ],
           ),
-          Text(label, style: theme.textTheme.bodySmall),
-        ],
-      ),
-    );
+        );
     return KormiCard(
       onTap: onTap,
       child: Column(
@@ -183,9 +195,18 @@ class _JobCard extends StatelessWidget {
               if (job['favorite'] == true)
                 const Padding(
                   padding: EdgeInsets.only(right: 6),
-                  child: Icon(Icons.star_rounded, size: 18, color: Color(0xFFF2A900)),
+                  child: Icon(
+                    Icons.star_rounded,
+                    size: 18,
+                    color: Color(0xFFF2A900),
+                  ),
                 ),
-              Expanded(child: Text('${job['name']}', style: theme.textTheme.titleMedium)),
+              Expanded(
+                child: Text(
+                  '${job['name']}',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
               if (published is bool)
                 KormiStatusPill(
                   label: published ? 'Published' : 'Not published',
@@ -217,16 +238,22 @@ class _JobCard extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class RecruitmentApplicationsPage extends StatefulWidget {
-  const RecruitmentApplicationsPage({super.key, this.jobId, required this.title});
+  const RecruitmentApplicationsPage({
+    super.key,
+    this.jobId,
+    required this.title,
+  });
 
   final int? jobId;
   final String title;
 
   @override
-  State<RecruitmentApplicationsPage> createState() => _RecruitmentApplicationsPageState();
+  State<RecruitmentApplicationsPage> createState() =>
+      _RecruitmentApplicationsPageState();
 }
 
-class _RecruitmentApplicationsPageState extends State<RecruitmentApplicationsPage> {
+class _RecruitmentApplicationsPageState
+    extends State<RecruitmentApplicationsPage> {
   final _search = TextEditingController();
   List<Map<String, Object?>> _records = [];
   List<Map<String, Object?>> _stages = [];
@@ -278,7 +305,8 @@ class _RecruitmentApplicationsPageState extends State<RecruitmentApplicationsPag
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => RecruitmentApplicantPage(applicantId: (row['id'] as num).toInt()),
+        builder: (_) =>
+            RecruitmentApplicantPage(applicantId: (row['id'] as num).toInt()),
       ),
     );
     if (mounted) _load();
@@ -286,7 +314,10 @@ class _RecruitmentApplicationsPageState extends State<RecruitmentApplicationsPag
 
   @override
   Widget build(BuildContext context) {
-    final allCount = _stages.fold<int>(0, (sum, s) => sum + ((s['count'] as num?) ?? 0).toInt());
+    final allCount = _stages.fold<int>(
+      0,
+      (sum, s) => sum + ((s['count'] as num?) ?? 0).toInt(),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: Column(
@@ -354,7 +385,11 @@ class _RecruitmentApplicationsPageState extends State<RecruitmentApplicationsPag
 
   Widget _list() {
     if (_error != null) {
-      return KormiEmpty(icon: Icons.error_outline_rounded, title: 'Could not load applications', body: _error!);
+      return KormiEmpty(
+        icon: Icons.error_outline_rounded,
+        title: 'Could not load applications',
+        body: _error!,
+      );
     }
     if (!_loading && _records.isEmpty) {
       return const KormiEmpty(
@@ -391,7 +426,11 @@ class _RecruitmentApplicationsPageState extends State<RecruitmentApplicationsPag
 }
 
 class _ApplicantCard extends StatelessWidget {
-  const _ApplicantCard({required this.row, required this.showJob, required this.onTap});
+  const _ApplicantCard({
+    required this.row,
+    required this.showJob,
+    required this.onTap,
+  });
 
   final Map<String, Object?> row;
   final bool showJob;
@@ -410,7 +449,12 @@ class _ApplicantCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('${row['name']}', style: theme.textTheme.titleMedium)),
+              Expanded(
+                child: Text(
+                  '${row['name']}',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
               _Stars(value: (row['priority'] as num? ?? 0).toInt()),
             ],
           ),
@@ -429,11 +473,19 @@ class _ApplicantCard extends StatelessWidget {
               KormiStatusPill(label: label, tone: tone),
               const SizedBox(width: KormiSpace.xs),
               if (files > 0) ...[
-                Icon(Icons.attach_file_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.attach_file_rounded,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 Text('$files', style: theme.textTheme.bodySmall),
               ],
               const Spacer(),
-              if (applied != null) Text(kormiShortDateTime(applied), style: theme.textTheme.bodySmall),
+              if (applied != null)
+                Text(
+                  kormiShortDateTime(applied),
+                  style: theme.textTheme.bodySmall,
+                ),
             ],
           ),
         ],
@@ -452,7 +504,8 @@ class RecruitmentApplicantPage extends StatefulWidget {
   final int applicantId;
 
   @override
-  State<RecruitmentApplicantPage> createState() => _RecruitmentApplicantPageState();
+  State<RecruitmentApplicantPage> createState() =>
+      _RecruitmentApplicantPageState();
 }
 
 class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
@@ -476,8 +529,9 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
     });
   }
 
-  void _say(String message) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  void _say(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _move(Map<String, Object?> stage) async {
     final name = '${stage['name']}';
@@ -487,14 +541,23 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
         title: Text('Move to $name?'),
         content: Text('${_data?['name']} will be moved to "$name" in Odoo.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Move')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Move'),
+          ),
         ],
       ),
     );
     if (ok != true) return;
     setState(() => _busy = true);
-    final result = await KormiApi.recruitmentMove(widget.applicantId, (stage['id'] as num).toInt());
+    final result = await KormiApi.recruitmentMove(
+      widget.applicantId,
+      (stage['id'] as num).toInt(),
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (!result.ok) return _say(result.displayMessage);
@@ -505,7 +568,10 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
   Future<void> _stars(int value) async {
     final previous = _data?['priority'];
     setState(() => _data = {...?_data, 'priority': value});
-    final result = await KormiApi.recruitmentPriority(widget.applicantId, value);
+    final result = await KormiApi.recruitmentPriority(
+      widget.applicantId,
+      value,
+    );
     if (!mounted) return;
     if (!result.ok) {
       setState(() => _data = {...?_data, 'priority': previous});
@@ -514,9 +580,15 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
   }
 
   Future<void> _note() async {
-    final text = await showDialog<String>(context: context, builder: (_) => const _NoteDialog());
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => const _NoteDialog(),
+    );
     if (text == null || text.trim().isEmpty) return;
-    final result = await KormiApi.recruitmentNote(widget.applicantId, text.trim());
+    final result = await KormiApi.recruitmentNote(
+      widget.applicantId,
+      text.trim(),
+    );
     if (!mounted) return;
     if (!result.ok) return _say(result.displayMessage);
     _say('Note added');
@@ -532,12 +604,20 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
       final result = await KormiApi.recruitmentAttachment(id);
       if (!result.ok) return _say(result.displayMessage);
       final bytes = base64Decode('${result.data['content'] ?? ''}');
-      final safe = '${result.data['name'] ?? 'file'}'.replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
-      final dir = Directory('${(await getTemporaryDirectory()).path}/kormi_recruitment');
+      final safe = '${result.data['name'] ?? 'file'}'.replaceAll(
+        RegExp(r'[^A-Za-z0-9._ -]'),
+        '_',
+      );
+      final dir = Directory(
+        '${(await getTemporaryDirectory()).path}/kormi_recruitment',
+      );
       await dir.create(recursive: true);
       final path = '${dir.path}/${id}_$safe';
       await File(path).writeAsBytes(bytes, flush: true);
-      final opened = await OpenFilex.open(path, type: result.data['mimetype'] as String?);
+      final opened = await OpenFilex.open(
+        path,
+        type: result.data['mimetype'] as String?,
+      );
       if (opened.type != ResultType.done && mounted) {
         _say('No app on this phone can open "$safe".');
       }
@@ -550,7 +630,8 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
 
   Future<void> _launch(String url) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (uri == null ||
+        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (mounted) _say('Could not open $url');
     }
   }
@@ -559,7 +640,9 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
   Widget build(BuildContext context) {
     final data = _data;
     return Scaffold(
-      appBar: AppBar(title: Text(data == null ? 'Application' : '${data['name']}')),
+      appBar: AppBar(
+        title: Text(data == null ? 'Application' : '${data['name']}'),
+      ),
       floatingActionButton: data == null
           ? null
           : FloatingActionButton.extended(
@@ -568,7 +651,11 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
               label: const Text('Add note'),
             ),
       body: _error != null
-          ? KormiEmpty(icon: Icons.lock_outline_rounded, title: 'Application unavailable', body: _error!)
+          ? KormiEmpty(
+              icon: Icons.lock_outline_rounded,
+              title: 'Application unavailable',
+              body: _error!,
+            )
           : data == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(onRefresh: _load, child: _content(context, data)),
@@ -578,21 +665,35 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
   Widget _content(BuildContext context, Map<String, Object?> d) {
     final theme = Theme.of(context);
     final canManage = KormiAccess.canManageRecruitment;
-    final stages = ((d['stages'] as List?) ?? const []).whereType<Map>().map((e) => Map<String, Object?>.from(e)).toList();
+    final stages = ((d['stages'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => Map<String, Object?>.from(e))
+        .toList();
     final currentStage = (d['stage'] as Map?)?['id'];
-    final files = ((d['attachments_list'] as List?) ?? const []).whereType<Map>().map((e) => Map<String, Object?>.from(e)).toList();
-    final messages = ((d['messages'] as List?) ?? const []).whereType<Map>().map((e) => Map<String, Object?>.from(e)).toList();
+    final files = ((d['attachments_list'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => Map<String, Object?>.from(e))
+        .toList();
+    final messages = ((d['messages'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => Map<String, Object?>.from(e))
+        .toList();
     final (statusLabel, statusTone) = _status(d['status']);
 
     Widget row(String label, Object? value) {
-      final text = value is List ? value.join(', ') : (value == null ? '' : '$value');
+      final text = value is List
+          ? value.join(', ')
+          : (value == null ? '' : '$value');
       if (text.isEmpty) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: 120, child: Text(label, style: theme.textTheme.bodySmall)),
+            SizedBox(
+              width: 120,
+              child: Text(label, style: theme.textTheme.bodySmall),
+            ),
             Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
           ],
         ),
@@ -624,7 +725,10 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
               Text('${d['name']}', style: theme.textTheme.headlineSmall),
               const SizedBox(height: 4),
               Text(
-                [_name(d['job']), _name(d['department'])].where((v) => v != null && v.isNotEmpty).join(' · '),
+                [
+                  _name(d['job']),
+                  _name(d['department']),
+                ].where((v) => v != null && v.isNotEmpty).join(' · '),
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: KormiSpace.sm),
@@ -654,14 +758,20 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
                   ChoiceChip(
                     label: Text('${stage['name']}'),
                     selected: stage['id'] == currentStage,
-                    onSelected: (!canManage || _busy || stage['id'] == currentStage) ? null : (_) => _move(stage),
+                    onSelected:
+                        (!canManage || _busy || stage['id'] == currentStage)
+                        ? null
+                        : (_) => _move(stage),
                   ),
               ],
             ),
             if (!canManage)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('Only recruitment officers can move applications.', style: theme.textTheme.bodySmall),
+                child: Text(
+                  'Only recruitment officers can move applications.',
+                  style: theme.textTheme.bodySmall,
+                ),
               ),
           ]),
         section('Contact', [
@@ -684,7 +794,11 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.link_rounded),
               title: const Text('LinkedIn profile'),
-              subtitle: Text('${d['linkedin']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                '${d['linkedin']}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               onTap: () => _launch('${d['linkedin']}'),
             ),
           if (d['email'] == null && d['phone'] == null && d['linkedin'] == null)
@@ -693,19 +807,27 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
         section('Details', [
           row('Recruiter', _name(d['recruiter'])),
           row('Interviewers', d['interviewers']),
-          row('Applied on', d['applied_on'] == null ? null : kormiOdooDateTime(d['applied_on'])),
+          row(
+            'Applied on',
+            d['applied_on'] == null ? null : kormiOdooDateTime(d['applied_on']),
+          ),
           row('Available from', d['availability']),
           row('Degree', _name(d['degree'])),
           row('Tags', d['tags']),
           row('Expected salary', d['salary_expected']),
           row('Proposed salary', d['salary_proposed']),
-          row('Hire date', d['hire_date'] == null ? null : kormiOdooDateTime(d['hire_date'])),
+          row(
+            'Hire date',
+            d['hire_date'] == null ? null : kormiOdooDateTime(d['hire_date']),
+          ),
           row('Refuse reason', _name(d['refuse_reason'])),
           row('Company', _name(d['company'])),
         ]),
-        if ('${d['notes'] ?? ''}'.isNotEmpty) section('Notes', [Text('${d['notes']}')]),
+        if ('${d['notes'] ?? ''}'.isNotEmpty)
+          section('Notes', [Text('${d['notes']}')]),
         section('CV & files', [
-          if (files.isEmpty) Text('No files attached.', style: theme.textTheme.bodySmall),
+          if (files.isEmpty)
+            Text('No files attached.', style: theme.textTheme.bodySmall),
           for (final file in files)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -718,16 +840,24 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
               ),
               title: Text('${file['name']}'),
               subtitle: Text(
-                [_size(file['size']), if (file['created'] != null) kormiOdooDateTime(file['created'])].join(' · '),
+                [
+                  _size(file['size']),
+                  if (file['created'] != null)
+                    kormiOdooDateTime(file['created']),
+                ].join(' · '),
               ),
               trailing: _openingFile == file['id']
-                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.open_in_new_rounded),
               onTap: _openingFile == null ? () => _openFile(file) : null,
             ),
         ]),
         section('Activity', [
-          if (messages.isEmpty) Text('No activity yet.', style: theme.textTheme.bodySmall),
+          if (messages.isEmpty)
+            Text('No activity yet.', style: theme.textTheme.bodySmall),
           for (final m in messages)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -735,14 +865,20 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    [m['author'], if (m['date'] != null) kormiOdooDateTime(m['date'])]
-                        .where((v) => v != null)
-                        .join(' · '),
-                    style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                    [
+                      m['author'],
+                      if (m['date'] != null) kormiOdooDateTime(m['date']),
+                    ].where((v) => v != null).join(' · '),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   if ('${m['body'] ?? ''}'.isNotEmpty) Text('${m['body']}'),
                   if ((m['changes'] as List?)?.isNotEmpty ?? false)
-                    Text('Changed: ${(m['changes'] as List).join(', ')}', style: theme.textTheme.bodySmall),
+                    Text(
+                      'Changed: ${(m['changes'] as List).join(', ')}',
+                      style: theme.textTheme.bodySmall,
+                    ),
                 ],
               ),
             ),
@@ -779,11 +915,19 @@ class _NoteDialogState extends State<_NoteDialog> {
       autofocus: true,
       minLines: 3,
       maxLines: 6,
-      decoration: const InputDecoration(hintText: 'Only people with access to this application see it.'),
+      decoration: const InputDecoration(
+        hintText: 'Only people with access to this application see it.',
+      ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Save note')),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _controller.text),
+        child: const Text('Save note'),
+      ),
     ],
   );
 }

@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
@@ -27,18 +28,7 @@ class _WidgetMyTimeOffPageState extends State<WidgetMyTimeOffPage> {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.color000000.withOpacity(.04),
-            offset: const Offset(3, 11),
-            blurRadius: 8.5,
-            spreadRadius: -3,
-          ),
-        ],
-      ),
+      decoration: KormiDecor.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -157,8 +147,8 @@ class _WidgetMyTimeOffPageState extends State<WidgetMyTimeOffPage> {
         textColor = AppColors.color22C55E;
         break;
       default:
-        bgColor = Colors.orange.withOpacity(0.15);
-        textColor = Colors.orange;
+        bgColor = KormiColors.warning.withOpacity(0.15);
+        textColor = KormiColors.warning;
     }
 
     return Container(

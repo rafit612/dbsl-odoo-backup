@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:async';
 import 'package:kormi_hr/core/services/connectivity_service.dart';
 import 'package:kormi_hr/features/employee/dashboard/provider/dashboard_provider.dart';
@@ -195,11 +196,11 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
                         height: 32,
                         child: Shimmer.fromColors(
                           baseColor: isDark
-                              ? Colors.grey[700]!
-                              : Colors.grey[300]!,
+                              ? KormiColors.inkBody
+                              : KormiColors.border,
                           highlightColor: isDark
-                              ? Colors.grey[600]!
-                              : Colors.grey[200]!,
+                              ? KormiColors.inkMuted
+                              : KormiColors.border,
                           child: Container(
                             decoration: BoxDecoration(
                               color: Theme.of(context).colorScheme.surface,
@@ -216,8 +217,8 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
                         ),
                         radius: 16,
                         backgroundColor: isDark
-                            ? Colors.grey[800]
-                            : Colors.grey[300],
+                            ? KormiColors.surfaceRaisedDark
+                            : KormiColors.border,
                         child: userAvatar != null
                             ? ClipOval(
                                 child: Image.memory(
@@ -240,8 +241,8 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
                                 key: const ValueKey('avatar_placeholder'),
                                 radius: 16,
                                 backgroundColor: isDark
-                                    ? Colors.grey[800]
-                                    : Colors.grey[300],
+                                    ? KormiColors.surfaceRaisedDark
+                                    : KormiColors.border,
                                 child: ClipOval(
                                   child: HugeIcon(
                                     icon: HugeIcons.strokeRoundedUserCircle,

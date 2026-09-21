@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Widget to display module/app missing errors prominently
@@ -31,7 +32,7 @@ class ModuleMissingError extends StatelessWidget {
             Icon(
               isMissingModule ? Icons.extension_off : Icons.error_outline,
               size: 80,
-              color: isMissingModule ? Colors.orange : Colors.red,
+              color: isMissingModule ? KormiColors.warning : KormiColors.danger,
             ),
             const SizedBox(height: 24),
 
@@ -51,13 +52,13 @@ class ModuleMissingError extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isMissingModule
-                    ? Colors.orange.withOpacity(0.1)
-                    : Colors.red.withOpacity(0.1),
+                    ? KormiColors.warning.withOpacity(0.1)
+                    : KormiColors.danger.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isMissingModule
-                      ? Colors.orange.withOpacity(0.3)
-                      : Colors.red.withOpacity(0.3),
+                      ? KormiColors.warning.withOpacity(0.3)
+                      : KormiColors.danger.withOpacity(0.3),
                   width: 1,
                 ),
               ),

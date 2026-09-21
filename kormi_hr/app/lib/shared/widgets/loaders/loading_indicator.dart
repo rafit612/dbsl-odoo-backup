@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 import 'loading_widget.dart';
@@ -28,7 +29,7 @@ class LoadingIndicator extends StatelessWidget {
             Text(
               message!,
               style: TextStyle(
-                color: isDark ? Colors.grey[300] : Colors.black87,
+                color: isDark ? KormiColors.border : Colors.black87,
                 fontSize: 14,
               ),
               textAlign: TextAlign.center,

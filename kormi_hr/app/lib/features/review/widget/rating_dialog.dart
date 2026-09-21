@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import '../../../core/const/app_colors.dart';
@@ -55,7 +56,7 @@ class _CustomRatingDialogState extends State<CustomRatingDialog> {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      backgroundColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+      backgroundColor: isDark ? KormiColors.surfaceRaisedDark : Colors.white,
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -104,7 +105,7 @@ class _CustomRatingDialogState extends State<CustomRatingDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey[300]!),
+                      border: Border.all(color: KormiColors.border),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Column(
@@ -118,11 +119,11 @@ class _CustomRatingDialogState extends State<CustomRatingDialog> {
                           itemPadding: const EdgeInsets.symmetric(
                             horizontal: 2.0,
                           ),
-                          unratedColor: Colors.grey[300],
+                          unratedColor: KormiColors.border,
                           itemSize: 34,
                           itemBuilder: (context, _) => const Icon(
                             Icons.star_rounded,
-                            color: Colors.amber,
+                            color: KormiColors.warning,
                           ),
                           onRatingUpdate: (rating) {
                             setState(() {
@@ -197,7 +198,7 @@ class _CustomRatingDialogState extends State<CustomRatingDialog> {
                           hintText: 'Any comments or feedback? (Optional)',
                           hintStyle: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey,
+                            color: KormiColors.inkFaint,
                           ),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -205,14 +206,16 @@ class _CustomRatingDialogState extends State<CustomRatingDialog> {
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(4),
-                            borderSide: BorderSide(color: Colors.grey[300]!),
+                            borderSide: BorderSide(color: KormiColors.border),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(4),
                             borderSide: BorderSide(color: primaryColor),
                           ),
                           filled: true,
-                          fillColor: isDark ? Colors.black12 : Colors.grey[50],
+                          fillColor: isDark
+                              ? Colors.black12
+                              : KormiColors.surface,
                         ),
                         style: TextStyle(
                           fontSize: 12,

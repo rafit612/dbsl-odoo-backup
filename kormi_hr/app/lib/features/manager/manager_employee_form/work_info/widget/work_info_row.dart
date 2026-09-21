@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -76,7 +77,9 @@ class WorkInfoRow extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                           );
@@ -88,7 +91,7 @@ class WorkInfoRow extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             color: isDark
                                 ? Colors.white70
-                                : const Color(0xff000000),
+                                : KormiColors.surfaceDark,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -118,7 +121,9 @@ class WorkInfoRow extends StatelessWidget {
 
                             hintStyle: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                             prefixIcon: Icon(Icons.search),
@@ -147,7 +152,9 @@ class WorkInfoRow extends StatelessWidget {
 
                           hintStyle: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                           contentPadding: const EdgeInsets.symmetric(
@@ -159,7 +166,7 @@ class WorkInfoRow extends StatelessWidget {
                                   icon: prefixIcon!,
                                   color: isDark
                                       ? Colors.white70
-                                      : const Color(0xff7F7F7F),
+                                      : KormiColors.inkMuted,
                                 )
                               : null,
                           border: OutlineInputBorder(
@@ -211,10 +218,12 @@ class WorkInfoRow extends StatelessWidget {
                                 ? FontWeight.w400
                                 : FontWeight.w600,
                             color: isHint
-                                ? (isDark ? Colors.white54 : Colors.grey[600])
+                                ? (isDark
+                                      ? Colors.white54
+                                      : KormiColors.inkMuted)
                                 : (isDark
                                       ? Colors.white70
-                                      : const Color(0xff000000)),
+                                      : KormiColors.surfaceDark),
                             fontStyle: isHint
                                 ? FontStyle.italic
                                 : FontStyle.normal,
@@ -245,7 +254,9 @@ class WorkInfoRow extends StatelessWidget {
 
                             hintStyle: TextStyle(
                               fontWeight: FontWeight.w400,
-                              color: isDark ? Colors.white54 : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white54
+                                  : KormiColors.inkMuted,
                               fontStyle: FontStyle.italic,
                             ),
                             prefixIcon: Icon(Icons.search),
@@ -277,7 +288,9 @@ class WorkInfoRow extends StatelessWidget {
 
                           hintStyle: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                           contentPadding: const EdgeInsets.symmetric(
@@ -289,7 +302,7 @@ class WorkInfoRow extends StatelessWidget {
                                   icon: prefixIcon!,
                                   color: isDark
                                       ? Colors.white70
-                                      : const Color(0xff7F7F7F),
+                                      : KormiColors.inkMuted,
                                 )
                               : null,
                           border: OutlineInputBorder(
@@ -329,7 +342,7 @@ class WorkInfoRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: isDark
                             ? Colors.white70
-                            : const Color(0xff000000),
+                            : KormiColors.surfaceDark,
                       ),
                       maxLines: label == 'Note' ? 5 : 1,
                       decoration: InputDecoration(
@@ -340,7 +353,7 @@ class WorkInfoRow extends StatelessWidget {
 
                         hintStyle: TextStyle(
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
@@ -352,7 +365,7 @@ class WorkInfoRow extends StatelessWidget {
                                 icon: prefixIcon!,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               )
                             : null,
                         border: OutlineInputBorder(

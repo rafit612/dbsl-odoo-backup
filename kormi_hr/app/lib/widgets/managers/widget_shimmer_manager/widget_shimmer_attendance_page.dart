@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
 import 'package:shimmer/shimmer.dart';
@@ -12,7 +13,7 @@ class WidgetShimmerAttendancePage extends StatelessWidget {
         ///  Search bar shimmer placeholder
         Shimmer.fromColors(
           baseColor: AppColors.greyShade300Color,
-          highlightColor: Colors.grey.shade100,
+          highlightColor: KormiColors.surfaceSunk,
           child: Container(
             height: 44,
             decoration: BoxDecoration(
@@ -27,7 +28,7 @@ class WidgetShimmerAttendancePage extends StatelessWidget {
         /// "No filters applied" placeholder
         Shimmer.fromColors(
           baseColor: AppColors.greyShade300Color,
-          highlightColor: Colors.grey.shade100,
+          highlightColor: KormiColors.surfaceSunk,
           child: Align(
             alignment: Alignment.centerLeft,
             child: Container(width: 120, height: 12, color: Colors.white),
@@ -53,7 +54,7 @@ class WidgetShimmerAttendancePage extends StatelessWidget {
                   ),
                   child: Shimmer.fromColors(
                     baseColor: AppColors.greyShade300Color,
-                    highlightColor: Colors.grey.shade100,
+                    highlightColor: KormiColors.surfaceSunk,
                     child: Container(
                       height: 36,
                       decoration: BoxDecoration(
@@ -91,7 +92,7 @@ class _AttendanceRowShimmer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Shimmer.fromColors(
         baseColor: AppColors.greyShade300Color,
-        highlightColor: Colors.grey.shade100,
+        highlightColor: KormiColors.surfaceSunk,
         child: Row(
           children: [
             const CircleAvatar(radius: 16, backgroundColor: Colors.white),

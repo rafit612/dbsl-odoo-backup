@@ -172,11 +172,7 @@ class _ReportViewState extends State<ReportView> {
         elevation: 0,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         leading: IconButton(
-          icon: HugeIcon(
-            icon: HugeIcons.strokeRoundedArrowLeft01,
-            color: isDark ? Colors.white : Colors.black,
-            size: 28,
-          ),
+          icon: const BackButtonIcon(),
           onPressed: () => Navigator.pop(context),
         ),
         title: TranslateText(
@@ -216,13 +212,15 @@ class _ReportViewState extends State<ReportView> {
                   ),
                   hintText: translationService.getCached('Search by Employee'),
                   hintStyle: TextStyle(
-                    color: isDark ? Colors.white70 : const Color(0xff1E1E1E),
+                    color: isDark ? Colors.white70 : KormiColors.inkStrong,
                     fontSize: 15,
                   ),
                   prefixIcon: IconButton(
                     icon: HugeIcon(
                       icon: HugeIcons.strokeRoundedFilterHorizontal,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: isDark
+                          ? KormiColors.borderStrong
+                          : KormiColors.inkMuted,
                       size: 18,
                     ),
                     tooltip: translationService.getCached('Filter & Group By'),
@@ -378,12 +376,12 @@ class _ReportViewState extends State<ReportView> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: isDark ? Colors.white10 : Colors.grey.shade100,
+                          color: isDark
+                              ? Colors.white10
+                              : KormiColors.surfaceSunk,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: isDark
-                                ? Colors.white24
-                                : Colors.grey.shade300,
+                            color: isDark ? Colors.white24 : KormiColors.border,
                           ),
                         ),
                         child: Text(
@@ -401,8 +399,8 @@ class _ReportViewState extends State<ReportView> {
                           color: state.currentPage > 0
                               ? (isDark ? Colors.white70 : Colors.black87)
                               : (isDark
-                                    ? Colors.grey[800]
-                                    : Colors.grey.withOpacity(0.7)),
+                                    ? KormiColors.surfaceRaisedDark
+                                    : KormiColors.inkFaint.withOpacity(0.7)),
                         ),
                         onPressed: state.currentPage > 0
                             ? () => context.read<ReportBloc>().add(
@@ -419,8 +417,8 @@ class _ReportViewState extends State<ReportView> {
                                   state.totalCount
                               ? (isDark ? Colors.white70 : Colors.black87)
                               : (isDark
-                                    ? Colors.grey[800]
-                                    : Colors.grey.withOpacity(0.7)),
+                                    ? KormiColors.surfaceRaisedDark
+                                    : KormiColors.inkFaint.withOpacity(0.7)),
                         ),
                         onPressed:
                             (state.currentPage + 1) * state.itemsPerPage <
@@ -448,10 +446,12 @@ class _ReportViewState extends State<ReportView> {
                     return Container(
                       height: 45,
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isDark ? Colors.grey[500]! : Colors.grey[300]!,
+                          color: isDark
+                              ? KormiColors.inkFaint
+                              : KormiColors.border,
                           width: 1,
                         ),
                       ),
@@ -595,7 +595,7 @@ class _ReportViewState extends State<ReportView> {
                                   fontWeight: FontWeight.bold,
                                   color: isDark
                                       ? Colors.white
-                                      : const Color(0xFF1A1A1A),
+                                      : KormiColors.surfaceDark,
                                 ),
                               ),
                               if (state.selectedFilters.isNotEmpty) ...[
@@ -623,7 +623,7 @@ class _ReportViewState extends State<ReportView> {
                                         : primaryColor,
                                     side: BorderSide(
                                       color: isDark
-                                          ? Colors.grey[600]!
+                                          ? KormiColors.inkMuted
                                           : primaryColor.withOpacity(0.3),
                                     ),
                                     padding: const EdgeInsets.symmetric(
@@ -705,13 +705,13 @@ class _ReportViewState extends State<ReportView> {
           color: selected
               ? (isDark ? Colors.white : Colors.black)
               : isDark
-              ? Colors.grey[850]
+              ? KormiColors.surfaceDark
               : Colors.white,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
             color: selected
                 ? (isDark ? Colors.white : Colors.black)
-                : (isDark ? Colors.grey[500]! : Colors.grey[300]!),
+                : (isDark ? KormiColors.inkFaint : KormiColors.border),
           ),
         ),
         child: iconBuilder(
@@ -989,8 +989,8 @@ class ReportChart extends StatelessWidget {
         horizontalInterval: (yRange.maxY - yRange.minY) / 5,
         getDrawingHorizontalLine: (value) => FlLine(
           color: isDark
-              ? Colors.grey.shade700.withOpacity(0.5)
-              : Colors.grey.shade400.withOpacity(0.7),
+              ? KormiColors.inkBody.withOpacity(0.5)
+              : KormiColors.borderStrong.withOpacity(0.7),
           strokeWidth: 1.0,
           dashArray: [7, 5],
         ),
@@ -999,11 +999,11 @@ class ReportChart extends StatelessWidget {
         show: true,
         border: Border(
           left: BorderSide(
-            color: isDark ? Colors.grey[600]! : Colors.grey[400]!,
+            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
             width: 1,
           ),
           bottom: BorderSide(
-            color: isDark ? Colors.grey[600]! : Colors.grey[400]!,
+            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
             width: 1,
           ),
           top: BorderSide.none,
@@ -1069,8 +1069,8 @@ class ReportChart extends StatelessWidget {
         horizontalInterval: (yRange.maxY - yRange.minY) / 5,
         getDrawingHorizontalLine: (value) => FlLine(
           color: isDark
-              ? Colors.grey.shade700.withOpacity(0.5)
-              : Colors.grey.shade400.withOpacity(0.7),
+              ? KormiColors.inkBody.withOpacity(0.5)
+              : KormiColors.borderStrong.withOpacity(0.7),
           strokeWidth: 1.0,
           dashArray: [7, 5],
         ),
@@ -1079,11 +1079,11 @@ class ReportChart extends StatelessWidget {
         show: true,
         border: Border(
           left: BorderSide(
-            color: isDark ? Colors.grey[600]! : Colors.grey[400]!,
+            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
             width: 1,
           ),
           bottom: BorderSide(
-            color: isDark ? Colors.grey[600]! : Colors.grey[400]!,
+            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
             width: 1,
           ),
           top: BorderSide.none,
@@ -1250,7 +1250,10 @@ class FilterGroupBySheet extends StatelessWidget {
                         onTap: () => reportBloc.add(
                           entry.value == 'employee'
                               ? const UpdateGroupBy(groupBy: 'employee')
-                              : UpdateGroupBy(groupBy: entry.value, unit: 'day'),
+                              : UpdateGroupBy(
+                                  groupBy: entry.value,
+                                  unit: 'day',
+                                ),
                         ),
                       ),
                   ]),
@@ -1264,12 +1267,16 @@ class FilterGroupBySheet extends StatelessWidget {
                         for (final unit in dateUnits.entries)
                           KormiChoiceChip(
                             label: t(unit.key),
-                            selected: (entry.value == 'check_in'
-                                    ? state.selectedCheckInUnits
-                                    : state.selectedCheckOutUnits)
-                                .contains(unit.value),
+                            selected:
+                                (entry.value == 'check_in'
+                                        ? state.selectedCheckInUnits
+                                        : state.selectedCheckOutUnits)
+                                    .contains(unit.value),
                             onTap: () => reportBloc.add(
-                              UpdateGroupBy(groupBy: entry.value, unit: unit.value),
+                              UpdateGroupBy(
+                                groupBy: entry.value,
+                                unit: unit.value,
+                              ),
                             ),
                           ),
                       ]),

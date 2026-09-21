@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import '../empty_state.dart';
@@ -142,7 +143,7 @@ class CommonErrorWidget extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.blue.withOpacity(0.1),
+                        color: KormiColors.info.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
@@ -150,14 +151,14 @@ class CommonErrorWidget extends StatelessWidget {
                           Icon(
                             Icons.info_outline,
                             size: 20,
-                            color: Colors.blue.shade700,
+                            color: KormiColors.info,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               config.infoText,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.blue.shade700,
+                                color: KormiColors.info,
                                 height: 1.4,
                               ),
                             ),
@@ -248,9 +249,9 @@ class CommonErrorWidget extends StatelessWidget {
     switch (errorType) {
       case ErrorType.moduleNotInstalled:
         return _ErrorConfig(
-          primaryColor: Colors.orange.shade700,
-          backgroundColor: Colors.orange,
-          borderColor: Colors.orange,
+          primaryColor: KormiColors.warning,
+          backgroundColor: KormiColors.warning,
+          borderColor: KormiColors.warning,
           fallbackIcon: Icons.extension_off_rounded,
           showInfoBox: true,
           infoText:
@@ -258,27 +259,27 @@ class CommonErrorWidget extends StatelessWidget {
         );
       case ErrorType.network:
         return _ErrorConfig(
-          primaryColor: Colors.blue.shade700,
-          backgroundColor: Colors.blue,
-          borderColor: Colors.blue,
+          primaryColor: KormiColors.info,
+          backgroundColor: KormiColors.info,
+          borderColor: KormiColors.info,
           fallbackIcon: Icons.wifi_off_rounded,
           showInfoBox: false,
           infoText: '',
         );
       case ErrorType.server:
         return _ErrorConfig(
-          primaryColor: Colors.red.shade700,
-          backgroundColor: Colors.red,
-          borderColor: Colors.red,
+          primaryColor: KormiColors.danger,
+          backgroundColor: KormiColors.danger,
+          borderColor: KormiColors.danger,
           fallbackIcon: Icons.cloud_off_rounded,
           showInfoBox: false,
           infoText: '',
         );
       case ErrorType.noData:
         return _ErrorConfig(
-          primaryColor: Colors.grey.shade700,
-          backgroundColor: Colors.grey,
-          borderColor: Colors.grey,
+          primaryColor: KormiColors.inkBody,
+          backgroundColor: KormiColors.inkFaint,
+          borderColor: KormiColors.inkFaint,
           fallbackIcon: Icons.inbox_rounded,
           showInfoBox: false,
           infoText: '',
@@ -286,9 +287,9 @@ class CommonErrorWidget extends StatelessWidget {
       case ErrorType.general:
       default:
         return _ErrorConfig(
-          primaryColor: Colors.red.shade700,
-          backgroundColor: Colors.red,
-          borderColor: Colors.red,
+          primaryColor: KormiColors.danger,
+          backgroundColor: KormiColors.danger,
+          borderColor: KormiColors.danger,
           fallbackIcon: Icons.error_outline_rounded,
           showInfoBox: false,
           infoText: '',

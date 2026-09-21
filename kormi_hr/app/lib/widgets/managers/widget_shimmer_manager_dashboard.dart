@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:shimmer/shimmer.dart';
@@ -9,8 +10,12 @@ class WidgetShimmerManagerDashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final baseColor = isDark ? Colors.grey.shade800 : Colors.grey.shade300;
-    final highlightColor = isDark ? Colors.grey.shade700 : Colors.grey.shade100;
+    final baseColor = isDark
+        ? KormiColors.surfaceRaisedDark
+        : KormiColors.border;
+    final highlightColor = isDark
+        ? KormiColors.inkBody
+        : KormiColors.surfaceSunk;
 
     return Shimmer.fromColors(
       baseColor: baseColor,

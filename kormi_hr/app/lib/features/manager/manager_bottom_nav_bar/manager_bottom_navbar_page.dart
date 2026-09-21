@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:async';
 import 'package:kormi_hr/core/services/connectivity_service.dart';
 import 'package:kormi_hr/features/manager/manager_dashboard/provider/manager_dashboard_provider.dart';
@@ -28,7 +29,6 @@ import 'package:kormi_hr/features/profile/pages/profile_screen.dart';
 import 'package:kormi_hr/features/profile/providers/profile_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
-import '../../../core/const/all_design.dart';
 import '../../../widgets/snackbar_widgets.dart';
 import '../../../shared/providers/clear_provider.dart';
 
@@ -154,7 +154,6 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
   @override
   Widget build(BuildContext context) {
     final scaffold = Theme.of(context).scaffoldBackgroundColor;
-    final bool isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
         surfaceTintColor: Colors.transparent,
@@ -163,12 +162,7 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
         elevation: 0,
         title: Text(
           _tabs[_currentIndex].label,
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w600,
-            color: isDarkTheme ? AppColors.whiteColor : AppColors.blackColor,
-            letterSpacing: 0,
-          ),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
         actions: _buildProfileActions(context),
       ),
@@ -181,7 +175,11 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
       // Internal users had no check-in button outside More > My day; put it
       // on Overview, where people look first. My day owns the real check-in
       // (GPS, geofence, offline), so this only opens it.
-      floatingActionButton: (_currentIndex == 0 && KormiAccess.canCheckIn)
+      floatingActionButton:
+          (_currentIndex == 0 &&
+              KormiAccess.canCheckIn &&
+              // Internal users check in from the Overview hero instead.
+              KormiAccess.usesPortalPlane)
           ? FloatingActionButton.extended(
               onPressed: () => Navigator.push(
                 context,
@@ -238,11 +236,11 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
                         height: 32,
                         child: Shimmer.fromColors(
                           baseColor: isDark
-                              ? Colors.grey[700]!
-                              : Colors.grey[300]!,
+                              ? KormiColors.inkBody
+                              : KormiColors.border,
                           highlightColor: isDark
-                              ? Colors.grey[600]!
-                              : Colors.grey[200]!,
+                              ? KormiColors.inkMuted
+                              : KormiColors.border,
                           child: Container(
                             decoration: BoxDecoration(
                               color: Theme.of(context).colorScheme.surface,
@@ -259,8 +257,8 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
                         ),
                         radius: 16,
                         backgroundColor: isDark
-                            ? Colors.grey[800]
-                            : Colors.grey[300],
+                            ? KormiColors.surfaceRaisedDark
+                            : KormiColors.border,
                         child: userAvatar != null
                             ? ClipOval(
                                 child: Image.memory(
@@ -283,8 +281,8 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
                                 key: const ValueKey('avatar_placeholder'),
                                 radius: 16,
                                 backgroundColor: isDark
-                                    ? Colors.grey[800]
-                                    : Colors.grey[300],
+                                    ? KormiColors.surfaceRaisedDark
+                                    : KormiColors.border,
                                 child: ClipOval(
                                   child: HugeIcon(
                                     icon: HugeIcons.strokeRoundedUserCircle,

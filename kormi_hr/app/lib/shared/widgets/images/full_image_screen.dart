@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -115,7 +116,7 @@ class _FullImageScreenState extends State<FullImageScreen> {
                     errorBuilder: (context, error, stackTrace) => Center(
                       child: Icon(
                         Icons.error,
-                        color: isDark ? Colors.red[300] : Colors.red,
+                        color: isDark ? KormiColors.danger : KormiColors.danger,
                         size: 48,
                       ),
                     ),

@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -137,7 +138,7 @@ class PrivateInfoView extends StatelessWidget {
           'Street',
           style: TextStyle(
             fontWeight: FontWeight.w400,
-            color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+            color: isDark ? Colors.white70 : KormiColors.inkMuted,
           ),
         ),
         const SizedBox(height: 8),
@@ -153,7 +154,7 @@ class PrivateInfoView extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white70 : const Color(0xff000000),
+              color: isDark ? Colors.white70 : KormiColors.surfaceDark,
             ),
           ),
         ),
@@ -165,7 +166,7 @@ class PrivateInfoView extends StatelessWidget {
               'Street 2',
               style: TextStyle(
                 fontWeight: FontWeight.w400,
-                color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                color: isDark ? Colors.white70 : KormiColors.inkMuted,
               ),
             ),
             const SizedBox(height: 8),
@@ -181,7 +182,7 @@ class PrivateInfoView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white70 : const Color(0xff000000),
+                  color: isDark ? Colors.white70 : KormiColors.surfaceDark,
                 ),
               ),
             ),
@@ -195,7 +196,7 @@ class PrivateInfoView extends StatelessWidget {
               'City',
               style: TextStyle(
                 fontWeight: FontWeight.w400,
-                color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                color: isDark ? Colors.white70 : KormiColors.inkMuted,
               ),
             ),
             const SizedBox(height: 8),
@@ -211,7 +212,7 @@ class PrivateInfoView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white70 : const Color(0xff000000),
+                  color: isDark ? Colors.white70 : KormiColors.surfaceDark,
                 ),
               ),
             ),
@@ -225,7 +226,7 @@ class PrivateInfoView extends StatelessWidget {
               'State',
               style: TextStyle(
                 fontWeight: FontWeight.w400,
-                color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                color: isDark ? Colors.white70 : KormiColors.inkMuted,
               ),
             ),
             const SizedBox(height: 8),
@@ -260,7 +261,7 @@ class PrivateInfoView extends StatelessWidget {
               'Country',
               style: TextStyle(
                 fontWeight: FontWeight.w400,
-                color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                color: isDark ? Colors.white70 : KormiColors.inkMuted,
               ),
             ),
             const SizedBox(height: 8),
@@ -308,7 +309,7 @@ class PrivateInfoView extends StatelessWidget {
       hintText: translationService.getCached(label),
       hintStyle: TextStyle(
         fontWeight: FontWeight.w400,
-        color: isDark ? Colors.white54 : Colors.grey[600],
+        color: isDark ? Colors.white54 : KormiColors.inkMuted,
         fontStyle: FontStyle.italic,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -443,11 +444,7 @@ class PrivateInfoView extends StatelessWidget {
             },
           ),
           leading: IconButton(
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedArrowLeft01,
-              color: isDark ? Colors.white : Colors.black,
-              size: 28,
-            ),
+            icon: const BackButtonIcon(),
             onPressed: () async {
               final state = context.read<PrivateInfoBloc>().state;
 
@@ -469,7 +466,9 @@ class PrivateInfoView extends StatelessWidget {
                     tooltip: 'Edit',
                     icon: HugeIcon(
                       icon: HugeIcons.strokeRoundedPencilEdit02,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      color: isDark
+                          ? KormiColors.borderStrong
+                          : KormiColors.inkMuted,
                     ),
                   );
                 }
@@ -516,7 +515,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -546,7 +547,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white
-                                        : Colors.grey[900],
+                                        : KormiColors.surfaceDark,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -554,8 +555,8 @@ class PrivateInfoView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? Colors.grey[700]
-                                    : Colors.grey[200],
+                                    ? KormiColors.inkBody
+                                    : KormiColors.border,
                               ),
                               Padding(
                                 padding: const EdgeInsets.all(24.0),
@@ -575,7 +576,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -601,7 +602,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -627,7 +628,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -665,7 +666,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -700,7 +701,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -727,7 +728,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -754,7 +755,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -784,7 +787,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white
-                                        : Colors.grey[900],
+                                        : KormiColors.surfaceDark,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -792,8 +795,8 @@ class PrivateInfoView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? Colors.grey[700]
-                                    : Colors.grey[200],
+                                    ? KormiColors.inkBody
+                                    : KormiColors.border,
                               ),
                               Padding(
                                 padding: const EdgeInsets.all(24.0),
@@ -806,7 +809,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -837,7 +840,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -866,7 +869,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -892,7 +895,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -918,7 +921,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -945,7 +948,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -985,7 +988,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1011,7 +1014,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1049,7 +1052,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -1079,7 +1084,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white
-                                        : Colors.grey[900],
+                                        : KormiColors.surfaceDark,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -1087,8 +1092,8 @@ class PrivateInfoView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? Colors.grey[700]
-                                    : Colors.grey[200],
+                                    ? KormiColors.inkBody
+                                    : KormiColors.border,
                               ),
                               Padding(
                                 padding: const EdgeInsets.all(24.0),
@@ -1101,7 +1106,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1147,7 +1152,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1173,7 +1178,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1201,7 +1206,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1229,7 +1234,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -1259,7 +1266,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white
-                                        : Colors.grey[900],
+                                        : KormiColors.surfaceDark,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -1267,8 +1274,8 @@ class PrivateInfoView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? Colors.grey[700]
-                                    : Colors.grey[200],
+                                    ? KormiColors.inkBody
+                                    : KormiColors.border,
                               ),
                               Padding(
                                 padding: const EdgeInsets.all(24.0),
@@ -1281,7 +1288,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1324,7 +1331,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1350,7 +1357,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1376,7 +1383,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -1406,7 +1415,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: isDark
                                         ? Colors.white
-                                        : Colors.grey[900],
+                                        : KormiColors.surfaceDark,
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -1414,8 +1423,8 @@ class PrivateInfoView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? Colors.grey[700]
-                                    : Colors.grey[200],
+                                    ? KormiColors.inkBody
+                                    : KormiColors.border,
                               ),
                               Padding(
                                 padding: const EdgeInsets.all(24.0),
@@ -1428,7 +1437,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1453,7 +1462,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1479,7 +1488,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1506,7 +1515,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1535,7 +1544,7 @@ class PrivateInfoView extends StatelessWidget {
                                         fontWeight: FontWeight.w400,
                                         color: isDark
                                             ? Colors.white70
-                                            : const Color(0xff7F7F7F),
+                                            : KormiColors.inkMuted,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1587,8 +1596,8 @@ class PrivateInfoView extends StatelessWidget {
                               elevation: 0,
                               shadowColor: Colors.transparent,
                               disabledBackgroundColor: isDark
-                                  ? Colors.grey[700]!
-                                  : Colors.grey[400]!,
+                                  ? KormiColors.inkBody
+                                  : KormiColors.borderStrong,
                             ),
                             child: TranslateText(
                               "Save Changes",
@@ -1623,7 +1632,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -1647,7 +1658,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                     color: isDark
                                         ? Colors.white
-                                        : const Color(0xFF1A1A1A),
+                                        : KormiColors.surfaceDark,
                                   ),
                                 ),
                                 const SizedBox(height: 20),
@@ -1664,8 +1675,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Private Address",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -1686,8 +1697,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Email",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -1723,8 +1734,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Phone",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -1758,8 +1769,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Bank Account Number",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -1791,8 +1802,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Language",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -1837,8 +1848,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Home-Work Distance",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -1870,8 +1881,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Private Car Plate",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -1905,7 +1916,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -1929,7 +1942,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                     color: isDark
                                         ? Colors.white
-                                        : const Color(0xFF1A1A1A),
+                                        : KormiColors.surfaceDark,
                                   ),
                                 ),
                                 const SizedBox(height: 20),
@@ -1944,8 +1957,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Nationality (Country)",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -1976,8 +1989,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Identification No",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2012,8 +2025,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "SSN No",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2046,8 +2059,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Passport No",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2080,8 +2093,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Date of Birth",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2114,8 +2127,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Gender",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2150,8 +2163,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Place of Birth",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2186,8 +2199,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Country of Birth",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2219,7 +2232,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -2243,7 +2258,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                     color: isDark
                                         ? Colors.white
-                                        : const Color(0xFF1A1A1A),
+                                        : KormiColors.surfaceDark,
                                   ),
                                 ),
                                 const SizedBox(height: 20),
@@ -2258,8 +2273,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Marital Status",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2297,8 +2312,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Spouse Complete Name",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2331,8 +2346,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Spouse Birthdate",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2367,8 +2382,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Number of Dependent Children",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2400,7 +2415,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -2424,7 +2441,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                     color: isDark
                                         ? Colors.white
-                                        : const Color(0xFF1A1A1A),
+                                        : KormiColors.surfaceDark,
                                   ),
                                 ),
                                 const SizedBox(height: 20),
@@ -2439,8 +2456,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Certificate Level",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2477,8 +2494,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Field of Study",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2511,8 +2528,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "School",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2544,7 +2561,9 @@ class PrivateInfoView extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(bottom: 24),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.grey[850] : Colors.white,
+                            color: isDark
+                                ? KormiColors.surfaceDark
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
@@ -2568,7 +2587,7 @@ class PrivateInfoView extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                     color: isDark
                                         ? Colors.white
-                                        : const Color(0xFF1A1A1A),
+                                        : KormiColors.surfaceDark,
                                   ),
                                 ),
                                 const SizedBox(height: 20),
@@ -2583,8 +2602,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Visa No",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2617,8 +2636,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Work Permit No",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2651,8 +2670,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Visa Expiration Date",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2685,8 +2704,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Work Permit Expiration Date",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2721,8 +2740,8 @@ class PrivateInfoView extends StatelessWidget {
                                           "Work Permit",
                                           style: TextStyle(
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2775,8 +2794,12 @@ class ShimmerBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final baseColor = isDark ? Colors.grey[800]! : Colors.grey[300]!;
-    final highlightColor = isDark ? Colors.grey[700]! : Colors.grey[100]!;
+    final baseColor = isDark
+        ? KormiColors.surfaceRaisedDark
+        : KormiColors.border;
+    final highlightColor = isDark
+        ? KormiColors.inkBody
+        : KormiColors.surfaceSunk;
 
     return Shimmer.fromColors(
       baseColor: baseColor,

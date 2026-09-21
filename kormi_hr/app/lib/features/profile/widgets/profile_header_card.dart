@@ -52,7 +52,7 @@ class ProfileHeaderCard extends StatelessWidget {
       margin: const EdgeInsets.all(20),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF182321),
+        color: KormiColors.inkStrong,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -75,7 +75,7 @@ class ProfileHeaderCard extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.grey[200]!, width: 2),
+                      border: Border.all(color: KormiColors.border, width: 2),
                     ),
                     child: photoWidget,
                   ),

@@ -1785,3 +1785,67 @@ at `app/build/app/outputs/flutter-apk/app-debug.apk`. Distribution sync check
 passes for all five backend copies. No device runtime test on September 14
 because no emulator/device is connected. Logs: `/tmp/kormidothrm-tests.log`,
 `/tmp/kormidothrm-analyze.log`, `/tmp/kormidothrm-build.log`.
+
+## Front-end redesign v2 (branch feat/kormidothrm-ui-redesign, 2026-09-21)
+
+Owner asked for a redesign referencing two Figma community kits (an HR app
+component kit and an HR/task app flow) — but on our colours, our features,
+with Odoo's palette respected, and "unique".
+
+What was taken from the kits: the structural grammar only — 8/12/16 spacing,
+a tinted icon square per tile, one pill per status, ~64px list rows, a card
+radius family, progress rows. Not their purple, not their layouts.
+
+What makes it ours: `KormiHeroPanel` wears the same ink gradient with a green
+corner lift and red glow as the module banner and the posters, so app and
+advert read as one product. Red stays the single action colour, green means
+"good", and `KormiColors.odoo` (aubergine #714B67) appears ONLY via
+`KormiOdooTag` to mark what lives in the customer's Odoo — so purple never
+reads as Kormi brand.
+
+New layer: `lib/core/design/kormi_ui.dart` — KormiHeroPanel + KormiHeroStat,
+KormiStatTile, KormiSectionHeader, KormiInsightRow, KormiMeter, KormiOdooTag.
+`kormi_tokens.dart` gained the odoo colours and `KormiGradient`.
+`kormi_navigation.dart` is now a floating tray with a pill behind the current
+tab instead of Material's full-width NavigationBar.
+
+Rebuilt on the new kit: manager Overview (hero + attendance meter + 4 tiles +
+report rows), employee My day (hero + clock-state card + tiles + activity),
+More (three named groups). The staggered-grid dependency is no longer used by
+these screens; provider/data code was not touched.
+
+### Redesign v2 — app-wide pass (2026-09-21)
+
+The owner asked for every page, not a few. Coverage is tracked screen by
+screen in `docs/REDESIGN_COVERAGE.md` (52/52, 30 checked on the emulator).
+
+App-wide mechanisms (touch every screen without per-screen rewrites):
+- Theme: pill buttons (outline = brand), pill chips, segmented pill tabs,
+  rounded-square back glyph (`actionIconTheme`), 16px cards/FAB, checkbox,
+  switch, segmented-button themes; neutral `surfaceContainer*` roles and
+  `surfaceTint: transparent` (fromSeed made them pink from the red seed).
+- Palette: all 69 legacy `AppColors` names now point at Kormi tokens, and a
+  codemod moved 1,102 raw colours in 75 feature/widget files onto tokens
+  (0 raw Material colours left; 14 deliberate hex values remain: map series,
+  star gold, Odoo holiday cell, offline-banner text). Script kept in the
+  session scratchpad as kormi_tokenize.py (don't name it tokenize.py — it
+  shadows the stdlib module).
+- `KormiShadow` is ink-tinted now (brand-tinted read as pink haze).
+- `KormiDecor.card` replaced the legacy white-box-plus-shadow recipe.
+- Back buttons: 10 hand-drawn arrows swapped to `BackButtonIcon()`.
+
+New kit pieces in `kormi_ui.dart`: KormiTileGrid (IntrinsicHeight rows — a
+bare stretch Row inside a ListView blanked the whole Overview with no red
+screen), KormiGroupLabel/KormiGroup/KormiGroupRow, KormiOtpField (six boxes
+over one hidden field; 2FA uses it). `KormiGreeting` now delegates to
+`KormiHeroPanel`; `SectionCard` renders the grouped caption + tray.
+
+Rebuilt layouts: login frame (gradient band + mark tile + overlapping card,
+all 7 auth screens), welcome carousel hero, Profile (hero + Account/Settings
+groups), Team rows (no "-" placeholders), Attendance (no card-in-card),
+Approvals segmented track, HR workspace (hero, section tints, record state
+pills), MoboToggle off state, snackbars (ink + tone chip).
+
+Deleted as dead after the redesign: widget_checkin_card, widget_recentActivity,
+widget_costoverviewcard, widget_manager_welcome_card, widget_welcomecard.
+Regression tests: test/kormi_ui_test.dart, test/manager_dashboard_layout_test.dart.

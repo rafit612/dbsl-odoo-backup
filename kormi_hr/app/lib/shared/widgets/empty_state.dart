@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
@@ -40,7 +41,7 @@ class EmptyState extends StatelessWidget {
           return Icon(
             icon ?? Icons.inbox_outlined,
             size: 96,
-            color: isDark ? Colors.grey[600] : Colors.grey[400],
+            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
           );
         },
       );
@@ -48,7 +49,7 @@ class EmptyState extends StatelessWidget {
       illustration = Icon(
         icon ?? Icons.inbox_outlined,
         size: 96,
-        color: isDark ? Colors.grey[600] : Colors.grey[400],
+        color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
       );
     }
 
@@ -73,7 +74,9 @@ class EmptyState extends StatelessWidget {
                 subtitle!,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  color: isDark
+                      ? KormiColors.borderStrong
+                      : KormiColors.inkMuted,
                 ),
               ),
             ],

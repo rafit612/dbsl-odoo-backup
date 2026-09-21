@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -33,7 +34,7 @@ class OrganizationChart extends StatelessWidget {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+            color: isDark ? Colors.white : KormiColors.surfaceDark,
           ),
         ),
         const SizedBox(height: 16),
@@ -105,7 +106,7 @@ class OrganizationChart extends StatelessWidget {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : Colors.grey.shade600,
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                               ],

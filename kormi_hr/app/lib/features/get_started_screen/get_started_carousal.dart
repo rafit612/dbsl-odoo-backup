@@ -41,36 +41,54 @@ class GetStartedScreen extends StatelessWidget {
       ],
     );
 
-    final hero = Container(
+    // The banner's ink gradient with its green lift and red glow — the same
+    // surface as the dashboard hero and the sign-in band, so the first screen
+    // a new user sees already looks like the rest of the app.
+    final hero = DecoratedBox(
+      position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        color: KormiColors.inkStrong,
         borderRadius: BorderRadius.circular(32),
+        gradient: KormiGradient.heroLift,
       ),
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The orbit already carries the K mark at its centre; the wordmark
-          // shows the name only, so the logo appears once.
-          const KormiWordmark(onDark: true, showMark: false),
-          Center(child: KormiOrbit(size: wide ? 280 : 180)),
-          const Text(
-            'A little more balance.\nA better workday.',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-              height: 1.2,
-              letterSpacing: -.9,
-            ),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(32),
+          gradient: KormiGradient.heroGlow,
+        ),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: KormiGradient.hero,
+            borderRadius: BorderRadius.circular(32),
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Your people. Your time. One place.',
-            style: TextStyle(color: Color(0xFFBDD0C2), fontSize: 14),
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // The orbit already carries the K mark at its centre; the wordmark
+              // shows the name only, so the logo appears once.
+              const KormiWordmark(onDark: true, showMark: false),
+              Center(child: KormiOrbit(size: wide ? 280 : 180)),
+              const Text(
+                'A little more balance.\nA better workday.',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                  letterSpacing: -.9,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Your people. Your time. One place.',
+                style: TextStyle(color: KormiColors.borderStrong, fontSize: 14),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
 

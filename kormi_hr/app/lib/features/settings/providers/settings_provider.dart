@@ -485,8 +485,8 @@ class SettingsProvider extends ChangeNotifier {
 
       final prefs = await SharedPreferences.getInstance();
       for (final key in prefs.getKeys().toList()) {
-        final isCache = _cacheKeys.contains(key) ||
-            _cachePrefixes.any(key.startsWith);
+        final isCache =
+            _cacheKeys.contains(key) || _cachePrefixes.any(key.startsWith);
         if (isCache) await prefs.remove(key);
       }
 

@@ -109,7 +109,11 @@ class ProfileProvider extends ChangeNotifier {
       final names = fields is Map ? fields.keys.toSet() : const <Object>{};
       // Custom field first, then Odoo Studio's, then the standard one
       // (18.0 and 19.5 have `mobile`; 19.0 has only `phone`).
-      for (final name in const ['mobile_phone', 'x_studio_mobile_phone', 'mobile']) {
+      for (final name in const [
+        'mobile_phone',
+        'x_studio_mobile_phone',
+        'mobile',
+      ]) {
         if (names.contains(name)) return _partnerMobileFieldNameCache = name;
       }
       return _partnerMobileFieldNameCache = null;
@@ -181,6 +185,7 @@ class ProfileProvider extends ChangeNotifier {
         notifyListeners();
         return;
       }
+
       /// Queue on error and update local cache for smooth UX
       final normalized = _normalizePartnerUpdates(updates);
       _mergeInto(_pendingPartnerUpdates, normalized);
@@ -539,6 +544,7 @@ class ProfileProvider extends ChangeNotifier {
         notifyListeners();
         return;
       }
+
       /// Queue on failure and update local cache
       _mergeInto(_pendingPartnerUpdates, addressData);
       await _savePendingUpdates();
@@ -580,6 +586,7 @@ class ProfileProvider extends ChangeNotifier {
         notifyListeners();
         return;
       }
+
       /// Queue on error and update local cache for smooth UX
       _mergeInto(_pendingUserUpdates, updates);
       await _savePendingUpdates();

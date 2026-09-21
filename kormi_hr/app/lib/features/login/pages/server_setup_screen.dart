@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -308,70 +309,71 @@ class _ServerSetupScreenState extends State<ServerSetupScreen>
 
                     /// Animated Database dropdown
                     if (!provider.typingDatabase)
-                    AnimatedBuilder(
-                      animation: _databaseFadeAnimation,
-                      builder: (context, child) {
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          height: _databaseFadeAnimation.value > 0 ? null : 0,
-                          child: Opacity(
-                            opacity: _databaseFadeAnimation.value,
-                            child: Transform.translate(
-                              offset: Offset(
-                                0,
-                                (1 - _databaseFadeAnimation.value) * -20,
-                              ),
-                              child: Column(
-                                children: [
-                                  LoginDropdownField(
-                                    hint: provider.isLoadingDatabases
-                                        ? 'Loading...'
-                                        : provider.errorMessage != null
-                                        ? 'Unable to load'
-                                        : 'Database',
-                                    value: provider.database,
-                                    items:
-                                        provider.urlCheck &&
-                                            provider.dropdownItems.isNotEmpty
-                                        ? provider.dropdownItems
-                                        : [],
-                                    onChanged:
-                                        (provider.disableFields ||
-                                            provider.isLoadingDatabases)
-                                        ? null
-                                        : (val) {
-                                            provider.setDatabase(val);
-                                            setState(() {
-                                              dbHasError =
-                                                  (val == null || val.isEmpty);
-                                              inlineError = null;
-                                            });
-                                            provider.formKey.currentState
-                                                ?.validate();
-                                          },
-                                    validator: (value) {
-                                      if (provider.isLoadingDatabases ||
-                                          !_shouldValidate) {
+                      AnimatedBuilder(
+                        animation: _databaseFadeAnimation,
+                        builder: (context, child) {
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            height: _databaseFadeAnimation.value > 0 ? null : 0,
+                            child: Opacity(
+                              opacity: _databaseFadeAnimation.value,
+                              child: Transform.translate(
+                                offset: Offset(
+                                  0,
+                                  (1 - _databaseFadeAnimation.value) * -20,
+                                ),
+                                child: Column(
+                                  children: [
+                                    LoginDropdownField(
+                                      hint: provider.isLoadingDatabases
+                                          ? 'Loading...'
+                                          : provider.errorMessage != null
+                                          ? 'Unable to load'
+                                          : 'Database',
+                                      value: provider.database,
+                                      items:
+                                          provider.urlCheck &&
+                                              provider.dropdownItems.isNotEmpty
+                                          ? provider.dropdownItems
+                                          : [],
+                                      onChanged:
+                                          (provider.disableFields ||
+                                              provider.isLoadingDatabases)
+                                          ? null
+                                          : (val) {
+                                              provider.setDatabase(val);
+                                              setState(() {
+                                                dbHasError =
+                                                    (val == null ||
+                                                    val.isEmpty);
+                                                inlineError = null;
+                                              });
+                                              provider.formKey.currentState
+                                                  ?.validate();
+                                            },
+                                      validator: (value) {
+                                        if (provider.isLoadingDatabases ||
+                                            !_shouldValidate) {
+                                          return null;
+                                        }
+                                        if (value == null || value.isEmpty) {
+                                          return 'Database is required';
+                                        }
                                         return null;
-                                      }
-                                      if (value == null || value.isEmpty) {
-                                        return 'Database is required';
-                                      }
-                                      return null;
-                                    },
-                                    hasError: dbHasError,
-                                    autovalidateMode: _shouldValidate
-                                        ? AutovalidateMode.onUserInteraction
-                                        : AutovalidateMode.disabled,
-                                  ),
-                                  const SizedBox(height: 16),
-                                ],
+                                      },
+                                      hasError: dbHasError,
+                                      autovalidateMode: _shouldValidate
+                                          ? AutovalidateMode.onUserInteraction
+                                          : AutovalidateMode.disabled,
+                                    ),
+                                    const SizedBox(height: 16),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
 
                     /// Typed database name: servers that hide their list
                     /// (list_db = False, Odoo.sh) or the user's own choice.
@@ -636,7 +638,9 @@ class _CustomAutocompleteFieldState extends State<_CustomAutocompleteField> {
 
     /// Get theme for proper styling
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor = isDark ? const Color(0xFF2D2D2D) : Colors.white;
+    final backgroundColor = isDark
+        ? KormiColors.surfaceRaisedDark
+        : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black87;
     final hoverColor = isDark
         ? Colors.white.withOpacity(0.1)

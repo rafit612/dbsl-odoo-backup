@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Custom dropdown field matching sales_app1 design
@@ -33,7 +34,7 @@ class CustomDropdown<T> extends StatelessWidget {
         Text(
           labelText,
           style: TextStyle(
-            color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+            color: isDark ? Colors.white70 : KormiColors.inkMuted,
             fontSize: 14,
             fontWeight: FontWeight.w400,
           ),
@@ -46,7 +47,7 @@ class CustomDropdown<T> extends StatelessWidget {
               ? Text(
                   hintText!,
                   style: TextStyle(
-                    color: isDark ? Colors.white54 : Colors.grey[600],
+                    color: isDark ? Colors.white54 : KormiColors.inkMuted,
                     fontStyle: FontStyle.italic,
                     fontWeight: FontWeight.w400,
                   ),
@@ -68,15 +69,15 @@ class CustomDropdown<T> extends StatelessWidget {
             ),
             filled: true,
             fillColor: isDark
-                ? const Color(0xFF2A2A2A)
-                : const Color(0xffF8FAFB),
+                ? KormiColors.surfaceRaisedDark
+                : KormiColors.surface,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,
             ),
           ),
           style: TextStyle(
-            color: isDark ? Colors.white70 : const Color(0xff000000),
+            color: isDark ? Colors.white70 : KormiColors.surfaceDark,
             fontWeight: FontWeight.w600,
           ),
           dropdownColor: Theme.of(context).colorScheme.surface,

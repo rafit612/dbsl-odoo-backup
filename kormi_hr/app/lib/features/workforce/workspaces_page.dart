@@ -1,3 +1,5 @@
+import '../../core/design/kormi_tokens.dart';
+import '../../core/design/kormi_ui.dart';
 import 'device_manager_page.dart';
 import '../recruitment/recruitment_pages.dart';
 import 'suite_dashboard_page.dart';
@@ -77,14 +79,26 @@ class _WorkspacesPageState extends State<WorkspacesPage> {
           sections.putIfAbsent(_meta(item).section, () => []).add(item);
         }
         final teamBoard = KormiAccess.canViewTeamAttendance;
+        final toolCount = entries.length + (teamBoard ? 2 : 1);
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            KormiHeroPanel(
+              label: 'HR workspace',
+              title: 'Every HR tool you can use',
+              subtitle:
+                  'Built from your own Odoo rights — nothing you cannot open.',
+              stats: [
+                KormiHeroStat(value: '$toolCount', label: 'Tools'),
+                KormiHeroStat(value: '${sections.length + 1}', label: 'Areas'),
+              ],
+            ),
             _WorkspaceSection(
               title: 'Today',
               tiles: [
                 if (teamBoard)
                   _WorkspaceTile(
+                    tone: KormiColors.success,
                     icon: Icons.timer_outlined,
                     title: 'Working today',
                     subtitle: 'Live timers, present, absent and late',
@@ -98,6 +112,7 @@ class _WorkspacesPageState extends State<WorkspacesPage> {
                 // Everyone sees their own check-in locations; the team view
                 // appears inside the map for people with team rights.
                 _WorkspaceTile(
+                  tone: KormiColors.success,
                   icon: Icons.map_outlined,
                   title: 'Attendance map',
                   subtitle: teamBoard
@@ -119,6 +134,7 @@ class _WorkspacesPageState extends State<WorkspacesPage> {
                   tiles: [
                     for (final item in sections[name]!)
                       _WorkspaceTile(
+                        tone: _toneFor(name),
                         icon: _meta(item).icon,
                         title: '${item['label']}',
                         subtitle: _meta(item).description,
@@ -280,6 +296,11 @@ class _WorkspaceRecordsPageState extends State<WorkspaceRecordsPage> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: KormiCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: KormiSpace.md,
+                  vertical: KormiSpace.xs,
+                ),
+                onTap: () => _detail(Map<String, dynamic>.from(row)),
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
@@ -287,13 +308,19 @@ class _WorkspaceRecordsPageState extends State<WorkspaceRecordsPage> {
                       row['display_name'] ?? row['name'] ?? row['employee_id'],
                     ),
                   ),
-                  subtitle: Text(
-                    _value(
-                      row['state'] ?? row['date_from'] ?? row['start_date'],
-                    ),
+                  // The date says when; the state goes in a pill on the
+                  // right in words ("Approved"), not Odoo's raw key
+                  // ("validate") in the subtitle.
+                  subtitle: (row['date_from'] ?? row['start_date']) == null
+                      ? null
+                      : Text(_value(row['date_from'] ?? row['start_date'])),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (row['state'] is String) _statePill('${row['state']}'),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
                   ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _detail(Map<String, dynamic>.from(row)),
                 ),
               ),
             ),
@@ -312,7 +339,8 @@ class _WorkspaceRecordsPageState extends State<WorkspaceRecordsPage> {
 
 /// Where a catalog entry opens. Shared with the Attendance and Approvals tab
 /// shortcut strips, so a tool opens the same way wherever it is tapped.
-Widget workspaceDestination(Map<String, dynamic> item) => item['key'] == 'devices'
+Widget workspaceDestination(Map<String, dynamic> item) =>
+    item['key'] == 'devices'
     ? DeviceManagerPage(entry: item)
     : item['key'] == 'suite_dashboard'
     ? const SuiteDashboardPage()
@@ -441,6 +469,41 @@ _EntryMeta _meta(Map<String, dynamic> item) {
   };
 }
 
+/// One colour per catalog area, so sections read apart at a glance instead
+/// of every icon being brand red.
+Color _toneFor(String section) => switch (section) {
+  'Time off' => KormiColors.warning,
+  'Recruitment' => KormiColors.info,
+  'Payroll' => KormiColors.odoo,
+  'Insights' => KormiColors.info,
+  'Attendance & devices' => KormiColors.brand,
+  _ => KormiColors.success,
+};
+
+/// Odoo state keys in words, with a tone. Unknown keys fall back to the key
+/// itself, capitalised, in a neutral pill — never hidden.
+Widget _statePill(String state) {
+  final (label, tone) = switch (state) {
+    'draft' => ('Draft', KormiTone.neutral),
+    'confirm' => ('To approve', KormiTone.warning),
+    'validate1' => ('Second approval', KormiTone.warning),
+    'validate' => ('Approved', KormiTone.success),
+    'refuse' => ('Refused', KormiTone.danger),
+    'cancel' => ('Cancelled', KormiTone.neutral),
+    'done' => ('Done', KormiTone.success),
+    'open' => ('Open', KormiTone.info),
+    'close' || 'closed' => ('Closed', KormiTone.neutral),
+    _ => (
+      state.isEmpty ? '—' : state[0].toUpperCase() + state.substring(1),
+      KormiTone.neutral,
+    ),
+  };
+  return Padding(
+    padding: const EdgeInsets.only(right: KormiSpace.xxs),
+    child: KormiStatusPill(label: label, tone: tone),
+  );
+}
+
 class _WorkspaceSection extends StatelessWidget {
   const _WorkspaceSection({required this.title, required this.tiles});
 
@@ -491,8 +554,11 @@ class _WorkspaceTile extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.readOnly = false,
+    this.tone,
   });
 
+  /// Section colour for the icon square; brand red when not given.
+  final Color? tone;
   final IconData icon;
   final String title;
   final String subtitle;
@@ -502,16 +568,17 @@ class _WorkspaceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final accent = tone ?? scheme.primary;
     return ListTile(
       onTap: onTap,
       leading: Container(
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: scheme.primary.withValues(alpha: 0.08),
+          color: accent.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: scheme.primary, size: 22),
+        child: Icon(icon, color: accent, size: 22),
       ),
       title: Text(title),
       subtitle: subtitle.isEmpty ? null : Text(subtitle),
@@ -519,17 +586,7 @@ class _WorkspaceTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (readOnly)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'Read only',
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-            ),
+            const KormiStatusPill(label: 'Read only', tone: KormiTone.neutral),
           const Icon(Icons.chevron_right_rounded),
         ],
       ),

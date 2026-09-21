@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -7,8 +8,8 @@ class WidgetEmployeeCardShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: Colors.grey.shade300,
-      highlightColor: Colors.grey.shade100,
+      baseColor: KormiColors.border,
+      highlightColor: KormiColors.surfaceSunk,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -23,7 +24,7 @@ class WidgetEmployeeCardShimmer extends StatelessWidget {
               height: 56,
               width: 56,
               decoration: BoxDecoration(
-                color: Colors.grey,
+                color: KormiColors.inkFaint,
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -35,14 +36,18 @@ class WidgetEmployeeCardShimmer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(height: 14, width: 140, color: Colors.grey),
+                  Container(
+                    height: 14,
+                    width: 140,
+                    color: KormiColors.inkFaint,
+                  ),
                   const SizedBox(height: 8),
-                  Container(height: 10, width: 90, color: Colors.grey),
+                  Container(height: 10, width: 90, color: KormiColors.inkFaint),
                   const SizedBox(height: 10),
                   Container(
                     height: 10,
                     width: double.infinity,
-                    color: Colors.grey,
+                    color: KormiColors.inkFaint,
                   ),
                 ],
               ),

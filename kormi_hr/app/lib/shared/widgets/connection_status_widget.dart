@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
@@ -28,8 +29,8 @@ class ConnectionStatusWidget extends StatelessWidget {
               height: 80,
               decoration: BoxDecoration(
                 color: isDark
-                    ? Colors.red[900]!.withOpacity(0.2)
-                    : Colors.red[50],
+                    ? KormiColors.danger.withOpacity(0.2)
+                    : KormiColors.dangerSoft,
                 shape: BoxShape.circle,
               ),
               child: HugeIcon(
@@ -37,7 +38,7 @@ class ConnectionStatusWidget extends StatelessWidget {
                     ? HugeIcons.strokeRoundedWifiDisconnected02
                     : HugeIcons.strokeRoundedAlert02,
                 size: 40,
-                color: isDark ? Colors.red[300] : Colors.red[700],
+                color: isDark ? KormiColors.danger : KormiColors.danger,
               ),
             ),
             const SizedBox(height: 24),
@@ -58,7 +59,7 @@ class ConnectionStatusWidget extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
                 height: 1.5,
               ),
             ),

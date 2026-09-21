@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:convert';
 import 'package:dropdown_search/dropdown_search.dart';
 import 'package:flutter/material.dart';
@@ -115,16 +116,12 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
     final translationService = context.read<LanguageProvider>();
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      backgroundColor: isDark ? KormiColors.inkStrong : Colors.white,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        backgroundColor: isDark ? KormiColors.inkStrong : Colors.white,
         leading: IconButton(
-          icon: HugeIcon(
-            icon: HugeIcons.strokeRoundedArrowLeft01,
-            color: isDark ? Colors.white : Colors.black,
-            size: 28,
-          ),
+          icon: const BackButtonIcon(),
           onPressed: () => Navigator.pop(context),
         ),
         title: TranslateText(
@@ -174,7 +171,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -212,8 +209,9 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                               height: 100,
                                               decoration: BoxDecoration(
                                                 color: isDark
-                                                    ? Colors.grey[800]
-                                                    : Colors.grey[100],
+                                                    ? KormiColors
+                                                          .surfaceRaisedDark
+                                                    : KormiColors.surfaceSunk,
                                                 borderRadius:
                                                     BorderRadius.circular(16),
                                               ),
@@ -256,7 +254,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -274,7 +272,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -298,7 +296,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -324,7 +322,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -343,7 +341,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -363,7 +361,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -382,7 +380,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -408,7 +406,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff7F7F7F),
+                                    : KormiColors.inkMuted,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -436,7 +434,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -464,14 +462,18 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.grey[900],
+                                color: isDark
+                                    ? Colors.white
+                                    : KormiColors.surfaceDark,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           Divider(
                             height: 1,
-                            color: isDark ? Colors.grey[700] : Colors.grey[200],
+                            color: isDark
+                                ? KormiColors.inkBody
+                                : KormiColors.border,
                           ),
                           Padding(
                             padding: const EdgeInsets.all(24.0),
@@ -485,11 +487,11 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     onPressed: () => _showResumeDialog(context),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: isDark
-                                          ? Colors.grey[700]
-                                          : Colors.grey[200],
+                                          ? KormiColors.inkBody
+                                          : KormiColors.border,
                                       foregroundColor: isDark
                                           ? Colors.white
-                                          : Colors.grey[800],
+                                          : KormiColors.surfaceRaisedDark,
                                       elevation: 0,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -549,7 +551,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                       return Card(
                                         elevation: 2,
                                         color: isDark
-                                            ? Colors.grey[850]
+                                            ? KormiColors.surfaceDark
                                             : Colors.white,
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(
@@ -642,13 +644,13 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     padding: const EdgeInsets.all(32),
                                     decoration: BoxDecoration(
                                       color: isDark
-                                          ? Colors.grey[800]
-                                          : Colors.grey[100],
+                                          ? KormiColors.surfaceRaisedDark
+                                          : KormiColors.surfaceSunk,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color: isDark
-                                            ? Colors.grey[700]!
-                                            : Colors.grey[200]!,
+                                            ? KormiColors.inkBody
+                                            : KormiColors.border,
                                       ),
                                     ),
                                     child: Column(
@@ -657,8 +659,8 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           icon: HugeIcons.strokeRoundedNote,
                                           size: 48,
                                           color: isDark
-                                              ? Colors.grey[600]
-                                              : Colors.grey[400],
+                                              ? KormiColors.inkMuted
+                                              : KormiColors.borderStrong,
                                         ),
                                         const SizedBox(height: 16),
                                         TranslateText(
@@ -667,8 +669,8 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                             fontSize: 16,
                                             fontWeight: FontWeight.w500,
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                           ),
                                         ),
                                         const SizedBox(height: 8),
@@ -677,8 +679,8 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             color: isDark
-                                                ? Colors.grey[500]
-                                                : Colors.grey[500],
+                                                ? KormiColors.inkFaint
+                                                : KormiColors.inkFaint,
                                           ),
                                         ),
                                       ],
@@ -695,7 +697,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -723,14 +725,18 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.grey[900],
+                                color: isDark
+                                    ? Colors.white
+                                    : KormiColors.surfaceDark,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           Divider(
                             height: 1,
-                            color: isDark ? Colors.grey[700] : Colors.grey[200],
+                            color: isDark
+                                ? KormiColors.inkBody
+                                : KormiColors.border,
                           ),
                           Padding(
                             padding: const EdgeInsets.all(24.0),
@@ -744,11 +750,11 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     onPressed: () => _showSkillDialog(context),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: isDark
-                                          ? Colors.grey[700]
-                                          : Colors.grey[200],
+                                          ? KormiColors.inkBody
+                                          : KormiColors.border,
                                       foregroundColor: isDark
                                           ? Colors.white
-                                          : Colors.grey[800],
+                                          : KormiColors.surfaceRaisedDark,
                                       elevation: 0,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -831,13 +837,13 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     padding: const EdgeInsets.all(32),
                                     decoration: BoxDecoration(
                                       color: isDark
-                                          ? Colors.grey[800]
-                                          : Colors.grey[100],
+                                          ? KormiColors.surfaceRaisedDark
+                                          : KormiColors.surfaceSunk,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color: isDark
-                                            ? Colors.grey[700]!
-                                            : Colors.grey[200]!,
+                                            ? KormiColors.inkBody
+                                            : KormiColors.border,
                                       ),
                                     ),
                                     child: Column(
@@ -846,8 +852,8 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           icon: HugeIcons.strokeRoundedNote,
                                           size: 48,
                                           color: isDark
-                                              ? Colors.grey[600]
-                                              : Colors.grey[400],
+                                              ? KormiColors.inkMuted
+                                              : KormiColors.borderStrong,
                                         ),
                                         const SizedBox(height: 16),
                                         TranslateText(
@@ -856,8 +862,8 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                             fontSize: 16,
                                             fontWeight: FontWeight.w500,
                                             color: isDark
-                                                ? Colors.grey[400]
-                                                : Colors.grey[600],
+                                                ? KormiColors.borderStrong
+                                                : KormiColors.inkMuted,
                                           ),
                                         ),
                                         const SizedBox(height: 8),
@@ -866,8 +872,8 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             color: isDark
-                                                ? Colors.grey[500]
-                                                : Colors.grey[500],
+                                                ? KormiColors.inkFaint
+                                                : KormiColors.inkFaint,
                                           ),
                                         ),
                                       ],
@@ -884,7 +890,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -912,14 +918,18 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.grey[900],
+                                color: isDark
+                                    ? Colors.white
+                                    : KormiColors.surfaceDark,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           Divider(
                             height: 1,
-                            color: isDark ? Colors.grey[700] : Colors.grey[200],
+                            color: isDark
+                                ? KormiColors.inkBody
+                                : KormiColors.border,
                           ),
                           Padding(
                             padding: const EdgeInsets.all(24.0),
@@ -932,7 +942,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1013,7 +1023,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1039,7 +1049,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1065,7 +1075,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -1096,7 +1106,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -1124,14 +1134,18 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.grey[900],
+                                color: isDark
+                                    ? Colors.white
+                                    : KormiColors.surfaceDark,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           Divider(
                             height: 1,
-                            color: isDark ? Colors.grey[700] : Colors.grey[200],
+                            color: isDark
+                                ? KormiColors.inkBody
+                                : KormiColors.border,
                           ),
 
                           Padding(
@@ -1160,7 +1174,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1182,7 +1196,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1204,7 +1218,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1224,7 +1238,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1253,7 +1267,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1283,7 +1297,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1303,7 +1317,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1322,7 +1336,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1348,7 +1362,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1377,7 +1391,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1399,7 +1413,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1445,7 +1459,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1472,7 +1486,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1494,7 +1508,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1514,7 +1528,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1534,7 +1548,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1559,7 +1573,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1595,7 +1609,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1615,7 +1629,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1668,7 +1682,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1707,7 +1721,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1726,7 +1740,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1754,7 +1768,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1799,7 +1813,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1838,7 +1852,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1858,7 +1872,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1902,7 +1916,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1922,7 +1936,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1943,7 +1957,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -1969,7 +1983,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           fontWeight: FontWeight.w400,
                                           color: isDark
                                               ? Colors.white70
-                                              : const Color(0xff7F7F7F),
+                                              : KormiColors.inkMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -2006,7 +2020,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 24),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.grey[850] : Colors.white,
+                        color: isDark ? KormiColors.surfaceDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
@@ -2034,14 +2048,18 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : Colors.grey[900],
+                                color: isDark
+                                    ? Colors.white
+                                    : KormiColors.surfaceDark,
                                 letterSpacing: -0.3,
                               ),
                             ),
                           ),
                           Divider(
                             height: 1,
-                            color: isDark ? Colors.grey[700] : Colors.grey[200],
+                            color: isDark
+                                ? KormiColors.inkBody
+                                : KormiColors.border,
                           ),
                           Padding(
                             padding: const EdgeInsets.all(24.0),
@@ -2054,7 +2072,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -2089,7 +2107,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -2116,7 +2134,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -2136,7 +2154,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     fontWeight: FontWeight.w400,
                                     color: isDark
                                         ? Colors.white70
-                                        : const Color(0xff7F7F7F),
+                                        : KormiColors.inkMuted,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -2184,8 +2202,8 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                               elevation: 0,
                               shadowColor: Colors.transparent,
                               disabledBackgroundColor: isDark
-                                  ? Colors.grey[700]!
-                                  : Colors.grey[400]!,
+                                  ? KormiColors.inkBody
+                                  : KormiColors.borderStrong,
                             ),
                             icon: HugeIcon(
                               icon: HugeIcons.strokeRoundedNoteAdd,
@@ -2344,7 +2362,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : const Color(0xff000000),
+                      color: isDark ? Colors.white70 : KormiColors.surfaceDark,
                     ),
                     onChanged: (_) => setState(() => _titleError = null),
                     decoration: InputDecoration(
@@ -2355,13 +2373,15 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                       hintText: "e.g. Odoo Inc.",
                       hintStyle: TextStyle(
                         fontWeight: FontWeight.w400,
-                        color: isDark ? Colors.white54 : Colors.grey[600],
+                        color: isDark ? Colors.white54 : KormiColors.inkMuted,
                         fontStyle: FontStyle.italic,
                       ),
                       errorText: _titleError,
                       prefixIcon: HugeIcon(
                         icon: HugeIcons.strokeRoundedWork,
-                        color: isDark ? Colors.grey[400] : Colors.grey[500],
+                        color: isDark
+                            ? KormiColors.borderStrong
+                            : KormiColors.inkFaint,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -2394,7 +2414,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                     "Type",
                     style: TextStyle(
                       fontWeight: FontWeight.w400,
-                      color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                      color: isDark ? Colors.white70 : KormiColors.inkMuted,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -2405,7 +2425,9 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                           "Select Type",
                           style: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                         );
@@ -2417,7 +2439,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? Colors.white70
-                              : const Color(0xff000000),
+                              : KormiColors.surfaceDark,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2453,14 +2475,12 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                         hintText: translationService.getCached('Select Type'),
                         hintStyle: TextStyle(
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         prefixIcon: HugeIcon(
                           icon: HugeIcons.strokeRoundedTask01,
-                          color: isDark
-                              ? Colors.white70
-                              : const Color(0xff7F7F7F),
+                          color: isDark ? Colors.white70 : KormiColors.inkMuted,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -2494,7 +2514,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                     "Duration",
                     style: TextStyle(
                       fontWeight: FontWeight.w400,
-                      color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                      color: isDark ? Colors.white70 : KormiColors.inkMuted,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -2521,13 +2541,15 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                         hintText: translationService.getCached('Select Date →'),
                         hintStyle: TextStyle(
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         errorText: _durationError,
                         prefixIcon: Icon(
                           Icons.calendar_month,
-                          color: isDark ? Colors.grey[400] : Colors.grey[500],
+                          color: isDark
+                              ? KormiColors.borderStrong
+                              : KormiColors.inkFaint,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -2557,14 +2579,14 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                                 fontWeight: FontWeight.w400,
                                 color: isDark
                                     ? Colors.white54
-                                    : Colors.grey[600],
+                                    : KormiColors.inkMuted,
                                 fontStyle: FontStyle.italic,
                               )
                             : TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: isDark
                                     ? Colors.white70
-                                    : const Color(0xff000000),
+                                    : KormiColors.surfaceDark,
                               ),
                       ),
                     ),
@@ -2581,7 +2603,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                     "Description",
                     style: TextStyle(
                       fontWeight: FontWeight.w400,
-                      color: isDark ? Colors.white70 : const Color(0xff7F7F7F),
+                      color: isDark ? Colors.white70 : KormiColors.inkMuted,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -2590,7 +2612,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? Colors.white70 : const Color(0xff000000),
+                      color: isDark ? Colors.white70 : KormiColors.surfaceDark,
                     ),
                     maxLines: 3,
                     decoration: InputDecoration(
@@ -2603,7 +2625,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                       ),
                       hintStyle: TextStyle(
                         fontWeight: FontWeight.w400,
-                        color: isDark ? Colors.white54 : Colors.grey[600],
+                        color: isDark ? Colors.white54 : KormiColors.inkMuted,
                         fontStyle: FontStyle.italic,
                       ),
                       border: OutlineInputBorder(
@@ -2820,7 +2842,7 @@ class _SkillDialogState extends State<SkillDialog> {
                   child: Text(
                     translationService.getCached(_skillError!) ?? _skillError!,
                     style: const TextStyle(
-                      color: Colors.red,
+                      color: KormiColors.danger,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -2845,7 +2867,9 @@ class _SkillDialogState extends State<SkillDialog> {
                           "Select Skill Type",
                           style: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                         );
@@ -2857,7 +2881,7 @@ class _SkillDialogState extends State<SkillDialog> {
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? Colors.white70
-                              : const Color(0xff000000),
+                              : KormiColors.surfaceDark,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2926,7 +2950,7 @@ class _SkillDialogState extends State<SkillDialog> {
                         ),
                         hintStyle: TextStyle(
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         border: OutlineInputBorder(
@@ -2972,7 +2996,9 @@ class _SkillDialogState extends State<SkillDialog> {
                           "Select Skill",
                           style: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                         );
@@ -2984,7 +3010,7 @@ class _SkillDialogState extends State<SkillDialog> {
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? Colors.white70
-                              : const Color(0xff000000),
+                              : KormiColors.surfaceDark,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3019,7 +3045,7 @@ class _SkillDialogState extends State<SkillDialog> {
                         hintText: translationService.getCached('Select Skill'),
                         hintStyle: TextStyle(
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         border: OutlineInputBorder(
@@ -3065,7 +3091,9 @@ class _SkillDialogState extends State<SkillDialog> {
                           "Select Level",
                           style: TextStyle(
                             fontWeight: FontWeight.w400,
-                            color: isDark ? Colors.white54 : Colors.grey[600],
+                            color: isDark
+                                ? Colors.white54
+                                : KormiColors.inkMuted,
                             fontStyle: FontStyle.italic,
                           ),
                         );
@@ -3077,7 +3105,7 @@ class _SkillDialogState extends State<SkillDialog> {
                           fontWeight: FontWeight.w600,
                           color: isDark
                               ? Colors.white70
-                              : const Color(0xff000000),
+                              : KormiColors.surfaceDark,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3114,7 +3142,7 @@ class _SkillDialogState extends State<SkillDialog> {
                         ),
                         hintStyle: TextStyle(
                           fontWeight: FontWeight.w400,
-                          color: isDark ? Colors.white54 : Colors.grey[600],
+                          color: isDark ? Colors.white54 : KormiColors.inkMuted,
                           fontStyle: FontStyle.italic,
                         ),
                         border: OutlineInputBorder(
