@@ -222,39 +222,47 @@ class ManagerDashboardDataService {
 
     if (calendars is! List) return result;
 
-    /// Fetch first working slot for today per calendar
-    for (final cal in calendars) {
-      final int calendarId = cal['id'];
-      final String calendarName = cal['name'];
-
-      final attendance = await OdooSessionManager.callKwWithCompany({
-        'model': 'resource.calendar.attendance',
-        'method': 'search_read',
-        'args': [
-          [
-            ['calendar_id', '=', calendarId],
-            ['dayofweek', '=', weekday.toString()],
-            ['duration_hours', '>', 0],
-          ],
+    // Every calendar's lines for today in one read, instead of one request
+    // per calendar: on a real server each round trip costs 150-300 ms, and
+    // the loop made the Overview refresh grow with the number of schedules.
+    final names = <int, String>{
+      for (final cal in calendars) cal['id'] as int: '${cal['name']}',
+    };
+    final lines = await OdooSessionManager.callKwWithCompany({
+      'model': 'resource.calendar.attendance',
+      'method': 'search_read',
+      'args': [
+        [
+          ['calendar_id', 'in', names.keys.toList()],
+          ['dayofweek', '=', weekday.toString()],
+          ['duration_hours', '>', 0],
         ],
-        'kwargs': {
-          'fields': ['id', 'name', 'hour_from'],
-          'order': 'hour_from asc',
-          'limit': 1,
-        },
+      ],
+      'kwargs': {
+        // 19.5 dropped `name` from a working-schedule line; display_name is
+        // there on every version and reads the same on screen.
+        'fields': ['id', 'display_name', 'hour_from', 'calendar_id'],
+        'order': 'hour_from asc',
+      },
+    });
+    if (lines is! List) return result;
+
+    // Lines arrive earliest first, so the first one per calendar is the
+    // start of that schedule's day.
+    final seen = <int>{};
+    for (final a in lines) {
+      final ref = a['calendar_id'];
+      final calendarId = ref is List && ref.isNotEmpty
+          ? ref.first as int
+          : null;
+      if (calendarId == null || !seen.add(calendarId)) continue;
+      result.add({
+        'calendar_id': calendarId,
+        'calendar_name': names[calendarId] ?? '',
+        'attendance_id': a['id'],
+        'attendance_name': a['display_name'] ?? a['name'],
+        'hour_from': (a['hour_from'] as num).toDouble(),
       });
-
-      if (attendance is List && attendance.isNotEmpty) {
-        final a = attendance.first;
-
-        result.add({
-          'calendar_id': calendarId,
-          'calendar_name': calendarName,
-          'attendance_id': a['id'],
-          'attendance_name': a['name'],
-          'hour_from': (a['hour_from'] as num).toDouble(),
-        });
-      }
     }
     return result;
   }

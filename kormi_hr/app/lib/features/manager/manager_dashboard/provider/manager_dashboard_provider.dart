@@ -320,30 +320,45 @@ class ManagerDashboardProvider extends ChangeNotifier {
       if (isManagerDashboardDataLoading) return;
     }
 
+    // A pull-to-refresh keeps today's numbers on screen until the new ones
+    // arrive. Wiping them first made every refresh look like a cold start —
+    // a blank skeleton for the whole round trip.
+    final hasData = dashboard.overview.totalEmployees > 0;
     isManagerDashboardLoading = true;
     isManagerDashboardDataLoading = true;
     loadError = null;
     safeNotify();
 
-    clearDashboard();
+    if (!hasData) clearDashboard();
 
     try {
       final session = await OdooSessionManager.getCurrentSession();
       if (session?.userId != null) {
-        await fetchUserDetails(session!.userId);
-        totalEmployeeCount =
-            await ManagerDashboardDataService.fetchTotalEmployeeCount();
-        todayAttendanceCount =
-            await ManagerDashboardDataService.fetchTodayAttendanceCount();
-        totalLeaveRequests =
-            await ManagerDashboardDataService.fetchLeaveRequestCount();
-        totalTodayLeaves =
-            await ManagerDashboardDataService.fetchTodayLeavesTotalCount();
-        totalLeaveRequestsCountForToday =
-            await ManagerDashboardDataService.fetchLeaveRequestCountForToday();
-        await fetchTodayCalendarStartHours();
-        await fetchAttendanceWithDayInfo();
-        await fetchEmployeesWithCalendar();
+        // None of these depend on each other, so they go out together:
+        // one after another, nine round trips made a pull-to-refresh take
+        // several seconds on a real server. Only the late check-in count
+        // needs the schedules and today's attendance, so it runs after.
+        await Future.wait<void>([
+          fetchUserDetails(session!.userId),
+          ManagerDashboardDataService.fetchTotalEmployeeCount().then(
+            (v) => totalEmployeeCount = v,
+          ),
+          ManagerDashboardDataService.fetchTodayAttendanceCount().then(
+            (v) => todayAttendanceCount = v,
+          ),
+          ManagerDashboardDataService.fetchLeaveRequestCount().then(
+            (v) => totalLeaveRequests = v,
+          ),
+          ManagerDashboardDataService.fetchTodayLeavesTotalCount().then(
+            (v) => totalTodayLeaves = v,
+          ),
+          ManagerDashboardDataService.fetchLeaveRequestCountForToday().then(
+            (v) => totalLeaveRequestsCountForToday = v,
+          ),
+          fetchTodayCalendarStartHours(),
+          fetchAttendanceWithDayInfo(),
+          fetchEmployeesWithCalendar(),
+        ]);
         await calculateLateCheckInsForToday();
         setGreetings();
         buildDashboardModel();

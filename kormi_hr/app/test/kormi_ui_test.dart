@@ -99,9 +99,7 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    final selected = tester.widget<Icon>(
-      find.byIcon(Icons.grid_view_rounded),
-    );
+    final selected = tester.widget<Icon>(find.byIcon(Icons.grid_view_rounded));
     final other = tester.widget<Icon>(find.byIcon(Icons.schedule_rounded));
     expect(selected.color, KormiColors.brand);
     expect(other.color, isNot(KormiColors.brand));
@@ -123,7 +121,11 @@ void main() {
               label: 'B',
               caption: 'A longer caption than its neighbour',
             ),
-            KormiStatTile(icon: Icons.beach_access_rounded, value: '1', label: 'C'),
+            KormiStatTile(
+              icon: Icons.beach_access_rounded,
+              value: '1',
+              label: 'C',
+            ),
           ],
         ),
       ),
@@ -131,14 +133,12 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('61'), findsOneWidget);
     // Tiles in one row share a height, even when one has an extra line.
-    final a = tester.getSize(find.ancestor(
-      of: find.text('61'),
-      matching: find.byType(KormiStatTile),
-    ));
-    final b = tester.getSize(find.ancestor(
-      of: find.text('17'),
-      matching: find.byType(KormiStatTile),
-    ));
+    final a = tester.getSize(
+      find.ancestor(of: find.text('61'), matching: find.byType(KormiStatTile)),
+    );
+    final b = tester.getSize(
+      find.ancestor(of: find.text('17'), matching: find.byType(KormiStatTile)),
+    );
     expect(a.height, b.height);
   });
 

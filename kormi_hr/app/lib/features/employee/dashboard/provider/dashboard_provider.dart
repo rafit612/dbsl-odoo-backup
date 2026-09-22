@@ -737,12 +737,16 @@ class DashboardProvider extends ChangeNotifier {
         await part(() => fetchUserDetails(session!.userId!));
         setGreetings();
         safeNotify();
-        await part(fetchNextLeaveDate);
-        await part(() => fetchLeaveBalance(session!.userId!));
-        await part(fetchYesterdayWorkingHours);
-        await part(fetchLeaveRequestCount);
-        await part(fetchRecentLeave);
-        await part(getAttendeeState);
+        // Independent of each other once the user is known, so they go out
+        // together instead of six round trips in a row.
+        await Future.wait<void>([
+          part(fetchNextLeaveDate),
+          part(() => fetchLeaveBalance(session!.userId!)),
+          part(fetchYesterdayWorkingHours),
+          part(fetchLeaveRequestCount),
+          part(fetchRecentLeave),
+          part(getAttendeeState),
+        ]);
         buildDashboardModel();
         startClock();
       }

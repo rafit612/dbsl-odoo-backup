@@ -14,7 +14,6 @@ import 'package:kormi_hr/shared/widgets/i18n/translate_text.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
 import 'package:kormi_hr/core/const/app_colors.dart';
 import 'package:kormi_hr/shared/widgets/snackbars/custom_snackbar.dart';
-import 'package:kormi_hr/features/review/services/review_service.dart';
 import 'package:kormi_hr/shared/widgets/loaders/shimmer_employee_details.dart';
 import '../bloc/attendance_form_bloc.dart';
 import 'attendance_form_update.dart';
@@ -272,10 +271,6 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
             } else if (state is AttendanceFormLoaded &&
                 state.successMessage != null) {
               CustomSnackbar.showSuccess(context, state.successMessage!);
-              ReviewService().trackSignificantEvent();
-              Future.delayed(const Duration(seconds: 3), () {
-                ReviewService().checkAndShowRating(context);
-              });
             }
           },
           builder: (context, state) {
@@ -564,36 +559,41 @@ class _AttendanceFormPageState extends State<AttendanceFormPage> {
                                         ),
                                       ],
                                     ),
-                                    SizedBox(height: 12),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        TranslateText(
-                                          "Extra Hours",
-                                          style: TextStyle(
-                                            color: isDark
-                                                ? KormiColors.borderStrong
-                                                : KormiColors.inkMuted,
-                                            fontWeight: FontWeight.w500,
+                                    // Odoo 20 has no overtime field on an attendance, so the row
+                                    // would read a flat 0:00 that means nothing.
+                                    if (record?.containsKey('overtime_hours') ??
+                                        false) ...[
+                                      SizedBox(height: 12),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          TranslateText(
+                                            "Extra Hours",
+                                            style: TextStyle(
+                                              color: isDark
+                                                  ? KormiColors.borderStrong
+                                                  : KormiColors.inkMuted,
+                                              fontWeight: FontWeight.w500,
+                                            ),
                                           ),
-                                        ),
-                                        Text(
-                                          _formatWorkedHours(
-                                            record?['overtime_hours'],
-                                            context,
+                                          Text(
+                                            _formatWorkedHours(
+                                              record?['overtime_hours'],
+                                              context,
+                                            ),
+                                            style: TextStyle(
+                                              color: isDark
+                                                  ? Colors.white
+                                                  : Colors.black,
+                                              fontWeight: FontWeight.normal,
+                                              fontSize: 14,
+                                            ),
+                                            textAlign: TextAlign.end,
                                           ),
-                                          style: TextStyle(
-                                            color: isDark
-                                                ? Colors.white
-                                                : Colors.black,
-                                            fontWeight: FontWeight.normal,
-                                            fontSize: 14,
-                                          ),
-                                          textAlign: TextAlign.end,
-                                        ),
-                                      ],
-                                    ),
+                                        ],
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],

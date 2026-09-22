@@ -28,7 +28,6 @@ import 'package:provider/provider.dart';
 import 'core/const/keys/global_keys.dart';
 import 'core/notifications/kormi_notification_host.dart';
 import 'features/employee/leave/provider/leave_page_provider.dart';
-import 'features/review/services/review_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -99,11 +98,6 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(seconds: 2), () {
-        ReviewService().trackAppOpen();
-      });
-    });
   }
 
   @override

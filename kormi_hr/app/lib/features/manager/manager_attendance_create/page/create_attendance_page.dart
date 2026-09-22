@@ -13,7 +13,6 @@ import 'package:kormi_hr/shared/widgets/i18n/translate_text.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
 import 'package:kormi_hr/core/const/app_colors.dart';
 import 'package:kormi_hr/shared/widgets/snackbars/custom_snackbar.dart';
-import 'package:kormi_hr/features/review/services/review_service.dart';
 import 'package:kormi_hr/shared/widgets/loaders/shimmer_employee_details.dart';
 import '../../manager_attendance_form/page/attendance_form_page.dart';
 import '../bloc/create_attendance_bloc.dart';
@@ -330,10 +329,6 @@ class CreateAttendanceView extends StatelessWidget {
         listener: (context, state) {
           if (state is CreateAttendanceSuccess) {
             CustomSnackbar.showSuccess(context, state.message);
-            ReviewService().trackSignificantEvent();
-            Future.delayed(const Duration(seconds: 3), () {
-              ReviewService().checkAndShowRating(context);
-            });
             Navigator.push(
               context,
               MaterialPageRoute(

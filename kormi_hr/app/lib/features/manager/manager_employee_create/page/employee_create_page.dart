@@ -9,7 +9,6 @@ import 'package:kormi_hr/core/const/app_colors.dart';
 import 'package:kormi_hr/shared/widgets/snackbars/custom_snackbar.dart';
 import 'package:kormi_hr/shared/widgets/i18n/translate_text.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
-import 'package:kormi_hr/features/review/services/review_service.dart';
 import 'package:kormi_hr/shared/widgets/loaders/shimmer_employee_details.dart';
 import '../bloc/employee_create_bloc.dart';
 import '../bloc/employee_create_event.dart';
@@ -140,9 +139,6 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
               "Employee created successfully",
             );
             _bloc?.add(ResetForm());
-            Future.delayed(const Duration(seconds: 3), () {
-              ReviewService().checkAndShowRating(context);
-            });
             // mobo_attendance navigated straight into its EmployeeFormPage
             // (detail/edit view) here. EmployeeFormPage now exists in
             // kormi_hr too, reachable by tapping the new employee from the

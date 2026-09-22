@@ -65,8 +65,9 @@ void main() {
   });
 
   group('Kormi components', () {
-    testWidgets('navigation shows every label and reports the tapped index',
-        (tester) async {
+    testWidgets('navigation shows every label and reports the tapped index', (
+      tester,
+    ) async {
       var selected = 0;
       await tester.pumpWidget(
         MaterialApp(
@@ -95,16 +96,20 @@ void main() {
       expect(selected, 2);
     });
 
-    testWidgets('status pill carries a text label, not colour alone',
-        (tester) async {
+    testWidgets('status pill carries a text label, not colour alone', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        _host(const KormiStatusPill(label: 'Checked in', tone: KormiTone.success)),
+        _host(
+          const KormiStatusPill(label: 'Checked in', tone: KormiTone.success),
+        ),
       );
       expect(find.text('Checked in'), findsOneWidget);
     });
 
-    testWidgets('empty state explains and offers a way forward',
-        (tester) async {
+    testWidgets('empty state explains and offers a way forward', (
+      tester,
+    ) async {
       var retried = false;
       await tester.pumpWidget(
         _host(
@@ -126,8 +131,9 @@ void main() {
     });
 
     for (final brightness in Brightness.values) {
-      testWidgets('mark and wordmark render in ${brightness.name} mode',
-          (tester) async {
+      testWidgets('mark and wordmark render in ${brightness.name} mode', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           _host(
             Column(

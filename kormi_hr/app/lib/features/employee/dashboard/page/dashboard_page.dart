@@ -8,7 +8,6 @@ import 'package:kormi_hr/core/design/kormi_widgets.dart';
 import 'package:kormi_hr/widgets/shimmer_widgets/shimmer_dashboard.dart';
 import 'package:provider/provider.dart';
 
-import '../../../review/services/review_service.dart';
 import '../../../workforce/live_workdays.dart';
 import '../provider/dashboard_provider.dart';
 
@@ -32,9 +31,6 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await context.read<DashboardProvider>().refreshDashboard();
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await ReviewService().checkAndShowRating(context);
     });
   }
 

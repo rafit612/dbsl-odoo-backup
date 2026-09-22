@@ -10,8 +10,6 @@ import 'package:kormi_hr/widgets/managers/widget_shimmer_manager_dashboard.dart'
 
 import 'package:provider/provider.dart';
 
-import '../../../review/services/review_service.dart';
-
 /// Overview: the hero says who and how today looks, four tiles carry the
 /// counts, and the reports below are rows rather than a second grid — a
 /// screen should have one grid, or the eye has nowhere to rest.
@@ -35,9 +33,6 @@ class _ManagerDashboardPageState extends State<ManagerDashboardPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await context.read<ManagerDashboardProvider>().refreshDashboard();
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await ReviewService().checkAndShowRating(context);
     });
   }
 
