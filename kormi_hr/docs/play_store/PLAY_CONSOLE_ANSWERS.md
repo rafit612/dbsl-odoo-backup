@@ -34,23 +34,36 @@ Choose **"All or some functionality is restricted"** and add one instruction set
   off, payslips, timesheets, recruitment and the HR workspace.
   ```
 
-### Setting the demo server up
+### The owner does not want to hand out a server (decision, 22 Sep 2026)
 
-A small Odoo, separate from every customer database:
+That is workable, but it decides how far the app can go on Play:
 
-1. Odoo 18, 19 or 20 with `dotbd_kormi_hr` installed (the free module that ships
-   with the ZKTeco / Hikvision suites).
-2. Install one of the attendance suites too, so payroll and the device screens
-   have something to show.
-3. Demo data: 10–20 employees, a few weeks of attendance, some leave types with
-   allocations, two or three payslips, one job position with applicants.
-4. One user, HR manager rights, its own password — **not** an administrator of
-   anything real, and no customer data anywhere on it.
-5. Leave it running while the app is in review, and keep it up afterwards:
-   Google re-reviews on later updates too.
+**A — a demo database on our own Odoo (recommended).** `admin.dotbdsolutions.com`
+already runs Odoo; add a second database, say `kormi_demo`, holding nothing but
+invented employees and invented attendance. No customer data is on it and no new
+hosting is paid for. The reviewer only ever signs in there. Our own
+`kormi_demo_19` (61 demo employees, demo email addresses) can be restored onto
+it as a starting point. What it needs:
 
-Our own demo database `kormi_demo_19` (61 demo employees, demo email addresses)
-is a good starting point to copy onto that server.
+1. `dotbd_kormi_hr` installed (free; it ships with the ZKTeco / Hikvision suites).
+2. One attendance suite installed, so payroll and the device screens show
+   something.
+3. 10–20 employees, a few weeks of attendance, leave types with allocations, two
+   or three payslips, one job position with applicants.
+4. One user with HR-manager rights and its own password.
+5. Left running — Google reviews again on every later update, not just the first.
+
+**B — start it only for the review.** Same database, switched on while a
+submission is being reviewed. Cheaper in attention, but an update submitted while
+it is off gets rejected the same way.
+
+**C — stay off public Play.** Internal testing needs no review at all: up to 100
+testers by invitation, plus the APK on GitHub. Closed and open testing and
+production all go through review, so choosing this means the app is never
+searchable on Google Play and "available on Google Play" cannot be used in sales.
+
+Until A or B exists, App access cannot be filled in honestly, and a production
+submission will be rejected for "we could not access the app".
 
 ---
 
