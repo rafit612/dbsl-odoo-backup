@@ -197,27 +197,7 @@ class AttendanceFormService {
     final int userId = prefs.getInt('userId') ?? 0;
     final int majorVersion = parseMajorVersion(version);
 
-    Future<bool> hasGroup(String groupExtId) async {
-      if (majorVersion >= 18) {
-        return await OdooSessionManager.callKwWithCompany({
-              'model': 'res.users',
-              'method': 'has_group',
-              'args': [userId, groupExtId],
-              'kwargs': {},
-            }) ==
-            true;
-      } else {
-        return await OdooSessionManager.callKwWithCompany({
-              'model': 'res.users',
-              'method': 'has_group',
-              'args': [groupExtId],
-              'kwargs': {},
-            }) ==
-            true;
-      }
-    }
-
-    return await hasGroup('base.group_system');
+    return await OdooSessionManager.hasGroup('base.group_system');
   }
 
   /// Fetches a list of all employees with basic fields.

@@ -268,8 +268,8 @@ class AdministratorAttendanceService {
 
       if (response is List && response.isNotEmpty) {
         final session = await OdooSessionManager.getCurrentSession();
-        final version = session!.odooSession.serverVersion;
-        if (version.contains("19")) {
+        final int majorVersion = await OdooSessionManager.serverMajorVersion();
+        if (majorVersion >= 19) {
           return AttendanceEmployeeModel.fromJson(response.first);
         } else {
           /// Fallback logic for calculating worked hours if server version is not 19
@@ -390,7 +390,10 @@ class AdministratorAttendanceService {
               'hour_from': {},
               'hour_to': {},
               'duration_hours': {},
-              'display_type': {},
+              // display_type is gone from 19.5 on, and one unknown field
+              // fails the whole web_read, emptying the working-time card.
+              if (!await OdooSessionManager.serverAtLeast(19, 5))
+                'display_type': {},
               'sequence': {},
             },
           },
@@ -411,14 +414,9 @@ class AdministratorAttendanceService {
   static Future<TimeOffDashboardModel?>
   fetchEmployeeGetTimeOffDashboard() async {
     try {
-      final response = await OdooSessionManager.callKwWithCompany({
-        'model': 'hr.employee',
-        'method': 'get_time_off_dashboard_data',
-        'args': [],
-        'kwargs': {},
-      });
+      final response = await OdooSessionManager.timeOffDashboardData();
 
-      if (response != null && response is Map<String, dynamic>) {
+      if (response != null) {
         return TimeOffDashboardModel.fromJson(response);
       }
 

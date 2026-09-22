@@ -20,7 +20,6 @@ import 'package:kormi_hr/shared/widgets/dialogs/data_loss_warning_dialog.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
 import 'package:kormi_hr/core/const/app_colors.dart';
 import 'package:kormi_hr/shared/widgets/snackbars/custom_snackbar.dart';
-import 'package:kormi_hr/features/review/services/review_service.dart';
 import 'package:kormi_hr/core/events/profile_refresh_bus.dart';
 import '../private_info/page/private_info_page.dart';
 import '../work_info/page/work_info_page.dart';
@@ -509,10 +508,6 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                   context.read<EmployeeFormBloc>().emit(
                     state.copyWith(clearMessage: true),
                   );
-                  ReviewService().trackSignificantEvent();
-                  Future.delayed(const Duration(seconds: 3), () {
-                    ReviewService().checkAndShowRating(context);
-                  });
                 }
               },
 

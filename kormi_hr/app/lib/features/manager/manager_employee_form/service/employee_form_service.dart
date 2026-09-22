@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:odoo_rpc/odoo_rpc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -112,29 +113,11 @@ class EmployeeFormService {
     final int userId = prefs.getInt('userId') ?? 0;
     final int majorVersion = parseMajorVersion(version);
 
-    Future<bool> hasGroup(String groupExtId) async {
-      if (majorVersion >= 18) {
-        return await OdooSessionManager.callKwWithCompany({
-              'model': 'res.users',
-              'method': 'has_group',
-              'args': [userId, groupExtId],
-              'kwargs': {},
-            }) ==
-            true;
-      } else {
-        return await OdooSessionManager.callKwWithCompany({
-              'model': 'res.users',
-              'method': 'has_group',
-              'args': [groupExtId],
-              'kwargs': {},
-            }) ==
-            true;
-      }
-    }
-
-    final isHrUser = await hasGroup('hr.group_hr_user');
-    final isHrManager = await hasGroup('hr.group_hr_manager');
-    final isAdmin = await hasGroup('base.group_system');
+    final isHrUser = await OdooSessionManager.hasGroup('hr.group_hr_user');
+    final isHrManager = await OdooSessionManager.hasGroup(
+      'hr.group_hr_manager',
+    );
+    final isAdmin = await OdooSessionManager.hasGroup('base.group_system');
 
     return isHrUser || isHrManager || isAdmin;
   }
@@ -540,9 +523,19 @@ class EmployeeFormService {
             ['id', '=', id],
           ],
         ],
-        'kwargs': {'fields': safeFields},
+        // employee_type is gone in Odoo 20 and one unknown field fails the
+        // whole read, which showed "No Employee found" for everybody.
+        'kwargs': {
+          'fields': await OdooSessionManager.existingFields(
+            'hr.employee',
+            safeFields,
+          ),
+        },
       });
       if (employeeDetails == null || employeeDetails.isEmpty) {
+        if (kDebugMode) {
+          debugPrint('kormi: employee $id read came back empty');
+        }
         return null;
       }
       final employee = employeeDetails[0];
@@ -557,6 +550,9 @@ class EmployeeFormService {
 
       return employee;
     } catch (e) {
+      // Swallowing this showed "No Employee found" for every employee when
+      // one field or sub-read failed; the reason belongs in the debug log.
+      if (kDebugMode) debugPrint('kormi: loadEmployeeDetails failed: $e');
       return null;
     }
   }

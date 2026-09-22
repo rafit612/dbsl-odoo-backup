@@ -14,19 +14,9 @@ class UserRoleService {
     'hr_holidays.group_hr_holidays_manager',
   ];
 
-  static Future<bool> _hasAnyGroup(int uid, List<String> xmlIds) async {
+  static Future<bool> _hasAnyGroup(List<String> xmlIds) async {
     for (final xmlId in xmlIds) {
-      try {
-        final has = await OdooSessionManager.callKwWithCompany({
-          'model': 'res.users',
-          'method': 'has_group',
-          'args': [uid, xmlId],
-          'kwargs': {},
-        });
-        if (has == true) return true;
-      } catch (_) {
-        // A group missing on this Odoo version is simply "not a member".
-      }
+      if (await OdooSessionManager.hasGroup(xmlId)) return true;
     }
     return false;
   }
@@ -41,50 +31,17 @@ class UserRoleService {
       }
 
       final uid = session!.userId;
-      // Saved with the session: works offline, unlike getClient().
-      final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
-      if (majorVersion >= 18) {
-        final isHrManager = await OdooSessionManager.callKwWithCompany({
-          'model': 'res.users',
-          'method': 'has_group',
-          'args': [uid, 'hr.group_hr_manager'],
-          'kwargs': {},
-        });
+      final isHrManager = await OdooSessionManager.hasGroup(
+        'hr.group_hr_manager',
+      );
+      final isHrOfficer = await OdooSessionManager.hasGroup('hr.group_hr_user');
 
-        final isHrOfficer = await OdooSessionManager.callKwWithCompany({
-          'model': 'res.users',
-          'method': 'has_group',
-          'args': [uid, 'hr.group_hr_user'],
-          'kwargs': {},
-        });
-
-        if (isHrManager == true ||
-            isHrOfficer == true ||
-            await _hasAnyGroup(uid, _teamGroups)) {
-          return UserRole.administrator;
-        }
-
-        return UserRole.officer;
-      } else {
-        final isHrManager = await OdooSessionManager.callKwWithCompany({
-          'model': 'res.users',
-          'method': 'has_group',
-          'args': ['hr.group_hr_manager'],
-          'kwargs': {},
-        });
-
-        final isHrOfficer = await OdooSessionManager.callKwWithCompany({
-          'model': 'res.users',
-          'method': 'has_group',
-          'args': ['hr.group_hr_user'],
-          'kwargs': {},
-        });
-        if (isHrManager || isHrOfficer) {
-          return UserRole.administrator;
-        }
-        return UserRole.officer;
+      if (isHrManager || isHrOfficer || await _hasAnyGroup(_teamGroups)) {
+        return UserRole.administrator;
       }
+
+      return UserRole.officer;
     } catch (e, stack) {
       return UserRole.officer;
     }

@@ -575,6 +575,76 @@ class OdooSessionManager {
     return order;
   }
 
+  /// Whether the signed-in user belongs to [xmlId].
+  ///
+  /// Odoo 18 made has_group an instance method: it needs the user, and from
+  /// Odoo 20 calling it without one raises "missing 1 required positional
+  /// argument". Several screens read the version out of SharedPreferences
+  /// instead of the session and fell into the old one-argument form, which
+  /// left those screens waiting on a call that could never succeed.
+  /// A group that does not exist on this version simply means "not a member".
+  static Future<bool> hasGroup(String xmlId) async {
+    try {
+      final session = await getCurrentSession();
+      final uid = session?.userId;
+      final majorVersion = await serverMajorVersion();
+      final res = await callKwWithCompany({
+        'model': 'res.users',
+        'method': 'has_group',
+        'args': (majorVersion >= 18 && uid != null) ? [uid, xmlId] : [xmlId],
+        'kwargs': {},
+      });
+      return res == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ── Time off dashboard ─────────────────────────────────────────────────
+  // hr.employee.get_time_off_dashboard_data arrived in 19.0. On 18.0 the
+  // same three pieces are still there, just not wrapped up in one call, so
+  // compose them and hand callers one shape on every version.
+  static Future<Map<String, dynamic>?> timeOffDashboardData({
+    String? targetDate,
+    int? companyId,
+  }) async {
+    final majorVersion = await serverMajorVersion();
+    if (majorVersion >= 19) {
+      final res = await callKwWithCompany({
+        'model': 'hr.employee',
+        'method': 'get_time_off_dashboard_data',
+        'args': [if (targetDate != null) targetDate],
+        'kwargs': {},
+      }, allowedCompanyIds: companyId != null ? [companyId] : null);
+      return res is Map ? Map<String, dynamic>.from(res) : null;
+    }
+
+    final typeModel = await leaveTypeModel();
+    final allocations = await callKwWithCompany({
+      'model': typeModel,
+      'method': 'get_allocation_data_request',
+      'args': [targetDate, false],
+      'kwargs': {},
+    }, allowedCompanyIds: companyId != null ? [companyId] : null);
+    final pending = await callKwWithCompany({
+      'model': 'hr.employee',
+      'method': 'get_allocation_requests_amount',
+      'args': [],
+      'kwargs': {},
+    }, allowedCompanyIds: companyId != null ? [companyId] : null);
+    final accrual = await callKwWithCompany({
+      'model': typeModel,
+      'method': 'has_accrual_allocation',
+      'args': [],
+      'kwargs': {},
+    }, allowedCompanyIds: companyId != null ? [companyId] : null);
+    return {
+      'allocation_data': allocations is List ? allocations : const [],
+      'allocation_request_amount': pending is num ? pending : 0,
+      'has_accrual_allocation': accrual == true,
+    };
+  }
+
   // ── Time off renames (19.5 / 20) ───────────────────────────────────────
   // Odoo 19.5 merged hr.leave.type into hr.work.entry.type and renamed
   // hr.leave.holiday_status_id to work_entry_type_id. The field names on the
@@ -604,6 +674,44 @@ class OdooSessionManager {
       }
     }
     return records;
+  }
+
+  // ── Binary fields (Odoo 20) ────────────────────────────────────────────
+  // Up to 19.x a binary field came back as a plain base64 string. Odoo 20
+  // wraps it: {"content": "<base64>", "size": 42377} — with "filename" too on
+  // an attachment. Every avatar, photo and downloaded file in the app expects
+  // the string, and a screen that assigned it to a String field threw
+  // "_Map<String, dynamic> is not a subtype of type String?" and showed its
+  // empty state instead (the employee detail page did exactly that).
+  // Unwrapping it here means each screen keeps reading one shape.
+  static dynamic normalizeBinaries(dynamic value) {
+    if (value is List) {
+      return [for (final item in value) normalizeBinaries(item)];
+    }
+    if (value is Map) {
+      final content = value['content'];
+      if (content is String &&
+          value.containsKey('size') &&
+          value.keys.every(
+            (k) => k == 'content' || k == 'size' || k == 'filename',
+          )) {
+        return content;
+      }
+      // A new map rather than an edit in place: the decoded payload may be
+      // typed (Map<String, Object>) and refuse a rewritten value. Keep the
+      // usual String keys so `as Map<String, dynamic>` still holds.
+      if (value.keys.every((k) => k is String)) {
+        return <String, dynamic>{
+          for (final entry in value.entries)
+            entry.key as String: normalizeBinaries(entry.value),
+        };
+      }
+      return <dynamic, dynamic>{
+        for (final entry in value.entries)
+          entry.key: normalizeBinaries(entry.value),
+      };
+    }
+    return value;
   }
 
   // ── Field drift between Odoo versions ──────────────────────────────────
@@ -649,6 +757,21 @@ class OdooSessionManager {
     }
     if (have.isEmpty) return wanted;
     return wanted.where((f) => have.contains(f.split(':').first)).toList();
+  }
+
+  /// [values] without the keys this server does not define — for create and
+  /// write payloads, where one unknown key fails the whole call (hr.employee
+  /// no longer has employee_type on Odoo 20, so saving an employee failed).
+  static Future<Map<String, dynamic>> existingValues(
+    String model,
+    Map<String, dynamic> values,
+  ) async {
+    final keep = await existingFields(model, values.keys.toList());
+    if (keep.length == values.length) return values;
+    return {
+      for (final entry in values.entries)
+        if (keep.contains(entry.key)) entry.key: entry.value,
+    };
   }
 
   /// Clears the cached field lists — call on logout or server switch.
@@ -852,8 +975,9 @@ class OdooSessionManager {
   static Future<dynamic> safeCallKwWithoutCompany(
     Map<String, dynamic> payload,
   ) async {
-    Future<dynamic> live() =>
-        callWithSession((client) => client.callKw(payload));
+    Future<dynamic> live() async => normalizeBinaries(
+      await callWithSession((client) => client.callKw(payload)),
+    );
     // The company list comes through here; offline it must still load.
     if (!_isReadMethod(payload['method'])) return live();
     final scope = await _cacheScope();
@@ -872,8 +996,9 @@ class OdooSessionManager {
     String method,
     Map<String, dynamic> args,
   ) async {
-    Future<dynamic> live() =>
-        callWithSession((client) => client.callRPC(path, method, args));
+    Future<dynamic> live() async => normalizeBinaries(
+      await callWithSession((client) => client.callRPC(path, method, args)),
+    );
     if (!_isCacheableRpc(path)) return live();
     final scope = await _cacheScope();
     if (scope == null) return live();
@@ -934,6 +1059,10 @@ class OdooSessionManager {
       // would lie), and CVs are personal data that stays off the disk cache.
       '/recruitment/move',
       '/recruitment/priority',
+      // Logged time must reach Odoo, never be answered from the cache.
+      '/timesheets/record',
+      // Salaries are as personal as CVs: kept off the disk cache.
+      '/payroll/',
       '/recruitment/note',
       '/recruitment/attachment',
     ];
@@ -1193,9 +1322,14 @@ class OdooSessionManager {
     final bridged = await KormiCallKwBridge.handle(map);
     if (bridged != null) return bridged.value;
 
-    Future<dynamic> live() => timeout == null
-        ? callWithSession((client) => client.callKw(map))
-        : callWithSession((client) => client.callKw(map), timeout: timeout);
+    Future<dynamic> live() async => normalizeBinaries(
+      timeout == null
+          ? await callWithSession((client) => client.callKw(map))
+          : await callWithSession(
+              (client) => client.callKw(map),
+              timeout: timeout,
+            ),
+    );
     if (!_isReadMethod(map['method'])) return live();
     final scope = await _cacheScope();
     if (scope == null) return live();

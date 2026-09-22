@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../service/employee_form_service.dart';
@@ -193,6 +195,9 @@ class EmployeeFormBloc extends Bloc<EmployeeFormEvent, EmployeeFormState> {
         ),
       );
     } catch (e) {
+      // Losing the reason here left the screen saying "No Employee found"
+      // while the record had in fact loaded.
+      if (kDebugMode) debugPrint('kormi: employee form load failed: $e');
       emit(
         state.copyWith(
           isLoading: false,
@@ -363,9 +368,11 @@ class EmployeeFormBloc extends Bloc<EmployeeFormEvent, EmployeeFormState> {
         'barcode': state.badgeController.text,
       };
 
+      // employee_type is gone from 19.5 on, and one unknown key fails the
+      // whole write, so a save would lose every other edit with it.
       final response = await _service.updateHrEmployee(
         state.employeeDetails!['id'],
-        data,
+        await OdooSessionManager.existingValues('hr.employee', data),
       );
 
       if (response['success'] == true) {

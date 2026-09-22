@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../service/report_service.dart';
 import 'report_event.dart';
@@ -33,6 +34,36 @@ class ReportBloc extends Bloc<ReportEvent, ReportState> {
     InitializeReport event,
     Emitter<ReportState> emit,
   ) async {
+    // Drop measures this server cannot aggregate — Odoo 20 has no overtime
+    // fields on hr.attendance — and move off one that is selected but gone.
+    final have =
+        await OdooSessionManager.existingFields('hr.attendance', const [
+          'in_latitude',
+          'in_longitude',
+          'out_latitude',
+          'out_longitude',
+          'overtime_hours',
+          'worked_hours',
+        ]);
+    const labels = {
+      'in_latitude': 'Latitude',
+      'in_longitude': 'Longitude',
+      'out_latitude': 'Out Latitude',
+      'out_longitude': 'Out Longitude',
+      'overtime_hours': 'Over Time',
+      'worked_hours': 'Worked Hours',
+    };
+    final measures = [for (final f in have) labels[f]!];
+    if (measures.isNotEmpty) {
+      emit(
+        state.copyWith(
+          availableMeasures: measures,
+          selectedMeasure: measures.contains(state.selectedMeasure)
+              ? state.selectedMeasure
+              : measures.first,
+        ),
+      );
+    }
     add(const LoadGraphData(page: 0));
   }
 

@@ -314,29 +314,11 @@ class WorkInfoService {
     final int userId = prefs.getInt('userId') ?? 0;
     final int majorVersion = parseMajorVersion(version);
 
-    Future<bool> hasGroup(String groupExtId) async {
-      if (majorVersion >= 18) {
-        return await OdooSessionManager.callKwWithCompany({
-              'model': 'res.users',
-              'method': 'has_group',
-              'args': [userId, groupExtId],
-              'kwargs': {},
-            }) ==
-            true;
-      } else {
-        return await OdooSessionManager.callKwWithCompany({
-              'model': 'res.users',
-              'method': 'has_group',
-              'args': [groupExtId],
-              'kwargs': {},
-            }) ==
-            true;
-      }
-    }
-
-    final isHrUser = await hasGroup('hr.group_hr_user');
-    final isHrManager = await hasGroup('hr.group_hr_manager');
-    final isAdmin = await hasGroup('base.group_system');
+    final isHrUser = await OdooSessionManager.hasGroup('hr.group_hr_user');
+    final isHrManager = await OdooSessionManager.hasGroup(
+      'hr.group_hr_manager',
+    );
+    final isAdmin = await OdooSessionManager.hasGroup('base.group_system');
 
     return isHrUser || isHrManager || isAdmin;
   }

@@ -21,8 +21,10 @@ void main() {
         "{code: 0, message: Odoo Server Error, data: {name: "
         "odoo.exceptions.AccessError, message: You are not allowed to access "
         "'Action Window' records., arguments: [x], context: {}}}";
-    expect(odooUserMessage(raw),
-        "You are not allowed to access 'Action Window' records.");
+    expect(
+      odooUserMessage(raw),
+      "You are not allowed to access 'Action Window' records.",
+    );
   });
 
   test('anything else is not an Odoo message', () {

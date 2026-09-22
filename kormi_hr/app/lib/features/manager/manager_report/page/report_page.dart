@@ -488,23 +488,15 @@ class _ReportViewState extends State<ReportView> {
                             ),
                           ),
 
-                          items:
-                              const [
-                                'Latitude',
-                                'Longitude',
-                                'Out Latitude',
-                                'Out Longitude',
-                                'Over Time',
-                                'Worked Hours',
-                              ].map((measure) {
-                                return DropdownMenuItem<String>(
-                                  value: measure,
-                                  child: Transform.translate(
-                                    offset: const Offset(-6, 0),
-                                    child: TranslateText(measure),
-                                  ),
-                                );
-                              }).toList(),
+                          items: state.availableMeasures.map((measure) {
+                            return DropdownMenuItem<String>(
+                              value: measure,
+                              child: Transform.translate(
+                                offset: const Offset(-6, 0),
+                                child: TranslateText(measure),
+                              ),
+                            );
+                          }).toList(),
                         ),
                       ),
                     );

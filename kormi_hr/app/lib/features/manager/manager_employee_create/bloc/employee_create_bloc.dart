@@ -1,9 +1,9 @@
 import 'dart:convert';
+import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:kormi_hr/features/review/services/review_service.dart';
 import '../service/employee_create_service.dart';
 import 'employee_create_event.dart';
 import 'employee_create_state.dart';
@@ -22,7 +22,7 @@ import 'employee_create_state.dart';
 /// - HR settings (employee type, PIN, badge, timezone, working hours)
 ///
 /// Loads dropdown data from Odoo on init, supports version-aware submission,
-/// tracks events via ReviewService, and navigates to detail form on success.
+/// and navigates to detail form on success.
 class EmployeeCreateBloc
     extends Bloc<EmployeeCreateEvent, EmployeeCreateState> {
   late EmployeeCreateService _service;
@@ -624,7 +624,6 @@ class EmployeeCreateBloc
   /// Prepares a large payload with all form data.
   /// Handles version differences (Odoo 19+ field name changes).
   /// Includes resume lines and employee skills as commands.
-  /// Tracks success/failure via ReviewService.
   Future<void> _onCreateEmployee(
     CreateEmployee event,
     Emitter<EmployeeCreateState> emit,
@@ -768,8 +767,10 @@ class EmployeeCreateBloc
             .toList(),
       };
 
+      // Drop keys this server does not define (employee_type went away in
+      // 19.5); one unknown key would fail the whole create.
       final response = await _service.createEmployeeDetails(
-        data,
+        await OdooSessionManager.existingValues('hr.employee', data),
         resumeLine,
         skillLine,
       );
@@ -782,7 +783,6 @@ class EmployeeCreateBloc
             employeeId: response['employee_id'],
           ),
         );
-        ReviewService().trackSignificantEvent();
       } else {
         String errorMsg = "Failed to create employee";
 

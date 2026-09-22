@@ -29,6 +29,11 @@ class ReportState extends Equatable {
   final String selectedView;
   final String? errorMessage;
 
+  /// Measures this server can actually aggregate. Odoo 20 removed the
+  /// overtime fields from hr.attendance, and a measure that always reads
+  /// zero is worse than one that is not offered.
+  final List<String> availableMeasures;
+
   const ReportState({
     this.isLoading = false,
     this.filterLoading = false,
@@ -44,6 +49,14 @@ class ReportState extends Equatable {
     this.selectedMeasure = 'Worked Hours',
     this.selectedView = 'line',
     this.errorMessage,
+    this.availableMeasures = const [
+      'Latitude',
+      'Longitude',
+      'Out Latitude',
+      'Out Longitude',
+      'Over Time',
+      'Worked Hours',
+    ],
   });
 
   /// Computed property: number of items currently displayed
@@ -85,6 +98,7 @@ class ReportState extends Equatable {
     String? selectedMeasure,
     String? selectedView,
     String? errorMessage,
+    List<String>? availableMeasures,
   }) {
     return ReportState(
       isLoading: isLoading ?? this.isLoading,
@@ -102,6 +116,7 @@ class ReportState extends Equatable {
       selectedMeasure: selectedMeasure ?? this.selectedMeasure,
       selectedView: selectedView ?? this.selectedView,
       errorMessage: errorMessage,
+      availableMeasures: availableMeasures ?? this.availableMeasures,
     );
   }
 
@@ -120,5 +135,6 @@ class ReportState extends Equatable {
     selectedMeasure,
     selectedView,
     errorMessage,
+    availableMeasures,
   ];
 }

@@ -35,10 +35,7 @@ void main() {
       final local = kormiParseOdoo('2026-09-23 18:00:00');
       expect(local, isNotNull);
       expect(local!.isUtc, isFalse);
-      expect(
-        local.toUtc(),
-        DateTime.utc(2026, 9, 23, 18),
-      );
+      expect(local.toUtc(), DateTime.utc(2026, 9, 23, 18));
     });
 
     test('a plain date, false or a name is not a datetime', () {

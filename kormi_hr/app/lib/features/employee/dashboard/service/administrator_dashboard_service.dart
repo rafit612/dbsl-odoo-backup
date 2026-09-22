@@ -94,7 +94,7 @@ class AdministratorDashboardService {
     try {
       final odooClient = await OdooSessionManager.callKwWithCompany;
       final session = await OdooSessionManager.getCurrentSession();
-      final version = session!.odooSession.serverVersion;
+      final int majorVersion = await OdooSessionManager.serverMajorVersion();
       final response = await odooClient({
         'model': 'hr.attendance',
         'method': 'search_read',
@@ -103,16 +103,16 @@ class AdministratorDashboardService {
           'domain': [
             ['employee_id', '=', employeeId],
           ],
-          'fields': [
+          // Odoo 20 has no overtime fields on hr.attendance at all, and one
+          // unknown field fails the whole read.
+          'fields': await OdooSessionManager.existingFields('hr.attendance', [
             'id',
             'check_in',
             'check_out',
             'worked_hours',
-            if (version.contains("18") || version.contains("19"))
-              'validated_overtime_hours',
-            if (version.contains("18") || version.contains("19"))
-              'overtime_status',
-          ],
+            if (majorVersion >= 18) 'validated_overtime_hours',
+            if (majorVersion >= 18) 'overtime_status',
+          ]),
           'order': 'check_in desc',
         },
       });
@@ -143,13 +143,14 @@ class AdministratorDashboardService {
         'domain': [
           ['employee_id', '=', employeeId],
         ],
-        'fields': [
-          'check_in',
-          'check_out',
-          'worked_hours',
-          'validated_overtime_hours',
-          'overtime_status',
-        ],
+        'fields':
+            await OdooSessionManager.existingFields('hr.attendance', const [
+              'check_in',
+              'check_out',
+              'worked_hours',
+              'validated_overtime_hours',
+              'overtime_status',
+            ]),
         'order': 'check_in desc',
         'limit': limit,
       },
