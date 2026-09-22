@@ -9,7 +9,10 @@
     # 1.8.0: /kormi/api/v1/leave/stats (time-off statistics on Approvals).
     # 1.9.0: statistics filters and group by; hr.attendance check-in/out
     # source labels (computed, not stored).
-    'version': '1.9.1',
+    # 1.10.0: payroll (Odoo's own or Dot BD), timesheets and time-off balance
+    # cards; kormi.config payroll_source / show_timesheets /
+    # show_leave_balance are new stored fields.
+    'version': '1.10.0',
     'category': 'Human Resources/Attendance',
     'summary': 'Backend for the kormiDotHRM mobile app. Serves internal users and '
                'portal users, on Odoo 18.0, 19.0 and 19.5.',

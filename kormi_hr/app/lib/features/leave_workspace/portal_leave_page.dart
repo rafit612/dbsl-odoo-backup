@@ -1,5 +1,7 @@
 import 'package:kormi_hr/core/offline/offline_queue.dart';
 import 'package:flutter/material.dart';
+
+import '../leave_balance/leave_balance_strip.dart';
 import 'package:intl/intl.dart';
 import '../../core/api/kormi_api.dart';
 import '../../core/api/kormi_plane.dart';
@@ -19,6 +21,7 @@ class PortalLeavePage extends StatefulWidget {
 class _PortalLeavePageState extends State<PortalLeavePage> {
   List<Map<String, Object?>> _records = [];
   Map<String, Object?> _balance = {};
+  final _balanceKey = GlobalKey<LeaveBalanceStripState>();
   bool _loading = true;
   String? _error, _filter;
   int _offset = 0, _count = 0;
@@ -32,6 +35,7 @@ class _PortalLeavePageState extends State<PortalLeavePage> {
 
   Future<void> _load() async {
     final generation = ++_generation;
+    _balanceKey.currentState?.reload();
     setState(() {
       _loading = true;
       _error = null;
@@ -155,6 +159,44 @@ class _PortalLeavePageState extends State<PortalLeavePage> {
               const WorkspaceShortcuts(group: ShortcutGroup.timeOff),
               const SizedBox(height: 12),
             ],
+            // A manager also sees the team's balances; a plain employee never
+            // gets this card (the server would refuse them anyway).
+            if (widget.manager && KormiAccess.hasLeaveBalance) ...[
+              KormiCard(
+                padding: const EdgeInsets.all(18),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TeamBalancesPage()),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.groups_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Team balances',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Time off left for each person in your team',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (widget.manager && KormiAccess.canViewLeaveStats) ...[
               KormiCard(
                 padding: const EdgeInsets.all(18),
@@ -191,7 +233,13 @@ class _PortalLeavePageState extends State<PortalLeavePage> {
               ),
               const SizedBox(height: 16),
             ],
-            if (!widget.manager && _balance.isNotEmpty) ...[
+            // Own balance, one card per leave type — for portal employees and
+            // portal managers alike (a manager takes time off too). Falls
+            // back to the single total when the server has no balance cards.
+            if (KormiAccess.hasLeaveBalance) ...[
+              LeaveBalanceStrip(key: _balanceKey),
+              const SizedBox(height: 20),
+            ] else if (!widget.manager && _balance.isNotEmpty) ...[
               KormiCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

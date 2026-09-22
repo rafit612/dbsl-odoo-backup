@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/api/kormi_plane.dart';
+import 'package:kormi_hr/features/leave_balance/leave_balance_strip.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
@@ -21,55 +23,85 @@ class WidgetManagerCalenderViewPage extends StatelessWidget {
         padding: const EdgeInsets.only(top: 8),
         child: Column(
           children: [
-            /// ───── Dashboard Cards (horizontal scroll allowed) ─────
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: provider.isLoading
-                    ? List.generate(
-                        3,
-                        (_) => Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: AppShimmer(
-                            width: 160,
-                            height: 90,
-                            borderRadius: BorderRadius.circular(12),
+            /// ───── Balance cards: every leave type, in its own unit ─────
+            if (KormiAccess.hasLeaveBalance)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const LeaveBalanceStrip(),
+                    // Approvals is a manager's tab: their team's balances are
+                    // one tap away. The server limits it to their team.
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const TeamBalancesPage(),
                           ),
                         ),
-                      )
-                    : [
-                        DashboardStatCard(
-                          color: AppColors.colorC03355,
-                          icon: HugeIcons.strokeRoundedUmbrella,
-                          count: provider.remainingLeaves.toStringAsFixed(0),
+                        icon: const Icon(Icons.groups_outlined),
+                        label: const Text('Team balances'),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              /// ───── Dashboard Cards (horizontal scroll allowed) ─────
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: provider.isLoading
+                      ? List.generate(
+                          3,
+                          (_) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: AppShimmer(
+                              width: 160,
+                              height: 90,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        )
+                      : [
+                          DashboardStatCard(
+                            color: AppColors.colorC03355,
+                            icon: HugeIcons.strokeRoundedUmbrella,
+                            count: provider.remainingLeaves.toStringAsFixed(0),
 
-                          ///provider.maxLeaves.toStringAsFixed(0),
-                          title: "Paid Time Off",
-                          subtitle: "Until ${provider.paidOffValidUntil}",
-                        ),
-                        const SizedBox(width: 5),
-                        DashboardStatCard(
-                          color: AppColors.Color0095FF,
-                          icon: HugeIcons.strokeRoundedDollarCircle,
-                          count: provider.compensatoryLeaves.toStringAsFixed(0),
+                            ///provider.maxLeaves.toStringAsFixed(0),
+                            title: "Paid Time Off",
+                            subtitle: "Until ${provider.paidOffValidUntil}",
+                          ),
+                          const SizedBox(width: 5),
+                          DashboardStatCard(
+                            color: AppColors.Color0095FF,
+                            icon: HugeIcons.strokeRoundedDollarCircle,
+                            count: provider.compensatoryLeaves.toStringAsFixed(
+                              0,
+                            ),
 
-                          /// provider.compensatoryMaxLeaves.toStringAsFixed(0),
-                          title: "Compensatory Days",
-                          subtitle: "Until ${provider.compensatoryValidUntil}",
-                        ),
-                        const SizedBox(width: 5),
-                        DashboardStatCard(
-                          color: AppColors.colorFFCC3D,
-                          icon: HugeIcons.strokeRoundedTimeQuarter,
-                          count: provider.allocationRequestCount
-                              .toStringAsFixed(0),
-                          title: "Pending",
-                          subtitle: "Request pending",
-                        ),
-                      ],
+                            /// provider.compensatoryMaxLeaves.toStringAsFixed(0),
+                            title: "Compensatory Days",
+                            subtitle:
+                                "Until ${provider.compensatoryValidUntil}",
+                          ),
+                          const SizedBox(width: 5),
+                          DashboardStatCard(
+                            color: AppColors.colorFFCC3D,
+                            icon: HugeIcons.strokeRoundedTimeQuarter,
+                            count: provider.allocationRequestCount
+                                .toStringAsFixed(0),
+                            title: "Pending",
+                            subtitle: "Request pending",
+                          ),
+                        ],
+                ),
               ),
-            ),
 
             const SizedBox(height: 12),
 

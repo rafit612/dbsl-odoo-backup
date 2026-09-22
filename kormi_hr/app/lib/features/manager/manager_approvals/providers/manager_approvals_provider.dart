@@ -632,6 +632,13 @@ class ManagerApprovalsProvider extends ChangeNotifier {
     final bytes = await _attachedFile!.readAsBytes();
     final base64File = base64Encode(bytes);
 
+    // 19.5 removed ir.attachment.datas; the content field is raw there, and
+    // naming a field that is gone fails the whole create, so the file would
+    // never reach Odoo.
+    final contentField = await OdooSessionManager.serverAtLeast(19, 5)
+        ? 'raw'
+        : 'datas';
+
     final result = await OdooSessionManager.callKwWithCompany({
       'model': 'ir.attachment',
       'method': 'create',
@@ -639,7 +646,7 @@ class ManagerApprovalsProvider extends ChangeNotifier {
         {
           'name': _attachedFileName,
           'type': 'binary',
-          'datas': base64File,
+          contentField: base64File,
           'res_model': 'hr.leave',
         },
       ],

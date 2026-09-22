@@ -1849,3 +1849,69 @@ pills), MoboToggle off state, snackbars (ink + tone chip).
 Deleted as dead after the redesign: widget_checkin_card, widget_recentActivity,
 widget_costoverviewcard, widget_manager_welcome_card, widget_welcomecard.
 Regression tests: test/kormi_ui_test.dart, test/manager_dashboard_layout_test.dart.
+
+## Payroll, timesheets and time-off balances (2026-09-22, module 1.10.0 / 20.0.1.0.0)
+
+Owner request: show Odoo payroll when the customer has it (Enterprise) and Dot BD payroll when
+they are on Community with the suites; add timesheets; show time-off balances the way Odoo's
+own Time Off screen does; hide anything the server lacks on 18 / 19 / 19.5 / 20.
+
+**Backend (`dotbd_kormi_hr`)**
+- `kormi.config`: `payroll_source` (auto / native / dotbd / off), `show_timesheets`,
+  `show_leave_balance`; `_payroll_backend()` and `_timesheets_enabled()` decide.
+- `/capabilities` → `features: {payroll, payroll_access, timesheets, leave_balance}`.
+- `controllers/payroll.py`: `/payroll/overview`, `/payslips`, `/payslip`, `/batches` — one shape
+  for `hr.payslip` and `dotbd.payslip`. Internal users read with their own rights (a clear
+  `access_denied` when they have none — a raw AccessError used to reach the phone);
+  portal users need `can_view_payroll`. Calculation notes are HTML-unescaped
+  (`&divide;` / `&times;` → ÷ ×).
+- `controllers/timesheets.py`: `/timesheets` (+ week by day), `/timesheets/record`,
+  `/timesheets/projects`.
+- `/leave/balance`: `get_allocation_data_request` — present on `hr.leave.type` (18/19) and
+  `hr.work.entry.type` (19.5/20). **Unit trap:** on 20 the numbers are in `unit_of_measure`
+  (hours) even for a type requested in days; reading `request_unit` labelled 40 hours
+  "40 days". Empty rows (19.5 merged "Work"/overtime types into the list) are dropped.
+- Workspace catalog: `payroll`, `my_timesheets`, `dotbd_payslips`, `dotbd_batches`,
+  `dotbd_templates`, `timesheets`, gated by the same backend choice.
+- Tests `tests/test_pay_time.py`. Full suite: 18 115/115, 19 115/115, 19.5 117/117 (clean
+  scratch DB — the `kormi_p0_195` rig no longer boots because of `fraud_check_bd`, unrelated),
+  20 `TestPayTime` 11/11.
+
+**App**
+- `features/payroll/payroll_pages.dart`, `features/timesheets/timesheets_page.dart`,
+  `features/leave_balance/leave_balance_strip.dart`; entries on More ("My payslips",
+  "My timesheets") and in the HR workspace (Payroll / Timesheets sections).
+- The balance strip replaces the hardcoded "Paid Time Off / Training / Compensatory" chips,
+  which only recognised those names by string match.
+- `/payroll/` and `/timesheets/record` are kept out of the offline disk cache.
+- 146 app tests pass (`test/pay_time_features_test.dart` new).
+
+**Verified on the emulator against Odoo 20 (`v20_work`)**: payroll auto-detected as Dot BD;
+75 payslips, ৳2,333,125.80 net; payslip PAY000096 with attendance (15 days, 13 late, 106.4 h)
+and lines (BASIC, HRA 50 %, MED 10 %, TRN 8 %, NET; Late deduction ৳1,200); batches and salary
+templates; 150 timesheet entries matching the web client.
+
+**Migration data gaps found on `v20_work` (not code):** only 2 of the 65 production
+allocations exist; `hr_leave_allocation.number_of_hours` is NULL (Odoo 20 counts in hours, so
+Hasnat Azam's Casual Leave reads allocated 0 / available −72 h in Odoo itself too);
+`hr_leave.number_of_days` NULL on all 281 leaves. Needs a recompute in the migration.
+
+### Follow-up, 2026-09-22 (owner requests)
+
+- **Rating pop-up removed.** `features/review/` (ReviewService, rating dialog) and the
+  `in_app_review` package are gone; the seven places that called it no longer do.
+- **Slow refresh.** The manager Overview made ten server calls one after another, and one of
+  them made another call per working schedule. They now go out together (`Future.wait`), the
+  schedule lines come in a single read, and a pull-to-refresh keeps today's numbers on screen
+  instead of blanking to a skeleton. The employee Home refresh is parallelised the same way.
+- **Balance cards per person.** `/leave/balance` now refuses someone else's id unless that
+  person is in the caller's team (`balance_team()`: the time-off statistics scope plus direct
+  reports) — before, any internal user could read anyone's balance. New
+  `/leave/balance/team` for managers; the app's **Team balances** page is reached from the
+  Approvals tab (internal) and the portal Time off screen (portal managers). Portal users now
+  see their own cards too.
+- `test_offline_sync` asserted exactly 2.0 worked hours for punches relative to "now"; Odoo 19+
+  deducts the schedule's lunch break when that window crosses it, so it failed around midday.
+  It now checks the clock span and a sane worked-hours range.
+- Suites: 18 120/120, 19 120/120, 19.5 122/122 (clean scratch DB), 20 `TestPayTime` 16/16;
+  app 146/146.

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/api/kormi_plane.dart';
+import 'package:kormi_hr/features/leave_balance/leave_balance_strip.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
@@ -177,7 +179,18 @@ class MyCalenderWidger extends StatelessWidget {
   }
 
   /// Dashboard cards
+  ///
+  /// With the Kormi backend: one card per leave type the employee actually
+  /// has, in its own unit (see LeaveBalanceStrip). The fixed three below knew
+  /// only "Paid" and "Training" by name, so Casual, Sick or Annual leave never
+  /// showed. Kept for a server without the module.
   Widget _buildActualCards(LeavePageProvider provider) {
+    if (KormiAccess.hasLeaveBalance) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: LeaveBalanceStrip(),
+      );
+    }
     return Row(
       children: [
         Expanded(

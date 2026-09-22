@@ -34,6 +34,7 @@ class KormiAccess {
   static Map<String, Object?> _grant = const {};
   static Map<String, Object?> _config = const {};
   static Map<String, Object?> _access = const {};
+  static Map<String, Object?> _features = const {};
   static bool _detected = false;
   static int? _detectedUid;
 
@@ -107,6 +108,20 @@ class KormiAccess {
     return value is int ? value : null;
   }
 
+  /// Which payroll this database has, as the server decided it:
+  /// 'native' (Odoo's own, Enterprise), 'dotbd' (the attendance suites'
+  /// Community payroll) or null for none. Nothing payroll is drawn on null.
+  static String? get payrollBackend {
+    final value = _features['payroll'];
+    return value is String && value.isNotEmpty ? value : null;
+  }
+
+  /// Timesheets app installed and allowed by the Kormi settings.
+  static bool get hasTimesheets => _features['timesheets'] == true;
+
+  /// Per-leave-type balance cards (allocated / approved / pending / available).
+  static bool get hasLeaveBalance => _features['leave_balance'] == true;
+
   static bool get geofenceEnforced => _config['geofence_enforced'] == true;
   static bool get mobileCheckinEnabled =>
       _config['mobile_checkin_enabled'] == true;
@@ -135,6 +150,7 @@ class KormiAccess {
       _grant = const {};
       _config = const {};
       _access = const {};
+      _features = const {};
       _detected = true;
       debugPrint(
         'kormi: no backend plane (${result.error}); '
@@ -153,6 +169,10 @@ class KormiAccess {
     _config = config is Map ? Map<String, Object?>.from(config) : const {};
     final access = data['access'];
     _access = access is Map ? Map<String, Object?>.from(access) : const {};
+    final features = data['features'];
+    _features = features is Map
+        ? Map<String, Object?>.from(features)
+        : const {};
     _detected = true;
 
     debugPrint('kormi: plane=${_plane.name} role=$role grant=$hasGrant');
@@ -166,6 +186,7 @@ class KormiAccess {
     _grant = const {};
     _config = const {};
     _access = const {};
+    _features = const {};
     _detected = false;
     _detectedUid = null;
   }

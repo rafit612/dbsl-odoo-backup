@@ -93,6 +93,54 @@ class KormiConfig(models.Model):
         help='When a ZKTeco / Hikvision suite review queue is on, offline '
              'punches are also listed there for HR to approve.')
 
+    # ── What the app shows ──────────────────────────────────────────────────
+    # Odoo's own payroll is Enterprise only. On Community the attendance
+    # suites carry Dot BD payroll instead (dotbd.payslip), so the app has to
+    # follow whichever one this database actually has.
+    payroll_source = fields.Selection(
+        [('auto', 'Whichever is installed'),
+         ('native', "Odoo's own payroll"),
+         ('dotbd', 'Dot BD payroll (attendance suite)'),
+         ('off', 'Do not show payroll')],
+        'Payroll in the App', default='auto', required=True,
+        help='"Whichever is installed" picks Odoo payroll when hr_payroll is '
+             'there (Enterprise) and Dot BD payroll otherwise. Set it '
+             'explicitly only when both exist and you want one of them.')
+    show_timesheets = fields.Boolean(
+        'Show Timesheets', default=True,
+        help='My timesheets and weekly totals, when the Timesheets app is '
+             'installed. Hidden otherwise.')
+    show_leave_balance = fields.Boolean(
+        'Show Time-off Balances', default=True,
+        help='Per-leave-type balance cards (allocated, approved, pending and '
+             'available) on the time-off screens.')
+
+    def _payroll_backend(self):
+        """'native', 'dotbd' or False — what the app should draw."""
+        self.ensure_one()
+        env = self.env
+        native = bool(env['ir.module.module'].sudo().search_count([
+            ('name', '=', 'hr_payroll'), ('state', '=', 'installed')]))
+        dotbd = 'dotbd.payslip' in env
+        choice = self.payroll_source
+        if choice == 'off':
+            return False
+        if choice == 'native':
+            return 'native' if native else False
+        if choice == 'dotbd':
+            return 'dotbd' if dotbd else False
+        # auto: Odoo's own payroll first, since a database that has it is
+        # licensed for it; Dot BD payroll is the Community answer.
+        if native:
+            return 'native'
+        return 'dotbd' if dotbd else False
+
+    def _timesheets_enabled(self):
+        self.ensure_one()
+        return bool(self.show_timesheets and 'account.analytic.line' in self.env
+                    and self.env['ir.module.module'].sudo().search_count([
+                        ('name', '=', 'hr_timesheet'), ('state', '=', 'installed')]))
+
     # ── App notifications ───────────────────────────────────────────────────
     notify_leave_requests = fields.Boolean(
         'Notify Managers of Time-off Requests', default=True,

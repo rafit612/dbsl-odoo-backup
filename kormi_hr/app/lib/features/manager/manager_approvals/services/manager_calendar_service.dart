@@ -20,19 +20,12 @@ class ManagerCalendarService {
     try {
       final session = await OdooSessionManager.getCurrentSession();
 
-      final result = await OdooSessionManager.callKwWithCompany(
-        {
-          'model': 'hr.employee',
-          'method': 'get_time_off_dashboard_data',
-          // Today's date, not the current instant: the method only uses the
-          // day, and a stable argument lets the offline cache answer.
-          'args': [DateUtils.dateOnly(DateTime.now()).toIso8601String()],
-          'kwargs': {},
-        },
-        allowedCompanyIds: [session!.companyId],
+      // Today's date, not the current instant: only the day is used, and a
+      // stable argument lets the offline cache answer.
+      return await OdooSessionManager.timeOffDashboardData(
+        targetDate: DateUtils.dateOnly(DateTime.now()).toIso8601String(),
+        companyId: session!.companyId,
       );
-
-      return result;
     } catch (e) {}
   }
 
@@ -48,15 +41,11 @@ class ManagerCalendarService {
 
     /// ---------------- ODOO 19 ----------------
     if (majorVersion >= 19) {
-      final result = await OdooSessionManager.callKwWithCompany(
-        {
-          'model': 'hr.employee',
-          'method': 'get_time_off_dashboard_data',
-          'args': [],
-          'kwargs': {},
-        },
-        allowedCompanyIds: [session!.companyId],
-      );
+      final result =
+          await OdooSessionManager.timeOffDashboardData(
+            companyId: session!.companyId,
+          ) ??
+          const {};
       final allocationData = result['allocation_data'] as List<dynamic>?;
 
       double ptoRemaining = 0;
@@ -437,13 +426,15 @@ class ManagerCalendarService {
             'state',
             'date_from',
             'date_to',
-            majorVersion >= 18 ? 'duration_display' : 'number_of_days_display',
+            // duration_display on every version we support; the old
+            // number_of_days_display exists on none of them.
+            'duration_display',
             await OdooSessionManager.leaveTypeField(),
             'employee_id',
             'department_id',
             'can_approve',
-            if (majorVersion == 19) 'can_validate',
-            if (majorVersion == 19) 'can_refuse',
+            if (majorVersion >= 19) 'can_validate',
+            if (majorVersion >= 19) 'can_refuse',
             'create_date',
           ],
           'order': 'date_from DESC',
@@ -492,13 +483,18 @@ class ManagerCalendarService {
     });
   }
 
-  /// Validates a specific leave request.
+  /// Gives a leave request its final approval.
+  ///
+  /// Odoo 18 has a separate `action_validate` for the second step; from 19 on
+  /// that method is gone and `action_approve` does both — it looks at
+  /// can_validate / can_approve and validates or approves accordingly.
   static Future<void> actionValidate(int leaveId) async {
     final odooClient = await OdooSessionManager.callKwWithCompany;
+    final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
     await odooClient({
       'model': 'hr.leave',
-      'method': 'action_validate',
+      'method': majorVersion >= 19 ? 'action_approve' : 'action_validate',
       'args': [
         [leaveId],
       ],
@@ -549,7 +545,7 @@ class ManagerCalendarService {
       final odooClient = await OdooSessionManager.callKwWithCompany;
       final session = await OdooSessionManager.getCurrentSession();
 
-      final version = session!.odooSession.serverVersion;
+      final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
       final response = await odooClient({
         'model': await OdooSessionManager.leaveTypeModel(),
@@ -557,16 +553,16 @@ class ManagerCalendarService {
         'args': [],
         'kwargs': {
           'domain': [
-            if (version.contains("19")) '|',
-            if (version.contains("19")) ['requires_allocation', '=', false],
-            if (version.contains("19")) ['has_valid_allocation', '=', true],
+            if (majorVersion >= 19) '|',
+            if (majorVersion >= 19) ['requires_allocation', '=', false],
+            if (majorVersion >= 19) ['has_valid_allocation', '=', true],
 
-            if (version.contains("19")) '|',
-            if (version.contains("19")) ['requires_allocation', '=', false],
-            if (version.contains("19")) '&',
-            if (version.contains("19")) ['has_valid_allocation', '=', true],
-            if (version.contains("19")) '|',
-            if (version.contains("19")) ['allows_negative', '=', true],
+            if (majorVersion >= 19) '|',
+            if (majorVersion >= 19) ['requires_allocation', '=', false],
+            if (majorVersion >= 19) '&',
+            if (majorVersion >= 19) ['has_valid_allocation', '=', true],
+            if (majorVersion >= 19) '|',
+            if (majorVersion >= 19) ['allows_negative', '=', true],
             ['virtual_remaining_leaves', '>', 0],
             if (query.trim().isNotEmpty) ['display_name', 'ilike', query],
           ],

@@ -174,8 +174,8 @@ class LeavePageProvider extends ChangeNotifier {
 
     try {
       final session = await OdooSessionManager.getCurrentSession();
-      final version = session!.odooSession.serverVersion;
-      if (version.contains("19")) {
+      final int majorVersion = await OdooSessionManager.serverMajorVersion();
+      if (majorVersion >= 19) {
         final result = await services.fetchMySummary();
         final allocationData = result['allocation_data'] as List? ?? [];
         pendingMyRequest = (result['allocation_request_amount'] ?? 0)
@@ -486,6 +486,13 @@ class LeavePageProvider extends ChangeNotifier {
     final bytes = await _attachedFile!.readAsBytes();
     final base64File = base64Encode(bytes);
 
+    // 19.5 removed ir.attachment.datas; the content field is raw there, and
+    // naming a field that is gone fails the whole create, so the file would
+    // never reach Odoo.
+    final contentField = await OdooSessionManager.serverAtLeast(19, 5)
+        ? 'raw'
+        : 'datas';
+
     final result = await OdooSessionManager.callKwWithCompany({
       'model': 'ir.attachment',
       'method': 'create',
@@ -493,7 +500,7 @@ class LeavePageProvider extends ChangeNotifier {
         {
           'name': _attachedFileName,
           'type': 'binary',
-          'datas': base64File,
+          contentField: base64File,
           'res_model': 'hr.leave',
         },
       ],

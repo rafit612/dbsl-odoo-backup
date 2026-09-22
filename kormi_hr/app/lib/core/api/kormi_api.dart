@@ -195,6 +195,66 @@ class KormiApi {
   static Future<KormiResult> recruitmentAttachment(int attachmentId) =>
       _call('/recruitment/attachment', {'attachment_id': attachmentId});
 
+  // ── Payroll (Odoo's own or Dot BD — the server picks) ─────────────────
+  static Future<KormiResult> payrollOverview() => _call('/payroll/overview');
+
+  static Future<KormiResult> payrollPayslips({
+    int offset = 0,
+    int limit = 40,
+    int? employeeId,
+    String? state,
+  }) => _call('/payroll/payslips', {
+    'offset': offset,
+    'limit': limit,
+    if (employeeId != null) 'employee_id': employeeId,
+    if (state != null) 'state': state,
+  });
+
+  static Future<KormiResult> payrollPayslip(int payslipId) =>
+      _call('/payroll/payslip', {'payslip_id': payslipId});
+
+  static Future<KormiResult> payrollBatches({int offset = 0}) =>
+      _call('/payroll/batches', {'offset': offset});
+
+  // ── Timesheets ─────────────────────────────────────────────────────────
+  static Future<KormiResult> timesheets({
+    String? dateFrom,
+    String? dateTo,
+    int offset = 0,
+  }) => _call('/timesheets', {
+    if (dateFrom != null) 'date_from': dateFrom,
+    if (dateTo != null) 'date_to': dateTo,
+    'offset': offset,
+  });
+
+  static Future<KormiResult> timesheetProjects({String? query}) =>
+      _call('/timesheets/projects', {if (query != null) 'query': query});
+
+  static Future<KormiResult> timesheetRecord({
+    required int projectId,
+    int? taskId,
+    required double hours,
+    String? description,
+    String? date,
+  }) => _call('/timesheets/record', {
+    'project_id': projectId,
+    if (taskId != null) 'task_id': taskId,
+    'hours': hours,
+    if (description != null && description.trim().isNotEmpty)
+      'description': description.trim(),
+    if (date != null) 'entry_date': date,
+  });
+
+  // ── Time-off balance cards ─────────────────────────────────────────────
+  /// Managers only (portal or internal): their team's cards, one row each.
+  static Future<KormiResult> leaveBalanceTeam({int offset = 0}) =>
+      _call('/leave/balance/team', {'offset': offset});
+
+  static Future<KormiResult> leaveBalance({int? employeeId}) => _call(
+    '/leave/balance',
+    {if (employeeId != null) 'employee_id': employeeId},
+  );
+
   static Future<KormiResult> workspaceCatalog() => _call('/workspaces/catalog');
   static Future<KormiResult> workspaceRecords(
     String key, {

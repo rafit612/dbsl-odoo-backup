@@ -12,7 +12,9 @@ import '../../employee/leave/pages/leave_page.dart';
 import '../../leave_workspace/portal_leave_page.dart';
 import '../../leave_workspace/portal_workspace.dart';
 import '../../profile/pages/profile_screen.dart';
+import '../../payroll/payroll_pages.dart';
 import '../../recruitment/recruitment_pages.dart';
+import '../../timesheets/timesheets_page.dart';
 import '../../settings/pages/settings_screen.dart';
 import '../../workforce/workspaces_page.dart';
 
@@ -52,6 +54,29 @@ class ManagerMorePage extends StatelessWidget {
           'Balances and your own requests',
           KormiColors.warning,
           () => portal ? const PortalLeavePage() : LeavePage(),
+        ),
+      // Shown only when the server reports them: Odoo payroll (Enterprise)
+      // or Dot BD payroll (Community), and the Timesheets app.
+      if (KormiAccess.payrollBackend != null &&
+          (!portal || KormiAccess.canViewPayroll))
+        _row(
+          context,
+          Icons.payments_rounded,
+          'My payslips',
+          KormiAccess.payrollBackend == 'native'
+              ? 'Odoo payslips, earnings and deductions'
+              : 'Dot BD payslips, earnings and deductions',
+          KormiColors.brand,
+          () => const PayrollPage(),
+        ),
+      if (KormiAccess.hasTimesheets)
+        _row(
+          context,
+          Icons.timer_rounded,
+          'My timesheets',
+          'Log time and see this week',
+          KormiColors.odoo,
+          () => const TimesheetsPage(),
         ),
     ];
 

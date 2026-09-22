@@ -97,6 +97,16 @@ Everything that needs a suite is **hidden** when no suite is installed.
 ## Time off (employees)
 
 - Balances, own requests, request time off with attachment, calendar.
+- **Balance cards, one per leave type** (Casual, Sick, Paternity, Annual…), the way Odoo's
+  Time Off screen opens: amount available in large type, in the type's own unit (hours read
+  "40:00", days read "14"); tap for Allocated / Approved / Pending / Available and the
+  allocation's expiry. On My time off, the Approvals calendar tab and the portal Time off
+  screen.
+- **Who sees whose cards:** everyone (portal or internal) sees their own. Managers also get
+  **Team balances** — every person in their team with their cards (Time Off officers: the
+  company; a Time Off approver: the employees they approve; a line manager: direct reports; a
+  portal manager: their grant's scope). A plain employee can never read a colleague's.
+- Works on Odoo 18, 19, 19.5 and 20.
 
 ## Notifications
 
@@ -129,7 +139,23 @@ Everything that needs a suite is **hidden** when no suite is installed.
 
 ## Payroll *(when installed)*
 
-- Own payslips, and for HR: batches, structures, rules, contracts (per rights / grant).
+- **Whichever payroll the database has**: Odoo's own payroll (Enterprise) or **Dot BD payroll**
+  from the ZKTeco / Hikvision suites (Community). Detected automatically; can be pinned in the
+  Kormi settings.
+- My payslips: net total, draft / confirmed / paid counts, filter by state.
+- Payslip detail: gross, deductions, net, paid and remaining; salary template and batch; the
+  attendance behind it (working / present / absent days, late count and minutes, leave, public
+  holidays, worked hours); Earnings / Deductions / All lines with each line's calculation note.
+- For HR (per rights / grant): payslip batches, salary templates, and for Odoo payroll also
+  structures, rules and contracts.
+- Hidden entirely when there is no payroll, or when the user has no payroll rights.
+
+## Timesheets *(when the Timesheets app is installed)*
+
+- My timesheets: hours this week and day by day, recent entries grouped by day with project,
+  task and description.
+- Log time from the phone: project, hours, date, description.
+- Hidden when Timesheets is not installed or switched off in the Kormi settings.
 
 ## HR workspace (More)
 
@@ -164,3 +190,5 @@ Everything that needs a suite is **hidden** when no suite is installed.
 - Geofences: global and per-employee sites with radius; per employee "use global
   geofences" and "remote check-in allowed".
 - Mobile Access Grants, enrolled devices, audit log, app notifications.
+- What the app shows: payroll source (whichever is installed / Odoo payroll / Dot BD payroll /
+  off), show timesheets, show time-off balances.

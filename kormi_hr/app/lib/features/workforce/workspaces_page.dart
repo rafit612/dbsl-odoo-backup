@@ -11,6 +11,9 @@ import 'dart:async';
 import '../../core/services/connectivity_service.dart';
 import 'suite_report_page.dart';
 import 'package:flutter/material.dart';
+
+import '../payroll/payroll_pages.dart';
+import '../timesheets/timesheets_page.dart';
 import '../../core/api/kormi_api.dart';
 import '../../core/design/kormi_widgets.dart';
 import 'odoo_workspace_page.dart';
@@ -212,6 +215,28 @@ class _WorkspaceRecordsPageState extends State<WorkspaceRecordsPage> {
   }
 
   String _label(String key) => key.replaceAll('_', ' ');
+
+  /// A row's heading.
+  ///
+  /// A model with no name field — the device punch logs, for one — has
+  /// Odoo hand back "zk.machine.attendance,12052" as its display_name, which
+  /// tells the reader nothing. Where that happens, say who punched and when
+  /// instead.
+  static final RegExp _refName = RegExp(r'^[a-z_]+(\.[a-z_]+)+,\d+$');
+
+  String _title(Map<String, dynamic> row) {
+    final shown = row['display_name'] ?? row['name'];
+    if (shown is String && shown.isNotEmpty && !_refName.hasMatch(shown)) {
+      return _value(shown);
+    }
+    final who = _value(row['employee_id']);
+    final when = row['punching_time'] ?? row['date_from'] ?? row['create_date'];
+    if (when != null && when != false) {
+      return who == '—' ? _value(when) : '$who · ${_value(when)}';
+    }
+    return who;
+  }
+
   String _value(dynamic value) {
     if (value == false || value == null) return '—';
     if (value is Map)
@@ -303,11 +328,7 @@ class _WorkspaceRecordsPageState extends State<WorkspaceRecordsPage> {
                 onTap: () => _detail(Map<String, dynamic>.from(row)),
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    _value(
-                      row['display_name'] ?? row['name'] ?? row['employee_id'],
-                    ),
-                  ),
+                  title: Text(_title(Map<String, dynamic>.from(row))),
                   // The date says when; the state goes in a pill on the
                   // right in words ("Approved"), not Odoo's raw key
                   // ("validate") in the subtitle.
@@ -348,6 +369,10 @@ Widget workspaceDestination(Map<String, dynamic> item) =>
     ? const ReviewPage()
     : item['key'] == 'recruitment'
     ? const RecruitmentJobsPage()
+    : item['key'] == 'payroll'
+    ? const PayrollPage()
+    : item['key'] == 'my_timesheets'
+    ? const TimesheetsPage()
     : item['key'] == 'suite_download'
     ? const SuiteReportPage()
     : item['internal'] == true && '${item['key']}'.startsWith('report_')
@@ -364,6 +389,7 @@ const _sectionOrder = [
   'Attendance & devices',
   'Reports',
   'Payroll',
+  'Timesheets',
   'More',
 ];
 
@@ -439,6 +465,38 @@ _EntryMeta _meta(Map<String, dynamic> item) {
       section: 'Reports',
       icon: Icons.file_download_outlined,
       description: 'Excel export for the people you manage',
+    ),
+    'payroll' => (
+      section: 'Payroll',
+      icon: Icons.payments_outlined,
+      description: item['backend'] == 'native'
+          ? 'Odoo payslips, earnings and deductions'
+          : 'Dot BD payslips, earnings and deductions',
+    ),
+    'dotbd_payslips' => (
+      section: 'Payroll',
+      icon: Icons.receipt_outlined,
+      description: 'Every Dot BD payslip as a list',
+    ),
+    'dotbd_batches' => (
+      section: 'Payroll',
+      icon: Icons.inventory_2_outlined,
+      description: 'Payslip batches by month',
+    ),
+    'dotbd_templates' => (
+      section: 'Payroll',
+      icon: Icons.tune_outlined,
+      description: 'Salary templates and their rules',
+    ),
+    'my_timesheets' => (
+      section: 'Timesheets',
+      icon: Icons.timer_outlined,
+      description: 'Your logged hours, this week and recent',
+    ),
+    'timesheets' => (
+      section: 'Timesheets',
+      icon: Icons.table_chart_outlined,
+      description: 'Timesheet entries you can see',
     ),
     'payslips' => (
       section: 'Payroll',

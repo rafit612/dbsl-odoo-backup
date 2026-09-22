@@ -55,6 +55,21 @@
                         scheduled on the phone in the employee's time zone, so they arrive even when
                         the app is closed.
                     </div>
+                    <group string="What the App Shows">
+                        <group string="Payroll">
+                            <field name="payroll_source"/>
+                        </group>
+                        <group string="Other Screens">
+                            <field name="show_timesheets"/>
+                            <field name="show_leave_balance"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        Odoo's own payroll is Enterprise only. On Community the ZKTeco /
+                        Hikvision suites bring <strong>Dot BD payroll</strong>, and the app
+                        shows whichever one this database has. Timesheets appear only when
+                        the Timesheets app is installed.
+                    </div>
                     <group string="Mobile Tokens">
                         <field name="token_lifetime_days"/>
                         <field name="max_devices_per_user"/>

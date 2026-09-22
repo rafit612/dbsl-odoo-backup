@@ -123,19 +123,12 @@ class LeaveService {
     try {
       final session = await OdooSessionManager.getCurrentSession();
 
-      final result = await OdooSessionManager.callKwWithCompany(
-        {
-          'model': 'hr.employee',
-          'method': 'get_time_off_dashboard_data',
-          // Today's date, not the current instant: the method only uses the
-          // day, and a stable argument lets the offline cache answer.
-          'args': [DateUtils.dateOnly(DateTime.now()).toIso8601String()],
-          'kwargs': {},
-        },
-        allowedCompanyIds: [session!.companyId],
+      // Today's date, not the current instant: only the day is used, and a
+      // stable argument lets the offline cache answer.
+      return await OdooSessionManager.timeOffDashboardData(
+        targetDate: DateUtils.dateOnly(DateTime.now()).toIso8601String(),
+        companyId: session!.companyId,
       );
-
-      return result;
     } catch (_) {}
   }
 
@@ -206,7 +199,7 @@ class LeaveService {
     try {
       final session = await OdooSessionManager.getCurrentSession();
       final userId = session?.userId.toInt();
-      final version = session!.odooSession.serverVersion;
+      final int majorVersion = await OdooSessionManager.serverMajorVersion();
 
       final employee = await OdooSessionManager.callKwWithCompany({
         'model': 'hr.employee',
@@ -230,15 +223,15 @@ class LeaveService {
         'args': [],
         'kwargs': {
           'domain': [
-            if (version.contains("19")) '|',
-            if (version.contains("19")) ['requires_allocation', '=', false],
-            if (version.contains("19")) ['has_valid_allocation', '=', true],
-            if (version.contains("19")) '|',
-            if (version.contains("19")) ['requires_allocation', '=', false],
-            if (version.contains("19")) '&',
-            if (version.contains("19")) ['has_valid_allocation', '=', true],
-            if (version.contains("19")) '|',
-            if (version.contains("19")) ['allows_negative', '=', true],
+            if (majorVersion >= 19) '|',
+            if (majorVersion >= 19) ['requires_allocation', '=', false],
+            if (majorVersion >= 19) ['has_valid_allocation', '=', true],
+            if (majorVersion >= 19) '|',
+            if (majorVersion >= 19) ['requires_allocation', '=', false],
+            if (majorVersion >= 19) '&',
+            if (majorVersion >= 19) ['has_valid_allocation', '=', true],
+            if (majorVersion >= 19) '|',
+            if (majorVersion >= 19) ['allows_negative', '=', true],
             ['virtual_remaining_leaves', '>', 0],
             if (text.trim().isNotEmpty) ['display_name', 'ilike', text],
           ],
