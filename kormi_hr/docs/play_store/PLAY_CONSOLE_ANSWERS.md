@@ -6,15 +6,22 @@ does; if a feature changes, change the answer with it.
 
 ---
 
-## 1. App access (the console now calls it "Sign-in details")
+## 1. Sign-in details (was "App access")
 
-kormiDotHRM is a client for an Odoo server that each customer runs. It cannot be
-opened at all without one, so **Google's reviewer needs a server and a login**.
-Leaving this blank, or writing "the customer uses their own server", gets the
-submission rejected as "we could not access the app" — the reviewer has no Odoo
-of their own.
+The console asks: **"Is any part of your app restricted?"** — and for this app
+the honest answer is **Yes**. Opening it at all needs an Odoo account, and there
+is an optional biometric lock. The "No" branch means "no account sign-in
+required in any country/region", which is not true here; declaring it would be a
+false statement to Google and a problem the day the app goes to production.
 
-Choose **"All or some functionality is restricted"** and add one instruction set:
+Answering **Yes** means supplying a username and password that work. Until a
+demo server exists, there is none to give.
+
+**So, for now: leave this declaration untouched.** Internal testing is not
+reviewed and does not need it — the app is already out to testers with this and
+the other declarations open. Fill in everything else; this one waits.
+
+When there is a demo server, answer Yes and add one instruction set:
 
 - **Name:** Sign in to the kormiDotHRM demo Odoo
 - **Username:** `demo@dotbdsolutions.com` *(fill in the real demo login)*
