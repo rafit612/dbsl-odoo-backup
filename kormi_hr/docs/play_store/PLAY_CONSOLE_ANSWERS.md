@@ -8,31 +8,49 @@ does; if a feature changes, change the answer with it.
 
 ## 1. App access
 
-kormiDotHRM cannot be used without an Odoo server, so the reviewer needs one.
+kormiDotHRM is a client for an Odoo server that each customer runs. It cannot be
+opened at all without one, so **Google's reviewer needs a server and a login**.
+Leaving this blank, or writing "the customer uses their own server", gets the
+submission rejected as "we could not access the app" — the reviewer has no Odoo
+of their own.
+
 Choose **"All or some functionality is restricted"** and add one instruction set:
 
-- **Name:** Sign in to a demo Odoo
-- **Username:** `demo@kormidothrm.test` *(replace with the real demo login)*
+- **Name:** Sign in to the kormiDotHRM demo Odoo
+- **Username:** `demo@dotbdsolutions.com` *(fill in the real demo login)*
 - **Password:** *(the demo password)*
 - **Any other instructions:**
   ```
-  This app is a client for an Odoo server that each customer runs themselves.
-  There is no account with us.
+  This app is a client for an Odoo server. Each company runs its own; there is
+  no account with us and no sign-up in the app.
 
-  1. Open the app. On the first screen enter the server address:
-     https://demo.dotbdsolutions.com        <-- replace with your demo server
+  1. Open the app. On the first screen choose https:// and enter:
+     demo.dotbdsolutions.com            <-- your demo server
   2. Tap Next. The database is detected automatically.
   3. Sign in with the username and password above.
 
-  The demo account is an HR manager, so every screen is reachable:
-  Overview, Attendance, Team, Approvals, More (payslips, timesheets,
-  recruitment, HR workspace).
+  The demo account is an HR manager, so every screen is reachable: Overview,
+  Attendance, Team, Approvals, and under More: my day, my attendance, my time
+  off, payslips, timesheets, recruitment and the HR workspace.
   ```
 
-**Before you fill this in you need a demo server.** Keep it separate from any
-customer database: a small Odoo with the kormiDotHRM module, a handful of demo
-employees, some attendance and a couple of payslips. Never give a real
-customer's server to a reviewer.
+### Setting the demo server up
+
+A small Odoo, separate from every customer database:
+
+1. Odoo 18, 19 or 20 with `dotbd_kormi_hr` installed (the free module that ships
+   with the ZKTeco / Hikvision suites).
+2. Install one of the attendance suites too, so payroll and the device screens
+   have something to show.
+3. Demo data: 10–20 employees, a few weeks of attendance, some leave types with
+   allocations, two or three payslips, one job position with applicants.
+4. One user, HR manager rights, its own password — **not** an administrator of
+   anything real, and no customer data anywhere on it.
+5. Leave it running while the app is in review, and keep it up afterwards:
+   Google re-reviews on later updates too.
+
+Our own demo database `kormi_demo_19` (61 demo employees, demo email addresses)
+is a good starting point to copy onto that server.
 
 ---
 
@@ -147,7 +165,7 @@ See STORE_LISTING.md for the texts and the graphics paths.
 - Email: `info@dotbdsolutions.com`
 - Phone: `+880 9614501160`
 - Website: `https://dotbdsolutions.com`
-- Privacy policy: the URL where you host `privacy_policy.html`
+- Privacy policy: `https://www.dotbdsolutions.com/kormi-privacy-policy`
 
 ---
 

@@ -56,8 +56,9 @@ BUILT ON YOUR ODOO
 
 WHAT YOU NEED
 An Odoo server your company runs, with the free kormiDotHRM backend module
-installed on it. Ask your HR team for the address; there is no sign-up here and
-no account of ours in between.
+installed on it — it ships with the Dot BD ZKTeco and Hikvision attendance
+suites at no extra cost. Ask your HR team for the address; there is no sign-up
+here and no account of ours in between.
 
 Made by Dot BD Solutions Limited, Dhaka.
 ```
@@ -82,4 +83,5 @@ Made by Dot BD Solutions Limited, Dhaka.
 
 ## Store settings
 - External marketing: leave on.
-- Privacy policy URL: see PRIVACY_POLICY.md (host it, then paste the URL).
+- Privacy policy URL: `https://www.dotbdsolutions.com/kormi-privacy-policy`
+  (host `privacy_policy.html` at that address)

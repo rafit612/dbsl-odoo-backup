@@ -2,6 +2,7 @@
 
 **Dot BD Solutions Limited, Dhaka, Bangladesh**
 Last updated: 22 September 2026
+Published at: https://www.dotbdsolutions.com/kormi-privacy-policy
 
 kormiDotHRM is a phone app for an Odoo server that your employer runs. We, Dot BD
 Solutions Limited, wrote the app and the Odoo module behind it. We do not run a
