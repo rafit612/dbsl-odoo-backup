@@ -6,7 +6,7 @@ does; if a feature changes, change the answer with it.
 
 ---
 
-## 1. App access
+## 1. App access (the console now calls it "Sign-in details")
 
 kormiDotHRM is a client for an Odoo server that each customer runs. It cannot be
 opened at all without one, so **Google's reviewer needs a server and a login**.
@@ -131,6 +131,21 @@ health, messages, contacts, search history, installed apps, or analytics.
 In the "Data usage and handling" section for each type, tick only
 **App functionality** (and **Account management** for name, email and device ID).
 Nothing is used for advertising, personalisation or analytics.
+
+---
+
+## 5b. Photo and video permissions
+
+The build no longer asks for `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` or
+`READ_MEDIA_AUDIO`: image_picker and permission_handler pulled them in, and they
+are removed in the manifest from 1.0.0+6 on. Picking a profile photo or an
+attachment goes through Android's own photo picker, which needs no permission —
+verified on an Android 16 emulator, where the picker opens with "kormiDotHRM
+will only have access to the photos you select".
+
+So: **the app does not need broad photo and video access.** If the declaration
+still appears, it is reading an older build; upload 1.0.0+6 or later and it
+goes away. Never claim a core use of the gallery — this app has none.
 
 ---
 
