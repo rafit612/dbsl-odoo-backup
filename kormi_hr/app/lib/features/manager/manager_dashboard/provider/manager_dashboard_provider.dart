@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -316,6 +317,9 @@ class ManagerDashboardProvider extends ChangeNotifier {
 
   /// Refresh Dashboard
   Future<void> refreshDashboard({bool isRefresh = false}) async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     if (isRefresh == false) {
       if (isManagerDashboardDataLoading) return;
     }

@@ -1,0 +1,37 @@
+<templates>
+    <t t-name="dbsl_info_board.WidgetSalat">
+        <div class="dbsl-salat-app">
+            <t t-if="this.props.salatTimes">
+                <!-- hero: the prayer that is coming up -->
+                <div class="dbsl-salat-hero" t-att-class="this.heroModifier">
+                    <div class="dbsl-salat-hero-sky"/>
+                    <div class="dbsl-salat-hero-body">
+                        <div class="dbsl-salat-hero-dial"
+                             t-attf-style="--dbsl-progress: {{ this.progressPct }}">
+                            <div class="dbsl-salat-hero-ring"/>
+                            <div class="dbsl-salat-hero-name" t-out="this.upcomingName"/>
+                            <div class="dbsl-salat-hero-countdown" t-out="this.countdownHuman"/>
+                            <div class="dbsl-salat-hero-caption">Remaining</div>
+                        </div>
+                    </div>
+                    <div class="dbsl-salat-hero-foot">
+                        <span t-out="this.todayLabel"/>
+                        <span class="dbsl-salat-hero-at" t-out="this.upcomingTime"/>
+                    </div>
+                </div>
+
+                <!-- today's times -->
+                <div class="dbsl-salat-list" t-ref="this.salatContainer">
+                    <t t-foreach="this.prayers" t-as="prayer" t-key="prayer.key">
+                        <div class="dbsl-salat-row"
+                             t-att-class="{ 'is-next': this.isUpcoming(prayer.key) }">
+                            <span class="dbsl-salat-row-name" t-out="prayer.name"/>
+                            <span class="dbsl-salat-row-time" t-out="prayer.time"/>
+                        </div>
+                    </t>
+                </div>
+            </t>
+            <div t-else="" class="dbsl-salat-empty">No salat times configured</div>
+        </div>
+    </t>
+</templates>

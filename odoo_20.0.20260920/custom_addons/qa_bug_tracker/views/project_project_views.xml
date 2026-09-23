@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         PROJECT FORM — ADD QA SMART BUTTONS
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_project_view_form_inherit" model="ir.ui.view">
+        <field name="name">project.project.form.qa_bug_tracker</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+
+            <!-- Add QA toggle in settings tab -->
+            <xpath expr="//page[@name='settings']//group[1]" position="inside">
+                <field name="enable_qa_tracking"/>
+            </xpath>
+
+            <!-- Add bug count smart buttons -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_bugs" type="object"
+                        class="oe_stat_button" icon="bug_report"
+                        invisible="not enable_qa_tracking or bug_count == 0">
+                    <field name="bug_count" widget="statinfo" string="Bugs"/>
+                </button>
+                <button name="action_view_open_bugs" type="object"
+                        class="oe_stat_button" icon="error"
+                        invisible="not enable_qa_tracking or open_bug_count == 0">
+                    <field name="open_bug_count" widget="statinfo" string="Open Bugs"/>
+                </button>
+                <button name="action_view_critical_bugs" type="object"
+                        class="oe_stat_button" icon="whatshot"
+                        invisible="not enable_qa_tracking or critical_bug_count == 0">
+                    <field name="critical_bug_count" widget="statinfo" string="Critical"/>
+                </button>
+                <button name="action_print_qa_health_report" type="object"
+                        class="oe_stat_button" icon="print"
+                        invisible="not enable_qa_tracking or bug_count == 0"
+                        string="QA Report"/>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

@@ -3,6 +3,11 @@ from . import res_company
 from . import res_partner
 from . import product
 from . import metal_lc
+from . import metal_lc_shipment
+from . import metal_lc_cost
+from . import metal_packing_list
+from . import metal_demand
+from . import metal_demand_request
 from . import stock_lot
 from . import stock_move
 from . import metal_stock_count_report
@@ -12,3 +17,7 @@ from . import sale_order
 from . import account_move
 from . import metal_process_order
 from . import metal_kiosk
+from . import stock_backorder_confirmation
+from . import metal_order_query
+from . import metal_weighbridge
+from . import metal_stock_alert

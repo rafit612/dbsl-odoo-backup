@@ -1,0 +1,217 @@
+id,create_uid,write_uid,name,code,regulatory_body,tier,create_date,write_date
+1,1,1,United States,US,US FDA,tier1,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+2,1,1,European Union (EMA Centralized),EU,EMA,tier1,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+3,1,1,Japan,JP,PMDA,tier1,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+4,1,1,United Kingdom,GB,MHRA,tier1,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+5,1,1,China,CN,NMPA,tier2,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+6,1,1,India,IN,CDSCO,tier2,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+7,1,1,Bangladesh,BD,DGDA,tier2,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+8,1,1,ASEAN Joint Assessment (10 Nations),AS,ASEAN Regulatory Authorities,tier3,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+9,1,1,Gulf Cooperation Council (6 Nations),GC,GCC Health Council,tier3,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+10,1,1,Africa (Non-ECOWAS/EAC) / AMA Transition,AF,Varies / AMA,tier4,2026-03-23 14:48:54.303378,2026-03-23 14:48:54.303378
+92,1,1,Canada,CA,Health Canada (HC),tier1,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+93,1,1,Australia,AU,TGA (Therapeutic Goods Administration),tier1,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+94,1,1,Switzerland,CH,Swissmedic,tier1,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+95,1,1,South Korea,KR,MFDS (Ministry of Food and Drug Safety),tier1,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+96,1,1,Singapore,SG,HSA (Health Sciences Authority),tier1,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+97,1,1,New Zealand,NZ,Medsafe (NZFSA),tier1,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+98,1,1,Brazil,BR,ANVISA (Agencia Nacional de Vigilancia Sanitaria),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+99,1,1,Mexico,MX,COFEPRIS (Federal Commission for Protection against Sanitary Risk),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+100,1,1,Russia,RU,Ministry of Health of Russia (Roszdravnadzor),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+101,1,1,Turkey,TR,TITCK (Turkish Medicines and Medical Devices Agency),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+102,1,1,Saudi Arabia,SA,SFDA (Saudi Food and Drug Authority),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+103,1,1,South Africa,ZA,SAHPRA (South African Health Products Regulatory Authority),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+104,1,1,Thailand,TH,Thai FDA (Food and Drug Administration),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+105,1,1,Indonesia,ID,BPOM (National Agency of Drug and Food Control),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+106,1,1,Malaysia,MY,NPRA (National Pharmaceutical Regulatory Agency),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+107,1,1,Egypt,EG,EDA (Egyptian Drug Authority),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+108,1,1,Pakistan,PK,DRAP (Drug Regulatory Authority of Pakistan),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+109,1,1,Vietnam,VN,DAV (Drug Administration of Vietnam),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+110,1,1,Philippines,PH,FDA Philippines (Food and Drug Administration),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+111,1,1,Argentina,AR,ANMAT (Administracion Nacional de Medicamentos),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+112,1,1,Colombia,CO,INVIMA (Instituto Nacional de Vigilancia de Medicamentos),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+113,1,1,Nigeria,NG,NAFDAC (National Agency for Food and Drug Administration),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+114,1,1,United Arab Emirates,AE,MOH UAE / MOHAP,tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+115,1,1,Israel,IL,MOH Israel (IMOH),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+116,1,1,Peru,PE,DIGEMID (Direccion General de Medicamentos),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+117,1,1,Chile,CL,ISP (Instituto de Salud Publica de Chile),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+118,1,1,Morocco,MA,DMPP / Ministry of Health Morocco,tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+119,1,1,Tanzania,TZ,TMDA (Tanzania Medicines and Medical Devices Authority),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+120,1,1,Kenya,KE,PPB (Pharmacy and Poisons Board),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+121,1,1,Ghana,GH,FDA Ghana (Food and Drugs Authority),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+122,1,1,Ukraine,UA,SMESMD (State Service of Ukraine on Medicines),tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+123,1,1,Kazakhstan,KZ,Ministry of Health Kazakhstan,tier2,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+124,1,1,East African Community — EAC (7 Nations),EA,EAC Joint Medicines Registration (EAJMR),tier3,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+125,1,1,ECOWAS — West Africa (15 Nations),EC,ECOWAS Regional Pharmaceutical Regulatory Initiative,tier3,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+126,1,1,SADC — Southern Africa (16 Nations),SD,SADC Pharmaceutical Programme,tier3,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+127,1,1,Eurasian Economic Union — EAEU (5 Nations),EE,"EAEU (Russia, Belarus, Kazakhstan, Armenia, Kyrgyzstan)",tier3,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+128,1,1,CARICOM — Caribbean (14 Nations),CC,CARICOM Regional Organisation for Standards (CROSQ),tier3,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+129,1,1,Andean Community — CAN (4 Nations),AN,"Andean Community (Bolivia, Colombia, Ecuador, Peru)",tier3,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+130,1,1,Australia-New Zealand Joint TGA/Medsafe,OC,ANZTPA (Joint regulatory scheme),tier3,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+131,1,1,African Medicines Agency — AMA (Pan-Africa),PA,AMA (African Medicines Agency — 55 AU Member States),tier3,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+132,1,1,Iraq,IQ,MOH Iraq,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+133,1,1,Syria,SY,MOH Syria,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+134,1,1,Jordan,JO,JFDA (Jordan Food and Drug Administration),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+135,1,1,Lebanon,LB,MOH Lebanon,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+136,1,1,Kuwait,KW,Kuwait MOH Drug Affairs,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+137,1,1,Qatar,QA,MOPH Qatar,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+138,1,1,Bahrain,BH,NHRA (National Health Regulatory Authority),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+139,1,1,Oman,OM,DGDMP Oman,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+140,1,1,Yemen,YE,MOH Yemen,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+141,1,1,Libya,LY,NCCDR Libya,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+142,1,1,Tunisia,TN,DPHM Tunisia (DG Pharmacie),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+143,1,1,Algeria,DZ,LNCPP (Laboratoire National de Controle des Produits Pharmaceutiques),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+144,1,1,Sudan,SS,NMPB (National Medicine and Poisons Board),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+145,1,1,Ethiopia,ET,EFDA (Ethiopian Food and Drug Authority),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+146,1,1,Ivory Coast (Cote d'Ivoire),CI,DPM Cote d'Ivoire,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+147,1,1,Cameroon,CM,DGSPH Cameroon,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+148,1,1,Senegal,SN,DPM Senegal,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+149,1,1,Uganda,UG,NDA Uganda (National Drug Authority),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+150,1,1,Zambia,ZM,ZAMRA (Zambia Medicines Regulatory Authority),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+151,1,1,Zimbabwe,ZW,MCAZ (Medicines Control Authority of Zimbabwe),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+152,1,1,Mozambique,MZ,INFARMED Mozambique (DNAM),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+153,1,1,Angola,AO,ARMED Angola,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+154,1,1,Myanmar,MM,FDA Myanmar,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+155,1,1,Cambodia,KH,DDF Cambodia (Dept of Drug and Food),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+156,1,1,Laos,LA,DDF Laos (Food and Drug Department),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+157,1,1,Nepal,NP,DDA Nepal (Department of Drug Administration),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+158,1,1,Sri Lanka,LK,NMRA (National Medicines Regulatory Authority),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+159,1,1,Afghanistan,AF,MORA Afghanistan,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+160,1,1,Uruguay,UY,MSP Uruguay,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+161,1,1,Paraguay,PY,DINAVISA Paraguay,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+162,1,1,Bolivia,BO,AGEMED Bolivia,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+163,1,1,Ecuador,EC,ARCSA Ecuador,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+164,1,1,Venezuela,VE,INHRR Venezuela,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+165,1,1,Cuba,CU,CECMED Cuba,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+166,1,1,Georgia,GE,NMSA Georgia,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+167,1,1,Azerbaijan,AZ,MOH Azerbaijan,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+168,1,1,Uzbekistan,UZ,ASMEIPH Uzbekistan,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+169,1,1,Armenia,AM,SMEC Armenia,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+170,1,1,Belarus,BY,NTSEP Belarus (EAEU framework),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+171,1,1,Mongolia,MN,MFDA Mongolia,tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+172,1,1,Iran,IR,IFDA (Iran Food and Drug Administration),tier4,2026-03-23 18:43:46.40143,2026-03-23 18:43:46.40143
+173,1,1,Taiwan,TW,TFDA (Taiwan Food and Drug Administration),tier1,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+174,1,1,Norway,NO,NoMA (Norwegian Medicines Agency),tier1,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+175,1,1,Sweden,SE,MPA (Medical Products Agency),tier1,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+176,1,1,Denmark,DK,DKMA (Danish Medicines Agency),tier1,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+177,1,1,Ireland,IE,HPRA (Health Products Regulatory Authority),tier1,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+178,1,1,Germany,DE,BfArM / Paul-Ehrlich-Institut (National Procedure / MRP),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+179,1,1,France,FR,ANSM (Agence Nationale de Securite du Medicament),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+180,1,1,Italy,IT,AIFA (Agenzia Italiana del Farmaco),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+181,1,1,Spain,ES,AEMPS (Agencia Espanola de Medicamentos y Productos Sanitarios),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+182,1,1,Netherlands,NL,CBG-MEB (Medicines Evaluation Board),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+183,1,1,Belgium,BE,FAMHP (Federal Agency for Medicines and Health Products),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+184,1,1,Poland,PL,URPL (Office for Registration of Medicinal Products),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+185,1,1,Romania,RO,ANMDMR (National Agency for Medicines and Medical Devices),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+186,1,1,Czech Republic,CZ,SUKL (State Institute for Drug Control),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+187,1,1,Hungary,HU,OGYEI (National Institute of Pharmacy and Nutrition),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+188,1,1,Portugal,PT,INFARMED (National Authority of Medicines and Health Products),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+189,1,1,Greece,GR,EOF (National Organization for Medicines),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+190,1,1,Austria,AT,AGES / MEA (Austrian Agency for Health and Food Safety),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+191,1,1,Finland,FI,Fimea (Finnish Medicines Agency),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+192,1,1,Serbia,RS,ALIMS (Medicines and Medical Devices Agency of Serbia),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+193,1,1,Croatia,HR,HALMED (Agency for Medicinal Products and Medical Devices),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+194,1,1,Rwanda,RW,Rwanda FDA (Rwanda Food and Drugs Authority),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+195,1,1,Dominican Republic,DO,DIGEMAPS (Direccion General de Medicamentos),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+196,1,1,Costa Rica,CR,DPVS (Direccion de Regulacion de Productos de Interes Sanitario),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+197,1,1,Guatemala,GT,MSPAS Registro Sanitario (Ministry of Public Health),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+198,1,1,Panama,PA,MINSA / CSS Panama (Ministerio de Salud),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+199,1,1,MERCOSUR — Southern Cone (4 Nations),MS,"MERCOSUR Pharmaceutical Harmonization (Brazil, Argentina, Uruguay, Paraguay)",tier3,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+200,1,1,COMESA — Common Market Eastern & Southern Africa (21 Nations),CM,COMESA Pharmaceutical Programme (Joint Assessment),tier3,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+201,1,1,COMISCA — Central America (7 Nations),CI,COMISCA (Council of Ministers of Health of Central America),tier3,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+202,1,1,Maghreb Union — AMU (5 Nations),MG,"AMU (Algeria, Libya, Mauritania, Morocco, Tunisia)",tier3,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+203,1,1,Pacific Islands Forum — PIF (14 Nations),PF,Pacific Islands Forum / TGA reliance pathway,tier3,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+204,1,1,SAARC — South Asia (8 Nations),SC,SAARC Pharmaceutical Programme (India-led framework),tier3,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+205,1,1,Honduras,HN,ARSA (Agencia de Regulacion Sanitaria),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+206,1,1,El Salvador,SV,CSSP (National Council of Science and Technology),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+207,1,1,Nicaragua,NI,MINSA Nicaragua (Registro Sanitario),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+208,1,1,Haiti,HT,MSPP Haiti (Ministere de la Sante Publique),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+209,1,1,Jamaica,JM,HPA Jamaica (Health Products Authority),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+210,1,1,Trinidad and Tobago,TT,CDAP / MOH Trinidad and Tobago,tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+211,1,1,Barbados,BB,MOH Barbados (Drug Service),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+212,1,1,DR Congo (DRC),CD,DPM Congo (Direction de la Pharmacie et du Medicament),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+213,1,1,Burundi,BI,DPML Burundi (Direction de la Pharmacie et du Medicament),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+214,1,1,Malawi,MW,MBS Malawi (Malawi Bureau of Standards — Medicines),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+215,1,1,Madagascar,MG,AMDM (Autorisation de Mise sur le Marche) Madagascar,tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+216,1,1,Mauritius,MU,MOH Mauritius (Pharmacy Board),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+217,1,1,Namibia,NA,NMRC (Namibia Medicines Regulatory Council),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+218,1,1,Botswana,BW,BOTA (Botswana Health Products Regulatory Authority),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+219,1,1,Eswatini (Swaziland),SZ,SRA Eswatini (Swazi Regulatory Authority),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+220,1,1,Lesotho,LS,DQCCS Lesotho (Drug Quality Control and Clinical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+221,1,1,Brunei Darussalam,BN,MOH Brunei (Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+222,1,1,Timor-Leste,TL,INFARMED Timor-Leste / MOH Timor-Leste,tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+223,1,1,Papua New Guinea,PG,TGA PNG (Therapeutic Goods Administration PNG),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+224,1,1,Fiji,FJ,MOH Fiji (Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+225,1,1,Moldova,MD,ANMDM (National Agency for Medicines and Medical Devices of Moldova),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+226,1,1,Albania,AL,AKBPM (Albanian Medicines and Medical Devices Agency),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+227,1,1,Bosnia and Herzegovina,BA,DBA (Agency for Medicinal Products and Medical Devices of B&H),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+228,1,1,Montenegro,ME,Agency for Medicines and Medical Devices of Montenegro,tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+229,1,1,North Macedonia,MK,MALMED (Agency for Medicines and Medical Devices),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+230,1,1,Kosovo,XK,AMMK (Agency for Medicines and Medical Devices of Kosovo),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+231,1,1,Tajikistan,TJ,Ministry of Health Tajikistan (Pharmaceutical Regulation),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+232,1,1,Kyrgyzstan,KG,Ministry of Health Kyrgyzstan (EAEU member framework),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+233,1,1,Turkmenistan,TM,State Service of Turkmenistan on Drug Control,tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+234,1,1,Palestine,PS,Palestinian Ministry of Health (Drug Directorate),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+235,1,1,Somalia,SO,MOH Somalia (Pharmaceutical Division),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+236,1,1,Eritrea,ER,MOH Eritrea (Pharmaceutical Division),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+237,1,1,Djibouti,DJ,MOH Djibouti (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+238,1,1,Mauritania,MR,DPHL Mauritania (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+239,1,1,Mali,ML,DPM Mali (Direction de la Pharmacie et du Medicament),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+240,1,1,Burkina Faso,BF,DGPML Burkina Faso (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+241,1,1,Niger,NE,DPML Niger (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+242,1,1,Chad,TD,DPML Chad (Direction de la Pharmacie et du Medicament),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+243,1,1,Central African Republic,CF,DPML CAR (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+244,1,1,Congo (Brazzaville),CG,DPML Congo-Brazzaville (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+245,1,1,Gabon,GA,DGPML Gabon (Direction Generale de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+246,1,1,Guinea,GN,DNPM Guinea (Direction Nationale de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+247,1,1,Sierra Leone,SL,PHSL (Pharmacy Board of Sierra Leone),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+248,1,1,Liberia,LR,MOH Liberia (Pharmacy Board),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+249,1,1,Togo,TG,DPM Togo (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+250,1,1,Benin,BJ,DPM Benin (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+251,1,1,Iceland,IS,IMA (Icelandic Medicines Agency) — EEA,tier1,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+252,1,1,Liechtenstein,LI,Heilmittelinspektorat (uses Swissmedic framework),tier1,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+253,1,1,Slovakia,SK,SUKL Slovakia (State Institute for Drug Control),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+254,1,1,Slovenia,SI,JAZMP (Agency for Medicinal Products and Medical Devices),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+255,1,1,Bulgaria,BG,BDA (Bulgarian Drug Agency),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+256,1,1,Latvia,LV,ZVA (State Agency of Medicines Latvia),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+257,1,1,Lithuania,LT,VVKT (State Medicines Control Agency of Lithuania),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+258,1,1,Estonia,EE,SAM (State Agency of Medicines Estonia),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+259,1,1,Luxembourg,LU,Agence Sante Luxembourg (Division de la Pharmacie),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+260,1,1,Malta,MT,MCCAA (Malta Competition and Consumer Affairs Authority),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+261,1,1,Cyprus,CY,Pharmacy Council of Cyprus (MOH),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+262,1,1,Hong Kong SAR,HK,DH Hong Kong (Pharmaceutical Services Programme),tier2,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+263,1,1,Andorra,AD,MOH Andorra (Ministeri de Salut),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+264,1,1,Monaco,MC,Gouvernement Princier Monaco (DISS),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+265,1,1,San Marino,SM,ISS San Marino (Istituto per la Sicurezza Sociale),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+266,1,1,Vatican City (Holy See),VA,Vatican Pharmacy / Holy See (uses Italian AIFA framework),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+267,1,1,Bhutan,BT,DRA Bhutan (Drug Regulatory Authority),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+268,1,1,Maldives,MV,MOH Maldives (Maldives Food and Drug Authority),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+269,1,1,Macau SAR,MO,IAS Macau (Health Bureau — Pharmaceutical Division),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+270,1,1,Guyana,GY,MOH Guyana (Food and Drug Department),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+271,1,1,Suriname,SR,MOH Suriname (Bureau of Public Health),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+272,1,1,Belize,BZ,MOH Belize (Pharmacy & Poisons Control),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+273,1,1,Bahamas,BS,MOH Bahamas (Drug Enforcement Unit),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+274,1,1,Antigua and Barbuda,AG,MOH Antigua (Medical Benefits Scheme),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+275,1,1,Dominica,DM,MOH Dominica (Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+276,1,1,Grenada,GD,MOH Grenada (Health Regulatory Affairs),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+277,1,1,Saint Lucia,LC,MOH Saint Lucia (Drug Service),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+278,1,1,Saint Vincent and the Grenadines,VC,MOH Saint Vincent (Drug Service),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+279,1,1,Saint Kitts and Nevis,KN,MOH Saint Kitts (Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+280,1,1,South Sudan,SS,MOH South Sudan (National Medicines Regulatory Authority),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+281,1,1,Seychelles,SC,MOH Seychelles (Pharmacy Board),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+282,1,1,Comoros,KM,MOH Comoros (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+283,1,1,Cape Verde,CV,ARFA Cape Verde (Agency for Regulatory and Food Surveillance),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+284,1,1,Guinea-Bissau,GW,MOH Guinea-Bissau (Direction de la Pharmacie),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+285,1,1,Gambia,GM,MOH Gambia (Pharmacy Board),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+286,1,1,Equatorial Guinea,GQ,MOH Equatorial Guinea (Ministerio de Sanidad),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+287,1,1,Sao Tome and Principe,ST,MOH Sao Tome (Direction des Pharmacies),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+288,1,1,Solomon Islands,SB,MOH Solomon Islands (Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+289,1,1,Vanuatu,VU,MOH Vanuatu (Pharmacy Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+290,1,1,Samoa,WS,MOH Samoa (Pharmacy Board),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+291,1,1,Tonga,TO,MOH Tonga (Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+292,1,1,Kiribati,KI,MOH Kiribati (Pharmacy Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+293,1,1,Micronesia (Federated States),FM,DOH Micronesia (Division of Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+294,1,1,Palau,PW,MOH Palau (Bureau of Public Health),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+295,1,1,Marshall Islands,MH,MOH Marshall Islands (Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+296,1,1,Nauru,NR,RON Hospital Nauru (Pharmaceutical Services),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505
+297,1,1,Tuvalu,TV,MOH Tuvalu (Princess Margaret Hospital Pharmacy),tier4,2026-03-23 19:37:20.752505,2026-03-23 19:37:20.752505

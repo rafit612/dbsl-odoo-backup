@@ -34,6 +34,9 @@ def validate(picking, done=None, counts=None, backorder=True):
             move.move_line_ids[:1].mt_count_qty = counts[move]
     moves.picked = True
     result = picking.button_validate()
+    # the guide is asked which coil goes out when the order did not say -> it presses Skip
+    if isinstance(result, dict) and result.get('res_model') == 'metal.lot.choice':
+        result = env['metal.lot.choice'].with_context(result['context']).create({}).action_skip()
     # Enterprise/SMS installs ask once "send an SMS to the customer?" -> the guide clicks "Disable SMS"
     if isinstance(result, dict) and result.get('res_model') == 'confirm.stock.sms':
         result = env['confirm.stock.sms'].with_context(result['context']).create({
@@ -288,6 +291,145 @@ store_user = env['res.users'].create({'name': 'Store Keeper', 'login': 'store_ke
 check('15.1', 'new user gets every feature', store_user.has_group('dotbd_metal_trade.group_sales_kiosk'), True)
 store_user.write({'group_ids': [Command.unlink(env.ref('dotbd_metal_trade.group_sales_kiosk').id)]})
 check('15.2', 'feature removed per user', store_user.has_group('dotbd_metal_trade.group_sales_kiosk'), False)
+
+# ================================================================ Parts 16-21: demand, LC costing, operations
+# A second product and a second LC, so every figure of Parts 1-15 stays as the guide shows it.
+
+# ---------------------------------------------------------------- Part 16: short code, weight range, second LC
+ss_categ = env['product.category'].create({'name': 'Stainless Coils', 'property_cost_method': 'average',
+                                           'mt_code_prefix': 'SS'})
+ss = env['product.product'].create({
+    'name': 'SS 304 Coil 2.0 mm', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'categ_id': ss_categ.id,
+    'uom_id': kg.id, 'list_price': 290.0, 'invoice_policy': 'delivery',
+    'mt_form_ids': [Command.create({'count_uom_id': coil_uom.id, 'weight': 1000.0, 'sequence': 0, 'mt_track_single': True}),
+                    Command.create({'count_uom_id': piece_uom.id, 'weight': 5.0, 'sequence': 1,
+                                    'min_weight': 4.6, 'max_weight': 5.4})]})
+ss.action_mt_generate_short_code()
+check('16.1', 'short code', ss.default_code, 'SS0001')
+quote = env['sale.order'].create({'partner_id': customer.id, 'warehouse_id': wh.id, 'order_line': [Command.create({
+    'product_id': ss.id, 'mt_count_uom_id': piece_uom.id, 'mt_count_qty': 20, 'product_uom_qty': 100.0,
+    'price_unit': 300.0, 'tax_ids': [Command.clear()]})]})
+check('16.2', 'allowed weight shown', quote.order_line.mt_weight_range, '92 – 108 kg')
+try:
+    with env.cr.savepoint():
+        quote.order_line.product_uom_qty = 130.0
+    refused = False
+except Exception:
+    refused = True
+check('16.2', '130 kg for 20 pieces refused', refused, True)
+quote.action_cancel()
+
+lc2 = env['metal.lc'].create({'name': 'LC-0925-002', 'partner_id': vendor.id, 'amount': 750000.0})
+po2 = env['purchase.order'].create({'partner_id': vendor.id, 'mt_lc_id': lc2.id, 'order_line': [Command.create({
+    'product_id': ss.id, 'mt_count_qty': 3, 'product_qty': 3000.0, 'price_unit': 250.0})]})
+po2.button_confirm()
+lc2.action_open()
+shipment = env['metal.lc.shipment'].create({
+    'lc_id': lc2.id, 'supplier_invoice_ref': 'INV-7781', 'bl_number': 'BL-5521', 'bl_date': '2026-09-10',
+    'line_ids': [Command.create({'product_id': ss.id, 'qty': 3000.0, 'price_unit': 250.0})]})
+check('16.3', 'shipment code', shipment.code, 'S1')
+
+# ---------------------------------------------------------------- Part 17: packing list, coil by coil
+packing = env['metal.packing.list'].create({
+    'name': 'PL-7781', 'lc_id': lc2.id, 'shipment_id': shipment.id, 'bl_number': 'BL-5521',
+    'line_ids': [Command.create({'sequence': n, 'product_id': ss.id, 'purchase_line_id': po2.order_line.id,
+                                 'size': '2.0*1219*COIL', 'net_weight': w, 'gross_weight': w + 20,
+                                 'label_no': label, 'container': 'TGHU8812345'})
+                 for n, w, label in ((1, 1010.0, 'K-2201'), (2, 995.0, 'K-2202'), (3, 990.0, 'K-2203'))]})
+packing.line_ids[0].action_receive()
+receipt2 = po2.picking_ids
+check('17.1', 'first coil: list partly received', (packing.state, receipt2.state != 'done'), ('partial', True))
+packing.line_ids[1:].action_receive()
+check('17.2', 'last coil validates the receipt', (receipt2.state, packing.state), ('done', 'done'))
+backorder2 = po2.picking_ids - receipt2
+check('17.2', '5 kg the supplier did not ship waits as a backorder', backorder2.move_ids.product_uom_qty, 5.0)
+backorder2.action_cancel()
+check('17.2', 'one lot per coil', sorted(packing.line_ids.lot_id.mapped('name')), ['K-2201', 'K-2202', 'K-2203'])
+check('17.2', 'received kg', ss.qty_available, 2995.0)
+check('17.2', 'receipt belongs to the shipment', receipt2.mt_shipment_id, shipment)
+
+# ---------------------------------------------------------------- Part 18: import costs into the goods
+margin_type = env.ref('dotbd_metal_trade.cost_type_lc_margin')
+duty_type = env.ref('dotbd_metal_trade.cost_type_customs_duty')
+agent_type = env.ref('dotbd_metal_trade.cost_type_clearing_agent')
+Cost = env['metal.lc.cost.line']
+Cost.create({'lc_id': lc2.id, 'cost_type_id': margin_type.id, 'amount_fc': 75000.0}).action_confirm()
+Cost.create({'lc_id': lc2.id, 'shipment_id': shipment.id, 'cost_type_id': duty_type.id, 'amount_fc': 60000.0}).action_confirm()
+Cost.create({'lc_id': lc2.id, 'shipment_id': shipment.id, 'cost_type_id': agent_type.id, 'amount_fc': 15000.0,
+             'payment_mode': 'cash'}).action_confirm()
+shipment.invalidate_recordset()
+check('18.1', 'costs waiting for the goods', shipment.cost_pending, 75000.0)
+landed_action = shipment.action_generate_landed_cost()
+landed = env['stock.landed.cost'].browse(landed_action['res_id'])
+check('18.2', 'landed cost total (margin left out)', landed.amount_total, 75000.0)
+landed.button_validate()
+shipment.invalidate_recordset()
+lc2.invalidate_recordset()
+check('18.2', 'costs in the goods', (shipment.cost_capitalized, shipment.cost_pending), (75000.0, 0.0))
+check('18.3', 'stock value after landed cost', round(lc2.remaining_value, 2), 823750.0)
+check('18.3', 'cost per kg', round(ss.standard_price, 2), 275.04)
+check('18.3', 'LC deposit', lc2.deposit_total, 75000.0)
+check('18.4', 'booking in accounting is off by default', company.mt_lc_post_entries, False)
+
+# ---------------------------------------------------------------- Part 19: order query and demand not served
+buyer = env['res.partner'].search([('name', '=', 'Northside Builders')])
+query = env['metal.order.query'].create({'warehouse_id': wh.id, 'line_ids': [Command.create({
+    'product_id': ss.id, 'count_uom_id': coil_uom.id, 'asked_count': 4, 'asked_qty': 4000.0})]})
+qline = query.line_ids
+check('19.1', 'available / short', (qline.available_qty, qline.short_qty), (2995.0, 1005.0))
+window = query.action_mt_quote_available()
+customer_window = env['metal.query.customer'].with_context(window['context']).create({
+    'mode': 'new', 'name': 'Northside Builders', 'phone': '+1 555 0100', 'partner_type': 'b2b'})
+customer_window.action_confirm()
+buyer = query.partner_id
+check('19.2', 'new customer saved', (buyer.name, buyer.phone), ('Northside Builders', '+1 555 0100'))
+order_q = query.sale_order_id
+check('19.2', 'quotation for the stock', (order_q.order_line.product_uom_qty, order_q.order_line.mt_count_qty), (2995.0, 3.0))
+check('19.3', 'demand not served', query.shortage_ids.short_qty, 1005.0)
+
+# ---------------------------------------------------------------- Part 20: market demand, KPIs, LC planning
+tower = env['res.partner'].create({'name': 'Harbour Tower Project', 'is_company': True})
+rival = env['res.partner'].create({'name': 'Rival Steel Traders', 'is_company': True})
+Request = env['metal.demand.request']
+req1 = Request.create({'partner_id': buyer.id, 'party_type': 'customer', 'end_customer_id': tower.id,
+                       'product_id': ss.id, 'quantity': 5000.0, 'confidence': 'high'})
+req2 = Request.create({'partner_id': rival.id, 'party_type': 'competitor', 'end_customer_id': tower.id,
+                       'product_id': ss.id, 'quantity': 5000.0})
+check('20.1', 'same demand for both requests', req2.demand_id, req1.demand_id)
+check('20.1', 'underlying vs asked', (req1.demand_id.quantity, req1.demand_id.asked_total), (5000.0, 10000.0))
+board = env['metal.kpi.dashboard'].create({'product_id': ss.id})
+check('20.2', 'KPIs: demands / requests / end customers', (board.demand_count, board.request_count, board.end_customer_count), (1, 2, 1))
+check('20.2', 'KPIs: direct / competitor / duplicates', (board.direct_qty, board.competitor_qty, board.duplicate_count), (5000.0, 5000.0, 2))
+check('20.2', 'KPIs: demand not served', board.lost_qty, 1005.0)
+planning = env['metal.demand.planning'].create({'categ_id': ss_categ.id})
+planning.action_compute()
+pline = planning.line_ids
+check('20.3', 'LC planning line', (pline.confirmed_qty, pline.stock_qty, pline.shortfall, pline.review), (5000.0, 2995.0, 2005.0, 'buy'))
+
+# ---------------------------------------------------------------- Part 21: delivery, weighbridge, alerts, report
+alert = env['metal.stock.alert'].create({'product_id': ss.id, 'warehouse_id': wh.id, 'count_uom_id': coil_uom.id,
+                                         'min_count': 1})
+alert._mt_check()
+check('21.1', 'alert while 3 coils are free', alert.state, 'ok')
+order_q.action_confirm()
+validate(order_q.picking_ids)
+delivery_q = order_q.picking_ids
+check('21.2', 'delivered', order_q.order_line.qty_delivered, 2995.0)
+ticket = env['metal.weighbridge.ticket'].create({'picking_id': delivery_q.id, 'vehicle': 'TRK-4471',
+                                                 'partner_id': buyer.id, 'goods': 'SS coil',
+                                                 'gross_weight': 14210.0, 'tare_weight': 11200.0})
+check('21.3', 'net weight / difference', (ticket.net_weight, ticket.difference), (3010.0, 15.0))
+ticket.action_done()
+html = env['ir.actions.report']._render_qweb_html('dotbd_metal_trade.action_report_metal_weighbridge', ticket.ids)[0].decode()
+check('21.3', 'ticket prints two copies', 'FOR KEEPING' in html and 'FOR SUBMISSION' in html, True)
+alert._mt_check()
+check('21.4', 'alert after the delivery', (alert.state, alert.free_count), ('low', 0.0))
+env['metal.delivery.report'].flush_model()
+(rep_w, rep_c), = env['metal.delivery.report']._read_group(
+    [('product_id', '=', ss.id), ('warehouse_id', '=', wh.id)], [], ['weight_qty:sum', 'count_qty:sum'])
+check('21.5', 'delivery report WH', (rep_w, rep_c), (2995.0, 3.0))
+board = env['metal.kpi.dashboard'].create({'product_id': ss.id})
+check('21.5', 'KPIs: delivered / low alerts', (board.delivered_qty, board.low_alert_count), (2995.0, 1))
 
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

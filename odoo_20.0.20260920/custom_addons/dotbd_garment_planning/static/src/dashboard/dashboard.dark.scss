@@ -1,0 +1,35 @@
+// Dark colour scheme: token overrides only, no layout or CSS hacks.
+// Same monochromatic-indigo + glass design as the light tokens, tuned for a dark surface
+// (glass panels get a translucent dark fill instead of a translucent white one).
+.gp-dashboard, .o_form_view.gp-garment-form, .gp-garment-list, .gp-garment-kanban {
+    --gp-canvas: #0c0e1f;
+    --gp-canvas-glow-1: #4338ca40;
+    --gp-canvas-glow-2: #312e8133;
+    --gp-surface: #1c1f3dab;
+    --gp-surface-solid: #1c1f3d;
+    --gp-surface-2: #1c1f3d80;
+    --gp-border: #a5b4fc26;
+    --gp-input-border: #a5b4fc40;
+    --gp-ink: #e7e8ff;
+    --gp-muted: #a3a6d9;
+    --gp-accent: #818cf8;
+    --gp-accent-ink: #a5b4fc;
+    --gp-accent-soft: #818cf82e;
+    --gp-hero-bg: linear-gradient(135deg, #0c0e1f 0%, #1c1f3d 55%, #312e81 100%);
+    --gp-hero-ink: #f5f6ff;
+    --gp-hero-sub: #b7bbee;
+    --gp-eyebrow: #a5b4fc;
+    --gp-warning: #f0b429;
+    --gp-warning-soft: #f0b42933;
+    --gp-danger: #fb7185;
+    --gp-danger-soft: #fb718533;
+    --gp-success: #2dd4bf;
+    --gp-success-soft: #2dd4bf2e;
+    --gp-neutral-soft: #a3a6d926;
+    --gp-focus: #a5b4fc;
+    --gp-grid: #e7e8ff14;
+    --gp-shadow: #00000080;
+    --gp-glass-blur: 16px;
+    --gp-glass-border: #a5b4fc26;
+    --gp-radius: 16px;
+}

@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         QA TICKET — FORM VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_ticket_view_form" model="ir.ui.view">
+        <field name="name">qa.ticket.form</field>
+        <field name="model">qa.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Support Ticket">
+                <field name="is_escalated" invisible="1"/>
+                <header>
+                    <button name="action_assign" string="Start" type="object"
+                            class="btn-primary"
+                            invisible="state not in ('new',)"/>
+                    <button name="action_waiting_info" string="Waiting for Info" type="object"
+                            invisible="state not in ('in_progress',)"/>
+                    <button name="action_resolve" string="Resolve" type="object"
+                            class="btn-primary"
+                            invisible="state not in ('in_progress', 'waiting')"/>
+                    <button name="action_close" string="Close" type="object"
+                            invisible="state not in ('resolved',)"/>
+                    <button name="action_reopen" string="Reopen" type="object"
+                            invisible="state not in ('resolved', 'closed')"/>
+                    <button name="action_escalate_to_bug" type="object"
+                            invisible="is_escalated"
+                            string="Escalate to Bug" icon="fa-bug"
+                            class="btn-warning"/>
+                    <button name="action_escalate_to_bug" type="object"
+                            invisible="not is_escalated"
+                            string="View Bug" icon="fa-bug"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="new,in_progress,resolved,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_escalate_to_bug" type="object"
+                                class="oe_stat_button" icon="fa-bug"
+                                invisible="not is_escalated">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Bug</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="d-flex flex-column w-75">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <field name="ticket_id" class="text-muted fw-bold"/>
+                            </div>
+                            <h1>
+                                <field name="name" placeholder="Ticket Subject..."/>
+                            </h1>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <field name="priority" widget="priority"/>
+                        </div>
+                    </div>
+
+                    <group>
+                        <group string="Details">
+                            <field name="category"/>
+                            <field name="source"/>
+                            <field name="project_id"/>
+                            <field name="tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}"/>
+                        </group>
+                        <group string="People">
+                            <field name="submitter_id"/>
+                            <field name="submitter_email"/>
+                            <field name="submitter_phone"/>
+                            <field name="assigned_to_id" widget="many2one_avatar_user"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Description" name="description_page">
+                            <field name="description" type="html"
+                                   placeholder="Describe the issue or request in detail..."/>
+                        </page>
+
+                        <page string="Internal Notes" name="notes_page">
+                            <field name="team_notes" type="html"
+                                   placeholder="Internal notes (not visible to submitter)..."/>
+                        </page>
+
+                        <page string="Resolution" name="resolution_page">
+                            <field name="resolution_summary" type="html"
+                                   placeholder="How was this ticket resolved?"/>
+                            <group string="Timeline" col="4">
+                                <field name="date_submitted"/>
+                                <field name="date_assigned"/>
+                                <field name="date_resolved"/>
+                                <field name="date_closed"/>
+                                <field name="days_open"/>
+                            </group>
+                        </page>
+
+                        <page string="Attachments" name="attachments_page">
+                            <field name="attachment_ids" widget="many2many_binary"
+                                   string="Attachments"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         QA TICKET — LIST VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_ticket_view_list" model="ir.ui.view">
+        <field name="name">qa.ticket.list</field>
+        <field name="model">qa.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Support Tickets" sample="1" multi_edit="1"
+                  decoration-danger="state == 'new' and priority == '3'"
+                  decoration-muted="state in ('resolved', 'closed')">
+                <field name="ticket_id" readonly="1" optional="show"/>
+                <field name="name" string="Subject"/>
+                <field name="category" optional="show"/>
+                <field name="priority" widget="priority" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'new'"
+                       decoration-warning="state in ('in_progress', 'waiting')"
+                       decoration-danger="state == 'escalated'"
+                       decoration-success="state in ('resolved', 'closed')"/>
+                <field name="submitter_id" optional="show"/>
+                <field name="assigned_to_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="project_id" optional="show"/>
+                <field name="source" optional="hide"/>
+                <field name="date_submitted" optional="show"/>
+                <field name="days_open" optional="show"/>
+                <field name="is_escalated" column_invisible="True"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         QA TICKET — KANBAN VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_ticket_view_kanban" model="ir.ui.view">
+        <field name="name">qa.ticket.kanban</field>
+        <field name="model">qa.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" sample="1"
+                    highlight_color="color">
+                <field name="state"/>
+                <field name="color"/>
+                <field name="is_escalated"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted fw-bold small">
+                                <field name="ticket_id"/>
+                            </span>
+                            <field name="priority" widget="priority"/>
+                        </div>
+                        <field name="name" class="fw-bold"/>
+                        <div class="text-muted small mt-1">
+                            <field name="category"/>
+                        </div>
+                        <field name="tag_ids" widget="many2many_tags"
+                               options="{'color_field': 'color'}"/>
+                        <footer class="pt-1">
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <div class="ms-auto">
+                                <field name="assigned_to_id" widget="many2one_avatar_user"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         QA TICKET — SEARCH VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_ticket_view_search" model="ir.ui.view">
+        <field name="name">qa.ticket.search</field>
+        <field name="model">qa.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Support Tickets">
+                <field name="name" string="Ticket"
+                       filter_domain="['|', ('name', 'ilike', self), ('ticket_id', 'ilike', self)]"/>
+                <field name="submitter_id"/>
+                <field name="assigned_to_id"/>
+                <field name="project_id"/>
+                <separator/>
+                <filter string="My Tickets" name="my_tickets"
+                        domain="[('assigned_to_id', '=', uid)]"/>
+                <filter string="Unassigned" name="unassigned"
+                        domain="[('assigned_to_id', '=', False)]"/>
+                <separator/>
+                <filter string="New" name="new" domain="[('state', '=', 'new')]"/>
+                <filter string="In Progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Waiting" name="waiting" domain="[('state', '=', 'waiting')]"/>
+                <filter string="Escalated to Bug" name="escalated" domain="[('state', '=', 'escalated')]"/>
+                <filter string="Open" name="open"
+                        domain="[('state', 'not in', ('resolved', 'closed'))]"/>
+                <filter string="Closed" name="closed"
+                        domain="[('state', 'in', ('resolved', 'closed'))]"/>
+                <separator/>
+                <filter string="Bug / Defect" name="cat_bug" domain="[('category', '=', 'bug')]"/>
+                <filter string="Feature Request" name="cat_feature" domain="[('category', '=', 'feature')]"/>
+                <filter string="Urgent" name="urgent" domain="[('priority', '=', '3')]"/>
+                <separator/>
+                <filter string="Date Submitted" name="date_submitted" date="date_submitted"/>
+                <separator/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Category" name="group_category" context="{'group_by': 'category'}"/>
+                    <filter string="Priority" name="group_priority" context="{'group_by': 'priority'}"/>
+                    <filter string="Project" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Assigned To" name="group_assigned" context="{'group_by': 'assigned_to_id'}"/>
+                    <filter string="Source" name="group_source" context="{'group_by': 'source'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         QA TICKET — ACTION
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_ticket_action" model="ir.actions.act_window">
+        <field name="name">Support Tickets</field>
+        <field name="res_model">qa.ticket</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="search_view_id" ref="qa_ticket_view_search"/>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No tickets yet — create your first support ticket!
+            </p>
+            <p>
+                Log, triage, and escalate support tickets to bug reports.
+            </p>
+        </field>
+    </record>
+
+    <record id="qa_ticket_action_my" model="ir.actions.act_window">
+        <field name="name">My Tickets</field>
+        <field name="res_model">qa.ticket</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="search_view_id" ref="qa_ticket_view_search"/>
+        <field name="context">{'search_default_my_tickets': 1, 'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tickets assigned to you!</p>
+        </field>
+    </record>
+
+</odoo>

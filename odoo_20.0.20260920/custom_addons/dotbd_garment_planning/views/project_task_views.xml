@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_task_form2_garment" model="ir.ui.view">
+        <field name="name">project.task.form.garment</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Time &amp; Action" name="garment_tna" invisible="not is_tna_activity">
+                    <group>
+                        <group string="Plan">
+                            <field name="garment_plan_id" invisible="not garment_plan_id"/>
+                            <field name="department_id"/>
+                            <field name="tna_qty_source"/>
+                            <field name="tna_required_qty"/>
+                            <field name="tna_plan_per_day"/>
+                            <field name="tna_offset_days"/>
+                            <field name="tna_duration_days" invisible="tna_plan_per_day"/>
+                            <field name="tna_planned_start"/>
+                            <field name="tna_planned_end"/>
+                        </group>
+                        <group string="Actual">
+                            <field name="tna_actual_start"/>
+                            <field name="tna_actual_end"/>
+                            <field name="tna_actual_qty"/>
+                            <field name="tna_status" widget="badge" decoration-danger="tna_status == 'delayed'"
+                                   decoration-success="tna_status == 'done'" decoration-warning="tna_status == 'in_progress'"/>
+                            <field name="tna_stage_status"/>
+                            <field name="tna_balance_qty"/>
+                            <field name="tna_hold_reason"
+                                   invisible="tna_stage_status not in ('blocked', 'quality_hold', 'waiting')"/>
+                            <field name="depend_on_ids" widget="many2many_tags" string="Waits for"/>
+                            <field name="tna_delay_days" decoration-danger="tna_delay_days &gt; 0"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="is_tna_activity" groups="dotbd_garment_planning.group_garment_planner"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- RPT-4 Time & Action -->
+    <record id="project_task_view_list_tna" model="ir.ui.view">
+        <field name="name">project.task.list.tna</field>
+        <field name="model">project.task</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Time &amp; Action" editable="bottom" create="false" class="gp-garment-list" decoration-danger="tna_status == 'delayed'"
+                  decoration-success="tna_status == 'done'">
+                <field name="sequence" widget="handle"/>
+                <field name="garment_plan_id" string="Plan" optional="show"/>
+                <field name="garment_sale_order_id" string="Sales Order" optional="show"/>
+                <field name="garment_partner_id" string="Customer" optional="show"/>
+                <field name="project_id" optional="hide"/>
+                <field name="name" string="Activity"/>
+                <field name="department_id" optional="show"/>
+                <field name="user_ids" widget="many2many_avatar_user" optional="show"/>
+                <field name="tna_required_qty"/>
+                <field name="tna_plan_per_day"/>
+                <field name="tna_planned_start"/>
+                <field name="tna_planned_end"/>
+                <field name="tna_actual_start"/>
+                <field name="tna_actual_end"/>
+                <field name="tna_actual_qty" optional="show"/>
+                <field name="description" optional="hide"/>
+                <field name="tna_delay_days"/>
+                <field name="tna_status" widget="badge"/>
+                <field name="tna_stage_status" widget="badge" optional="show"/>
+                <field name="tna_balance_qty" optional="show"/>
+                <field name="depend_on_ids" widget="many2many_tags" string="Waits for" optional="hide"/>
+                <field name="state" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="project_task_view_search_tna" model="ir.ui.view">
+        <field name="name">project.task.search.tna</field>
+        <field name="model">project.task</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Activity"/>
+                <field name="garment_plan_id"/>
+                <field name="garment_sale_order_id"/>
+                <field name="garment_partner_id"/>
+                <field name="project_id"/>
+                <field name="department_id"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ['1_done', '1_canceled'])]"/>
+                <filter name="overdue" string="Late"
+                        domain="[('tna_planned_end', '&lt;', context_today().strftime('%Y-%m-%d')), ('tna_actual_end', '=', False), ('state', 'not in', ['1_done', '1_canceled'])]"/>
+                <group>
+                    <filter name="group_plan" string="Garment Plan" context="{'group_by': 'garment_plan_id'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'garment_partner_id'}"/>
+                    <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_activity" string="Activity" context="{'group_by': 'name'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garment_tna" model="ir.actions.act_window">
+        <field name="name">Time &amp; Action</field>
+        <field name="res_model">project.task</field>
+        <field name="view_mode">list,gantt,form</field>
+        <field name="domain">[('is_tna_activity', '=', True), ('garment_plan_id', '!=', False)]</field>
+        <field name="context">{'search_default_open': 1, 'search_default_group_plan': 1}</field>
+        <field name="search_view_id" ref="project_task_view_search_tna"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('project_task_view_list_tna')}),
+            Command.create({'view_mode': 'gantt', 'view_id': ref('project_enterprise.project_task_view_gantt')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('project.view_task_form2')})]"/>
+    </record>
+
+    <record id="project_task_view_list_tna_template" model="ir.ui.view">
+        <field name="name">project.task.list.tna.template</field>
+        <field name="model">project.task</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="T&amp;A Template" editable="bottom" class="gp-garment-list">
+                <field name="sequence" widget="handle"/>
+                <field name="project_id"/>
+                <field name="name" string="Activity"/>
+                <field name="department_id"/>
+                <field name="tna_qty_source"/>
+                <field name="tna_offset_days"/>
+                <field name="tna_duration_days"/>
+                <field name="tna_plan_per_day"/>
+                <field name="is_tna_activity" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_garment_tna_template" model="ir.actions.act_window">
+        <field name="name">T&amp;A Template</field>
+        <field name="res_model">project.task</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('project_id.is_template', '=', True), ('is_tna_activity', '=', True)]</field>
+        <field name="context">{'default_is_tna_activity': True}</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('project_task_view_list_tna_template')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('project.view_task_form2')})]"/>
+    </record>
+</odoo>

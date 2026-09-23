@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_tally_import_wizard_form" model="ir.ui.view">
+        <field name="name">tally.import.wizard.form</field>
+        <field name="model">tally.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Tally Data">
+                <field name="state" invisible="1"/>
+                <field name="preview_count" invisible="1"/>
+
+                <div class="alert alert-info" role="status">
+                    Loads a Tally export into this database as native Odoo records.
+                    <b>Preview</b> shows exactly what would happen before anything is
+                    written. Re-running is safe: existing records are matched and left
+                    alone. New here? Open the <b>Instructions</b> tab.
+                </div>
+
+                <notebook>
+                    <page string="Instructions" name="instructions">
+                        <div class="mt-2 mb-3">
+                            <h4>Before you start</h4>
+                            <p>
+                                The accounting stages need a company that can receive them.
+                                Every button below checks this first and refuses to write
+                                anything until it passes, naming whatever is missing:
+                            </p>
+                            <ul>
+                                <li>a <b>chart of accounts</b> installed on the company
+                                    (Accounting &gt; Configuration &gt; Settings &gt; fiscal
+                                    localisation);</li>
+                                <li>default <b>receivable</b> and <b>payable</b> accounts;</li>
+                                <li>a <b>sale</b> and a <b>purchase</b> journal, for Invoices &amp; Bills;</li>
+                                <li>a <b>warehouse</b>, for the Inventory stage.</li>
+                            </ul>
+                            <p class="text-muted">
+                                Always run this against a copy of your database first.
+                            </p>
+
+                            <h4>Step 1 — Supply the files</h4>
+                            <p>
+                                On the <b>Source</b> tab, drop in your Tally export: the CSV
+                                files, or a single <code>.zip</code> containing them. Files are
+                                identified by their leading number, so
+                                <code>12_tally_account.csv</code>, <code>12_accounts.csv</code>
+                                and <code>12_tally_account (1).csv</code> are all read as the
+                                same file. The <b>Files Detected</b> box lists anything missing.
+                            </p>
+
+                            <h4>Step 2 — Choose the stages</h4>
+                            <p>
+                                On <b>What to Import</b>, tick only what you want. Each stage is
+                                independent, but they run in order and see each other's records,
+                                so import Customers &amp; Vendors before Invoices &amp; Bills.
+                            </p>
+
+                            <h4>Step 3 — Validate</h4>
+                            <p>
+                                Checks the files against each other only: unresolved references,
+                                duplicate SKUs, a trial balance that does not balance. Nothing is
+                                written. Fix any problem it reports before going on.
+                            </p>
+
+                            <h4>Step 4 — Preview</h4>
+                            <p>
+                                Resolves every source row against <i>this</i> database using the
+                                same matching rules the import uses, and lists each one as
+                                <b>Create</b>, <b>Update</b>, <b>Unchanged</b> or <b>Warning</b>.
+                                Still nothing is written. Read the warnings: each is a record
+                                that would be skipped or need a correction line.
+                            </p>
+
+                            <h4>Step 5 — Import</h4>
+                            <p>
+                                Applies exactly what the Preview showed. Each row is written in
+                                its own savepoint, so one bad row cannot abort the batch, and the
+                                whole thing is idempotent — running it twice does not
+                                duplicate anything.
+                            </p>
+
+                            <h4>Step 6 — Reconcile vs Source</h4>
+                            <p>
+                                Recomputes each figure from Odoo's own records and compares it
+                                back to the source, so you can prove what transferred. Read this
+                                before treating the result as an opening position.
+                            </p>
+
+                            <h4>If the source does not balance</h4>
+                            <p>
+                                Tally exports frequently do not. Where the trial balance is out,
+                                the difference is imported as its own labelled line rather than
+                                being quietly absorbed, so the gap stays visible in Odoo. That is
+                                a question for whoever maintains the books, not an import error.
+                            </p>
+                        </div>
+                    </page>
+
+                    <page string="Source" name="source">
+                        <group>
+                            <field name="attachment_ids" widget="many2many_binary"
+                                   string="Upload Tally export (.csv files or one .zip)"/>
+                        </group>
+                        <group>
+                            <field name="source_summary" nolabel="1" readonly="1"
+                                   style="white-space: pre-wrap; font-family: monospace;"/>
+                        </group>
+                    </page>
+
+                    <page string="What to Import" name="stages">
+                        <group>
+                            <field name="do_employees"/>
+                            <field name="do_inventory"/>
+                            <field name="do_tally_partners"/>
+                            <field name="do_tally_accounts"/>
+                            <field name="do_tally_bills"/>
+                        </group>
+                        <group string="Options">
+                            <field name="set_fiscal_year"/>
+                            <field name="fiscalyear_last_day" invisible="not set_fiscal_year"/>
+                            <field name="fiscalyear_last_month" invisible="not set_fiscal_year"/>
+                            <field name="lot_cleanup_prefix" placeholder="e.g. SS-"/>
+                        </group>
+                    </page>
+
+                    <page string="Preview" name="preview">
+                        <field name="preview_line_ids" nolabel="1" readonly="1">
+                            <list create="false" delete="false" edit="false"
+                                  decoration-success="operation == 'create'"
+                                  decoration-info="operation == 'update'"
+                                  decoration-muted="operation == 'skip'"
+                                  decoration-danger="operation == 'warn'">
+                                <field name="stage"/>
+                                <field name="model_label"/>
+                                <field name="name"/>
+                                <field name="operation"/>
+                                <field name="detail"/>
+                            </list>
+                        </field>
+                        <div class="text-muted mt-2" invisible="preview_count">
+                            Click <b>Preview</b> to see, row by row, what the import would do.
+                        </div>
+                    </page>
+
+                    <page string="Log" name="log">
+                        <field name="log" readonly="1" widget="text" nolabel="1"
+                               style="white-space: pre-wrap; font-family: monospace;"/>
+                    </page>
+                </notebook>
+
+                <footer>
+                    <button name="action_validate" type="object" string="Validate"
+                            class="btn-secondary"/>
+                    <button name="action_preview" type="object" string="Preview"
+                            class="btn-primary"/>
+                    <button name="action_import" type="object" string="Import"
+                            class="btn-primary"
+                            confirm="This creates and updates records in the database. Continue?"/>
+                    <button name="action_cross_check" type="object" string="Reconcile vs Source"
+                            class="btn-secondary"/>
+                    <button name="action_cleanup_lots" type="object" string="Cleanup Old Lots"
+                            class="btn-secondary"
+                            invisible="not lot_cleanup_prefix"
+                            confirm="This permanently deletes ALL stock lots and quantities for products whose internal reference starts with the configured prefix. Products and categories are kept. Continue?"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_tally_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Tally Data</field>
+        <field name="res_model">tally.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Lives under Accounting > Configuration, where an accountant expects an
+         opening-data tool to be, rather than as its own top-level app. -->
+    <menuitem id="menu_tally_import_root"
+              name="Import Tally Data"
+              parent="account.menu_finance_configuration"
+              action="action_tally_import_wizard"
+              groups="account.group_account_manager"
+              sequence="100"/>
+</odoo>

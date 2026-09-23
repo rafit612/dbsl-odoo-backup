@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Commission Refund Wizard Form View -->
+    <record id="view_commission_refund_wizard_form" model="ir.ui.view">
+        <field name="name">commission.refund.wizard.form</field>
+        <field name="model">commission.refund.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Process Refund">
+                <div class="alert alert-warning" role="alert">
+                    <i class="oi" data-icon="warning"></i>
+                    <strong>Warning!</strong> This action will process a refund and cannot be undone. Please verify all information before proceeding.
+                </div>
+
+                <group>
+                    <group string="Sale Information">
+                        <field name="sale_id" readonly="1"/>
+                        <field name="customer_name" readonly="1"/>
+                        <field name="total_amount" readonly="1"/>
+                        <field name="paid_amount" readonly="1"/>
+                        <field name="max_refund_amount" readonly="1"/>
+                        <field name="original_payment_method" readonly="1"/>
+                    </group>
+                    
+                    <group string="Refund Details">
+                        <field name="refund_amount" required="1"/>
+                        <field name="refund_method" required="1"/>
+                        <field name="refund_reason" required="1" widget="text"/>
+                    </group>
+                </group>
+
+                <div class="alert alert-info">
+                    <strong>Refund Policy:</strong>
+                    <ul>
+                        <li>Refund amount cannot exceed the paid amount (see maximum refundable amount above)</li>
+                        <li>This will change the sale status to "Refunded"</li>
+                        <li>The refund will be recorded with your name and current date/time</li>
+                        <li>Please provide a clear reason for the refund</li>
+                    </ul>
+                </div>
+
+                <footer>
+                    <button name="action_process_refund" type="object" 
+                            string="Process Refund" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

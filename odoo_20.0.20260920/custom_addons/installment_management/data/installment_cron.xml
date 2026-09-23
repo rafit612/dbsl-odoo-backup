@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Cron Job: Calculate Penalties Daily -->
+        <record id="ir_cron_calculate_installment_penalties" model="ir.cron">
+            <field name="name">Installment: Calculate Late Penalties</field>
+            <field name="model_id" ref="model_installment_schedule"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_calculate_penalties()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- Cron Job: Send SMS Reminders (7 days before due date) -->
+        <record id="ir_cron_send_sms_reminders" model="ir.cron">
+            <field name="name">Installment: Send SMS Payment Reminders</field>
+            <field name="model_id" ref="model_installment_schedule"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_send_sms_reminders()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- Cron Job: Send SMS for Overdue Payments -->
+        <record id="ir_cron_send_sms_overdue" model="ir.cron">
+            <field name="name">Installment: Send SMS Overdue Notifications</field>
+            <field name="model_id" ref="model_installment_schedule"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_send_sms_overdue()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- Cron Job: Generate Commissions for Paid Invoices -->
+        <record id="ir_cron_generate_commissions" model="ir.cron">
+            <field name="name">Installment: Auto-Generate Commissions</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_generate_commissions()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- Cron Job: Sync Payment Status (Phase 3 - Backup for real-time sync) -->
+        <record id="ir_cron_sync_payment_status" model="ir.cron">
+            <field name="name">Installment: Sync Payment Status (Installments + Upfront Payments)</field>
+            <field name="model_id" ref="model_installment_schedule"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync_invoice_payment_status()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- Cron Job: Send Payment Reminders (Phase 4) -->
+        <record id="ir_cron_send_payment_reminders" model="ir.cron">
+            <field name="name">Installment: Send Payment Reminders (3d/1d before, due, overdue)</field>
+            <field name="model_id" ref="model_installment_schedule"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_send_payment_reminders()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+            <field name="priority">10</field>
+            <field name="nextcall" eval="(DateTime.now() + timedelta(days=1)).replace(hour=8, minute=0, second=0)"/>
+        </record>
+    </data>
+</odoo>

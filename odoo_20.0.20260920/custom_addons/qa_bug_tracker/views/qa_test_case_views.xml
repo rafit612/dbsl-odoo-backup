@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST CASE — FORM VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_case_view_form" model="ir.ui.view">
+        <field name="name">qa.test.case.form</field>
+        <field name="model">qa.test.case</field>
+        <field name="arch" type="xml">
+            <form string="Test Case">
+                <header>
+                    <button name="action_run_test" type="object"
+                            string="▶ Run Test" class="btn-primary"
+                            invisible="status != 'active'"/>
+                    <button name="action_activate" type="object"
+                            string="Activate" class="btn-success"
+                            invisible="status == 'active'"/>
+                    <button name="action_deprecate" type="object"
+                            string="Deprecate" class="btn-secondary"
+                            invisible="status == 'deprecated'"/>
+                    <button name="action_create_bug_from_test" type="object"
+                            string="🐛 Report Bug" class="btn-warning"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="draft,active,deprecated"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_executions" type="object"
+                                class="oe_stat_button" icon="play_circle"
+                                invisible="execution_count == 0">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Executions</span>
+                                <span class="o_stat_value">
+                                    <field name="pass_count" class="text-success"/> /
+                                    <field name="execution_count"/>
+                                </span>
+                            </div>
+                        </button>
+                        <button name="action_view_bugs" type="object"
+                                class="oe_stat_button" icon="bug_report"
+                                invisible="bug_count == 0">
+                            <field name="bug_count" widget="statinfo" string="Bugs"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Deprecated" bg_color="text-bg-secondary"
+                            invisible="status != 'deprecated'"/>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="d-flex flex-column w-75">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <field name="test_id" class="text-muted fw-bold"/>
+                                <field name="last_result" widget="badge"
+                                       decoration-success="last_result == 'pass'"
+                                       decoration-danger="last_result == 'fail'"
+                                       decoration-warning="last_result == 'blocked'"
+                                       decoration-info="last_result == 'skipped'"
+                                       decoration-muted="last_result == 'not_run'"/>
+                            </div>
+                            <h1>
+                                <field name="name" placeholder="Test Case Title..."/>
+                            </h1>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <field name="priority" widget="priority"/>
+                        </div>
+                    </div>
+
+                    <group>
+                        <group string="Classification">
+                            <field name="project_id"/>
+                            <field name="task_id"/>
+                            <field name="test_type"/>
+                            <field name="module_name" placeholder="e.g., sale, account"/>
+                        </group>
+                        <group string="Assignment">
+                            <field name="author_id" widget="many2one_avatar_user"/>
+                            <field name="assigned_tester_ids" widget="many2many_avatar_user"/>
+                            <field name="tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <!-- ── TAB 1: Test Steps ─────────────────── -->
+                        <page string="Test Steps" name="steps_page">
+                            <separator string="Preconditions"/>
+                            <field name="preconditions" type="html"
+                                   placeholder="Setup requirements before running this test...&#10;e.g., User must be logged in as admin"/>
+                            <separator string="Test Steps"/>
+                            <field name="test_steps" type="html"
+                                   placeholder="1. Navigate to Settings → ...&#10;2. Click on ...&#10;3. Verify that ..."/>
+                            <separator string="Test Data"/>
+                            <field name="test_data" type="html"
+                                   placeholder="Sample data needed for the test...&#10;e.g., Product: 'Test Item', Qty: 5"/>
+                            <group>
+                                <group>
+                                    <field name="expected_result"
+                                           placeholder="Expected outcome after running all steps"/>
+                                </group>
+                                <group>
+                                    <field name="postconditions"
+                                           placeholder="Expected system state after execution"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- ── TAB 2: Execution History ──────────── -->
+                        <page string="Execution History" name="history_page">
+                            <group col="4">
+                                <field name="pass_rate" widget="progressbar"/>
+                                <field name="last_execution_date"/>
+                            </group>
+                            <field name="execution_ids" nolabel="1">
+                                <list decoration-success="result == 'pass'"
+                                      decoration-danger="result == 'fail'"
+                                      decoration-warning="result == 'blocked'"
+                                      decoration-muted="result in ('skipped', 'not_run')">
+                                    <field name="date_executed"/>
+                                    <field name="executor_id" widget="many2one_avatar_user"/>
+                                    <field name="result" widget="badge"
+                                           decoration-success="result == 'pass'"
+                                           decoration-danger="result == 'fail'"
+                                           decoration-warning="result == 'blocked'"/>
+                                    <field name="duration" widget="float_time"/>
+                                    <field name="environment_id"/>
+                                    <field name="build_version"/>
+                                    <field name="actual_result"/>
+                                    <field name="bug_id"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- ── TAB 3: Related Bugs ───────────────── -->
+                        <page string="Related Bugs" name="bugs_page">
+                            <field name="bug_ids" nolabel="1">
+                                <list>
+                                    <field name="bug_id"/>
+                                    <field name="name"/>
+                                    <field name="severity" widget="badge"
+                                           decoration-danger="severity in ('blocker', 'critical')"/>
+                                    <field name="stage_id"/>
+                                    <field name="assignee_id" widget="many2one_avatar_user"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- ── TAB 4: Attachments & Notes ────────── -->
+                        <page string="Attachments &amp; Notes" name="notes_page">
+                            <group>
+                                <field name="attachment_ids" widget="many2many_binary"
+                                       string="Attachments"/>
+                            </group>
+                            <separator string="Notes"/>
+                            <field name="notes" type="html"
+                                   placeholder="Additional notes, references, or instructions..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST CASE — KANBAN VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_case_view_kanban" model="ir.ui.view">
+        <field name="name">qa.test.case.kanban</field>
+        <field name="model">qa.test.case</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="test_type"
+                    class="o_kanban_small_column" sample="1">
+                <field name="color"/>
+                <field name="last_result"/>
+                <field name="status"/>
+                <templates>
+                    <t t-name="menu" groups="base.group_user">
+                        <a role="menuitem" type="object" name="action_run_test"
+                           class="dropdown-item">▶ Run Test</a>
+                        <a role="menuitem" type="object" name="action_activate"
+                           class="dropdown-item">Activate</a>
+                        <div role="separator" class="dropdown-divider"/>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <main t-att-class="record.status.raw_value == 'deprecated' ? 'opacity-50' : ''">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="text-muted fw-bold small">
+                                    <field name="test_id"/>
+                                </span>
+                                <field name="last_result" widget="badge"
+                                       decoration-success="last_result == 'pass'"
+                                       decoration-danger="last_result == 'fail'"
+                                       decoration-warning="last_result == 'blocked'"
+                                       decoration-muted="last_result in ('not_run', 'skipped')"/>
+                            </div>
+                            <field name="name" class="fw-bold"/>
+                            <div class="text-muted small">
+                                <field name="project_id" options="{'no_open': True}"/>
+                            </div>
+                            <field name="tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}"/>
+                            <footer class="pt-1">
+                                <field name="priority" widget="priority"/>
+                                <div class="d-flex ms-auto align-items-center">
+                                    <field name="assigned_tester_ids" widget="many2many_avatar_user"/>
+                                </div>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST CASE — LIST VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_case_view_list" model="ir.ui.view">
+        <field name="name">qa.test.case.list</field>
+        <field name="model">qa.test.case</field>
+        <field name="arch" type="xml">
+            <list string="Test Cases" sample="1" multi_edit="1"
+                  decoration-success="last_result == 'pass'"
+                  decoration-danger="last_result == 'fail'"
+                  decoration-muted="status == 'deprecated'"
+                  default_order="priority desc, sequence, id desc">
+                <field name="sequence" widget="handle"/>
+                <field name="test_id" readonly="1" optional="show"/>
+                <field name="name" string="Title"/>
+                <field name="project_id" optional="show"/>
+                <field name="test_type" optional="show"/>
+                <field name="priority" widget="priority" optional="show"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'active'"
+                       decoration-info="status == 'draft'"
+                       decoration-muted="status == 'deprecated'"/>
+                <field name="last_result" widget="badge"
+                       decoration-success="last_result == 'pass'"
+                       decoration-danger="last_result == 'fail'"
+                       decoration-warning="last_result == 'blocked'"/>
+                <field name="pass_rate" widget="progressbar" optional="show"/>
+                <field name="execution_count" optional="show"/>
+                <field name="author_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="assigned_tester_ids" widget="many2many_avatar_user" optional="show"/>
+                <field name="module_name" optional="hide"/>
+                <field name="tag_ids" widget="many2many_tags"
+                       options="{'color_field': 'color'}" optional="show"/>
+                <field name="last_execution_date" optional="hide"/>
+                <field name="bug_count" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST CASE — SEARCH VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_case_view_search" model="ir.ui.view">
+        <field name="name">qa.test.case.search</field>
+        <field name="model">qa.test.case</field>
+        <field name="arch" type="xml">
+            <search string="Test Cases">
+                <field name="name" string="Test Case"
+                       filter_domain="['|', ('name', 'ilike', self), ('test_id', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="author_id"/>
+                <field name="module_name"/>
+                <field name="tag_ids"/>
+                <separator/>
+                <filter string="My Test Cases" name="my_tests"
+                        domain="['|', ('author_id', '=', uid), ('assigned_tester_ids', 'in', [uid])]"/>
+                <separator/>
+                <filter string="Active" name="active_tests"
+                        domain="[('status', '=', 'active')]"/>
+                <filter string="Draft" name="draft_tests"
+                        domain="[('status', '=', 'draft')]"/>
+                <separator/>
+                <filter string="Last: Pass" name="last_pass"
+                        domain="[('last_result', '=', 'pass')]"/>
+                <filter string="Last: Fail" name="last_fail"
+                        domain="[('last_result', '=', 'fail')]"/>
+                <filter string="Never Run" name="never_run"
+                        domain="[('last_result', '=', 'not_run')]"/>
+                <separator/>
+                <filter string="Has Bugs" name="has_bugs"
+                        domain="[('bug_ids', '!=', False)]"/>
+                <separator/>
+                <group>
+                    <filter string="Project" name="group_project"
+                            context="{'group_by': 'project_id'}"/>
+                    <filter string="Test Type" name="group_type"
+                            context="{'group_by': 'test_type'}"/>
+                    <filter string="Status" name="group_status"
+                            context="{'group_by': 'status'}"/>
+                    <filter string="Last Result" name="group_result"
+                            context="{'group_by': 'last_result'}"/>
+                    <filter string="Priority" name="group_priority"
+                            context="{'group_by': 'priority'}"/>
+                    <filter string="Author" name="group_author"
+                            context="{'group_by': 'author_id'}"/>
+                    <filter string="Module" name="group_module"
+                            context="{'group_by': 'module_name'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TEST CASE — ACTIONS
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_test_case_action" model="ir.actions.act_window">
+        <field name="name">Test Cases</field>
+        <field name="res_model">qa.test.case</field>
+        <field name="view_mode">list,kanban,form,activity</field>
+        <field name="search_view_id" ref="qa_test_case_view_search"/>
+        <field name="context">{'search_default_active_tests': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first test case!
+            </p>
+            <p>Document test steps, expected results, and track execution history.</p>
+        </field>
+    </record>
+
+    <record id="qa_test_case_action_my" model="ir.actions.act_window">
+        <field name="name">My Test Cases</field>
+        <field name="res_model">qa.test.case</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="qa_test_case_view_search"/>
+        <field name="context">{'search_default_my_tests': 1, 'search_default_active_tests': 1}</field>
+    </record>
+
+</odoo>

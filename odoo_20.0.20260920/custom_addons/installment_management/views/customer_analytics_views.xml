@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ================================================================= -->
+    <!-- CUSTOMER ANALYTICS - LIST VIEW -->
+    <!-- ================================================================= -->
+    <record id="view_partner_payment_analytics_list" model="ir.ui.view">
+        <field name="name">res.partner.payment.analytics.list</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <list string="Customer Payment Analytics" class="o_list_dbsl_modern o_list_dbsl_banner_customers"
+                  decoration-success="payment_classification in ('fully_paid_on_time', 'paying_on_time', 'repeat_customer')"
+                  decoration-danger="payment_classification in ('defaulter', 'non_payer')"
+                  decoration-warning="payment_classification in ('partial_defaulter', 'late_payer', 'chronic_late')">
+                <field name="name"/>
+                <field name="payment_classification" widget="badge" optional="hide"
+                       decoration-success="payment_classification in ('fully_paid_on_time', 'paying_on_time', 'repeat_customer')"
+                       decoration-danger="payment_classification in ('defaulter', 'non_payer')"
+                       decoration-warning="payment_classification in ('partial_defaulter', 'late_payer', 'chronic_late')"/>
+                <field name="payment_score" widget="progressbar"/>
+                <field name="total_plans_count" optional="show"/>
+                <field name="active_plans_count" optional="show"/>
+                
+                <!-- Financials -->
+                <field name="total_installment_amount" sum="Total" string="Total Amount" widget="monetary"/>
+                <field name="total_upfront_amount" sum="Total" string="Upfront" widget="monetary"/>
+                <field name="total_paid_amount" sum="Total" string="Paid" widget="monetary"/>
+                <field name="total_remaining_amount" sum="Total" string="Remaining" widget="monetary"/>
+                
+                <!-- EMI Counts -->
+                <field name="total_emis_count" string="Total EMIs"/>
+                <field name="left_emis_count" string="Left EMIs"/>
+                <field name="due_emis_count" string="Due EMIs"/>
+                
+                <!-- Plan Details (Hidden by default) -->
+                <field name="plan_start_date" optional="hide"/>
+                <field name="plan_end_date" optional="hide"/>
+                <field name="plan_employee_id" optional="hide"/>
+                <field name="plan_user_id" optional="hide"/>
+                
+                <field name="is_repeat_customer" invisible="1"/>
+                <field name="classification_last_updated" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ================================================================= -->
+    <!-- CUSTOMER ANALYTICS - KANBAN VIEW -->
+    <!-- ================================================================= -->
+    <record id="view_partner_payment_analytics_kanban" model="ir.ui.view">
+        <field name="name">res.partner.payment.analytics.kanban</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="payment_classification" class="o_kanban_small_column">
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="payment_classification"/>
+                <field name="payment_score"/>
+                <field name="total_plans_count"/>
+                <field name="total_overdue_count"/>
+                <field name="total_installment_amount"/>
+                <field name="total_paid_amount"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_content">
+                            <div class="o_kanban_record_top mb-1">
+                                <strong><field name="name"/></strong>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <div t-if="record.phone.raw_value" class="text-muted small">
+                                    <i class="oi" data-icon="phone" title="Phone"/> <field name="phone"/>
+                                </div>
+                                <div class="mt-1">
+                                    <span class="badge bg-primary me-1">
+                                        <field name="total_plans_count"/> Plans
+                                    </span>
+                                    <span t-if="record.total_overdue_count.raw_value > 0"
+                                          class="badge bg-danger">
+                                        <field name="total_overdue_count"/> Overdue
+                                    </span>
+                                </div>
+                                <div class="mt-1">
+                                    Score: <field name="payment_score" widget="progressbar"/>
+                                </div>
+                                <div class="mt-1 small text-muted">
+                                    Total: <field name="total_installment_amount" widget="monetary"/> |
+                                    Paid: <field name="total_paid_amount" widget="monetary"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ================================================================= -->
+    <!-- CUSTOMER ANALYTICS - PIVOT VIEW -->
+    <!-- ================================================================= -->
+    <record id="view_partner_payment_analytics_pivot" model="ir.ui.view">
+        <field name="name">res.partner.payment.analytics.pivot</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <pivot string="Customer Payment Analytics">
+                <field name="payment_classification" type="row"/>
+                <field name="total_installment_amount" type="measure"/>
+                <field name="total_paid_amount" type="measure"/>
+                <field name="total_overdue_count" type="measure"/>
+                <field name="total_paid_on_time_count" type="measure"/>
+                <field name="payment_score" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ================================================================= -->
+    <!-- CUSTOMER ANALYTICS - GRAPH VIEW -->
+    <!-- ================================================================= -->
+    <record id="view_partner_payment_analytics_graph" model="ir.ui.view">
+        <field name="name">res.partner.payment.analytics.graph</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <graph string="Classification Distribution" type="pie">
+                <field name="payment_classification"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ================================================================= -->
+    <!-- CUSTOMER ANALYTICS - SEARCH VIEW -->
+    <!-- ================================================================= -->
+    <record id="view_partner_payment_analytics_search" model="ir.ui.view">
+        <field name="name">res.partner.payment.analytics.search</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <search string="Customer Payment Analytics">
+                <field name="name" string="Customer"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <separator/>
+                <!-- Classification Filters -->
+                <filter name="filter_fully_paid"
+                        string="Fully Paid On Time"
+                        domain="[('payment_classification', '=', 'fully_paid_on_time')]"/>
+                <filter name="filter_paying_on_time"
+                        string="Paying On Time"
+                        domain="[('payment_classification', '=', 'paying_on_time')]"/>
+                <filter name="filter_repeat_customer"
+                        string="Repeat Customer"
+                        domain="[('payment_classification', '=', 'repeat_customer')]"/>
+                <separator/>
+                <filter name="filter_defaulter"
+                        string="Defaulter"
+                        domain="[('payment_classification', '=', 'defaulter')]"/>
+                <filter name="filter_partial_defaulter"
+                        string="Partial Defaulter"
+                        domain="[('payment_classification', '=', 'partial_defaulter')]"/>
+                <filter name="filter_non_payer"
+                        string="Non-Payer"
+                        domain="[('payment_classification', '=', 'non_payer')]"/>
+                <separator/>
+                <filter name="filter_late_payer"
+                        string="Late Payer"
+                        domain="[('payment_classification', '=', 'late_payer')]"/>
+                <filter name="filter_chronic_late"
+                        string="Chronic Late"
+                        domain="[('payment_classification', '=', 'chronic_late')]"/>
+                <separator/>
+                <filter name="filter_has_active_plans"
+                        string="Has Active Plans"
+                        domain="[('active_plans_count', '>', 0)]"/>
+                <filter name="filter_has_overdue"
+                        string="Has Overdue"
+                        domain="[('total_overdue_count', '>', 0)]"/>
+                <filter name="filter_good_standing"
+                        string="Good Standing"
+                        domain="[('payment_classification', 'in', ['fully_paid_on_time', 'paying_on_time', 'repeat_customer'])]"/>
+                <filter name="filter_bad_standing"
+                        string="Bad Standing"
+                        domain="[('payment_classification', 'in', ['defaulter', 'partial_defaulter', 'non_payer'])]"/>
+
+                <!-- Group By -->
+                <group>
+                    <filter name="groupby_classification"
+                            string="Classification"
+                            context="{'group_by': 'payment_classification'}"/>
+                    <filter name="groupby_score"
+                            string="Payment Score"
+                            context="{'group_by': 'payment_score'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ================================================================= -->
+    <!-- WINDOW ACTIONS -->
+    <!-- ================================================================= -->
+
+    <!-- All Customers with Plans -->
+    <record id="action_partner_payment_analytics" model="ir.actions.act_window">
+        <field name="name">Customer Analytics</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,kanban,pivot,graph,form</field>
+        <field name="domain">[('installment_plan_ids', '!=', False)]</field>
+        <field name="context">{
+            'search_default_groupby_classification': 1,
+        }</field>
+        <field name="search_view_id" ref="view_partner_payment_analytics_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No customers with installment plans found.
+            </p>
+            <p>Create installment plans to see customer payment analytics.</p>
+        </field>
+    </record>
+
+    <!-- Defaulters -->
+    <record id="action_partner_defaulters" model="ir.actions.act_window">
+        <field name="name">Defaulters</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('payment_classification', 'in', ['defaulter', 'partial_defaulter', 'non_payer'])]</field>
+        <field name="search_view_id" ref="view_partner_payment_analytics_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No defaulters found. Great news!
+            </p>
+        </field>
+    </record>
+
+    <!-- Good Standing -->
+    <record id="action_partner_good_standing" model="ir.actions.act_window">
+        <field name="name">Good Standing</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('payment_classification', 'in', ['fully_paid_on_time', 'paying_on_time', 'repeat_customer'])]</field>
+        <field name="search_view_id" ref="view_partner_payment_analytics_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No good-standing customers found yet.
+            </p>
+        </field>
+    </record>
+
+    <!-- View ID overrides for analytics actions -->
+    <record id="action_partner_payment_analytics_list_view" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_partner_payment_analytics_list"/>
+        <field name="act_window_id" ref="action_partner_payment_analytics"/>
+    </record>
+
+    <record id="action_partner_payment_analytics_kanban_view" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_partner_payment_analytics_kanban"/>
+        <field name="act_window_id" ref="action_partner_payment_analytics"/>
+    </record>
+
+    <record id="action_partner_payment_analytics_pivot_view" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_partner_payment_analytics_pivot"/>
+        <field name="act_window_id" ref="action_partner_payment_analytics"/>
+    </record>
+
+    <record id="action_partner_payment_analytics_graph_view" model="ir.actions.act_window.view">
+        <field name="sequence">4</field>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_partner_payment_analytics_graph"/>
+        <field name="act_window_id" ref="action_partner_payment_analytics"/>
+    </record>
+
+    <!-- Defaulters list view override -->
+    <record id="action_partner_defaulters_list_view" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_partner_payment_analytics_list"/>
+        <field name="act_window_id" ref="action_partner_defaulters"/>
+    </record>
+
+    <!-- Good standing list view override -->
+    <record id="action_partner_good_standing_list_view" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_partner_payment_analytics_list"/>
+        <field name="act_window_id" ref="action_partner_good_standing"/>
+    </record>
+
+</odoo>

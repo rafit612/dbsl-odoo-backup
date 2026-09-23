@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.NoticeDialog">
+        <Dialog size="'md'" title="this.current.name" contentClass="'dbsl-notice-dialog'">
+            <div class="dbsl-notice-meta">
+                <span t-if="this.priorityLabel"
+                      class="dbsl-notice-badge"
+                      t-att-class="'is-p' + this.current.priority"
+                      t-out="this.priorityLabel"/>
+                <span t-if="this.current.date" class="dbsl-notice-date" t-out="this.current.date"/>
+            </div>
+
+            <div class="dbsl-notice-body" t-out="this.contentMarkup"/>
+
+            <t t-set-slot="footer">
+                <span t-if="this.props.notices.length > 1"
+                      class="dbsl-notice-counter me-auto"
+                      t-out="this.counter"/>
+                <button class="btn btn-primary" t-on-click="() => this.next()">
+                    <t t-if="this.isLast">Got it</t>
+                    <t t-else="">Next</t>
+                </button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

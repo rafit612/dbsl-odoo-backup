@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Temporarily enable all currencies for testing -->
+    <function model="payment.method" name="write">
+        <value eval="[ref('payment_method_bkash')]"/>
+        <value eval="{'supported_currency_ids': [(5, 0, 0)]}"/>
+    </function>
+</odoo>

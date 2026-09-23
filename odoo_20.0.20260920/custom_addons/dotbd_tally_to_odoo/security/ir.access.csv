@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_tally_import_wizard,tally.import.wizard,tally.import.wizard,account.group_account_manager,crud,
+access_tally_import_preview_line,tally.import.preview.line,tally.import.preview.line,account.group_account_manager,crud,

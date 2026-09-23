@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="mail_activity_type_tna_delay" model="mail.activity.type">
+            <field name="name">T&amp;A Delay</field>
+            <field name="summary">Time &amp; Action activity is late</field>
+            <field name="icon">schedule</field>
+            <field name="res_model">project.task</field>
+            <field name="delay_count">0</field>
+        </record>
+    </data>
+
+    <!-- not noupdate: re-applies the idempotent setup when the module is upgraded -->
+    <data noupdate="0">
+        <function model="res.company" name="_garment_apply_setup_all"/>
+    </data>
+</odoo>

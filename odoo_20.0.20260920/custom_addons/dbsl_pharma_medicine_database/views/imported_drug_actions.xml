@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Imported Drug Actions -->
+    <record id="action_imported_drug" model="ir.actions.act_window">
+        <field name="name">Imported Drugs</field>
+        <field name="res_model">imported.drug</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[]</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first imported drug record!
+            </p>
+            <p>
+                Track and manage all registered imported drugs in Bangladesh.
+                You can import bulk data from CSV files or create records manually.
+            </p>
+        </field>
+    </record>
+
+    <!-- Active Imported Drugs Action -->
+    <record id="action_imported_drug_active" model="ir.actions.act_window">
+        <field name="name">Active Imported Drugs</field>
+        <field name="res_model">imported.drug</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('is_active', '=', True)]</field>
+        <field name="context">{'search_default_active_drugs': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No active imported drugs found!
+            </p>
+            <p>
+                This view shows only active (non-expired) imported drugs.
+            </p>
+        </field>
+    </record>
+
+    <!-- Expired Imported Drugs Action -->
+    <record id="action_imported_drug_expired" model="ir.actions.act_window">
+        <field name="name">Expired Imported Drugs</field>
+        <field name="res_model">imported.drug</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('is_active', '=', False)]</field>
+        <field name="context">{'search_default_expired_drugs': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No expired imported drugs found!
+            </p>
+            <p>
+                This view shows only expired imported drugs.
+            </p>
+        </field>
+    </record>
+
+    <!-- Drug Importer Actions -->
+    <record id="action_drug_importer" model="ir.actions.act_window">
+        <field name="name">Drug Importers</field>
+        <field name="res_model">drug.importer</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[]</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first drug importer record!
+            </p>
+            <p>
+                Manage all drug importing companies and their contact information.
+                Track their import licenses and view their imported drugs.
+            </p>
+        </field>
+    </record>
+
+    <!-- Active Drug Importers Action -->
+    <record id="action_drug_importer_active" model="ir.actions.act_window">
+        <field name="name">Active Drug Importers</field>
+        <field name="res_model">drug.importer</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('active', '=', True)]</field>
+        <field name="context">{'search_default_active_importers': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No active drug importers found!
+            </p>
+            <p>
+                This view shows only active drug importing companies.
+            </p>
+        </field>
+    </record>
+</odoo>

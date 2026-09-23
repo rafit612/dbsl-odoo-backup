@@ -11,6 +11,8 @@ class StockLot(models.Model):
     mt_lc_id = fields.Many2one('metal.lc', 'Letter of Credit', index='btree_not_null',
                                help="LC under which this stock was imported. Cut coils and pieces keep it.")
     mt_count_text = fields.Char('Coils / Pieces On Hand', compute='_compute_mt_count_text')
+    mt_shipment_id = fields.Many2one('metal.lc.shipment', 'LC Shipment', index='btree_not_null',
+                                     domain="[('lc_id', '=', mt_lc_id)]")
 
     def _compute_mt_count_text(self):
         data = self.env['metal.stock.count.report'].sudo()._read_group(
@@ -22,9 +24,26 @@ class StockLot(models.Model):
             lot.mt_count_text = counts_text(per_lot[lot.id])
 
     @api.model
-    def _mt_find_lc_lot(self, lc, product, company):
+    def _mt_next_lot_names(self, product, base, count, company):
+        """['LC-0425-001-01', ...]: one lot name per coil, continuing the numbers already used."""
+        existing = self.sudo().search([('product_id', '=', product.id), ('name', '=like', '%s-%%' % base),
+                                       ('company_id', 'in', (company.id, False))])
+        used = set()
+        for lot in existing:
+            tail = lot.name[len(base) + 1:]
+            if tail.isdigit():
+                used.add(int(tail))
+        names, number = [], 1
+        while len(names) < count:
+            if number not in used:
+                names.append('%s-%02d' % (base, number))
+            number += 1
+        return names
+
+    @api.model
+    def _mt_find_lc_lot(self, lc, product, company, name=None):
         return self.search([
-            ('name', '=', lc.name), ('product_id', '=', product.id),
+            ('name', '=', name or lc.name), ('product_id', '=', product.id),
             '|', ('company_id', '=', False), ('company_id', 'in', company.parent_ids.ids),
         ], limit=1)
 
@@ -34,6 +53,7 @@ class StockQuant(models.Model):
 
     mt_count_text = fields.Char('Coils / Pieces', compute='_compute_mt_count_text')
     mt_lc_id = fields.Many2one(related='lot_id.mt_lc_id', string='LC')
+    mt_shipment_id = fields.Many2one(related='lot_id.mt_shipment_id', string='LC Shipment')
 
     def _compute_mt_count_text(self):
         data = self.env['metal.stock.count.report'].sudo()._read_group(
@@ -52,6 +72,8 @@ class StockLandedCost(models.Model):
 
     mt_lc_id = fields.Many2one('metal.lc', 'Letter of Credit', index='btree_not_null',
                                domain="[('company_id', 'parent_of', company_id)]")
+    mt_shipment_id = fields.Many2one('metal.lc.shipment', 'LC Shipment', index='btree_not_null',
+                                     domain="[('lc_id', '=', mt_lc_id)]")
 
     @api.onchange('mt_lc_id')
     def _onchange_mt_lc_id(self):

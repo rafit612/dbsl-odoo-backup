@@ -26,6 +26,9 @@
                             <field name="sequence" widget="handle"/>
                             <field name="count_uom_id" options="{'no_create': True}"/>
                             <field name="weight"/>
+                            <field name="min_weight" optional="show"/>
+                            <field name="max_weight" optional="show"/>
+                            <field name="mt_track_single"/>
                         </list>
                     </field>
                 </group>
@@ -95,6 +98,52 @@
             <xpath expr="//field[@name='date']" position="after">
                 <field name="mt_lc_id" readonly="state == 'done'"/>
             </xpath>
+        </field>
+    </record>
+
+    <!-- short code: Odoo's Internal Reference, with a Generate button and a prefix per category (A1) -->
+    <record id="product_template_only_form_view_metal_code" model="ir.ui.view">
+        <field name="name">product.template.form.metal.short.code</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <field name="default_code" position="after">
+                <button name="action_mt_generate_short_code" type="object" string="Generate Short Code"
+                        class="btn-link" icon="oi-arrow-right" colspan="2"
+                        invisible="default_code or product_variant_count &gt; 1"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="product_normal_form_view_metal_code" model="ir.ui.view">
+        <field name="name">product.product.form.metal.short.code</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <field name="default_code" position="after">
+                <button name="action_mt_generate_short_code" type="object" string="Generate Short Code"
+                        class="btn-link" icon="oi-arrow-right" colspan="2" invisible="default_code"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_mt_generate_short_codes" model="ir.actions.server">
+        <field name="name">Generate Short Codes</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_mt_generate_short_code()</field>
+    </record>
+
+    <record id="product_category_form_view_metal" model="ir.ui.view">
+        <field name="name">product.category.form.metal</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="product.product_category_form_view"/>
+        <field name="arch" type="xml">
+            <field name="parent_id" position="after">
+                <field name="mt_code_prefix" placeholder="e.g. SS" class="oe_inline"/>
+            </field>
         </field>
     </record>
 </odoo>

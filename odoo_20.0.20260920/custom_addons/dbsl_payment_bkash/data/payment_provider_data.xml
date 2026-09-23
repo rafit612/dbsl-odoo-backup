@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="payment_provider_bkash" model="payment.provider">
+        <field name="code">bkash</field>
+        <field name="name">bKash</field>
+        <field name="image_128" type="bytes" file="dbsl_payment_bkash/static/description/images/bkash_logo.png"/>
+        <field name="is_live" eval="False"/>
+        <field name="is_published">False</field>
+        <field name="module_id" ref="base.module_dbsl_payment_bkash"/>
+        <field name="redirect_form_view_id" ref="redirect_form"/>
+        <!-- Sandbox credentials - replace with production in Settings -->
+        <field name="bkash_username">sandbox</field>
+        <field name="bkash_password">sandboxTokenizedUser</field>
+        <field name="bkash_app_key">4</field>
+        <field name="bkash_app_secret">2</field>
+    </record>
+
+</odoo>

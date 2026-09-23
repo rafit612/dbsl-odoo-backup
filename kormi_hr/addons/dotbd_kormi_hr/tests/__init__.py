@@ -22,3 +22,4 @@ from . import test_recruitment
 from . import test_leave_stats
 from . import test_attendance_source
 from . import test_pay_time
+from . import test_push

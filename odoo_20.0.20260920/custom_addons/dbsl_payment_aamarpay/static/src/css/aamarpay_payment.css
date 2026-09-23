@@ -1,0 +1,22 @@
+/* aamarPay Payment Form Styles */
+
+.aamarpay-payment-form {
+    padding: 20px;
+    text-align: center;
+}
+
+.aamarpay-payment-form .oi-spin {
+    color: #2C3E50;
+    margin-bottom: 15px;
+}
+
+.aamarpay-payment-form span {
+    font-size: 14px;
+    color: #7F8C8D;
+}
+
+/* Payment method icon */
+.payment_option_name img[alt*="aamarPay"] {
+    max-height: 32px;
+    width: auto;
+}

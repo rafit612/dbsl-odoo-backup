@@ -49,6 +49,17 @@ class KormiNotification(models.Model):
     # applicant_from_id < id <= last_applicant_id are in it; a row with
     # applicant_count 0 is only this user's watermark and never listed.
     applicant_count = fields.Integer()
+
+    # ── Push delivery ───────────────────────────────────────────────────────
+    # Sending happens in a cron, never in the request that raised the
+    # notification: approving a leave must not wait on Google, and must not
+    # fail because Google is unreachable.
+    push_state = fields.Selection(
+        [('none', 'Not queued'),
+         ('pending', 'Waiting to send'),
+         ('sent', 'Sent'),
+         ('failed', 'Failed')],
+        default='none', readonly=True, index=True, string='Push')
     applicant_from_id = fields.Integer()
     last_applicant_id = fields.Integer()
 
@@ -73,12 +84,61 @@ class KormiNotification(models.Model):
                 'employee_id': leave.employee_id.id if leave else False,
                 'can_act': bool(can_act_for and can_act_for(user)),
             })
+        # Only queue when this company has actually set Firebase up; with
+        # push off the notification still reaches the app through the feed.
+        config = self.env['kormi.config'].sudo().get_singleton()
+        if config._push_ready():
+            for row in vals:
+                row['push_state'] = 'pending'
         try:
             with self.env.cr.savepoint():
                 return self.sudo().create(vals)
         except Exception:  # pragma: no cover - defensive
             _logger.exception('kormi: could not store notifications (%s)', kind)
             return self.browse()
+
+    # ── Push cron ───────────────────────────────────────────────────────────
+
+    @api.model
+    def _cron_send_push(self, limit=200):
+        """Deliver queued notifications to phones. Safe to run on a server
+        with no Firebase set up: it simply finds nothing to do."""
+        config = self.env['kormi.config'].sudo().get_singleton()
+        pending = self.sudo().search(
+            [('push_state', '=', 'pending')], order='id', limit=limit)
+        if not pending:
+            return 0
+        if not config._push_ready():
+            # Push was switched off after these were queued; leaving them
+            # pending forever would grow the queue without bound.
+            pending.write({'push_state': 'none'})
+            return 0
+
+        pusher = self.env['kormi.push']
+        devices = self.env['kormi.device'].sudo()
+        sent_total = 0
+        for note in pending:
+            tokens = devices.search([
+                ('user_id', '=', note.user_id.id),
+                ('revoked', '=', False),
+                ('fcm_token', '!=', False),
+            ])
+            if not tokens:
+                note.push_state = 'none'
+                continue
+            sent, dead = pusher.send(
+                tokens.mapped('fcm_token'),
+                note.title or 'kormiDotHRM',
+                note.body or '',
+                data={'kind': note.kind or '', 'id': note.id},
+            )
+            if dead:
+                tokens.filtered(
+                    lambda d: d.fcm_token in dead
+                ).write({'fcm_token': False})
+            note.push_state = 'sent' if sent else 'failed'
+            sent_total += sent
+        return sent_total
 
     # ── Leave helpers ───────────────────────────────────────────────────────
 

@@ -1,0 +1,321 @@
+.dbsl-card-salat {
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+
+    .dbsl-card-header,
+    .dbsl-card-icon,
+    .dbsl-card-title {
+        display: none !important;
+    }
+
+    .dbsl-card-body {
+        padding: 0 !important;
+    }
+}
+
+.dbsl-salat-container {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    /* Changed from center to allow scrolling */
+    gap: 15px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 10px 4px;
+    /* Add horizontal padding to prevent cut-off shadows */
+    scroll-snap-type: x text;
+    /* Snap behavior */
+    scroll-behavior: smooth;
+    cursor: grab;
+    /* Cursor for desktop drag */
+
+    &.active {
+        cursor: grabbing;
+        cursor: -webkit-grabbing;
+        transform: scale(1);
+        /* prevent weird shifts */
+    }
+
+    &::-webkit-scrollbar {
+        height: 4px;
+        /* Slight visible scrollbar for affordance, or 0 for hidden */
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+    }
+
+    /* Special handling for full-width salat to center items */
+    &.span-full {
+        .dbsl-salat-container {
+            justify-content: center;
+        }
+    }
+}
+
+.dbsl-salat-card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 15px;
+    min-width: 130px;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 110px;
+    transition: all 0.2s;
+
+    /* Slider properties */
+    flex: 0 0 auto;
+    /* Prevent shrinking */
+    scroll-snap-align: center;
+    /* Snap to center */
+
+    .dbsl-salat-name {
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: var(--text-color);
+        margin-bottom: 8px;
+    }
+
+    .dbsl-salat-time {
+        font-size: 1.25rem;
+        color: var(--secondary-color);
+        font-weight: 500;
+    }
+}
+
+.dbsl-salat-card.featured {
+    background: #1e2630;
+    /* Dark premium background */
+    color: white;
+    /* Same size as normal cards */
+    min-width: 130px;
+    height: 110px;
+    border: none;
+    /* Remove zoom and pop-out effects */
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    position: relative;
+    transform: none;
+
+    /* Slider properties */
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+
+    /* Adjust inner content to fit in smaller card */
+    .dbsl-salat-label {
+        font-size: 0.6rem;
+        opacity: 0.7;
+        margin-bottom: 2px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 500;
+        line-height: 1;
+    }
+
+    .dbsl-salat-name {
+        font-size: 1.2rem;
+        color: white;
+        margin-bottom: 2px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .dbsl-salat-countdown {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin: 2px 0;
+        font-family: monospace;
+        letter-spacing: 0px;
+        line-height: 1.2;
+    }
+
+    .dbsl-salat-next-time {
+        font-size: 0.75rem;
+        opacity: 0.7;
+        margin-top: 2px;
+        line-height: 1;
+    }
+}
+
+/* ============================================================
+   Salat Widget - Mobile Responsive
+   ============================================================ */
+@media (max-width: 768px) {
+    .dbsl-salat-container {
+        gap: 10px;
+        padding: 8px 2px;
+    }
+
+    .dbsl-salat-card {
+        min-width: 105px;
+        height: 95px;
+        padding: 10px;
+        border-radius: 10px;
+
+        .dbsl-salat-name {
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+
+        .dbsl-salat-time {
+            font-size: 1.05rem;
+        }
+    }
+
+    .dbsl-salat-card.featured {
+        min-width: 105px;
+        height: 95px;
+        padding: 10px;
+
+        .dbsl-salat-name {
+            font-size: 1rem;
+        }
+
+        .dbsl-salat-countdown {
+            font-size: 0.95rem;
+        }
+    }
+}
+
+@media (max-width: 576px) {
+    .dbsl-salat-container {
+        gap: 8px;
+        padding: 6px 2px;
+    }
+
+    .dbsl-salat-card {
+        min-width: 90px;
+        height: 82px;
+        padding: 8px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+
+        .dbsl-salat-name {
+            font-size: 0.8rem;
+            margin-bottom: 3px;
+        }
+
+        .dbsl-salat-time {
+            font-size: 0.9rem;
+        }
+    }
+
+    .dbsl-salat-card.featured {
+        min-width: 90px;
+        height: 82px;
+        padding: 8px;
+
+        .dbsl-salat-label {
+            font-size: 0.5rem;
+        }
+
+        .dbsl-salat-name {
+            font-size: 0.85rem;
+        }
+
+        .dbsl-salat-countdown {
+            font-size: 0.8rem;
+        }
+
+        .dbsl-salat-next-time {
+            font-size: 0.65rem;
+        }
+    }
+}
+
+/* Extra small / Foldable outer screens */
+@media (max-width: 380px) {
+    .dbsl-salat-container {
+        gap: 6px;
+        padding: 4px 0;
+    }
+
+    .dbsl-salat-card {
+        min-width: 72px;
+        height: 68px;
+        padding: 6px;
+        border-radius: 6px;
+
+        .dbsl-salat-name {
+            font-size: 0.7rem;
+            margin-bottom: 2px;
+        }
+
+        .dbsl-salat-time {
+            font-size: 0.75rem;
+        }
+    }
+
+    .dbsl-salat-card.featured {
+        min-width: 72px;
+        height: 68px;
+        padding: 6px;
+
+        .dbsl-salat-label {
+            font-size: 0.45rem;
+        }
+
+        .dbsl-salat-name {
+            font-size: 0.7rem;
+        }
+
+        .dbsl-salat-countdown {
+            font-size: 0.65rem;
+        }
+
+        .dbsl-salat-next-time {
+            font-size: 0.55rem;
+        }
+    }
+}
+
+/* Foldable outer screen (< 300px) */
+@media (max-width: 300px) {
+    .dbsl-salat-container {
+        gap: 4px;
+        padding: 2px 0;
+    }
+
+    .dbsl-salat-card {
+        min-width: 58px;
+        height: 56px;
+        padding: 4px;
+
+        .dbsl-salat-name {
+            font-size: 0.6rem;
+        }
+
+        .dbsl-salat-time {
+            font-size: 0.65rem;
+        }
+    }
+
+    .dbsl-salat-card.featured {
+        min-width: 58px;
+        height: 56px;
+        padding: 4px;
+
+        .dbsl-salat-label {
+            display: none;
+        }
+
+        .dbsl-salat-name {
+            font-size: 0.6rem;
+        }
+
+        .dbsl-salat-countdown {
+            font-size: 0.55rem;
+        }
+
+        .dbsl-salat-next-time {
+            display: none;
+        }
+    }
+}

@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Pathao Log Consignment Kanban View -->
+        <record id="view_pathao_log_consignment_kanban" model="ir.ui.view">
+            <field name="name">pathao.log.consignment.kanban</field>
+            <field name="model">pathao.log.consignment</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="stage_id" class="o_kanban_small_column" quick_create="false">
+                    <field name="stage_id"/>
+                    <field name="order_status_slug"/>
+                    <field name="consignment_id"/>
+                    <field name="merchant_order_id"/>
+                    <field name="order_status"/>
+                    <field name="last_status_update"/>
+                    <field name="auto_check_enabled"/>
+                    <field name="next_check_date"/>
+                    <field name="color" invisible="1"/>
+                    <progressbar field="order_status" colors="{&quot;Delivered&quot;: &quot;success&quot;, &quot;In Transit&quot;: &quot;warning&quot;, &quot;Pending&quot;: &quot;muted&quot;, &quot;Delivery Failed&quot;: &quot;danger&quot;, &quot;Return&quot;: &quot;info&quot;, &quot;Pickup Cancel&quot;: &quot;danger&quot;}"/>
+                    <templates>
+                        <t t-name="card">
+                            <div t-attf-class="oe_kanban_color_#{record.color.raw_value} oe_kanban_card oe_kanban_global_click">
+                                <div class="o_dropdown_kanban dropdown">
+                                    <a class="dropdown-toggle o-no-caret btn" data-bs-toggle="dropdown" href="#" role="button" aria-label="Dropdown menu" title="Dropdown menu">
+                                        <span class="oi" data-icon="more_vert"/>
+                                    </a>
+                                    <div class="dropdown-menu" role="menu">
+                                        <a t-if="widget.editable" type="edit" class="dropdown-item">📝 Edit</a>
+                                        <a t-if="widget.deletable" type="delete" class="dropdown-item">🗑️ Delete</a>
+                                        <a name="action_check_status" type="object" class="dropdown-item">🔄 Check Status</a>
+                                        <a name="action_toggle_auto_check" type="object" class="dropdown-item">⚙️ Toggle Auto Check</a>
+                                        <a name="action_open_tracking_url" type="object" class="dropdown-item">🔗 Open Tracking</a>
+                                    </div>
+                                </div>
+
+                                <div class="oe_kanban_content">
+                                    <div class="o_kanban_record_top">
+                                        <div class="o_kanban_record_headings">
+                                            <strong class="o_kanban_record_title">
+                                                <field name="display_name"/>
+                                            </strong>
+                                        </div>
+                                        <div class="o_kanban_record_body">
+                                            <div class="o_kanban_tags_section">
+                                                <span class="badge badge-pill"
+                                                      t-attf-style="background-color: #{record.order_status_slug.raw_value == 'delivered' ? '#28a745' :
+                                                                                        record.order_status_slug.raw_value == 'in_transit' ? '#ffc107' :
+                                                                                        record.order_status_slug.raw_value == 'pending' ? '#6c757d' :
+                                                                                        record.order_status_slug.raw_value == 'delivery_failed' ? '#dc3545' :
+                                                                                        record.order_status_slug.raw_value == 'returned' ? '#17a2b8' : '#6f42c1'}; color: white;">
+                                                    <field name="order_status"/>
+                                                </span>
+                                            </div>
+
+                                            <div class="mt-2">
+                                                <div><strong>📦 CN:</strong> <field name="consignment_id"/></div>
+                                                <div t-if="record.merchant_order_id.value">
+                                                    <strong>🛒 MOI:</strong> <field name="merchant_order_id"/>
+                                                </div>
+                                            </div>
+
+                                            <div class="mt-2">
+                                                <div class="text-muted small">
+                                                    <strong>🕐 Last Update:</strong>
+                                                    <field name="last_status_update" widget="relative"/>
+                                                </div>
+                                                <div class="text-muted small" t-if="record.auto_check_enabled.value">
+                                                    <strong>⏰ Next Check:</strong>
+                                                    <field name="next_check_date" widget="relative"/>
+                                                </div>
+                                            </div>
+
+                                            <div class="mt-2">
+                                                <span t-if="record.auto_check_enabled.value" class="badge badge-success">
+                                                    ✅ Auto Check
+                                                </span>
+                                                <span t-if="!record.auto_check_enabled.value" class="badge badge-secondary">
+                                                    ⏸️ Manual Only
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Pathao Log Consignment List View -->
+        <record id="view_pathao_log_consignment_list" model="ir.ui.view">
+            <field name="name">pathao.log.consignment.list</field>
+            <field name="model">pathao.log.consignment</field>
+            <field name="arch" type="xml">
+                <list string="Pathao Log Consignments" multi_edit="1">
+                    <field name="display_name"/>
+                    <field name="consignment_id"/>
+                    <field name="merchant_order_id"/>
+                    <field name="order_status"/>
+                    <field name="order_status_slug" widget="badge"
+                           decoration-success="order_status_slug == 'delivered'"
+                           decoration-warning="order_status_slug in ('in_transit', 'at_sorting_hub')"
+                           decoration-muted="order_status_slug == 'pending'"
+                           decoration-danger="order_status_slug == 'delivery_failed'"
+                           decoration-info="order_status_slug == 'returned'"/>
+                    <field name="last_status_update"/>
+                    <field name="auto_check_enabled" widget="boolean_toggle"/>
+                    <field name="next_check_date"/>
+                    <field name="pathao_config_id"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Pathao Log Consignment Form View -->
+        <record id="view_pathao_log_consignment_form" model="ir.ui.view">
+            <field name="name">pathao.log.consignment.form</field>
+            <field name="model">pathao.log.consignment</field>
+            <field name="arch" type="xml">
+                <form string="Pathao Log Consignment">
+                    <header>
+                        <button name="action_check_status" type="object" string="🔄 Check Status"
+                                class="btn-primary" icon="refresh"/>
+                        <button name="action_toggle_auto_check" type="object" string="⚙️ Toggle Auto Check"
+                                class="btn-secondary" icon="settings"/>
+                        <button name="action_open_tracking_url" type="object" string="🔗 Open Tracking"
+                                class="btn-info" icon="open_in_new"/>
+                        <field name="active" widget="boolean_toggle"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <!-- Add button box content here if needed -->
+                        </div>
+
+                        <div class="oe_title">
+                            <h1>
+                                <field name="display_name" readonly="1"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group name="basic_info">
+                                <field name="consignment_id"/>
+                                <field name="merchant_order_id"/>
+                                <field name="invoice_id"/>
+                                <field name="pathao_config_id"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                            <group name="status_info">
+                                <field name="order_status"/>
+                                <field name="order_status_slug" widget="badge"/>
+                                <field name="stage_id"/>
+                                <field name="last_status_update"/>
+                                <field name="api_updated_at"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="🔄 Auto Check Settings" name="auto_check">
+                                <group>
+                                    <group name="auto_check_settings">
+                                        <field name="auto_check_enabled"/>
+                                        <field name="check_interval_hours"/>
+                                        <field name="next_check_date"/>
+                                    </group>
+                                    <group name="metadata">
+                                        <field name="source_type"/>
+                                        <field name="create_date" readonly="1"/>
+                                        <field name="write_date" readonly="1"/>
+                                    </group>
+                                </group>
+
+                                <group string="📝 Notes">
+                                    <field name="notes" nolabel="1" placeholder="Enter any additional notes or comments..."/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Pathao Log Consignment Search View -->
+        <record id="view_pathao_log_consignment_search" model="ir.ui.view">
+            <field name="name">pathao.log.consignment.search</field>
+            <field name="model">pathao.log.consignment</field>
+            <field name="arch" type="xml">
+                <search string="Search Pathao Log Consignments">
+                    <field name="display_name"/>
+                    <field name="consignment_id"/>
+                    <field name="merchant_order_id"/>
+                    <field name="order_status"/>
+                    <field name="invoice_id"/>
+                    <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                    <filter string="Delivered" name="delivered" domain="[('order_status_slug', '=', 'delivered')]"/>
+                    <filter string="Pending" name="pending" domain="[('order_status_slug', '=', 'pending')]"/>
+                    <filter string="In Transit" name="in_transit" domain="[('order_status_slug', 'in', ['in_transit', 'at_sorting_hub'])]"/>
+                    <filter string="Auto Check Enabled" name="auto_check_enabled" domain="[('auto_check_enabled', '=', True)]"/>
+                </search>
+            </field>
+        </record>
+
+        <!-- Pathao Log Consignment Action -->
+        <record id="action_pathao_log_consignment" model="ir.actions.act_window">
+            <field name="name">📦 Pathao Log Consignments</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">pathao.log.consignment</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="context">{
+                'search_default_auto_check_enabled': 1
+            }</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    📦 No Pathao log consignments found
+                </p>
+                <p>
+                    Create external consignment tracking entries to monitor deliveries not created from sales orders.
+                    Use the <strong>🔍 Check Delivery Status</strong> wizard to search and save external consignments.
+                </p>
+            </field>
+        </record>
+
+        <!-- Pathao Log Stage List View -->
+        <record id="view_pathao_log_stage_list" model="ir.ui.view">
+            <field name="name">pathao.log.stage.list</field>
+            <field name="model">pathao.log.stage</field>
+            <field name="arch" type="xml">
+                <list string="Pathao Log Stages" editable="bottom">
+                    <field name="sequence" widget="handle"/>
+                    <field name="name"/>
+                    <field name="status_mapping"/>
+                    <field name="color" widget="color_picker"/>
+                    <field name="fold"/>
+                    <field name="active" widget="boolean_toggle"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Pathao Log Stage Form View -->
+        <record id="view_pathao_log_stage_form" model="ir.ui.view">
+            <field name="name">pathao.log.stage.form</field>
+            <field name="model">pathao.log.stage</field>
+            <field name="arch" type="xml">
+                <form string="Pathao Log Stage">
+                    <sheet>
+                        <group>
+                            <group name="basic_info">
+                                <field name="name"/>
+                                <field name="status_mapping"/>
+                                <field name="sequence"/>
+                            </group>
+                            <group name="appearance">
+                                <field name="color" widget="color_picker"/>
+                                <field name="fold"/>
+                                <field name="active"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                        </group>
+
+                        <group string="Description">
+                            <field name="description" nolabel="1" placeholder="Enter stage description..."/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Pathao Log Stage Action -->
+        <record id="action_pathao_log_stage" model="ir.actions.act_window">
+            <field name="name">📋 Pathao Log Stages</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">pathao.log.stage</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    📋 Create your first Pathao log stage
+                </p>
+                <p>
+                    Define stages for organizing log consignments in kanban view.
+                    Each stage can be mapped to specific delivery statuses.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

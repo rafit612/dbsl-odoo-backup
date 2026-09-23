@@ -1,0 +1,195 @@
+/* Messenger Dashboard Styles */
+
+.messenger_dashboard {
+    padding: 20px;
+    background: #f8f9fa;
+    min-height: 100vh;
+}
+
+.dashboard_header {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.dashboard_controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+/* KPI Cards */
+.kpi_card {
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    height: 120px;
+}
+
+.kpi_card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+}
+
+.kpi_icon {
+    font-size: 2.5rem;
+    opacity: 0.8;
+}
+
+.kpi_content {
+    flex: 1;
+}
+
+.kpi_value {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin: 0;
+    line-height: 1;
+}
+
+.kpi_label {
+    margin: 5px 0 0 0;
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+/* Gradient backgrounds */
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.bg-gradient-success {
+    background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+}
+
+.bg-gradient-danger {
+    background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+}
+
+/* Ratio Display */
+.ratio_display {
+    padding: 20px 0;
+}
+
+.progress {
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+}
+
+/* Charts */
+canvas {
+    max-height: 300px !important;
+}
+
+/* Tables */
+.table {
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    font-weight: 600;
+}
+
+.table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+/* Platform Stats */
+.platform_stats {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.stat_item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    background: #f8f9fa;
+    border-radius: 6px;
+}
+
+.stat_label {
+    font-weight: 500;
+    color: #495057;
+}
+
+.stat_value {
+    font-size: 1.1rem;
+}
+
+/* Cards */
+.card {
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.card-header {
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    padding: 15px 20px;
+}
+
+.card-body {
+    padding: 20px;
+}
+
+/* Badges */
+.badge {
+    padding: 6px 12px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* Loading State */
+.text-center.py-5 {
+    padding: 60px 0;
+}
+
+.oi-spin {
+    animation: oi-spin 1s infinite linear;
+}
+
+@keyframes oi-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .kpi_card {
+        margin-bottom: 15px;
+    }
+
+    .dashboard_controls {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .dashboard_controls .form-select,
+    .dashboard_controls .btn {
+        width: 100%;
+    }
+}

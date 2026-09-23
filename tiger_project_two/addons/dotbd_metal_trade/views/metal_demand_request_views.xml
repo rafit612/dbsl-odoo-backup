@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ======================================================= requests (the raw asks) -->
+    <record id="view_metal_demand_request_form" model="ir.ui.view">
+        <field name="name">metal.demand.request.form</field>
+        <field name="model">metal.demand.request</field>
+        <field name="arch" type="xml">
+            <form string="Demand Request">
+                <header>
+                    <button name="action_verify" type="object" string="Verify" class="oe_highlight"
+                            invisible="state not in ('new', 'duplicate')"/>
+                    <button name="action_link_demand" type="object" string="Find the Same Demand"
+                            invisible="state in ('won', 'lost')"/>
+                    <button name="action_mark_lost" type="object" string="Lost" invisible="state in ('won', 'lost')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,verified,quoted,won"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_demand" type="object" class="oe_stat_button" icon="fa-bullseye"
+                                string="Demand" invisible="not demand_id"/>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group string="Who asked">
+                            <field name="partner_id"/>
+                            <field name="party_type"/>
+                            <field name="end_customer_id"/>
+                            <field name="user_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group string="What they want">
+                            <field name="product_id"/>
+                            <field name="product_code"/>
+                            <field name="categ_id"/>
+                            <label for="quantity"/>
+                            <div class="o_row">
+                                <field name="quantity" class="oe_inline"/>
+                                <field name="uom_id" class="oe_inline"/>
+                            </div>
+                            <field name="count_uom_id" options="{'no_create': True}"/>
+                            <field name="count_qty"/>
+                            <field name="confidence"/>
+                        </group>
+                        <group string="Can we serve it?">
+                            <field name="warehouse_id"/>
+                            <field name="stock_available"/>
+                            <field name="coverage" widget="badge" decoration-success="coverage == 'yes'"
+                                   decoration-warning="coverage == 'partial'" decoration-danger="coverage == 'no'"/>
+                        </group>
+                        <group string="Follow-up">
+                            <field name="demand_id" options="{'no_create': True}"/>
+                            <field name="sale_order_id"/>
+                            <field name="query_id"/>
+                            <field name="note"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_demand_request_list" model="ir.ui.view">
+        <field name="name">metal.demand.request.list</field>
+        <field name="model">metal.demand.request</field>
+        <field name="arch" type="xml">
+            <list string="Demand Requests" editable="bottom" decoration-muted="state == 'lost'"
+                  decoration-success="state == 'won'">
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="party_type"/>
+                <field name="end_customer_id" optional="show"/>
+                <field name="product_id"/>
+                <field name="product_code" optional="show"/>
+                <field name="quantity" sum="Asked"/>
+                <field name="uom_id" string=""/>
+                <field name="stock_available" optional="show" readonly="1"/>
+                <field name="coverage" widget="badge" readonly="1" decoration-success="coverage == 'yes'"
+                       decoration-warning="coverage == 'partial'" decoration-danger="coverage == 'no'"/>
+                <field name="confidence"/>
+                <field name="demand_id" optional="show" readonly="1"/>
+                <field name="user_id" optional="hide"/>
+                <field name="state" widget="badge"/>
+                <field name="company_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_demand_request_search" model="ir.ui.view">
+        <field name="name">metal.demand.request.search</field>
+        <field name="model">metal.demand.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="end_customer_id"/>
+                <field name="product_id" filter_domain="['|', ('product_id', 'ilike', self), ('product_code', 'ilike', self)]"/>
+                <field name="demand_id"/>
+                <filter name="open" string="Still Open" domain="[('state', 'in', ('new', 'verified', 'duplicate', 'quoted'))]"/>
+                <filter name="unverified" string="Not Verified" domain="[('state', '=', 'new')]"/>
+                <filter name="competitor" string="From Competitors" domain="[('party_type', '=', 'competitor')]"/>
+                <filter name="direct" string="From Customers" domain="[('party_type', '=', 'customer')]"/>
+                <filter name="not_in_stock" string="Not in Stock" domain="[('coverage', '=', 'no')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_code" string="Short Code" context="{'group_by': 'product_code'}"/>
+                    <filter name="group_categ" string="Category" context="{'group_by': 'categ_id'}"/>
+                    <filter name="group_party" string="Requesting Party" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_party_type" string="Party Type" context="{'group_by': 'party_type'}"/>
+                    <filter name="group_end" string="End Customer" context="{'group_by': 'end_customer_id'}"/>
+                    <filter name="group_demand" string="Demand ID" context="{'group_by': 'demand_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_metal_demand_request_pivot" model="ir.ui.view">
+        <field name="name">metal.demand.request.pivot</field>
+        <field name="model">metal.demand.request</field>
+        <field name="arch" type="xml">
+            <pivot string="Demand Requests" sample="1">
+                <field name="product_id" type="row"/>
+                <field name="party_type" type="col"/>
+                <field name="quantity" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_demand_request_graph" model="ir.ui.view">
+        <field name="name">metal.demand.request.graph</field>
+        <field name="model">metal.demand.request</field>
+        <field name="arch" type="xml">
+            <graph string="Demand Requests" sample="1">
+                <field name="product_id"/>
+                <field name="quantity" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_metal_demand_request" model="ir.actions.act_window">
+        <field name="name">Demand Requests</field>
+        <field name="res_model">metal.demand.request</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write down every ask</p>
+            <p>A customer, a trader or even a competitor asks for metal: record who asked, for whom, which product
+               and how much. Requests for the same metal are joined into one demand, so the market figure is the
+               real one and not an echo.</p>
+        </field>
+    </record>
+
+    <!-- ======================================================= the demand behind the requests -->
+    <record id="view_metal_market_demand_form" model="ir.ui.view">
+        <field name="name">metal.market.demand.form</field>
+        <field name="model">metal.market.demand</field>
+        <field name="arch" type="xml">
+            <form string="Market Demand">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="open,quoted,won"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_requests" type="object" class="oe_stat_button" icon="fa-comments">
+                            <field name="request_count" widget="statinfo" string="Requests"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="product_id"/>
+                            <field name="product_code"/>
+                            <field name="end_customer_id"/>
+                            <label for="quantity"/>
+                            <div class="o_row">
+                                <field name="quantity" class="oe_inline"/>
+                                <field name="uom_id" class="oe_inline"/>
+                            </div>
+                            <field name="asked_total"/>
+                        </group>
+                        <group>
+                            <field name="confidence"/>
+                            <field name="party_count"/>
+                            <field name="has_competitor"/>
+                            <field name="date"/>
+                            <field name="last_date"/>
+                            <field name="sold_qty"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        The underlying quantity is what the market really needs. Several parties often ask for the
+                        very same metal, so it is not the sum of the requests.
+                    </div>
+                    <field name="request_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="partner_id"/>
+                            <field name="party_type"/>
+                            <field name="quantity" sum="Asked in total"/>
+                            <field name="confidence"/>
+                            <field name="state"/>
+                        </list>
+                    </field>
+                    <field name="note" placeholder="Notes..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_market_demand_list" model="ir.ui.view">
+        <field name="name">metal.market.demand.list</field>
+        <field name="model">metal.market.demand</field>
+        <field name="arch" type="xml">
+            <list string="Market Demand" decoration-success="state == 'won'" decoration-muted="state == 'lost'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="product_id"/>
+                <field name="product_code" optional="show"/>
+                <field name="end_customer_id" optional="show"/>
+                <field name="quantity" sum="Underlying demand"/>
+                <field name="asked_total" sum="Asked in total" optional="show"/>
+                <field name="request_count"/>
+                <field name="party_count" optional="show"/>
+                <field name="has_competitor" optional="show"/>
+                <field name="confidence"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_market_demand_search" model="ir.ui.view">
+        <field name="name">metal.market.demand.search</field>
+        <field name="model">metal.market.demand</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="product_id" filter_domain="['|', ('product_id', 'ilike', self), ('product_code', 'ilike', self)]"/>
+                <field name="end_customer_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="high" string="Confirmed" domain="[('confidence', '=', 'high')]"/>
+                <filter name="competitor" string="A Competitor Asked" domain="[('has_competitor', '=', True)]"/>
+                <separator/>
+                <filter name="date" string="First Asked" date="date"/>
+                <group>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_categ" string="Category" context="{'group_by': 'categ_id'}"/>
+                    <filter name="group_confidence" string="Confidence" context="{'group_by': 'confidence'}"/>
+                    <filter name="group_end" string="End Customer" context="{'group_by': 'end_customer_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_metal_market_demand_pivot" model="ir.ui.view">
+        <field name="name">metal.market.demand.pivot</field>
+        <field name="model">metal.market.demand</field>
+        <field name="arch" type="xml">
+            <pivot string="Market Demand" sample="1">
+                <field name="product_id" type="row"/>
+                <field name="confidence" type="col"/>
+                <field name="quantity" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_market_demand_graph" model="ir.ui.view">
+        <field name="name">metal.market.demand.graph</field>
+        <field name="model">metal.market.demand</field>
+        <field name="arch" type="xml">
+            <graph string="Market Demand" sample="1">
+                <field name="product_id"/>
+                <field name="quantity" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_metal_market_demand" model="ir.actions.act_window">
+        <field name="name">Market Demand</field>
+        <field name="res_model">metal.market.demand</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">The demand behind the requests</p>
+            <p>Requests for the same metal are joined here, so 1,000 kg asked by three traders for one project
+               stays 1,000 kg of market demand.</p>
+        </field>
+    </record>
+</odoo>

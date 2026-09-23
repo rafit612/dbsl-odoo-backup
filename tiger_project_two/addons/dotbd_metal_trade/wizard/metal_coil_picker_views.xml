@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_coil_picker_form" model="ir.ui.view">
+        <field name="name">metal.coil.picker.form</field>
+        <field name="model">metal.coil.picker</field>
+        <field name="arch" type="xml">
+            <form string="Choose Coils">
+                <div class="text-muted mb-2">
+                    Tick the coils to sell. The line takes their real weight; close this window to keep the average weight instead.
+                </div>
+                <group>
+                    <group>
+                        <field name="product_id"/>
+                        <field name="count_uom_id"/>
+                    </group>
+                    <group>
+                        <field name="warehouse_id"/>
+                        <label for="selected_count" string="Chosen"/>
+                        <div class="o_row">
+                            <field name="selected_count" class="oe_inline"/> ×
+                            <field name="count_uom_id" class="oe_inline" nolabel="1" readonly="1"/>
+                            <span class="ms-2">·</span>
+                            <field name="selected_weight" class="oe_inline"/>
+                            <field name="uom_id" class="oe_inline" nolabel="1" readonly="1"/>
+                        </div>
+                    </group>
+                </group>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="false" delete="false">
+                        <field name="selected" widget="boolean_toggle"/>
+                        <field name="lot_id" readonly="1"/>
+                        <field name="location_id" readonly="1"/>
+                        <field name="lc_id" readonly="1" optional="show"/>
+                        <field name="count" readonly="1" sum="Coils / Pieces"/>
+                        <field name="weight" readonly="1" sum="Weight"/>
+                    </list>
+                </field>
+                <field name="sale_line_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="uom_id" invisible="1"/>
+                <footer>
+                    <button name="action_confirm" type="object" string="Take these coils" class="btn-primary"/>
+                    <button string="Skip (use average weight)" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_metal_coil_picker" model="ir.actions.act_window">
+        <field name="name">Choose Coils</field>
+        <field name="res_model">metal.coil.picker</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../services/kormi_push_service.dart';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,7 @@ import '../api/kormi_plane.dart';
 import '../const/keys/global_keys.dart';
 import '../services/session_service.dart';
 import '../offline/offline_queue.dart';
+import 'kormi_notification_center.dart';
 import 'kormi_notification_service.dart';
 
 /// Sits above every screen (like the connection banner) and, while someone is
@@ -49,6 +51,36 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
     WidgetsBinding.instance.addObserver(this);
     _session.addListener(_onSession);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onSession());
+    // A notification tapped in the phone's tray, whether the app was open,
+    // in the background or closed, opens the notifications page.
+    _taps = _service.taps.stream.listen((_) => _openWhenSignedIn());
+    KormiNotificationCenter.homeReady.addListener(_onHome);
+    KormiPushService.onOpened = _openWhenSignedIn;
+  }
+
+  StreamSubscription<String?>? _taps;
+  bool _openPending = false;
+
+  /// Home has just appeared: anything held back can be shown now.
+  void _onHome() {
+    if (!KormiNotificationCenter.homeReady.value || !_active) return;
+    if (_openPending) {
+      _openPending = false;
+      unawaited(KormiNotificationCenter.openPage());
+    }
+    _refresh();
+  }
+
+  /// Open the list now if someone is signed in; otherwise as soon as they
+  /// are, since a tap can wake the app before the session is restored.
+  void _openWhenSignedIn() {
+    if (_session.hasValidSession &&
+        KormiNotificationCenter.homeReady.value &&
+        navigatorKey.currentState != null) {
+      KormiNotificationCenter.openPage();
+    } else {
+      _openPending = true;
+    }
   }
 
   @override
@@ -56,6 +88,9 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
     WidgetsBinding.instance.removeObserver(this);
     _session.removeListener(_onSession);
     _timer?.cancel();
+    _taps?.cancel();
+    KormiNotificationCenter.homeReady.removeListener(_onHome);
+    KormiPushService.onOpened = null;
     super.dispose();
   }
 
@@ -77,10 +112,19 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       // Offline punches / time-off actions waiting on this phone.
       unawaited(OfflineQueue.instance.start());
       await _service.init();
+      if (await _service.launchedFromTap()) _openPending = true;
       // Let the home screen settle before anything pops up.
       await Future<void>.delayed(const Duration(seconds: 3));
       if (!mounted || !_session.hasValidSession) return;
       await _service.requestPermission();
+      if (_openPending && KormiNotificationCenter.homeReady.value) {
+        _openPending = false;
+        unawaited(KormiNotificationCenter.openPage());
+      }
+      // Push runs on this company's own Firebase project, so the values come
+      // from its Odoo. After the permission prompt, so the token is asked for
+      // once the person has already said yes.
+      unawaited(KormiPushService.configureFromServer());
       await _refresh();
       _timer = Timer.periodic(const Duration(minutes: 1), (_) => _refresh());
     } else if (!signedIn && _active) {
@@ -88,8 +132,13 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       _timer?.cancel();
       _queue.clear();
       _handled.clear();
+      _showing = false;
       OfflineQueue.instance.stop();
       await _service.clearAll();
+      KormiNotificationCenter.unread.value = 0;
+      // Stop this phone being sent the previous person's notifications, and
+      // forget the company's Firebase values.
+      await KormiPushService.signOut();
     }
   }
 
@@ -104,6 +153,15 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       final seenKey = 'kormi_notif_seen|$scope';
       final dismissedKey = 'kormi_reminder_dismissed|$scope';
       final lastSeen = prefs.getInt(seenKey) ?? 0;
+      final unread = result.data['unread'];
+      if (unread is num) {
+        KormiNotificationCenter.unread.value = unread.toInt();
+      }
+      // Notifications already shown in a summary. They stay unread — the
+      // bell and the list still show them — but never pop up again, which is
+      // what made the old dialogs come back on every launch.
+      final poppedKey = 'kormi_notif_popped|$scope';
+      final popped = (prefs.getStringList(poppedKey) ?? const []).toSet();
       final dismissed = (prefs.getStringList(dismissedKey) ?? const []).toSet();
       final batchesKey = 'kormi_applicants_seen|$scope';
       final batchesSeen = (prefs.getStringList(batchesKey) ?? const []).toSet();
@@ -133,7 +191,9 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
               payload: 'recruitment',
             );
           }
-          if (n['popup'] == true && _handled.add('n:$batch')) {
+          if (n['popup'] == true &&
+              !popped.contains('n:$batch') &&
+              _handled.add('n:$batch')) {
             _queue.removeWhere((p) => p.notificationId == id);
             _queue.add(_Popup.notification(n));
           }
@@ -147,7 +207,9 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
             payload: 'notification:$id',
           );
         }
-        if (n['popup'] == true && _handled.add('n:$id')) {
+        if (n['popup'] == true &&
+            !popped.contains('n:$id') &&
+            _handled.add('n:$id')) {
           _queue.add(_Popup.notification(n));
         }
       }
@@ -167,18 +229,60 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
           _queue.add(_Popup.reminder(r));
         }
       }
-      _drain(prefs, dismissedKey);
-    } catch (_) {
+      _drain(prefs, dismissedKey, poppedKey);
+    } catch (error, stack) {
       // Notifications are best effort; a failed poll retries next minute.
+      // Logged, though: swallowed silently, a bug here looks exactly like
+      // "no notifications".
+      debugPrint('kormi: notification poll failed: $error\n$stack');
     } finally {
       _refreshing = false;
     }
   }
 
-  Future<void> _drain(SharedPreferences prefs, String dismissedKey) async {
+  Future<void> _drain(
+    SharedPreferences prefs,
+    String dismissedKey,
+    String poppedKey,
+  ) async {
     if (_showing || _queue.isEmpty) return;
+    // Nothing pops up until home is on screen; _onHome drains then.
+    if (!KormiNotificationCenter.homeReady.value) return;
     final context = navigatorKey.currentContext;
     if (context == null || !_session.hasValidSession) return;
+
+    // Already looking at the list: nothing needs to pop up over it.
+    if (KormiNotificationCenter.isOpen) {
+      await _retire(List.of(_queue), prefs, dismissedKey, poppedKey);
+      _queue.clear();
+      return;
+    }
+
+    // One pop-up is useful. Several in a row, each to be dismissed before
+    // the next, is a chore — so more than one becomes a single summary that
+    // leads to the list, where they can be read and answered together.
+    if (_queue.length > 1) {
+      _showing = true;
+      final batch = List.of(_queue);
+      _queue.clear();
+      final open = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _SummaryDialog(popups: batch),
+      );
+      _showing = false;
+      if (open == null) {
+        // Nobody answered: the dialog went with the route under it — the
+        // splash handing over to home does that. Keep them for next time
+        // rather than counting them as seen.
+        _queue.insertAll(0, batch);
+        return;
+      }
+      await _retire(batch, prefs, dismissedKey, poppedKey);
+      if (open) unawaited(KormiNotificationCenter.openPage());
+      return;
+    }
+
     _showing = true;
     final popup = _queue.removeAt(0);
     final action = await showDialog<String>(
@@ -186,12 +290,23 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       barrierDismissible: false,
       builder: (dialogContext) => _PopupDialog(popup: popup),
     );
+    if (action == null) {
+      // Not an answer — the dialog was removed with its route. Before this
+      // the notification was marked read anyway and never seen again.
+      _queue.insert(0, popup);
+      _showing = false;
+      return;
+    }
     if (popup.reminderKey != null) {
       final dismissed = (prefs.getStringList(dismissedKey) ?? <String>[])
         ..add(popup.reminderKey!);
       await prefs.setStringList(dismissedKey, dismissed);
     } else if (popup.notificationId != null) {
       final id = popup.notificationId!;
+      // Answered here, so it is read: the bell should not wait a minute for
+      // the next poll to agree.
+      final unread = KormiNotificationCenter.unread.value;
+      if (unread > 0) KormiNotificationCenter.unread.value = unread - 1;
       if (action == 'approve' || action == 'refuse') {
         final result = await KormiApi.notificationsAct(
           id,
@@ -234,7 +349,33 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       }
     }
     _showing = false;
-    if (mounted) _drain(prefs, dismissedKey);
+    if (mounted) _drain(prefs, dismissedKey, poppedKey);
+  }
+
+  /// Make sure these never pop up again: reminders are marked dismissed,
+  /// notifications remembered as shown. Neither is marked read — they stay
+  /// in the list, and on the bell, until someone opens them.
+  Future<void> _retire(
+    List<_Popup> popups,
+    SharedPreferences prefs,
+    String dismissedKey,
+    String poppedKey,
+  ) async {
+    final dismissed = (prefs.getStringList(dismissedKey) ?? <String>[]);
+    final popped = (prefs.getStringList(poppedKey) ?? <String>[]);
+    for (final p in popups) {
+      if (p.reminderKey != null) {
+        dismissed.add(p.reminderKey!);
+      } else if (p.notificationId != null) {
+        popped.add(p.popKey);
+      }
+    }
+    await prefs.setStringList(dismissedKey, dismissed);
+    // Bounded: only recent ids can still be unread and pop up.
+    final trimmed = popped.length > 300
+        ? popped.sublist(popped.length - 300)
+        : popped;
+    await prefs.setStringList(poppedKey, trimmed);
   }
 
   @override
@@ -245,6 +386,11 @@ class _Popup {
   _Popup.notification(Map<String, Object?> n)
     : notificationId = (n['id'] as num?)?.toInt(),
       reminderKey = null,
+      // Same key the feed poll checks, so a CV batch that grows pops once
+      // per new count and a summary retires exactly what it showed.
+      popKey = n['kind'] == 'new_applicants'
+          ? 'n:${n['id']}:${n['count']}'
+          : 'n:${n['id']}',
       kind = '${n['kind']}',
       title = '${n['title']}',
       body = '${n['body']}',
@@ -253,6 +399,7 @@ class _Popup {
   _Popup.reminder(Map<String, Object?> r)
     : notificationId = null,
       reminderKey = '${r['key']}',
+      popKey = 'r:${r['key']}',
       kind = '${r['kind']}',
       title = '${r['title']}',
       body = _when(r),
@@ -260,6 +407,7 @@ class _Popup {
 
   final int? notificationId;
   final String? reminderKey;
+  final String popKey;
   final String kind;
   final String title;
   final String body;
@@ -332,6 +480,72 @@ class _PopupDialog extends StatelessWidget {
                 child: const Text('Got it'),
               ),
             ],
+    );
+  }
+}
+
+/// Shown instead of a queue of dialogs when several things arrive at once.
+class _SummaryDialog extends StatelessWidget {
+  const _SummaryDialog({required this.popups});
+
+  final List<_Popup> popups;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shown = popups.take(3).toList();
+    final more = popups.length - shown.length;
+    return AlertDialog(
+      icon: Icon(
+        Icons.notifications_active_outlined,
+        color: theme.colorScheme.primary,
+      ),
+      title: Text(
+        '${popups.length} new notifications',
+        textAlign: TextAlign.center,
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final p in shown)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(p.icon, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      p.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (more > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'and $more more',
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Later'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Open notifications'),
+        ),
+      ],
     );
   }
 }

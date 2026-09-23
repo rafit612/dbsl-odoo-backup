@@ -47,4 +47,8 @@ app.*.map.json
 # Signing
 /android/key.properties
 *.jks
+
+# The app ships no Firebase config: each company's values come from its own
+# Odoo at login. Kept ignored so a stray download is never committed.
+/android/app/google-services.json
 *.keystore

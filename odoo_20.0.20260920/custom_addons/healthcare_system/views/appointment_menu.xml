@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- Appointment Menu Items -->
+        <menuitem id="menu_appointments" 
+                  name="Appointments" 
+                  parent="reception" 
+                  action="action_appointment" 
+                  sequence="1"/>
+        
+        <!-- Appointment Reports Menu -->
+        <menuitem id="menu_appointment_reports" 
+                  name="Reports" 
+                  parent="reception" 
+                  sequence="20"/>
+    </data>
+</odoo>

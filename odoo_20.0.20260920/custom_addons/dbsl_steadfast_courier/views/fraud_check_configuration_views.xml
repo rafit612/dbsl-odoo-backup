@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Fraud Check Configuration Form View -->
+        <record id="view_fraud_check_configuration_form" model="ir.ui.view">
+            <field name="name">fraud.check.configuration.form</field>
+            <field name="model">fraud.check.configuration</field>
+            <field name="arch" type="xml">
+                <form string="Fraud Check Configuration">
+                    <header>
+                        <button name="action_test_connection" type="object" string="🔧 Test Connection"
+                                class="btn-info" icon="power"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button class="oe_stat_button" type="object" name="action_test_connection"
+                                    icon="security">
+                                <div class="o_field_widget o_stat_info">
+                                    <span class="o_stat_text">Test API</span>
+                                    <span class="o_stat_text">Connection</span>
+                                </div>
+                            </button>
+                        </div>
+
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" placeholder="Configuration Name"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group name="basic_info">
+                                <field name="is_active"/>
+                                <field name="company_id" options="{'no_create': True}"/>
+                            </group>
+                            <group name="status_info">
+                                <field name="last_test_date" readonly="1"/>
+                                <field name="last_test_status" readonly="1" widget="badge"
+                                       decoration-success="last_test_status == 'success'"
+                                       decoration-danger="last_test_status == 'failed'"
+                                       decoration-muted="last_test_status == 'not_tested'"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="🔑 API Configuration" name="api_config">
+                                <group>
+                                    <group name="api_settings" string="API Settings">
+                                        <field name="api_url" widget="url" placeholder="https://fraudchecker.link/api/v1/qc/"/>
+                                        <field name="api_key" password="True" placeholder="Your API Key from fraudchecker.link"/>
+                                    </group>
+                                    <group name="help_info" string="ℹ️ Setup Instructions">
+                                        <div class="alert alert-info" role="alert">
+                                            <h4><strong>🚀 Get Your API Key</strong></h4>
+                                            <p>1. Visit <a href="https://fraudchecker.link/" target="_blank">fraudchecker.link</a></p>
+                                            <p>2. Create an account or login</p>
+                                            <p>3. Subscribe to a plan that suits your needs</p>
+                                            <p>4. Get your API key from the dashboard</p>
+                                            <p>5. Paste it in the "API Key" field above</p>
+                                            <p>6. Click "Test Connection" to verify</p>
+                                        </div>
+                                    </group>
+                                </group>
+
+                                <group name="test_results" string="🔍 Connection Test Results" invisible="last_test_status == 'not_tested'">
+                                    <field name="last_test_message" readonly="1" nolabel="1" widget="text"/>
+                                </group>
+                            </page>
+
+                            <page string="📊 Statistics" name="statistics">
+                                <group>
+                                    <group name="usage_stats" string="Usage Statistics">
+                                        <field name="total_checks" readonly="1"/>
+                                        <field name="successful_checks" readonly="1"/>
+                                        <field name="failed_checks" readonly="1"/>
+                                    </group>
+                                    <group name="stats_chart" string="Success Rate">
+                                        <div class="o_horizontal_separator">Usage Overview</div>
+                                        <div class="row">
+                                            <div class="col-4 text-center">
+                                                <div class="o_field_widget o_stat_info">
+                                                    <span class="o_stat_value text-success"><field name="successful_checks"/></span>
+                                                    <span class="o_stat_text">Successful</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-4 text-center">
+                                                <div class="o_field_widget o_stat_info">
+                                                    <span class="o_stat_value text-danger"><field name="failed_checks"/></span>
+                                                    <span class="o_stat_text">Failed</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-4 text-center">
+                                                <div class="o_field_widget o_stat_info">
+                                                    <span class="o_stat_value text-info"><field name="total_checks"/></span>
+                                                    <span class="o_stat_text">Total</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </group>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Fraud Check Configuration Tree View -->
+        <record id="view_fraud_check_configuration_tree" model="ir.ui.view">
+            <field name="name">fraud.check.configuration.tree</field>
+            <field name="model">fraud.check.configuration</field>
+            <field name="arch" type="xml">
+                <list string="Fraud Check Configurations">
+                    <field name="name"/>
+                    <field name="is_active" widget="boolean_toggle"/>
+                    <field name="api_url"/>
+                    <field name="last_test_status" widget="badge"
+                           decoration-success="last_test_status == 'success'"
+                           decoration-danger="last_test_status == 'failed'"
+                           decoration-muted="last_test_status == 'not_tested'"/>
+                    <field name="total_checks"/>
+                    <field name="successful_checks"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Fraud Check Configuration Action -->
+        <record id="action_fraud_check_configuration" model="ir.actions.act_window">
+            <field name="name">Fraud Check Configuration</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">fraud.check.configuration</field>
+            <field name="view_mode">list,form</field>
+            <field name="view_id" ref="view_fraud_check_configuration_tree"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first fraud check configuration
+                </p>
+                <p>
+                    Configure the fraud check API settings to enable fraud checking functionality.
+                    You'll need an API key from <a href="https://fraudchecker.link/" target="_blank">fraudchecker.link</a>.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

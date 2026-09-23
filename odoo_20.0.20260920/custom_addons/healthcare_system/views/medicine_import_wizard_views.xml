@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Medicine Import Wizard Form View -->
+    <record id="view_medicine_import_wizard_form" model="ir.ui.view">
+        <field name="name">medicine.import.wizard.form</field>
+        <field name="model">medicine.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Medicine Database">
+                <div class="alert alert-info" role="alert" invisible="import_completed">
+                    <h4><i class="oi" data-icon="upload"></i> Import Medicine Database</h4>
+                    <p>Upload your Excel file containing medicine information. 
+                       Configure the options below to handle duplicates and existing records.</p>
+                </div>
+
+                <div class="alert alert-success" role="alert" visible="import_completed">
+                    <h4><i class="oi" data-icon="check_circle"></i> Import Configuration Ready</h4>
+                    <p>Your import settings have been prepared. Follow the instructions below.</p>
+                </div>
+
+                <group invisible="import_completed">
+                    <group string="File Selection">
+                        <field name="file_data" filename="file_name"/>
+                        <field name="file_name" invisible="1"/>
+                    </group>
+                    
+                    <group string="Import Options">
+                        <field name="skip_duplicates"/>
+                        <field name="update_existing" invisible="1"/>
+                    </group>
+                </group>
+
+                <group visible="import_completed">
+                    <group string="Import Statistics" invisible="not import_completed">
+                        <field name="total_records" readonly="1"/>
+                        <field name="imported_records" readonly="1"/>
+                        <field name="skipped_records" readonly="1"/>
+                        <field name="updated_records" readonly="1" invisible="not update_existing"/>
+                        <field name="error_records" readonly="1"/>
+                    </group>
+                </group>
+
+                <div visible="import_completed">
+                    <separator string="Import Instructions"/>
+                    <field name="import_summary" readonly="1" nolabel="1" 
+                           widget="text" class="text-monospace"/>
+                </div>
+
+                <footer>
+                    <button name="action_import_medicines" type="object" 
+                            string="Prepare Import" class="btn-primary"
+                            invisible="import_completed"/>
+                    
+                    <button name="action_open_medicine_import" type="object" 
+                            string="Go to Medicine Import" class="btn-primary"
+                            invisible="not import_completed"/>
+                    
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Medicine Import Wizard Action -->
+    <record id="action_medicine_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Medicine Database</field>
+        <field name="res_model">medicine.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

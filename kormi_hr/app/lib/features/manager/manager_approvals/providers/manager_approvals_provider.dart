@@ -1,4 +1,5 @@
 import 'package:kormi_hr/core/const/keys/global_keys.dart';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'package:kormi_hr/core/services/offline_cache.dart';
 import 'package:kormi_hr/core/services/connectivity_service.dart';
 import 'package:kormi_hr/core/offline/offline_queue.dart';
@@ -229,6 +230,9 @@ class ManagerApprovalsProvider extends ChangeNotifier {
   /// Refetches calendar, summary, and unusual days without showing a
   /// page-level loader — intended for pull-to-refresh.
   Future<void> refreshAll() async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     try {
       await Future.wait([
         fetchLeaveCalendarEventsFunction(showLoader: false),
@@ -341,15 +345,44 @@ class ManagerApprovalsProvider extends ChangeNotifier {
     try {
       _isTimeOffLoading = true;
       notifyListeners();
-      final data = await ManagerCalendarService.fetchLeaveTimeOffDetails();
+      final page = await ManagerCalendarService.fetchLeaveTimeOffPage();
       _timeOffList
         ..clear()
-        ..addAll(data);
+        ..addAll(page.rows);
+      _hasMoreTimeOff = page.hasMore;
       _isTimeOffInitialLoaded = true;
     } catch (_) {
       _timeOffList.clear();
+      _hasMoreTimeOff = false;
     } finally {
       _isTimeOffLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// A further page of older requests, appended as the list is scrolled.
+  /// Without a limit this screen read every request every employee had ever
+  /// made before it could draw anything.
+  bool _isLoadingMoreTimeOff = false;
+  bool get isLoadingMoreTimeOff => _isLoadingMoreTimeOff;
+
+  bool _hasMoreTimeOff = true;
+  bool get hasMoreTimeOff => _hasMoreTimeOff;
+
+  Future<void> loadMoreTimeOff() async {
+    if (_isLoadingMoreTimeOff || !_hasMoreTimeOff || _isTimeOffLoading) return;
+    _isLoadingMoreTimeOff = true;
+    notifyListeners();
+    try {
+      final page = await ManagerCalendarService.fetchLeaveTimeOffPage(
+        offset: _timeOffList.length,
+      );
+      _timeOffList.addAll(page.rows);
+      _hasMoreTimeOff = page.hasMore;
+    } catch (_) {
+      _hasMoreTimeOff = false;
+    } finally {
+      _isLoadingMoreTimeOff = false;
       notifyListeners();
     }
   }

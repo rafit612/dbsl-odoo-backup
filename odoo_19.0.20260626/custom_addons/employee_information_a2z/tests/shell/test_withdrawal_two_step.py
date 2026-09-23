@@ -16,7 +16,7 @@ def ok(label):
     PASS.append(label)
     print('PASS %02d: %s' % (len(PASS), label))
 
-_admin = env['res.users'].search([('login', '=', 'admin')], limit=1)
+_admin = env['res.users'].search([('login', '=', 'admin')], limit=1) or env.ref('base.user_admin')
 env = env(user=_admin)
 W = env['commission.withdrawal']
 Q = env['a2z.employee.query']

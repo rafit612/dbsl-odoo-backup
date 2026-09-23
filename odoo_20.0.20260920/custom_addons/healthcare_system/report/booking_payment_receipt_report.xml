@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Booking Payment Receipt Report
+LOCATION: healthcare_system/report/booking_payment_receipt_report.xml
+-->
+<odoo>
+    <data>
+        
+        <!-- Booking Payment Receipt Report Action -->
+        <record id="action_report_booking_payment_receipt" model="ir.actions.report">
+            <field name="name">Booking Payment Receipt</field>
+            <field name="model">hospital.booking.payment</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.booking_payment_receipt_template</field>
+            <field name="binding_model_id" ref="model_hospital_booking_payment"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Booking Payment Receipt Template -->
+        <template id="booking_payment_receipt_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="payment">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            
+                            <!-- Header -->
+                            <div class="row">
+                                <div class="col-12 text-center">
+                                    <h2>BOOKING PAYMENT RECEIPT</h2>
+                                    <p class="text-muted">Receipt No: <span t-field="payment.name"/></p>
+                                    <div class="alert alert-success">
+                                        <strong>✅ Payment Received Successfully!</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Customer Information -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <strong>Customer Information:</strong><br/>
+                                    <span t-field="payment.patient_name"/><br/>
+                                    <span t-if="payment.patient_mobile">Mobile: <span t-field="payment.patient_mobile"/><br/></span>
+                                    <span t-if="payment.patient_id.patient_id">Patient ID: <span t-field="payment.patient_id.patient_id"/><br/></span>
+                                </div>
+                                <div class="col-6">
+                                    <strong>Payment Information:</strong><br/>
+                                    Payment Date: <span t-field="payment.payment_date"/><br/>
+                                    Payment Method: <span t-field="payment.payment_method"/><br/>
+                                    Received By: <span t-field="payment.received_by"/><br/>
+                                    Status: <span t-field="payment.status"/><br/>
+                                </div>
+                            </div>
+
+                            <!-- Service Information -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <strong>Service &amp; Booking Details:</strong><br/>
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Service/Package</th>
+                                                <th>Booking Reference</th>
+                                                <th>Payment Type</th>
+                                                <th>Total Booking Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span t-field="payment.service_name"/></td>
+                                                <td><span t-field="payment.booking_id.name"/></td>
+                                                <td><span t-field="payment.payment_type"/></td>
+                                                <td><strong><span t-esc="o.currency_id.symbol"/><span t-field="payment.booking_total_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Payment Summary -->
+                            <div class="row mt-4">
+                                <div class="col-8">
+                                    <!-- Payment Type Information -->
+                                    <div class="alert alert-info">
+                                        <strong>💰 Payment Details:</strong><br/>
+                                        <t t-if="payment.payment_type == 'booking_fee'">
+                                            This payment covers the booking fee for securing your service appointment.
+                                        </t>
+                                        <t t-elif="payment.payment_type == 'advance'">
+                                            This is an advance payment towards your service package.
+                                        </t>
+                                        <t t-elif="payment.payment_type == 'full'">
+                                            This payment covers the full remaining amount for your service package.
+                                        </t>
+                                        <t t-elif="payment.payment_type == 'partial'">
+                                            This is a partial payment towards your service package.
+                                        </t>
+                                    </div>
+                                    
+                                    <!-- Transaction Details -->
+                                    <div t-if="payment.reference_number" class="alert alert-secondary">
+                                        <strong>📄 Transaction Details:</strong><br/>
+                                        Reference Number: <strong><span t-field="payment.reference_number"/></strong>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <table class="table table-sm table-bordered">
+                                        <tr class="table-info">
+                                            <td><strong>Total Booking Amount:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="payment.booking_total_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr class="table-success">
+                                            <td><strong>Amount Paid Now:</strong></td>
+                                            <td class="text-right"><strong><span t-esc="o.currency_id.symbol"/><span t-field="payment.amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                        <tr class="table-warning">
+                                            <td><strong>Remaining Amount:</strong></td>
+                                            <td class="text-right"><strong><span t-esc="o.currency_id.symbol"/><span t-field="payment.booking_remaining_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Payment Method Details -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="alert alert-light">
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <strong>💳 Payment Method:</strong><br/>
+                                                <t t-if="payment.payment_method == 'cash'">
+                                                    <span class="badge badge-success">💵 Cash Payment</span><br/>
+                                                    Payment received in cash.
+                                                </t>
+                                                <t t-elif="payment.payment_method == 'card'">
+                                                    <span class="badge badge-primary">💳 Card Payment</span><br/>
+                                                    Payment processed via card.
+                                                </t>
+                                                <t t-elif="payment.payment_method == 'bank'">
+                                                    <span class="badge badge-secondary">🏦 Bank Transfer</span><br/>
+                                                    Payment via bank transfer.
+                                                </t>
+                                                <t t-elif="payment.payment_method == 'bkash'">
+                                                    <span class="badge badge-primary">💙 bKash</span><br/>
+                                                    Payment via bKash mobile banking.
+                                                </t>
+                                                <t t-elif="payment.payment_method == 'nagad'">
+                                                    <span class="badge badge-warning">🧡 Nagad</span><br/>
+                                                    Payment via Nagad mobile banking.
+                                                </t>
+                                                <t t-elif="payment.payment_method == 'upay'">
+                                                    <span class="badge badge-info">💛 Upay</span><br/>
+                                                    Payment via Upay mobile banking.
+                                                </t>
+                                                <t t-elif="payment.payment_method == 'rocket'">
+                                                    <span class="badge badge-danger">💜 Rocket</span><br/>
+                                                    Payment via Rocket mobile banking.
+                                                </t>
+                                                <t t-elif="payment.payment_method == 'online'">
+                                                    <span class="badge badge-success">🌐 Online Payment</span><br/>
+                                                    Payment via online gateway.
+                                                </t>
+                                                <t t-elif="payment.payment_method == 'others'">
+                                                    <span class="badge badge-dark">📋 Others</span><br/>
+                                                    Payment via other methods.
+                                                </t>
+                                            </div>
+                                            <div class="col-6">
+                                                <strong>📊 Payment Status:</strong><br/>
+                                                <t t-if="payment.status == 'confirmed'">
+                                                    <span class="badge badge-success">✅ Confirmed</span><br/>
+                                                    Payment confirmed and recorded.
+                                                </t>
+                                                <t t-elif="payment.status == 'reconciled'">
+                                                    <span class="badge badge-primary">🔗 Reconciled</span><br/>
+                                                    Payment reconciled on <span t-field="payment.reconciled_date"/><br/>
+                                                    by <span t-field="payment.reconciled_by"/>.
+                                                </t>
+                                                <t t-elif="payment.status == 'draft'">
+                                                    <span class="badge badge-warning">📝 Draft</span><br/>
+                                                    Payment pending confirmation.
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Next Steps -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="alert alert-primary">
+                                        <strong>📋 Next Steps:</strong><br/>
+                                        <t t-if="payment.booking_remaining_amount > 0">
+                                            1. Remaining amount: <span t-esc="o.currency_id.symbol"/><span t-field="payment.booking_remaining_amount" t-options="{'widget': 'float', 'precision': 2}"/> (can be paid per session or in full)<br/>
+                                            2. Contact us to schedule your sessions<br/>
+                                            3. Keep this receipt for your records
+                                        </t>
+                                        <t t-else="">
+                                            1. Your booking is fully paid<br/>
+                                            2. Contact us to schedule your sessions<br/>
+                                            3. Keep this receipt for your records
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Notes -->
+                            <div class="row mt-4" t-if="payment.notes">
+                                <div class="col-12">
+                                    <strong>📝 Payment Notes:</strong><br/>
+                                    <span t-field="payment.notes"/>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="row mt-5">
+                                <div class="col-12 text-center">
+                                    <small class="text-muted">
+                                        Thank you for your payment! Keep this receipt for your records.<br/>
+                                        For any queries, please contact us with reference number: <strong><span t-field="payment.name"/></strong><br/>
+                                        Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/>
+                                    </small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

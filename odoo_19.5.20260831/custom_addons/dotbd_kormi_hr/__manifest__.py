@@ -9,7 +9,10 @@
     # 1.8.0: /kormi/api/v1/leave/stats (time-off statistics on Approvals).
     # 1.9.0: statistics filters and group by; hr.attendance check-in/out
     # source labels (computed, not stored).
-    'version': '1.9.1',
+    # 1.10.0: payroll (Odoo's own or Dot BD), timesheets and time-off balance
+    # cards; kormi.config payroll_source / show_timesheets /
+    # show_leave_balance are new stored fields.
+    'version': '1.11.0',
     'category': 'Human Resources/Attendance',
     'summary': 'Backend for the kormiDotHRM mobile app. Serves internal users and '
                'portal users, on Odoo 18.0, 19.0 and 19.5.',
@@ -18,6 +21,21 @@ kormiDotHRM — Mobile Backend
 =========================
 
 Backend companion to the **kormiDotHRM** Flutter application.
+
+External services
+-----------------
+
+This module works entirely on your own server and needs no external service.
+
+One optional feature does use one: **push notifications**. Turn it on and you
+supply your own Firebase project (Google). From then on, when the app raises a
+notification, its title and text and the receiving phone's Firebase
+registration token are sent to Google so the message can be delivered. They go
+to *your* Firebase project, signed with *your* service account — never to DOT
+BD Solutions and never to another company. No employee names, attendance or
+salary data is sent. The feature is off until you enable it and paste your own
+credentials, and with it off the app still shows the same notifications while
+it is open.
 
 Two audiences, two data paths
 -----------------------------
@@ -61,6 +79,7 @@ Support
     'depends': ['base', 'web', 'mail', 'hr', 'hr_attendance', 'hr_holidays'],
     'data': [
         'security/kormi_security.xml',
+        'data/kormi_push_cron.xml',
         'views/kormi_config_views.xml',
         'views/kormi_access_grant_views.xml',
         'views/kormi_site_views.xml',

@@ -1,0 +1,35 @@
+.o_metal_kiosk {
+    background-color: $o-webclient-background-color;
+
+    .o_metal_columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+        gap: 1rem;
+        align-items: start;
+    }
+
+    .o_metal_wide {
+        grid-column: span 2;
+
+        @include media-breakpoint-down(md) {
+            grid-column: span 1;
+        }
+    }
+
+    .o_metal_card {
+        cursor: pointer;
+        border-left: 4px solid $border-color;
+
+        &:hover {
+            box-shadow: $box-shadow-sm;
+        }
+
+        &.o_metal_ready {
+            border-left-color: $success;
+        }
+
+        &.o_metal_short {
+            border-left-color: $warning;
+        }
+    }
+}

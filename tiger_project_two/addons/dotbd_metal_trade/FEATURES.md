@@ -1,0 +1,115 @@
+# Features — Metal Trade (`dotbd_metal_trade`)
+
+Everything the module adds, grouped by area. See `HOW_TO_USE.md` for the step-by-step guide with real
+numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
+
+## 1. Coils, pieces and kg
+
+- **Forms** (`metal.product.form`): one product can exist as a Mother Coil, a Coil and a Piece at the same
+  time, each with its own nominal (typical) weight. kg stays the only stock unit; the form + count sit next
+  to it on every line.
+- Coil/Piece and the count on quotations, purchase orders, receipts, deliveries, invoices and their PDFs.
+  A coil line and a piece line of the same product never merge.
+- Stock report **per form**: on hand, free to use, incoming, outgoing and forecasted — by product,
+  warehouse, lot and location (*Coil & Piece Stock*, *Stock by Lot and Form*, plus columns added to the
+  standard Stock / Locations / Moves History / Moves Analysis reports).
+- **Piece weight range**: a min and max weight per piece on the form. The sale line shows the allowed total
+  weight, warns while typing, and refuses to save outside it; delivery and internal transfer validation
+  check it again with the real typed weight.
+- **Short code**: the product's own Internal Reference, made unique per company, with a **Generate** button
+  and a per-category prefix (e.g. SS0001), plus a mass action on the product list.
+
+## 2. Cutting (Processing Orders)
+
+- **Processing Order**: cut a mother coil into smaller coils and pieces in one screen — outputs, wastage,
+  and what is left on the coil, without the Manufacturing app.
+- Cost moves with the weight; the lot and its Letter of Credit stay on every output.
+- **Wastage**, chosen per cutting: written off as standard Odoo Scrap, kept as a sellable scrap product in
+  stock, or folded into the cost of the good output. A company default is set once in Settings.
+- **Leftover coil**: the remainder of a partly cut mother coil moves to its own form, so mother / cut /
+  leftover coils are counted separately.
+- A dedicated, simple **Factory app** (Cutting + Coil & Piece Stock) for the cutting floor.
+
+## 3. Letters of Credit and purchasing
+
+- LC as its own document: bank, beneficiary, amount, margin, dates, states draft → opened → received →
+  closed. Purchase orders link to it; received goods get a lot named after the LC automatically.
+- **Shipments** (`metal.lc.shipment`): one LC can arrive in several shipments, each with its own B/L,
+  ETD/ETA, receipts, lots and costs — so one shipment's duty never lands on another shipment's goods.
+- **Import cost types** are your own records (duty, clearing agent, bank charges…), not fixed fields.
+  Each says whether it adds to the goods, is a security deposit, and how it is split.
+- **Costing**: one click ("Put Costs in the Goods") turns confirmed charges into a standard landed cost,
+  split **by LC invoice value** — the same math as a manual costing sheet — even when the receipt was
+  valued differently. Recoverable charges and the margin never enter stock value.
+- **Margin as a deposit**: followed separately from the goods cost, with Settlement and Refund tracking and
+  a "refund verified" check (never silently assumed correct).
+- **Packing list** received coil by coil: enter the supplier's list (size, weight, label, container…);
+  receiving a coil turns its label into its own stock lot with its real weight; the last coil validates the
+  receipt automatically. A label can never be reused.
+- **Profit per LC / per shipment**: purchased, received, cut, wasted, sold and returned weight; revenue,
+  cost of goods sold, gross profit, margin %; what is still in stock and its value — live while the LC is
+  still open.
+- **Close wizard**: blocks closing while a shipment is uncosted or costs are still pending, and asks you to
+  confirm an unverified refund; prints a reconciliation PDF.
+- **Optional accounting entries for LC charges** (off by default): once switched on and the accounts are
+  mapped, confirming a charge books it, the landed cost clears it into stock value, and the LC gets "Book
+  Settlement" / "Book Refund" buttons for the margin.
+
+## 4. Sales, due and stock visibility
+
+- Quotation and delivery lines show **where the stock is**, e.g. *Main: 1,990 kg (8 Coil · 50 Piece)*.
+- **Customer due**: previous due, overdue amount and unused advance shown on screen; printed quotations,
+  pro-formas and invoices list the customer's unpaid earlier invoices, then previous due, this document and
+  total due.
+- **Stock from another warehouse**: when a delivery is short, one button brings the missing stock over or
+  ships it directly from the other warehouse on the same order.
+- **Short delivery without a backorder**, then **Match Order to Delivered** — reduces the order to what
+  really left, keeping the agreed price rather than recalculating from the price list.
+- **Return adjustment**: after a customer return, choose exchange or credit note in one step.
+- **Sales kiosk** (late / today / coming deliveries, with weight, counts, payment state, due) and
+  **Inventory kiosk** (today's deliveries with a stock check, transfers, receipts, returns, cuttings).
+
+## 5. Demand and forecasting
+
+- **Order query** (`metal.order.query`): a cart of products for one customer, showing free stock and
+  shortage **per location**. Four actions, each behind one customer-lookup window (search by name or
+  mobile, or create): quote available stock, quote the full demand, make a pre-order, or just record the
+  demand and walk away.
+- **Demand not served** (`metal.demand.shortage`): every kg you could not give a customer — from a short
+  delivery or from the order query — is recorded with product, form, customer, salesperson, warehouse and
+  reason, with list/pivot/graph views and an **Excel export**.
+- **Demand requests and market demand**: requests from direct customers, competitors, traders and agents
+  for the same product and the same end customer are joined into one real demand, so three parties asking
+  for 1,000 kg stays 1,000 kg of underlying demand (not 3,000 of noise).
+- **LC planning report**: per product, confirmed vs potential demand against current stock and goods
+  already on order, with a suggested review (buy / watch / covered) and a PDF.
+- **KPI dashboard**: unique market demand, request count, unique end customers, direct vs competitor
+  demand, duplicate/linked requests, unverified requests, unfulfilled demand, sales against demand, demand
+  not served, delivered weight and active low-stock alerts — every tile opens the records behind it.
+
+## 6. Operations
+
+- **Weighbridge ticket**: gross and tare weight with their times, computed net weight, optional link to a
+  receipt/delivery with a scale-vs-transfer difference, vehicle, buyer/seller, charge, handler, remark.
+  Prints one PDF with two copies side by side ("For Keeping" / "For Submission").
+- **Low-stock alerts**: set a minimum (kg and/or count) per product or category, optionally per form, per
+  warehouse or per one location (e.g. the factory floor, or a specific godown). The named people are told
+  once when free stock drops below the minimum — not on every check — and again only after it recovers.
+- **Delivery report**: kg and coil/piece counts delivered, per warehouse, per store (location) or both,
+  with customer returns counted negative; list, pivot and graph views.
+
+## 7. Access, multi-company and setup
+
+- **One access right per feature** (Letters of Credit, Coil Processing, Sales/Inventory Kiosk, Customer
+  Due, Stock from Other Warehouse, Return Adjustment, Match Order to Delivered, Count Adjustments, Order
+  Query & Demand Report, Weighbridge, Low Stock Alerts) — all on by default for every internal user;
+  switching one off hides the button/menu **and** the server refuses the action.
+- **Multi-company / branch aware**: stock stays strictly per company; a head-office LC can be shared with
+  its branches; every own model enforces company rules.
+- Settings page: wastage default, previous-due printing, LC accounting switch, new-user defaults, one-click
+  "give every feature to all users".
+- **Load Demo Data** wizard to see a finished example story in a couple of clicks.
+
+---
+Checked by `tools/run_tests.sh tests` (172 tests, 0 failed, 0 errors) and `tools/run_walkthrough.sh`
+(114 checks, 0 failed) as of 2026-09-23.

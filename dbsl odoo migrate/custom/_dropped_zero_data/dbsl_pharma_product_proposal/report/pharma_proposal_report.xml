@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--purchase requisition report-->
+    <record id="action_report_purchase_requisition" model="ir.actions.report">
+        <field name="name">Pharma Product Proposal Report</field>
+        <field name="model">pharma.product.proposal</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dbsl_pharma_product_proposal.report_purchase_requisition</field>
+        <field name="report_file">dbsl_pharma_product_proposal.report_purchase_requisition</field>
+    </record>
+</odoo>

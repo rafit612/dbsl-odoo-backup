@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="website_slides_external_video.LocalVideoUpload">
+        <div class="o_local_video_upload">
+            <input type="file" t-ref="this.fileInputRef" class="d-none"
+                   accept="video/mp4,video/webm,video/ogg,.mp4,.m4v,.webm,.ogv"
+                   t-on-change="this.onFileChange"/>
+
+            <button type="button" class="btn btn-secondary"
+                    t-on-click="this.onBrowse" t-att-disabled="this.state.uploading">
+                <i class="oi me-1" data-icon="upload"/>
+                <t t-if="this.uploadedName">Replace video file</t>
+                <t t-else="">Choose video file</t>
+            </button>
+
+            <div t-if="this.state.uploading" class="mt-2">
+                <div class="progress" style="height:18px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated"
+                         t-attf-style="width:{{ this.state.progress }}%;">
+                        <t t-out="this.state.progress"/>%
+                    </div>
+                </div>
+                <small class="text-muted">
+                    Uploading <t t-out="this.state.filename"/>&#8230;
+                </small>
+            </div>
+
+            <div t-if="!this.state.uploading and this.uploadedName" class="mt-2 text-success">
+                <i class="oi me-1" data-icon="check"/>Uploaded: <t t-out="this.uploadedName"/>
+            </div>
+
+            <div t-if="this.state.error" class="mt-2 text-danger">
+                <i class="oi me-1" data-icon="warning"/><t t-out="this.state.error"/>
+            </div>
+
+            <small class="d-block text-muted mt-2">
+                MP4, WebM or OGG only &#8212; those are the formats browsers can
+                play without conversion.
+            </small>
+        </div>
+    </t>
+
+</templates>

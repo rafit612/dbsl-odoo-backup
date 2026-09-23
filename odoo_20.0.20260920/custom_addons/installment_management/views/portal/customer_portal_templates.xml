@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Customer Search Form (Public Access) -->
+    <template id="portal_customer_search" name="Customer Search">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure installment-portal">
+                <div class="container mt-5 mb-5">
+                    <div class="row justify-content-center">
+                        <div class="col-md-8 col-lg-6 search-container">
+                            <div class="card search-card shadow-lg">
+                                <div class="card-header">
+                                    <h3><i class="oi" data-icon="description"></i> Customer Installment Portal</h3>
+                                    <p>Enter your registered mobile number to access your installment plans</p>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Error Message -->
+                                    <t t-if="error">
+                                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                            <t t-out="error"/>
+                                            <button type="button" class="btn-close" data-bs-dismiss="alert"/>
+                                        </div>
+                                    </t>
+
+                                    <form method="post" action="/my/installments">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                        <!-- Search Input -->
+                                        <div class="mb-4 search-input-group">
+                                            <label for="customer_search" class="form-label fw-bold">Mobile Number:</label>
+                                            <input type="text" class="form-control"
+                                                   id="customer_search" name="customer_search"
+                                                   placeholder="Enter your registered mobile number (e.g., 01712345678)"
+                                                   required="required"/>
+                                            <small class="d-block mt-2">
+                                                Example: 01712345678, 01812345678
+                                            </small>
+                                        </div>
+
+                                        <!-- Submit Button -->
+                                        <div class="d-grid">
+                                            <button type="submit" class="btn btn-primary search-submit-btn">
+                                                <i class="oi" data-icon="search"></i> Access My Installment Plans
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                    <!-- Info Section -->
+                                    <div class="info-section">
+                                        <h6><i class="oi" data-icon="info"/> What You Can Access:</h6>
+                                        <ul>
+                                            <li><strong>All Installment Plans:</strong> View all your active and completed plans</li>
+                                            <li><strong>Payment Schedule:</strong> See complete payment schedule with due dates</li>
+                                            <li><strong>Payment History:</strong> Track all paid and pending installments</li>
+                                            <li><strong>Download Reports:</strong> Get PDF reports of your plans</li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- Quick Link -->
+                                    <div class="text-center mt-4">
+                                        <a href="/installment/check" class="btn btn-secondary btn-sm">
+                                            <i class="oi" data-icon="arrow_back"></i> Back to Main Lookup
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Customer Installments List -->
+    <template id="portal_my_installments" name="My Installments">
+        <t t-call="portal.portal_layout" breadcrumbs_searchbar="True">
+
+            <t t-call="portal.portal_searchbar" title.translate="My Installment Plans"/>
+
+            <div class="container mt-4">
+                <!-- Error Message -->
+                <t t-if="request.params.get('error')">
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <t t-if="request.params.get('error') == 'not_found'">
+                            Installment plan not found or you don't have access.
+                        </t>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"/>
+                    </div>
+                </t>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">My Installment Plans</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                            <t t-foreach="plans" t-as="plan">
+                                <div class="col">
+                                    <div class="card h-100">
+                                        <div class="card-header">
+                                            <h6 class="mb-0"><t t-out="plan.name"/></h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="mb-2">
+                                                <strong>Total Amount:</strong>
+                                                <span class="text-primary">৳<t t-out="'{:,}'.format(int(plan.total_amount))"/></span>
+                                            </p>
+                                            <p class="mb-2">
+                                                <strong>Down Payment:</strong>
+                                                ৳<t t-out="'{:,}'.format(int(plan.down_payment))"/>
+                                            </p>
+                                            <p class="mb-2">
+                                                <strong>Financed Amount:</strong>
+                                                <span class="text-danger">৳<t t-out="'{:,}'.format(int(plan.financed_amount))"/></span>
+                                            </p>
+                                            <p class="mb-2">
+                                                <strong>Duration:</strong> <t t-out="plan.installment_months"/> months
+                                            </p>
+                                            <p class="mb-2">
+                                                <strong>Status:</strong>
+                                                <span t-if="plan.state == 'confirmed'" class="custom-badge badge-primary">Confirmed</span>
+                                                <span t-elif="plan.state == 'in_progress'" class="custom-badge badge-info">In Progress</span>
+                                                <span t-else="" class="custom-badge badge-success">Closed</span>
+                                            </p>
+                                        </div>
+                                        <div class="card-footer">
+                                            <a t-attf-href="/my/installment/{{plan.id}}?customer_search={{customer_search}}" class="btn btn-primary btn-sm w-100">
+                                                <i class="oi" data-icon="visibility"/> View Details
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                            <t t-if="not plans">
+                                <div class="col-12">
+                                    <div class="alert alert-info text-center">
+                                        You don't have any installment plans yet.
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Pager -->
+                        <t t-if="pager">
+                            <t t-call="portal.pager"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Installment Plan Detail -->
+    <template id="portal_installment_detail" name="Installment Plan Detail">
+        <t t-call="portal.portal_layout" breadcrumbs_searchbar="True">
+
+            <t t-call="portal.portal_searchbar" title.translate="Installment Plan Details"/>
+
+            <div class="container mt-4">
+                <!-- Plan Header -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Plan: <t t-out="plan.name"/></h5>
+                        <a t-attf-href="/my/installment/{{plan.id}}/print?customer_search={{customer_search}}" class="btn btn-primary btn-sm">
+                            <i class="oi" data-icon="download"/> Download Report
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-section-modern">
+                                    <h6>Customer Information</h6>
+                                    <p><strong>Name:</strong> <t t-out="plan.partner_id.name"/></p>
+                                    <p><strong>Mobile:</strong> <t t-out="plan.partner_id.phone or 'N/A'"/></p>
+                                    <p><strong>Email:</strong> <t t-out="plan.partner_id.email or 'N/A'"/></p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="info-section-modern">
+                                    <h6>Plan Information</h6>
+                                    <p><strong>Created Date:</strong> <t t-out="plan.create_date.strftime('%Y-%m-%d') if plan.create_date else 'N/A'"/></p>
+                                    <p><strong>Duration:</strong> <t t-out="plan.installment_months"/> months</p>
+                                    <p><strong>Interest Rate:</strong> <t t-out="plan.interest_rate"/>%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Summary -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <small>Total Amount</small>
+                            <div class="stat-value text-primary">৳<t t-out="'{:,}'.format(int(plan.total_amount))"/></div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <small>Paid Amount</small>
+                            <div class="stat-value text-success">৳<t t-out="'{:,}'.format(int(total_paid))"/></div>
+                            <div class="stat-label"><t t-out="paid_count"/> installments</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <small>Due Amount</small>
+                            <div class="stat-value text-danger">৳<t t-out="'{:,}'.format(int(total_due))"/></div>
+                            <div class="stat-label"><t t-out="due_count"/> installments</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <small>Payment Progress</small>
+                            <div class="stat-value text-info"><t t-out="int((paid_count/(paid_count+due_count))*100) if (paid_count+due_count) > 0 else 0"/>%</div>
+                            <div class="custom-progress mt-2">
+                                <div class="progress-bar" role="progressbar"
+                                     t-att-style="'width: ' + str(int((paid_count/(paid_count+due_count))*100) if (paid_count+due_count) > 0 else 0) + '%'"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Products</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="payment-structure-table">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Quantity</th>
+                                        <th>Price</th>
+                                        <th>Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="plan.product_line_ids" t-as="line">
+                                        <tr>
+                                            <td><t t-out="line.product_id.name"/></td>
+                                            <td><t t-out="line.quantity"/></td>
+                                            <td>৳<t t-out="'{:,}'.format(int(line.price_unit))"/></td>
+                                            <td>৳<t t-out="'{:,}'.format(int(line.price_subtotal))"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Schedule -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Payment Schedule</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="payment-structure-table">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Due Date</th>
+                                        <th>Principal</th>
+                                        <th>Interest</th>
+                                        <th>Total Amount</th>
+                                        <th>Paid Date</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="schedules" t-as="schedule">
+                                        <tr t-att-class="'table-success' if schedule.state == 'paid' else ('table-danger' if schedule.state == 'overdue' else '')">
+                                            <td><t t-out="schedule.installment_number"/></td>
+                                            <td><t t-out="schedule.due_date.strftime('%Y-%m-%d')"/></td>
+                                            <td>৳<t t-out="'{:,}'.format(int(schedule.principal_amount))"/></td>
+                                            <td>৳<t t-out="'{:,}'.format(int(schedule.interest_amount))"/></td>
+                                            <td class="fw-bold">৳<t t-out="'{:,}'.format(int(schedule.amount))"/></td>
+                                            <td><t t-out="schedule.paid_date.strftime('%Y-%m-%d') if schedule.paid_date else '-'"/></td>
+                                            <td>
+                                                <span t-if="schedule.state == 'paid'" class="custom-badge badge-success"><i class="oi" data-icon="check"></i>Paid</span>
+                                                <span t-elif="schedule.state == 'overdue'" class="custom-badge badge-danger"><i class="oi" data-icon="warning"></i>Overdue</span>
+                                                <span t-else="" class="custom-badge badge-warning"><i class="oi" data-icon="schedule"></i>Pending</span>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Dashboard Template (Main entry point) -->
+    <template id="commission_dashboard_template" name="Commission Dashboard">
+        <t t-call="portal.portal_layout">
+            <div id="commission_dashboard_root" class="container-fluid"/>
+        </t>
+    </template>
+
+</odoo>

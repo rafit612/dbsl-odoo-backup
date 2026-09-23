@@ -176,4 +176,94 @@
             <p>Use it for opening counts or after a physical count. The weight is not changed.</p>
         </field>
     </record>
+
+    <!-- ============================================================ Delivery report (C4) -->
+    <record id="view_metal_delivery_report_list" model="ir.ui.view">
+        <field name="name">metal.delivery.report.list</field>
+        <field name="model">metal.delivery.report</field>
+        <field name="arch" type="xml">
+            <list string="Deliveries" create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="picking_id"/>
+                <field name="order_id" optional="show"/>
+                <field name="partner_id"/>
+                <field name="warehouse_id"/>
+                <field name="location_id" optional="show"/>
+                <field name="product_id"/>
+                <field name="lot_id" optional="hide"/>
+                <field name="count_uom_id"/>
+                <field name="count_qty" sum="Coils/Pieces"/>
+                <field name="weight_qty" sum="Weight"/>
+                <field name="kind" optional="hide"/>
+                <field name="user_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_delivery_report_pivot" model="ir.ui.view">
+        <field name="name">metal.delivery.report.pivot</field>
+        <field name="model">metal.delivery.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Deliveries" sample="1">
+                <field name="warehouse_id" type="row"/>
+                <field name="count_uom_id" type="col"/>
+                <field name="weight_qty" type="measure"/>
+                <field name="count_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_delivery_report_graph" model="ir.ui.view">
+        <field name="name">metal.delivery.report.graph</field>
+        <field name="model">metal.delivery.report</field>
+        <field name="arch" type="xml">
+            <graph string="Deliveries" type="bar" stacked="1" sample="1">
+                <field name="date" interval="month"/>
+                <field name="warehouse_id"/>
+                <field name="weight_qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_metal_delivery_report_search" model="ir.ui.view">
+        <field name="name">metal.delivery.report.search</field>
+        <field name="model">metal.delivery.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id" filter_domain="['|', ('product_id', 'ilike', self), ('product_id.default_code', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="warehouse_id"/>
+                <field name="location_id"/>
+                <field name="picking_id"/>
+                <field name="order_id"/>
+                <filter name="deliveries" string="Deliveries" domain="[('kind', '=', 'delivery')]"/>
+                <filter name="returns" string="Returns" domain="[('kind', '=', 'return')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="group_store" string="Store" context="{'group_by': 'location_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_category" string="Product Category" context="{'group_by': 'categ_id'}"/>
+                    <filter name="group_form" string="Form" context="{'group_by': 'count_uom_id'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_salesperson" string="Salesperson" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_delivery_report" model="ir.actions.act_window">
+        <field name="name">Delivery Report</field>
+        <field name="res_model">metal.delivery.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_deliveries': 1, 'search_default_returns': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">Nothing delivered yet</p>
+            <p>Weight and coils/pieces delivered per warehouse, per store or both. Customer returns count negative.
+               Group by Warehouse, then Store, to see both at once.</p>
+        </field>
+    </record>
 </odoo>

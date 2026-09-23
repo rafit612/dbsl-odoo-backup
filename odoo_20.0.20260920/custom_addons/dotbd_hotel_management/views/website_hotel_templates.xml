@@ -1,0 +1,1204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ================= Shared search form ================= -->
+    <template id="website_hotel_search_form" name="Hotel Availability Search">
+        <!--
+            Two layouts share this one form. In a full-width container (the
+            homepage, the availability page) the fields sit in a row. Wedged
+            into the narrow sidebar card on a room detail page, that same
+            "col-md-3" grid still thinks it has a whole viewport to work with
+            — Bootstrap's breakpoints key off the viewport, not the container
+            — and five fields fighting for ~300px squeeze the Search button
+            down to one letter per line. `compact` switches every field to
+            "col-12" so they stack instead of fighting for room.
+        -->
+        <t t-set="field_col" t-value="'col-12' if compact else 'col-6 col-md-3'"/>
+        <t t-set="select_col" t-value="'col-6' if compact else 'col-6 col-md-2'"/>
+        <form action="/hotel/availability" method="get"
+              t-attf-class="o_hotel_search card p-3 #{'o_hotel_search_compact' if compact else ''}">
+            <input type="hidden" name="property_id" t-att-value="hotel_property.id"/>
+            <input t-if="calendar_room_type_id" type="hidden" class="o_hotel_calendar_room_type_id"
+                   t-att-value="calendar_room_type_id"/>
+            <div class="row g-2 align-items-end">
+                <div t-att-class="field_col">
+                    <label class="form-label small text-muted" for="date_from">Arrival</label>
+                    <input type="date" class="form-control o_hotel_date_input" id="date_from" name="date_from"
+                           t-att-value="date_from and date_from.strftime('%Y-%m-%d')"
+                           t-att-min="today.strftime('%Y-%m-%d')" required="required" autocomplete="off"/>
+                </div>
+                <div t-att-class="field_col">
+                    <label class="form-label small text-muted" for="date_to">Departure</label>
+                    <input type="date" class="form-control o_hotel_date_input" id="date_to" name="date_to"
+                           t-att-value="date_to and date_to.strftime('%Y-%m-%d')"
+                           t-att-min="today.strftime('%Y-%m-%d')" required="required" autocomplete="off"/>
+                </div>
+                <div t-att-class="select_col">
+                    <label class="form-label small text-muted" for="adults">Adults</label>
+                    <select class="form-select" id="adults" name="adults">
+                        <t t-foreach="range(1, 11)" t-as="n">
+                            <option t-att-value="n"
+                                    t-att-selected="'selected' if n == (adults or 2) else None">
+                                <t t-out="n"/>
+                            </option>
+                        </t>
+                    </select>
+                </div>
+                <div t-att-class="select_col">
+                    <label class="form-label small text-muted" for="children">Children</label>
+                    <select class="form-select" id="children" name="children">
+                        <t t-foreach="range(0, 7)" t-as="n">
+                            <option t-att-value="n"
+                                    t-att-selected="'selected' if n == (children or 0) else None">
+                                <t t-out="n"/>
+                            </option>
+                        </t>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="oi" data-icon="search"></i> Search
+                    </button>
+                </div>
+            </div>
+        </form>
+    </template>
+
+    <!-- ================= Landing ================= -->
+    <template id="website_hotel_home" name="Hotel">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="container py-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h1 class="mb-0"><t t-out="hotel_property.name"/></h1>
+                        <div t-if="len(properties) &gt; 1">
+                            <form action="/hotel" method="get" class="d-flex gap-2">
+                                <select name="property_id" class="form-select form-select-sm">
+                                    <option t-foreach="properties" t-as="p" t-att-value="p.id"
+                                            t-att-selected="'selected' if p.id == hotel_property.id else None">
+                                        <t t-out="p.name"/>
+                                    </option>
+                                </select>
+                                <button class="btn btn-sm btn-secondary" type="submit">Go</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <t t-call="dotbd_hotel_management.website_hotel_search_form"/>
+
+                    <div t-if="hotel_property.video_embed_url or hotel_property.video_url"
+                         class="mt-4" style="max-width:800px;">
+                        <t t-call="dotbd_hotel_management.website_video_embed"
+                           video_embed_url="hotel_property.video_embed_url"
+                           video_url="hotel_property.video_url"/>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-lg-8">
+                            <h3>Our Rooms</h3>
+                            <div class="row g-3">
+                                <div class="col-md-6" t-foreach="room_types" t-as="rt">
+                                    <div class="card h-100">
+                                        <img t-if="rt.image_1920" class="card-img-top"
+                                             t-attf-src="/web/image/hotel.room.type/#{rt.id}/image_1920/600x360"
+                                             style="object-fit:cover;height:180px;"
+                                             t-att-alt="rt.name"/>
+                                        <div class="card-body">
+                                            <h5 class="card-title"><t t-out="rt.name"/></h5>
+                                            <p class="text-muted small mb-2" t-if="rt.short_description">
+                                                <t t-out="rt.short_description"/>
+                                            </p>
+                                            <div class="small text-muted mb-2">
+                                                <span t-if="rt.bed_summary"><t t-out="rt.bed_summary"/> &#183; </span>
+                                                <t t-out="rt.base_adults"/> adults included
+                                                <span t-if="rt.max_adults &gt; rt.base_adults">
+                                                    , up to <t t-out="rt.max_adults"/>
+                                                </span>
+                                            </div>
+                                            <div t-if="not rt.is_couple_friendly"
+                                                 class="badge text-bg-warning mb-2">
+                                                Twin beds, not intended for couples
+                                            </div>
+                                            <div class="fs-5">
+                                                <span t-field="rt.rack_rate"
+                                                      t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                                <span class="text-muted fs-6"> / night</span>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer bg-transparent">
+                                            <a t-attf-href="/hotel/room/#{rt.id}"
+                                               class="btn btn-sm btn-outline-primary">Details</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <p t-if="not room_types" class="text-muted">
+                                No rooms are published yet.
+                            </p>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <h3 t-if="packages">Packages</h3>
+                            <div class="card mb-3" t-foreach="packages" t-as="pkg">
+                                <div class="card-body">
+                                    <h6 class="card-title"><t t-out="pkg.name"/></h6>
+                                    <p class="small text-muted mb-2" t-if="pkg.short_description">
+                                        <t t-out="pkg.short_description"/>
+                                    </p>
+                                    <ul class="small mb-0 ps-3">
+                                        <li t-foreach="pkg.line_ids" t-as="inc">
+                                            <t t-out="inc.name"/>
+                                            <span t-if="inc.discount_percent &gt;= 100"
+                                                  class="text-success">(complimentary)</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <div class="card-body small">
+                                    <h6>Good to Know</h6>
+                                    <div>
+                                        Check in from
+                                        <strong t-field="hotel_property.checkin_time"
+                                                t-options='{"widget": "float_time"}'/>,
+                                        check out by
+                                        <strong t-field="hotel_property.checkout_time"
+                                                t-options='{"widget": "float_time"}'/>.
+                                    </div>
+                                    <div class="mt-2">
+                                        <strong t-out="int(hotel_property.deposit_percent)"/>%
+                                        advance confirms your booking. The balance
+                                        is payable on arrival.
+                                    </div>
+                                    <div class="mt-2">
+                                        Children under
+                                        <strong t-out="hotel_property.child_free_age_limit"/>
+                                        stay free.
+                                    </div>
+                                    <div class="mt-3">
+                                        <a href="/hotel/find">Find your reservation</a>
+                                    </div>
+                                    <div class="mt-2">
+                                        <a href="/hotel/cancel">Cancel an existing booking</a>
+                                    </div>
+                                    <div class="mt-2">
+                                        <a href="/hotel/corporate">Booking for a group or company?</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section t-if="hotel_property.website_sell_spa or hotel_property.website_sell_activities"
+                         class="container pb-5">
+                    <h3>Also at the Resort</h3>
+                    <div class="row g-3">
+                        <div t-if="hotel_property.website_sell_spa" class="col-md-6">
+                            <a href="/spa" class="card h-100 text-decoration-none">
+                                <div class="card-body d-flex align-items-center gap-3">
+                                    <i class="oi oi-2x text-primary" data-icon="eco"></i>
+                                    <div>
+                                        <h5 class="mb-1 text-body">Spa &amp; Wellness</h5>
+                                        <p class="text-muted small mb-0">
+                                            Massages, facials and body treatments.
+                                        </p>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        <div t-if="hotel_property.website_sell_activities" class="col-md-6">
+                            <a href="/activities" class="card h-100 text-decoration-none">
+                                <div class="card-body d-flex align-items-center gap-3">
+                                    <i class="oi oi-2x text-primary" data-icon="confirmation_number"></i>
+                                    <div>
+                                        <h5 class="mb-1 text-body">Activities &amp; Rides</h5>
+                                        <p class="text-muted small mb-0">
+                                            Water park, kayaking, boat rides and more.
+                                        </p>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Availability results ================= -->
+    <template id="website_hotel_availability" name="Availability">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-4">
+                    <h1>Availability</h1>
+                    <t t-call="dotbd_hotel_management.website_hotel_search_form"/>
+
+                    <div t-if="error" class="alert alert-warning mt-3" role="alert">
+                        <t t-out="error"/>
+                    </div>
+
+                    <t t-if="not error">
+                        <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+                            <h4 class="mb-0">
+                                <t t-out="nights"/> night<t t-if="nights != 1">s</t>,
+                                <t t-out="adults"/> adult<t t-if="adults != 1">s</t>
+                                <t t-if="children">
+                                    and <t t-out="children"/> child<t t-if="children != 1">ren</t>
+                                </t>
+                            </h4>
+                            <span class="text-muted small">
+                                <t t-out="date_from"/> to <t t-out="date_to"/>
+                            </span>
+                        </div>
+
+                        <div t-if="not results" class="alert alert-info" role="alert">
+                            <strong>Nothing available for those dates.</strong>
+                            Try shifting the dates by a day, or reducing the
+                            number of guests per room. You are welcome to call
+                            us: we can sometimes split a party across two rooms.
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12" t-foreach="results" t-as="r">
+                                <div class="card">
+                                    <div class="row g-0">
+                                        <div class="col-md-3">
+                                            <img t-if="r['room_type'].image_1920"
+                                                 t-attf-src="/web/image/hotel.room.type/#{r['room_type'].id}/image_1920/400x300"
+                                                 class="img-fluid rounded-start h-100"
+                                                 style="object-fit:cover;"
+                                                 t-att-alt="r['room_type'].name"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="card-body">
+                                                <h5 class="card-title mb-1">
+                                                    <t t-out="r['room_type'].name"/>
+                                                </h5>
+                                                <div class="small text-muted mb-2">
+                                                    <span t-if="r['room_type'].bed_summary">
+                                                        <t t-out="r['room_type'].bed_summary"/> &#183;
+                                                    </span>
+                                                    <t t-out="r['room_type'].base_adults"/> adults included
+                                                    &#183; <t t-out="r['available']"/> left
+                                                </div>
+                                                <div t-if="r['offer_names']" class="mb-2">
+                                                    <span class="badge text-bg-success me-1"
+                                                          t-foreach="r['offer_names']" t-as="offer">
+                                                        <t t-out="offer"/>
+                                                    </span>
+                                                </div>
+                                                <div t-if="r['room_type'].amenity_ids" class="small mb-2">
+                                                    <span class="me-2" t-foreach="r['room_type'].amenity_ids" t-as="am">
+                                                        <i t-if="am.icon" class="oi" t-att-data-icon="am.icon"></i>
+                                                        <t t-out="am.name"/>
+                                                    </span>
+                                                </div>
+
+                                                <!--
+                                                    The nightly breakdown, shown
+                                                    rather than averaged. A stay
+                                                    that crosses a weekday and a
+                                                    weekend really costs two
+                                                    figures, and a guest who can
+                                                    see them does not have to
+                                                    ring up and ask.
+                                                -->
+                                                <details t-if="r['night_count'] &gt; 1" class="small">
+                                                    <summary class="text-muted">Rate per night</summary>
+                                                    <table class="table table-sm mt-2 mb-0">
+                                                        <tr t-foreach="r['nights']" t-as="n">
+                                                            <td><t t-out="n['date']"/></td>
+                                                            <td class="text-end">
+                                                                <span t-out="n['price_unit']"
+                                                                      t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </details>
+
+                                                <div t-if="r['extra_adults']" class="small text-muted mt-2">
+                                                    Includes
+                                                    <t t-out="r['extra_adults']"/> extra adult charge
+                                                    <span t-if="r['room_type'].extra_adult_includes">
+                                                        (<t t-out="r['room_type'].extra_adult_includes"/>)
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="card-body text-md-end">
+                                                <div t-if="r['saving']" class="text-muted small">
+                                                    <s>
+                                                        <span t-out="r['rack_total']"
+                                                              t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                                    </s>
+                                                </div>
+                                                <div class="fs-4 fw-semibold">
+                                                    <span t-out="r['grand_total']"
+                                                          t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                                </div>
+                                                <div class="text-muted small mb-2">
+                                                    total for <t t-out="r['night_count']"/> night<t t-if="r['night_count'] != 1">s</t>
+                                                </div>
+                                                <div t-if="r['saving']" class="badge text-bg-success mb-2">
+                                                    You save
+                                                    <span t-out="r['saving']"
+                                                          t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                                </div>
+
+                                                <form action="/hotel/book" method="get">
+                                                    <input type="hidden" name="room_type_id"
+                                                           t-att-value="r['room_type'].id"/>
+                                                    <input type="hidden" name="date_from"
+                                                           t-att-value="date_from.strftime('%Y-%m-%d')"/>
+                                                    <input type="hidden" name="date_to"
+                                                           t-att-value="date_to.strftime('%Y-%m-%d')"/>
+                                                    <input type="hidden" name="adults" t-att-value="adults"/>
+                                                    <input type="hidden" name="children" t-att-value="children"/>
+                                                    <select t-if="r['packages']" name="package_id"
+                                                            class="form-select form-select-sm mb-2">
+                                                        <option value="">Room only</option>
+                                                        <option t-foreach="r['packages']" t-as="pkg"
+                                                                t-att-value="pkg.id">
+                                                            <t t-out="pkg.name"/>
+                                                        </option>
+                                                    </select>
+                                                    <button type="submit" class="btn btn-primary w-100">
+                                                        Book
+                                                    </button>
+                                                </form>
+                                                <a t-attf-href="/hotel/room/#{r['room_type'].id}?date_from=#{date_from}&amp;date_to=#{date_to}"
+                                                   class="small d-block mt-2">Room details</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Room detail ================= -->
+    <template id="website_hotel_room" name="Room Detail">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-4">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb small">
+                            <li class="breadcrumb-item"><a href="/hotel">Hotel</a></li>
+                            <li class="breadcrumb-item active"><t t-out="room_type.name"/></li>
+                        </ol>
+                    </nav>
+
+                    <div class="row">
+                        <div class="col-lg-8">
+                            <h1><t t-out="room_type.name"/></h1>
+
+                            <t t-call="dotbd_hotel_management.website_media_carousel"
+                               carousel_id="'room-media-%s' % room_type.id"
+                               slides="media_slides"/>
+
+                            <div t-if="room_type.website_description" class="mb-4">
+                                <t t-out="room_type.website_description"/>
+                            </div>
+
+                            <h4>The Room</h4>
+                            <table class="table table-sm">
+                                <tr t-if="room_type.bed_summary">
+                                    <td class="text-muted" style="width:35%">Beds</td>
+                                    <td t-out="room_type.bed_summary"/>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Adults included</td>
+                                    <td>
+                                        <t t-out="room_type.base_adults"/>
+                                        <span t-if="room_type.max_adults &gt; room_type.base_adults">
+                                            (up to <t t-out="room_type.max_adults"/> with an extra bed)
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr t-if="room_type.max_children">
+                                    <td class="text-muted">Children</td>
+                                    <td>up to <t t-out="room_type.max_children"/></td>
+                                </tr>
+                                <tr t-if="room_type.area_sqft">
+                                    <td class="text-muted">Area</td>
+                                    <td><t t-out="room_type.area_sqft"/> sq ft</td>
+                                </tr>
+                                <tr t-if="room_type.extra_adult_price">
+                                    <td class="text-muted">Extra adult</td>
+                                    <td>
+                                        <span t-field="room_type.extra_adult_price"
+                                              t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                        per night
+                                        <span t-if="room_type.extra_adult_includes" class="text-muted">
+                                            — <t t-out="room_type.extra_adult_includes"/>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr t-if="not room_type.is_couple_friendly">
+                                    <td class="text-muted">Note</td>
+                                    <td class="text-warning">
+                                        Twin beds. Not intended for couples.
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <h4 t-if="room_type.amenity_ids">Amenities</h4>
+                            <div class="row" t-if="room_type.amenity_ids">
+                                <div class="col-6 col-md-4 mb-2"
+                                     t-foreach="room_type.amenity_ids.filtered('website_visible')" t-as="am">
+                                    <i t-if="am.icon" class="oi me-2 text-muted" t-att-data-icon="am.icon"></i>
+                                    <i t-else="" class="oi me-2 text-muted" data-icon="check"></i>
+                                    <t t-out="am.name"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="card sticky-top" style="top:1rem;">
+                                <div class="card-body">
+                                    <div class="fs-4 mb-2">
+                                        <span t-field="room_type.rack_rate"
+                                              t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                        <span class="text-muted fs-6"> / night</span>
+                                    </div>
+
+                                    <t t-if="nights">
+                                        <table class="table table-sm small">
+                                            <tr t-foreach="nights" t-as="n">
+                                                <td><t t-out="n['date']"/></td>
+                                                <td class="text-end">
+                                                    <span t-out="n['price_unit']"
+                                                          t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                                </td>
+                                            </tr>
+                                            <tr class="border-top">
+                                                <td><strong>Total</strong></td>
+                                                <td class="text-end">
+                                                    <strong t-out="total"
+                                                            t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <div t-if="available == 0" class="alert alert-warning small">
+                                            Not available for those dates.
+                                        </div>
+                                        <div t-elif="available" class="text-muted small mb-2">
+                                            <t t-out="available"/> room(s) left.
+                                        </div>
+                                    </t>
+
+                                    <t t-call="dotbd_hotel_management.website_hotel_search_form"
+                                       compact="True" calendar_room_type_id="room_type.id"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Booking form ================= -->
+    <template id="website_hotel_book" name="Book">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-4">
+                    <h1>Complete Your Booking</h1>
+
+                    <div t-if="errors.get('availability')" class="alert alert-danger" role="alert">
+                        <t t-out="errors['availability']"/>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <form action="/hotel/book/submit" method="post" class="card p-3">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <input type="hidden" name="room_type_id" t-att-value="room_type.id"/>
+                                <input type="hidden" name="date_from" t-att-value="date_from.strftime('%Y-%m-%d')"/>
+                                <input type="hidden" name="date_to" t-att-value="date_to.strftime('%Y-%m-%d')"/>
+                                <input type="hidden" name="package_id" t-att-value="package.id if package else ''"/>
+
+                                <!--
+                                    The form is generated from the property's own
+                                    field configuration, because resorts genuinely
+                                    disagree about this: one wants a flight number
+                                    and a postcode, another wants a name and a
+                                    mobile. Same template, different rows.
+                                -->
+                                <div class="row g-3">
+                                    <t t-foreach="form_fields" t-as="fld">
+                                        <t t-set="key" t-value="fld.field_key"/>
+                                        <t t-set="val" t-value="values.get(key, '')"/>
+
+                                        <div t-attf-class="col-md-#{'12' if key in ('guest_address', 'remarks') else '6'}">
+                                            <label class="form-label" t-att-for="key">
+                                                <t t-out="fld.label"/>
+                                                <span t-if="fld.required" class="text-danger">*</span>
+                                            </label>
+
+                                            <t t-if="key == 'guest_country_id'">
+                                                <select class="form-select" t-att-id="key" t-att-name="key"
+                                                        t-att-required="'required' if fld.required else None">
+                                                    <option value="">—</option>
+                                                    <option t-foreach="countries" t-as="c" t-att-value="c.id"
+                                                            t-att-selected="'selected' if str(c.id) == str(val) else None">
+                                                        <t t-out="c.name"/>
+                                                    </option>
+                                                </select>
+                                            </t>
+                                            <t t-elif="key == 'remarks'">
+                                                <textarea class="form-control" rows="3"
+                                                          t-att-id="key" t-att-name="key"
+                                                          t-att-placeholder="fld.placeholder"
+                                                          t-att-required="'required' if fld.required else None"><t t-out="val"/></textarea>
+                                            </t>
+                                            <t t-elif="key in ('adults', 'children')">
+                                                <select class="form-select" t-att-id="key" t-att-name="key">
+                                                    <t t-set="lo" t-value="1 if key == 'adults' else 0"/>
+                                                    <t t-set="hi" t-value="room_type.max_adults if key == 'adults' else room_type.max_children"/>
+                                                    <t t-foreach="range(lo, (hi or 0) + 1)" t-as="n">
+                                                        <option t-att-value="n"
+                                                                t-att-selected="'selected' if n == (adults if key == 'adults' else children) else None">
+                                                            <t t-out="n"/>
+                                                        </option>
+                                                    </t>
+                                                </select>
+                                            </t>
+                                            <t t-elif="key == 'guest_dob'">
+                                                <input type="date" class="form-control"
+                                                       t-att-id="key" t-att-name="key" t-att-value="val"
+                                                       t-att-required="'required' if fld.required else None"/>
+                                            </t>
+                                            <t t-elif="key == 'guest_email'">
+                                                <input type="email" class="form-control"
+                                                       t-att-id="key" t-att-name="key" t-att-value="val"
+                                                       t-att-placeholder="fld.placeholder"
+                                                       t-att-required="'required' if fld.required else None"/>
+                                            </t>
+                                            <t t-else="">
+                                                <input type="text" class="form-control"
+                                                       t-att-id="key" t-att-name="key" t-att-value="val"
+                                                       t-att-placeholder="fld.placeholder"
+                                                       t-att-required="'required' if fld.required else None"/>
+                                            </t>
+
+                                            <div t-if="fld.help_text" class="form-text">
+                                                <t t-out="fld.help_text"/>
+                                            </div>
+                                            <div t-if="errors.get(key)" class="text-danger small">
+                                                <t t-out="errors[key]"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+
+                                <!--
+                                    Ages are asked for because the child policy
+                                    is banded by age. Without them a family is
+                                    either overcharged or undercharged, and the
+                                    argument happens at the desk.
+                                -->
+                                <div t-if="children" class="mt-3">
+                                    <label class="form-label">Age of each child <span class="text-danger">*</span></label>
+                                    <div class="row g-2">
+                                        <div class="col-4 col-md-2" t-foreach="range(children)" t-as="i">
+                                            <input type="number" min="0" max="17" class="form-control"
+                                                   t-attf-name="child_age_#{i}"
+                                                   t-attf-placeholder="Child #{i + 1}"
+                                                   t-att-value="values.get('child_age_%s' % i, '')"
+                                                   required="required"/>
+                                        </div>
+                                    </div>
+                                    <div class="form-text">
+                                        Children under
+                                        <t t-out="hotel_property.child_free_age_limit"/>
+                                        normally stay free.
+                                    </div>
+                                </div>
+
+                                <div t-if="hotel_property.terms_and_conditions" class="mt-3 small text-muted"
+                                     style="max-height:160px;overflow:auto;border:1px solid #eee;padding:.5rem;">
+                                    <t t-out="hotel_property.terms_and_conditions"/>
+                                </div>
+
+                                <div class="form-check mt-3">
+                                    <input class="form-check-input" type="checkbox" id="accept_terms"
+                                           name="accept_terms" required="required"/>
+                                    <label class="form-check-label small" for="accept_terms">
+                                        I have read and accept the terms and the
+                                        cancellation policy.
+                                    </label>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary mt-3">
+                                    Continue to Payment
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">Your Stay</h5>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td class="text-muted">Room</td>
+                                            <td><t t-out="room_type.name"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Check in</td>
+                                            <td>
+                                                <t t-out="date_from"/>,
+                                                <span t-field="hotel_property.checkin_time"
+                                                      t-options='{"widget": "float_time"}'/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Check out</td>
+                                            <td>
+                                                <t t-out="date_to"/>,
+                                                <span t-field="hotel_property.checkout_time"
+                                                      t-options='{"widget": "float_time"}'/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Nights</td>
+                                            <td><t t-out="len(nights)"/></td>
+                                        </tr>
+                                        <tr t-if="package">
+                                            <td class="text-muted">Package</td>
+                                            <td><t t-out="package.name"/></td>
+                                        </tr>
+                                    </table>
+
+                                    <h6>Rate per night</h6>
+                                    <table class="table table-sm small">
+                                        <tr t-foreach="nights" t-as="n">
+                                            <td><t t-out="n['date']"/></td>
+                                            <td class="text-end">
+                                                <span t-out="n['price_unit']"
+                                                      t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                        <tr class="border-top">
+                                            <td><strong>Room total</strong></td>
+                                            <td class="text-end">
+                                                <strong t-out="total"
+                                                        t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                    <div t-if="package and package.line_ids" class="mt-2">
+                                        <h6>Included</h6>
+                                        <ul class="small ps-3 mb-0">
+                                            <li t-foreach="package.line_ids" t-as="inc">
+                                                <t t-out="inc.name"/>
+                                                <span t-if="inc.discount_percent &gt;= 100"
+                                                      class="text-success">(complimentary)</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="alert alert-info small mt-3 mb-0">
+                                        <strong>
+                                            <t t-out="int(package.deposit_percent or hotel_property.deposit_percent)"/>%
+                                        </strong>
+                                        is payable now to confirm. The balance is
+                                        due on arrival. Extra adult, child and tax
+                                        amounts are confirmed on the next page.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Deposit payment ================= -->
+    <template id="website_hotel_pay" name="Pay Deposit">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-7">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h2>Almost There</h2>
+                                    <p class="text-muted">
+                                        Reservation <strong t-out="booking.name"/> is
+                                        held for you pending the advance. The rooms
+                                        are only reserved once it is paid.
+                                    </p>
+
+                                    <div t-if="error" class="alert alert-warning">
+                                        <t t-out="error"/>
+                                    </div>
+
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td class="text-muted">Guest</td>
+                                            <td t-out="booking.guest_name"/>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Stay</td>
+                                            <td>
+                                                <t t-out="booking.arrival_date"/> to
+                                                <t t-out="booking.departure_date"/>
+                                                (<t t-out="booking.nights"/> night<t t-if="booking.nights != 1">s</t>)
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Room</td>
+                                            <td t-out="booking.room_names"/>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Total</td>
+                                            <td>
+                                                <span t-field="booking.amount_total"
+                                                      t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                        <tr class="border-top">
+                                            <td><strong>Payable now</strong></td>
+                                            <td>
+                                                <strong t-field="booking.deposit_amount"
+                                                        t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Due on arrival</td>
+                                            <td>
+                                                <!-- Not booking.balance_due: before the advance is paid,
+                                                     that field is amount_total - amount_paid, and paid is
+                                                     still zero here, so it silently repeated the Total row.
+                                                     This is what remains once the advance below clears. -->
+                                                <span t-out="booking.amount_total - booking.deposit_amount"
+                                                      t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                    <a t-if="not error"
+                                       t-attf-href="/hotel/booking/#{booking.id}/deposit?access_token=#{access_token}"
+                                       class="btn btn-primary btn-lg w-100">
+                                        Pay the Advance
+                                    </a>
+
+                                    <p class="small text-muted mt-3 mb-0">
+                                        Keep the reference <strong t-out="booking.name"/>.
+                                        You will need it together with your mobile
+                                        number or email if you ever need to
+                                        <a href="/hotel/cancel">cancel</a>.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Confirmation ================= -->
+    <template id="website_hotel_confirmation" name="Booking Confirmed">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-7 text-center">
+                            <i t-attf-class="oi oi-4x mb-3 #{'text-success' if booking.state in ('confirmed', 'checked_in') else 'text-warning'}"
+                               t-attf-data-icon="#{'check_circle' if booking.state in ('confirmed', 'checked_in') else 'hourglass_bottom'}"></i>
+                            <h2>
+                                <t t-if="booking.state in ('confirmed', 'checked_in')">
+                                    Your booking is confirmed
+                                </t>
+                                <t t-elif="booking.state == 'pending_payment'">
+                                    Your room is held -- confirm to keep it
+                                </t>
+                                <t t-else="">
+                                    Thank you
+                                </t>
+                            </h2>
+                            <p class="lead">
+                                Reservation <strong t-out="booking.name"/>
+                            </p>
+                            <div t-if="booking.state == 'pending_payment'"
+                                 class="alert alert-warning text-start">
+                                <p class="mb-2">
+                                    Your room is held temporarily, until
+                                    <strong><span t-field="booking.hold_expires_at"/></strong>.
+                                    Confirm it by paying the deposit online, or
+                                    by calling or messaging us before then --
+                                    whichever comes first. If nobody confirms
+                                    it in time, the hold is released
+                                    automatically and the room goes back on
+                                    sale.
+                                </p>
+                                <p class="mb-0 small">
+                                    Already paid? Give it a few minutes and
+                                    refresh this page.
+                                </p>
+                            </div>
+                            <div t-if="booking.state == 'cancelled' and booking.hold_expired"
+                                 class="alert alert-secondary">
+                                This reservation was cancelled automatically
+                                because the deposit hold expired before
+                                payment arrived. Book again from
+                                <a href="/hotel">the hotel page</a> if the
+                                rooms are still what you want.
+                            </div>
+                            <table class="table table-sm text-start mt-4">
+                                <tr>
+                                    <td class="text-muted">Guest</td>
+                                    <td t-out="booking.guest_name"/>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Check in</td>
+                                    <td><span t-field="booking.arrival"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Check out</td>
+                                    <td><span t-field="booking.departure"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Room</td>
+                                    <td t-out="booking.room_names"/>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Paid</td>
+                                    <td>
+                                        <span t-field="booking.amount_paid"
+                                              t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Due on arrival</td>
+                                    <td>
+                                        <span t-field="booking.balance_due"
+                                              t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                    </td>
+                                </tr>
+                            </table>
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <a t-if="booking.state == 'pending_payment'"
+                                   t-attf-href="/hotel/booking/#{booking.id}/pay?access_token=#{access_token}"
+                                   class="btn btn-primary">
+                                    Pay Deposit Now
+                                </a>
+                                <a t-if="booking.state == 'pending_payment' and hotel_property.partner_id.phone"
+                                   t-attf-href="tel:#{hotel_property.partner_id.phone}"
+                                   class="btn btn-outline-primary">
+                                    Call <t t-out="hotel_property.partner_id.phone"/>
+                                </a>
+                                <a t-if="booking.state == 'pending_payment' and whatsapp_url"
+                                   t-att-href="whatsapp_url"
+                                   target="_blank" class="btn btn-outline-success">
+                                    <i class="oi me-1" data-icon="chat_bubble"></i>Message us on WhatsApp
+                                </a>
+                                <a href="/hotel" class="btn btn-secondary">Back to the hotel</a>
+                                <a t-if="booking.state not in ('cancelled', 'checked_out', 'done', 'cancel_requested')"
+                                   href="/hotel/cancel" class="btn btn-outline-danger">
+                                    Cancel this Booking
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Find a booking ================= -->
+    <template id="website_hotel_find" name="Find a Booking">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-6">
+                            <h2>Find Your Reservation</h2>
+                            <p class="text-muted">
+                                Closed the tab before finishing, or lost the
+                                link from your confirmation email? Enter your
+                                reservation reference along with the mobile
+                                number or email you booked with, and we will
+                                take you straight back to it.
+                            </p>
+                            <div t-if="error" class="alert alert-warning">
+                                <t t-out="error"/>
+                            </div>
+                            <form action="/hotel/find/submit" method="post" class="card p-3">
+                                <input type="hidden" name="csrf_token"
+                                       t-att-value="request.csrf_token()"/>
+                                <div class="mb-3">
+                                    <label class="form-label" for="reference">
+                                        Reservation reference <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" class="form-control" id="reference"
+                                           name="reference" required="required"
+                                           t-att-value="values.get('reference', '')"
+                                           placeholder="e.g. CXB/2026/00042"/>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="contact">
+                                        Mobile or email <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" class="form-control" id="contact"
+                                           name="contact" required="required"
+                                           t-att-value="values.get('contact', '')"/>
+                                </div>
+                                <button type="submit" class="btn btn-primary">
+                                    Find My Booking
+                                </button>
+                            </form>
+                            <p class="text-muted small mt-3">
+                                Don't have the reference either? Call us and
+                                we will look it up by your name and mobile
+                                number.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Cancellation ================= -->
+    <template id="website_hotel_cancel" name="Cancel a Booking">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-6">
+                            <h2>Cancel a Booking</h2>
+
+                            <t t-if="submitted and booking">
+                                <div t-if="already" class="alert alert-info">
+                                    We already have a cancellation request for
+                                    <strong t-out="booking.name"/>. Someone will
+                                    call you back.
+                                </div>
+                                <div t-else="" class="alert alert-success">
+                                    <strong>Request received.</strong>
+                                    We have logged a cancellation request for
+                                    <strong t-out="booking.name"/>.
+                                </div>
+                                <p class="text-muted">
+                                    A member of our team will call you to confirm
+                                    the cancellation and agree any refund. Nothing
+                                    is cancelled and no refund is calculated
+                                    automatically, because how much comes back
+                                    depends on how close to arrival you are and we
+                                    would rather discuss it than surprise you.
+                                </p>
+                                <a href="/hotel" class="btn btn-secondary">Back to the hotel</a>
+                            </t>
+
+                            <t t-else="">
+                                <p class="text-muted">
+                                    Enter your reservation reference along with the
+                                    mobile number or email you booked with. We ask
+                                    for both so nobody else can cancel your stay.
+                                </p>
+                                <div t-if="error" class="alert alert-warning">
+                                    <t t-out="error"/>
+                                </div>
+                                <form action="/hotel/cancel/submit" method="post" class="card p-3">
+                                    <input type="hidden" name="csrf_token"
+                                           t-att-value="request.csrf_token()"/>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="reference">
+                                            Reservation reference <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="text" class="form-control" id="reference"
+                                               name="reference" required="required"
+                                               t-att-value="values.get('reference', '')"
+                                               placeholder="e.g. CXB/2026/00042"/>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="contact">
+                                            Mobile or email <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="text" class="form-control" id="contact"
+                                               name="contact" required="required"
+                                               t-att-value="values.get('contact', '')"/>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="reason">Why are you cancelling?</label>
+                                        <textarea class="form-control" id="reason" name="reason"
+                                                  rows="3"><t t-out="values.get('reason', '')"/></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-danger">
+                                        Request Cancellation
+                                    </button>
+                                </form>
+                            </t>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Error pages ================= -->
+    <template id="website_hotel_not_found" name="Reservation Not Found">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5 text-center">
+                    <h2>We could not find that reservation</h2>
+                    <p class="text-muted">
+                        The link may have expired, or the reference may be wrong.
+                        Please call us and we will sort it out.
+                    </p>
+                    <a href="/hotel" class="btn btn-primary">Back to the hotel</a>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Corporate booking inquiry ================= -->
+    <template id="website_hotel_corporate" name="Corporate Booking Inquiry">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-7">
+                            <t t-if="submitted">
+                                <div class="text-center">
+                                    <i class="oi oi-4x text-success mb-3" data-icon="check_circle"></i>
+                                    <h2>Thank you</h2>
+                                    <p class="lead">
+                                        We have your request, reference
+                                        <strong t-out="booking.name"/>. Our team
+                                        will get back to you shortly to work out
+                                        rooms, rates and dates.
+                                    </p>
+                                    <a href="/hotel" class="btn btn-secondary mt-2">Back to the hotel</a>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <h2>Corporate &amp; Group Bookings</h2>
+                                <p class="text-muted">
+                                    Booking rooms for a conference, a crew, or a
+                                    group event? Tell us what you need and we
+                                    will get back to you with availability and a
+                                    rate -- no need to book each room online one
+                                    by one.
+                                </p>
+                                <div t-if="errors.get('dates')" class="alert alert-warning">
+                                    <t t-out="errors['dates']"/>
+                                </div>
+                                <form action="/hotel/corporate/submit" method="post" class="card p-4">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <div class="row g-3">
+                                        <div class="col-md-6" t-if="len(properties) &gt; 1">
+                                            <label class="form-label" for="property_id">Property</label>
+                                            <select class="form-select" id="property_id" name="property_id">
+                                                <option t-foreach="properties" t-as="p" t-att-value="p.id">
+                                                    <t t-out="p.name"/>
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="company_name">
+                                                Company name <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="text" class="form-control"
+                                                   t-att-class="'form-control is-invalid' if errors.get('company_name') else 'form-control'"
+                                                   id="company_name" name="company_name" required="required"
+                                                   t-att-value="values.get('company_name', '')"/>
+                                            <div t-if="errors.get('company_name')" class="invalid-feedback" t-out="errors['company_name']"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="contact_name">
+                                                Contact person <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="text"
+                                                   t-att-class="'form-control is-invalid' if errors.get('contact_name') else 'form-control'"
+                                                   id="contact_name" name="contact_name" required="required"
+                                                   t-att-value="values.get('contact_name', '')"/>
+                                            <div t-if="errors.get('contact_name')" class="invalid-feedback" t-out="errors['contact_name']"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="contact_email">Email</label>
+                                            <input type="email"
+                                                   t-att-class="'form-control is-invalid' if errors.get('contact_email') else 'form-control'"
+                                                   id="contact_email" name="contact_email"
+                                                   t-att-value="values.get('contact_email', '')"/>
+                                            <div t-if="errors.get('contact_email')" class="invalid-feedback" t-out="errors['contact_email']"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="contact_mobile">Mobile</label>
+                                            <input type="text" class="form-control" id="contact_mobile"
+                                                   name="contact_mobile" t-att-value="values.get('contact_mobile', '')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="date_from">
+                                                Arrival <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="date" class="form-control" id="date_from"
+                                                   name="date_from" required="required"
+                                                   t-att-value="values.get('date_from', '')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="date_to">
+                                                Departure <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="date" class="form-control" id="date_to"
+                                                   name="date_to" required="required"
+                                                   t-att-value="values.get('date_to', '')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="rooms_needed">Rooms needed</label>
+                                            <input type="number" class="form-control" id="rooms_needed"
+                                                   name="rooms_needed" min="1"
+                                                   t-att-value="values.get('rooms_needed', '1')"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label" for="guests_estimate">Total guests (approx.)</label>
+                                            <input type="number" class="form-control" id="guests_estimate"
+                                                   name="guests_estimate" min="1"
+                                                   t-att-value="values.get('guests_estimate', '1')"/>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label" for="message">Tell us more</label>
+                                            <textarea class="form-control" id="message" name="message"
+                                                      rows="4"><t t-out="values.get('message', '')"/></textarea>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary mt-4">
+                                        Send Inquiry
+                                    </button>
+                                </form>
+                            </t>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <template id="website_hotel_unavailable" name="Online Booking Unavailable">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <section class="container py-5 text-center">
+                    <h2>Online booking is not available yet</h2>
+                    <p class="text-muted">
+                        Please contact us directly and we will take your booking
+                        over the phone.
+                    </p>
+                </section>
+            </div>
+        </t>
+    </template>
+
+</odoo>

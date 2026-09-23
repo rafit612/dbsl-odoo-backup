@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="dotbd_hotel_management.HotelDashboard">
+        <div class="o_hotel_dashboard o_action">
+          <div class="flex-grow-1 overflow-auto p-3">
+
+            <div t-if="this.state.loading" class="text-center p-5">
+                <span class="oi oi-spin oi-2x text-muted" data-icon="progress_activity"></span>
+            </div>
+
+            <t t-elif="!this.state.data.has_property">
+                <div class="o_view_nocontent">
+                    <div class="o_nocontent_help">
+                        <p class="o_view_nocontent_smiling_face">
+                            Set up a property first
+                        </p>
+                        <p>
+                            The dashboard reports on one hotel or resort at a
+                            time. Create a property under Configuration and its
+                            numbers will appear here.
+                        </p>
+                    </div>
+                </div>
+            </t>
+
+            <t t-else="">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h2 class="mb-0"><t t-out="this.state.data.property_name"/></h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <select t-if="this.state.data.properties.length > 1"
+                                class="form-select form-select-sm"
+                                style="width:auto"
+                                t-on-change="this.onPropertyChange">
+                            <option t-foreach="this.state.data.properties" t-as="p"
+                                    t-key="p.id" t-att-value="p.id"
+                                    t-att-selected="p.id === this.state.propertyId ? 'selected' : undefined">
+                                <t t-out="p.name"/>
+                            </option>
+                        </select>
+                        <button class="btn btn-sm btn-secondary"
+                                t-on-click="() => this.load()">
+                            <span class="oi me-1" data-icon="refresh"></span>Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick actions -->
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-4 o_hotel_quick_actions">
+                    <button class="btn btn-primary btn-sm" t-on-click="this.openNewBooking">
+                        <span class="oi me-1" data-icon="add"></span>New Booking
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" t-on-click="this.openAvailability">
+                        <span class="oi me-1" data-icon="event_available"></span>Availability
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" t-on-click="this.openRoomMap">
+                        <span class="oi me-1" data-icon="grid_view"></span>Room Map
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" t-on-click="this.openVehicleAvailability">
+                        <span class="oi me-1" data-icon="directions_car"></span>Vehicle Availability
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" t-on-click="this.openSpaAvailability">
+                        <span class="oi me-1" data-icon="eco"></span>Spa Availability
+                    </button>
+                    <div class="input-group input-group-sm" style="width:280px">
+                        <span class="input-group-text"><span class="oi" data-icon="search"></span></span>
+                        <input type="text" class="form-control"
+                               placeholder="Guest name, mobile or room..."
+                               t-att-value="this.state.guestQuery"
+                               t-on-input="this.onGuestQueryInput"
+                               t-on-keydown="this.onGuestQueryKeydown"/>
+                        <button class="btn btn-outline-secondary" t-on-click="this.searchGuest">Go</button>
+                    </div>
+                </div>
+
+                <!-- Guests -->
+                <h5 class="text-muted text-uppercase small mb-2">Guests</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openInHouse">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="home"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.guests.in_house"/></div>
+                                <div class="o_hotel_tile_label">Bookings in house</div>
+                                <div class="small text-muted">
+                                    <t t-out="this.state.data.guests.guests_in_house"/> guests
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openArrivals">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--primary" data-icon="south"></span>
+                                <div class="o_hotel_tile_value text-primary"><t t-out="this.state.data.guests.arrivals_today"/></div>
+                                <div class="o_hotel_tile_label">Arriving today</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openDepartures">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--info" data-icon="north"></span>
+                                <div class="o_hotel_tile_value text-info"><t t-out="this.state.data.guests.departures_today"/></div>
+                                <div class="o_hotel_tile_label">Departing today</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openPendingDeposit">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--warning" data-icon="payments"></span>
+                                <div class="o_hotel_tile_value text-warning"><t t-out="this.state.data.guests.pending_deposit"/></div>
+                                <div class="o_hotel_tile_label">Awaiting deposit</div>
+                                <div class="small text-muted">Rooms not held yet</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openCancelRequests">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--danger" data-icon="flag"></span>
+                                <div class="o_hotel_tile_value"
+                                     t-att-class="this.state.data.guests.cancel_requests ? 'o_hotel_tile_value text-danger' : 'o_hotel_tile_value'">
+                                    <t t-out="this.state.data.guests.cancel_requests"/>
+                                </div>
+                                <div class="o_hotel_tile_label">Cancellations to review</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openEntitlements">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="card_giftcard"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.queues.entitlements_today"/></div>
+                                <div class="o_hotel_tile_label">Entitlements today</div>
+                                <div class="small text-muted">The door list</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openCheckedInToday">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--success" data-icon="login"></span>
+                                <div class="o_hotel_tile_value text-success"><t t-out="this.state.data.guests.checked_in_today_guests"/></div>
+                                <div class="o_hotel_tile_label">Guests checked in today</div>
+                                <div class="small text-muted">Actually arrived, not just expected</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openCheckedOutToday">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="logout"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.guests.checked_out_today_guests"/></div>
+                                <div class="o_hotel_tile_label">Guests checked out today</div>
+                                <div class="small text-muted">Actually left, not just due</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openArrivalsTomorrow">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="today"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.guests.arrivals_tomorrow"/></div>
+                                <div class="o_hotel_tile_label">Arriving tomorrow</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick check-in / check-out -->
+                <div class="row g-3 mb-4"
+                     t-if="this.state.data.guests.arrivals_list.length or this.state.data.guests.departures_list.length">
+                    <div class="col-md-6" t-if="this.state.data.guests.arrivals_list.length">
+                        <div class="card h-100">
+                            <div class="card-header py-2 small text-uppercase text-muted">Quick check-in</div>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex align-items-center justify-content-between py-2"
+                                    t-foreach="this.state.data.guests.arrivals_list" t-as="b" t-key="b.id">
+                                    <div>
+                                        <div class="fw-bold"><t t-out="b.guest_name"/></div>
+                                        <div class="small text-muted"><t t-out="b.rooms"/></div>
+                                    </div>
+                                    <button class="btn btn-sm btn-success"
+                                            t-on-click="() => this.quickCheckIn(b.id)">Check In</button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6" t-if="this.state.data.guests.departures_list.length">
+                        <div class="card h-100">
+                            <div class="card-header py-2 small text-uppercase text-muted">Quick check-out</div>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex align-items-center justify-content-between py-2"
+                                    t-foreach="this.state.data.guests.departures_list" t-as="b" t-key="b.id">
+                                    <div>
+                                        <div class="fw-bold"><t t-out="b.guest_name"/></div>
+                                        <div class="small text-muted"><t t-out="b.rooms"/></div>
+                                    </div>
+                                    <button class="btn btn-sm btn-info"
+                                            t-on-click="() => this.quickCheckOut(b.id)">Check Out</button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rooms -->
+                <h5 class="text-muted text-uppercase small mb-2">Rooms</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="pie_chart"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.rooms.occupancy_percent"/>%</div>
+                                <div class="o_hotel_tile_label">Occupancy</div>
+                                <div class="small text-muted">
+                                    <t t-out="this.state.data.rooms.occupied"/> of
+                                    <t t-out="this.state.data.rooms.total"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100"
+                             t-on-click="() => this.openRooms(['available', 'ready'], 'Sellable Rooms')">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--success" data-icon="check_circle"></span>
+                                <div class="o_hotel_tile_value text-success"><t t-out="this.state.data.rooms.available"/></div>
+                                <div class="o_hotel_tile_label">Sellable now</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100"
+                             t-on-click="() => this.openRooms(['occupied'], 'Occupied Rooms')">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--info" data-icon="bed"></span>
+                                <div class="o_hotel_tile_value text-info"><t t-out="this.state.data.rooms.occupied"/></div>
+                                <div class="o_hotel_tile_label">Occupied</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100"
+                             t-on-click="() => this.openRooms(['reserved'], 'Reserved Rooms')">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="bookmark"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.rooms.reserved"/></div>
+                                <div class="o_hotel_tile_label">Reserved</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100"
+                             t-on-click="() => this.openRooms(['dirty', 'cleaning'], 'Rooms to Clean')">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--warning" data-icon="brush"></span>
+                                <div class="o_hotel_tile_value text-warning"><t t-out="this.state.data.rooms.dirty"/></div>
+                                <div class="o_hotel_tile_label">Awaiting cleaning</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100"
+                             t-on-click="() => this.openRooms(['blocked', 'out_of_order'], 'Out of Service')">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--danger" data-icon="block"></span>
+                                <div class="o_hotel_tile_value text-danger"><t t-out="this.state.data.rooms.out_of_service"/></div>
+                                <div class="o_hotel_tile_label">Out of service</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Money -->
+                <h5 class="text-muted text-uppercase small mb-2">Money</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="attach_money"></span>
+                                <div class="o_hotel_tile_value_sm"><t t-out="this.money(this.state.data.money.revenue_today)"/></div>
+                                <div class="o_hotel_tile_label">Charged today</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="calendar_today"></span>
+                                <div class="o_hotel_tile_value_sm"><t t-out="this.money(this.state.data.money.revenue_month)"/></div>
+                                <div class="o_hotel_tile_label">Month to date</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openReceivable">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--danger" data-icon="warning"></span>
+                                <div class="o_hotel_tile_value_sm text-danger"><t t-out="this.money(this.state.data.money.receivable)"/></div>
+                                <div class="o_hotel_tile_label">Outstanding</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="account_balance"></span>
+                                <div class="o_hotel_tile_value_sm"><t t-out="this.money(this.state.data.money.deposits_held)"/></div>
+                                <div class="o_hotel_tile_label">Deposits held</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="show_chart"></span>
+                                <div class="o_hotel_tile_value_sm"><t t-out="this.money(this.state.data.money.adr)"/></div>
+                                <div class="o_hotel_tile_label">Average daily rate</div>
+                                <div class="small text-muted">Per room night sold</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="business"></span>
+                                <div class="o_hotel_tile_value_sm"><t t-out="this.money(this.state.data.money.revpar)"/></div>
+                                <div class="o_hotel_tile_label">Revenue per room</div>
+                                <div class="small text-muted">Including empty rooms</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openRefundsToday">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--danger" data-icon="undo"></span>
+                                <div class="o_hotel_tile_value_sm text-danger"><t t-out="this.money(this.state.data.money.refunds_today_amount)"/></div>
+                                <div class="o_hotel_tile_label">Refunded today</div>
+                                <div class="small text-muted">
+                                    <t t-out="this.state.data.money.refunds_today_count"/> credit note(s)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cancellations -->
+                <h5 class="text-muted text-uppercase small mb-2 mt-4">Cancellations</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openCancelledToday">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--danger" data-icon="cancel"></span>
+                                <div class="o_hotel_tile_value text-danger"><t t-out="this.state.data.guests.cancelled_today"/></div>
+                                <div class="o_hotel_tile_label">Cancelled today</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openCancelledTotal">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="history"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.guests.cancelled_total"/></div>
+                                <div class="o_hotel_tile_label">All cancellations</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openExpiredHoldsToday">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--warning" data-icon="hourglass_bottom"></span>
+                                <div class="o_hotel_tile_value text-warning"><t t-out="this.state.data.guests.expired_holds_today"/></div>
+                                <div class="o_hotel_tile_label">Expired holds today</div>
+                                <div class="small text-muted">Unpaid, deposit window ran out</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Queues -->
+                <h5 class="text-muted text-uppercase small mb-2">Open Work</h5>
+                <div class="row g-3">
+                    <div class="col-6 col-md-4">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openHousekeeping">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="brush"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.queues.housekeeping"/></div>
+                                <div class="o_hotel_tile_label">Housekeeping tasks</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openLaundry">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="local_shipping"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.queues.laundry"/></div>
+                                <div class="o_hotel_tile_label">Laundry not delivered</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openTransport">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="directions_car"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.queues.transport"/></div>
+                                <div class="o_hotel_tile_label">Transport open</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vehicles -->
+                <h5 class="text-muted text-uppercase small mb-2 mt-4">Vehicles</h5>
+                <div class="row g-3">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openVehicles">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--default" data-icon="directions_car"></span>
+                                <div class="o_hotel_tile_value"><t t-out="this.state.data.vehicles.total"/></div>
+                                <div class="o_hotel_tile_label">Fleet size</div>
+                                <div class="small text-muted">
+                                    <t t-out="this.state.data.vehicles.total_seats"/> total seats
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openVehicleAvailability">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--info" data-icon="event_busy"></span>
+                                <div class="o_hotel_tile_value text-info"><t t-out="this.state.data.vehicles.booked_today"/></div>
+                                <div class="o_hotel_tile_label">Booked today</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openVehicleAvailability">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--success" data-icon="event_available"></span>
+                                <div class="o_hotel_tile_value text-success"><t t-out="this.state.data.vehicles.free"/></div>
+                                <div class="o_hotel_tile_label">Free today</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_hotel_tile card h-100" t-on-click="this.openVehicleBlocks">
+                            <div class="card-body">
+                                <span class="oi o_hotel_icon_badge o_hotel_icon_badge--danger" data-icon="build"></span>
+                                <div class="o_hotel_tile_value text-danger"><t t-out="this.state.data.vehicles.out_of_service"/></div>
+                                <div class="o_hotel_tile_label">Out of service / reserved</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+          </div>
+        </div>
+    </t>
+
+</templates>

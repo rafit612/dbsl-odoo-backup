@@ -1,0 +1,2 @@
+id,company_id,parent_id,create_uid,write_uid,name,code,note,create_date,write_date
+1,1,,1,1,Base for new structures,BASE,,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922

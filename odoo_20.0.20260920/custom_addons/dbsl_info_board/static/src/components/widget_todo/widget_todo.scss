@@ -1,0 +1,185 @@
+// Todo list, frosted-glass concept.
+// The glass material itself comes from .dbsl-glass (board_glass.scss).
+
+.dbsl-todo-glass {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    color: var(--dbsl-glass-ink);
+}
+
+// --- compose row ----------------------------------------------------
+
+.dbsl-todo-compose {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+}
+
+.dbsl-todo-compose-input {
+    width: 100%;
+    padding: 12px 18px;
+    border: 1px solid var(--dbsl-glass-border);
+    border-radius: 999px;
+    background: var(--dbsl-glass-bg-strong);
+    color: var(--dbsl-glass-ink);
+    font-size: 14px;
+    outline: 0;
+
+    &::placeholder {
+        color: var(--dbsl-glass-ink-soft);
+    }
+
+    &:focus {
+        box-shadow: 0 0 0 3px var(--dbsl-glass-shadow);
+    }
+}
+
+.dbsl-todo-compose-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 22px;
+    border: 1px solid var(--dbsl-glass-border);
+    border-radius: 999px;
+    background: var(--dbsl-glass-bg-strong);
+    color: var(--dbsl-glass-ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+
+    &:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 18px var(--dbsl-glass-shadow);
+    }
+
+    &:disabled {
+        opacity: .6;
+        cursor: default;
+    }
+}
+
+// --- list panel -----------------------------------------------------
+
+.dbsl-todo-panel {
+    padding: 20px;
+}
+
+.dbsl-todo-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--dbsl-glass-border);
+}
+
+.dbsl-todo-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+
+.dbsl-todo-count {
+    font-size: 12px;
+    color: var(--dbsl-glass-ink-soft);
+}
+
+.dbsl-todo-empty {
+    padding: 18px 4px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--dbsl-glass-ink-soft);
+}
+
+.dbsl-todo-items {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.dbsl-todo-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--dbsl-glass-border);
+    border-radius: 14px;
+    background: var(--dbsl-glass-bg-strong);
+    box-shadow: 0 4px 12px var(--dbsl-glass-shadow);
+
+    &.is-done .dbsl-todo-item-text {
+        text-decoration: line-through;
+        opacity: .55;
+    }
+}
+
+.dbsl-todo-item-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.dbsl-todo-item-del {
+    flex: 0 0 auto;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: var(--dbsl-glass-ink-soft);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .15s ease, color .15s ease;
+
+    &:hover { color: #e74c3c; }
+}
+
+.dbsl-todo-item:hover .dbsl-todo-item-del,
+.dbsl-todo-item-del:focus-visible {
+    opacity: 1;
+}
+
+// square checkbox, as in the concept
+.dbsl-todo-check {
+    flex: 0 0 auto;
+    display: inline-flex;
+    margin: 0;
+    cursor: pointer;
+
+    input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+}
+
+.dbsl-todo-check-box {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--dbsl-glass-ink-soft);
+    border-radius: 4px;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.dbsl-todo-check input:checked + .dbsl-todo-check-box {
+    background: var(--dbsl-glass-ink);
+    border-color: var(--dbsl-glass-ink);
+    // tick drawn with a rotated box edge -- no icon font needed
+    background-image: linear-gradient(45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%),
+                      linear-gradient(-45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%);
+    background-size: 70% 70%;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.dbsl-todo-check input:focus-visible + .dbsl-todo-check-box {
+    box-shadow: 0 0 0 3px var(--dbsl-glass-shadow);
+}

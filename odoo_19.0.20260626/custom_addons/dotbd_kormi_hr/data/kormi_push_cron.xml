@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Notifications are stored the moment they happen; this hands the
+         queued ones to Firebase. Kept out of the request that raised them so
+         approving a leave never waits on Google, and never fails because
+         Google is unreachable. One minute is Odoo's finest granularity, and
+         is well inside what people expect of an HR notification. -->
+    <record id="cron_kormi_push" model="ir.cron">
+        <field name="name">kormiDotHRM: Send Push Notifications</field>
+        <field name="model_id" ref="model_kormi_notification"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send_push()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

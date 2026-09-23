@@ -1,8 +1,14 @@
 # Play Store screenshots
 
-Taken on a phone-sized emulator (1080 × 1920, well inside Google's 320–3840 px
-limits) against the Odoo 19 demo database `kormi_demo_19` — 61 demo employees,
-demo email addresses, no customer data.
+All taken against the Odoo 19 demo database `kormi_demo_19` — 61 demo
+employees, demo email addresses, no customer data. Never take a screenshot
+against a customer's live database.
+
+Play Console keeps a separate set per form factor. Phone is required; tablet,
+Chromebook and XR are optional, but filling tablet and Chromebook stops Google
+showing the "not optimised for this device" warning on those store listings.
+
+## Phone — `assets/screenshots/` (1080 × 1920)
 
 | File | Screen | Suggested caption |
 |---|---|---|
@@ -10,16 +16,46 @@ demo email addresses, no customer data.
 | `02_attendance.png` | Attendance, grouped by month | Every punch, month by month |
 | `03_team.png` | Team list | Your people, searchable |
 | `04_approvals.png` | Approvals | Approve time off in a tap |
+| `05_hr_workspace.png` | HR workspace | 22 HR tools in one place |
+| `06_attendance_dashboard.png` | Attendance dashboard | Charts, fines and a month at a glance |
+| `07_welcome.png` | Welcome / server address | Point it at your own Odoo |
+| `08_sign_in.png` | Sign in | Your workplace. Your account. |
 
-Two are the minimum; all four are worth uploading. If you want more later, the
-ones that sell the app best are **My payslips** (payroll) and **My time off**
-(the balance cards) — both need a server with demo payroll and allocations.
+## 7-inch tablet — `assets/screenshots_tablet_7/` (1200 × 1920)
+
+`01_overview`, `02_attendance` (dashboard), `03_team`, `04_time_off`.
+
+## 10-inch tablet — `assets/screenshots_tablet_10/` (1600 × 2560)
+
+`01_overview`, `02_attendance` (dashboard), `03_team`, `04_time_off`.
+The KPI cards lay out four across and the monthly attendance grid shows 22 days
+without scrolling — this is the set that best shows the tablet layout.
+
+## Chromebook — `assets/screenshots_chromebook/` (1920 × 1080, landscape, 16:9)
+
+`01_overview`, `02_attendance_dashboard`, `03_team`, `04_time_off`.
+
+## Android XR
+
+Not produced. XR assets have to come from an XR device or the XR emulator
+image, neither of which is installed here, and the app has no XR-specific
+layout — so there is nothing honest to show. The section is optional; leave it
+empty.
 
 ## Re-taking them
 
-1. Start an Odoo with demo data and the module installed.
-2. Install the debug build and sign in to that server.
-3. `adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png <name>.png`
+One emulator is enough — resize it instead of creating a second AVD (two
+running emulators are slow):
+
+```bash
+adb shell wm size 1600x2560 && adb shell wm density 240   # 10-inch tablet
+adb shell wm size 1200x1920 && adb shell wm density 213   # 7-inch tablet
+adb shell wm size 1920x1080 && adb shell wm density 160   # Chromebook
+adb shell wm size reset && adb shell wm density reset     # back to phone
+```
+
+Relaunch the app after each resize, then
+`adb exec-out screencap -p > <name>.png`.
 
 Keep the status bar as it is — Google accepts it, and it looks like a real
-phone. Never take a screenshot against a customer's live database.
+device.

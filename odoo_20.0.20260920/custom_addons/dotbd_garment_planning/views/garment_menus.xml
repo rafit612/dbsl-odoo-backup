@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_garment_root" name="Garments" sequence="36"
+              web_icon="dotbd_garment_planning,static/description/icon.png"
+              groups="dotbd_garment_planning.group_garment_user"/>
+
+    <menuitem id="menu_garment_dashboard" name="Dashboard" parent="menu_garment_root" sequence="5"
+              action="action_management_overview"/>
+    <!-- Point 2 and 84: one section per stage, in the order the factory works -->
+    <menuitem id="menu_garment_planning" name="Planning" parent="menu_garment_root" sequence="10"/>
+    <menuitem id="menu_garment_order_board" name="Order Board" parent="menu_garment_planning" action="action_garment_dashboard" sequence="5"/>
+    <menuitem id="menu_garment_plan" name="Garment Plans" parent="menu_garment_planning"
+              action="action_garment_plan" sequence="10"/>
+    <menuitem id="menu_garment_order_status" name="Order Status" parent="menu_garment_planning"
+              action="action_garment_order_status" sequence="20"/>
+    <menuitem id="menu_garment_tna" name="Time &amp; Action" parent="menu_garment_planning"
+              action="action_garment_tna" sequence="30"/>
+
+    <menuitem id="menu_garment_stage_yarn" name="Yarn" parent="menu_garment_root" sequence="15"/>
+    <menuitem id="menu_garment_fabric_plan" name="Yarn &amp; Fabric Plans" parent="menu_garment_stage_yarn"
+              action="action_garment_fabric_plan" sequence="10"/>
+    <menuitem id="menu_garment_yarn_bag" name="Yarn Bag Register" parent="menu_garment_stage_yarn"
+              action="action_garment_yarn_bag" sequence="20"/>
+    <menuitem id="menu_garment_yarn_allocation" name="Yarn Allocation" parent="menu_garment_stage_yarn"
+              action="action_garment_yarn_allocation" sequence="30"/>
+    <menuitem id="menu_garment_yarn_return" name="Yarn Returns" parent="menu_garment_stage_yarn"
+              action="action_garment_yarn_return" sequence="40"/>
+
+    <menuitem id="menu_garment_stage_knitting" name="Knitting" parent="menu_garment_root" sequence="20"/>
+    <menuitem id="menu_garment_fabric_roll" name="Fabric Roll Register" parent="menu_garment_stage_knitting"
+              action="action_garment_fabric_roll" sequence="10"/>
+
+    <menuitem id="menu_garment_stage_dyeing" name="Dyeing" parent="menu_garment_root" sequence="25"/>
+    <menuitem id="menu_garment_dyeing_plan" name="Dyeing Plans" parent="menu_garment_stage_dyeing"
+              action="action_garment_dyeing_plan" sequence="10"/>
+
+    <menuitem id="menu_garment_stage_cutting" name="Cutting" parent="menu_garment_root" sequence="30"/>
+    <menuitem id="menu_garment_cutting_plan" name="Cutting Plans" parent="menu_garment_stage_cutting"
+              action="action_garment_cutting_plan" sequence="10"/>
+
+    <menuitem id="menu_garment_stage_embroidery" name="Embroidery / Printing" parent="menu_garment_root" sequence="35"/>
+    <menuitem id="menu_garment_embroidery_plan" name="Embroidery / Printing Plans"
+              parent="menu_garment_stage_embroidery" action="action_garment_embroidery_plan" sequence="10"/>
+
+    <menuitem id="menu_garment_stage_production" name="Production" parent="menu_garment_root" sequence="40"/>
+    <menuitem id="menu_garment_final_bom" name="Final BOMs" parent="menu_garment_stage_production"
+              action="action_garment_final_bom" sequence="10"/>
+    <menuitem id="menu_garment_productions" name="Manufacturing Orders" parent="menu_garment_stage_production"
+              action="action_garment_productions" sequence="20"/>
+    <menuitem id="menu_garment_workorders" name="Work Orders" parent="menu_garment_stage_production"
+              action="action_garment_workorders" sequence="30"/>
+
+    <menuitem id="menu_garment_stage_quality" name="Quality" parent="menu_garment_root" sequence="45"/>
+    <menuitem id="menu_garment_quality_checks" name="Quality Checks" parent="menu_garment_stage_quality"
+              action="action_garment_quality_checks" sequence="5"/>
+    <menuitem id="menu_garment_rejection" name="Rejected Goods" parent="menu_garment_stage_quality"
+              action="action_garment_rejection" sequence="10"/>
+
+    <menuitem id="menu_garment_stage_packing" name="Packing &amp; Export" parent="menu_garment_root" sequence="50"/>
+    <menuitem id="menu_garment_packing_plan" name="Packing Plans" parent="menu_garment_stage_packing"
+              action="action_garment_packing_plan" sequence="10"/>
+    <menuitem id="menu_garment_packing_carton" name="Cartons" parent="menu_garment_stage_packing"
+              action="action_garment_packing_carton" sequence="20"/>
+
+    <menuitem id="menu_garment_reporting" name="Reporting" parent="menu_garment_root" sequence="60"/>
+    <menuitem id="menu_garment_report_planning" name="Production Planning" parent="menu_garment_reporting"
+              action="action_garment_production_planning" sequence="10"/>
+    <menuitem id="menu_garment_report_yarn" name="Yarn Requirement" parent="menu_garment_reporting"
+              action="action_garment_yarn_requirement" sequence="20"/>
+    <menuitem id="menu_garment_report_yarn_procurement" name="Yarn Procurement" parent="menu_garment_reporting"
+              action="action_garment_yarn_procurement" sequence="30"/>
+    <menuitem id="menu_garment_report_fabric" name="Fabric Planning" parent="menu_garment_reporting"
+              action="action_garment_fabric_planning_report" sequence="40"/>
+    <menuitem id="menu_garment_report_tna" name="Time &amp; Action" parent="menu_garment_reporting"
+              action="action_garment_tna" sequence="50"/>
+    <menuitem id="menu_garment_report_dyeing" name="Dyeing" parent="menu_garment_reporting"
+              action="action_garment_dyeing_report" sequence="60"/>
+    <menuitem id="menu_garment_report_dye_mill" name="Dye-Mill Vendors" parent="menu_garment_reporting"
+              action="action_garment_dye_mill_report" sequence="70"/>
+    <menuitem id="menu_garment_report_cutting" name="Cutting" parent="menu_garment_reporting"
+              action="action_garment_cutting_report" sequence="80"/>
+    <menuitem id="menu_garment_report_embroidery" name="Embroidery / Printing" parent="menu_garment_reporting"
+              action="action_garment_embroidery_report" sequence="75"/>
+    <menuitem id="menu_garment_report_bom_cost" name="BOM Cost" parent="menu_garment_reporting"
+              action="action_garment_bom_cost" sequence="90" groups="dotbd_garment_planning.group_garment_costing"/>
+    <menuitem id="menu_garment_report_cartons" name="Cartons" parent="menu_garment_reporting"
+              action="action_garment_packing_carton" sequence="88"/>
+    <menuitem id="menu_garment_report_tracking" name="Production Tracking" parent="menu_garment_reporting"
+              action="action_garment_tracking_report" sequence="90"/>
+    <menuitem id="menu_garment_report_wastage" name="Wastage Analysis" parent="menu_garment_reporting"
+              action="action_garment_wastage_report" sequence="92"/>
+    <menuitem id="menu_garment_report_vendor" name="Vendor Performance" parent="menu_garment_reporting"
+              action="action_garment_vendor_performance" sequence="94"/>
+    <menuitem id="menu_garment_report_status" name="Order Status" parent="menu_garment_reporting"
+              action="action_garment_order_status" sequence="100"/>
+
+    <menuitem id="menu_garment_config" name="Configuration" parent="menu_garment_root" sequence="90"
+              groups="dotbd_garment_planning.group_garment_planner"/>
+    <menuitem id="menu_garment_settings" name="Settings" parent="menu_garment_config"
+              action="action_garment_config_settings" sequence="1" groups="dotbd_garment_planning.group_garment_manager"/>
+    <menuitem id="menu_garment_loss_formula" name="Loss Formulas" parent="menu_garment_config"
+              action="action_garment_loss_formula" sequence="10"/>
+    <menuitem id="menu_garment_yarn_composition" name="Yarn Composition" parent="menu_garment_config"
+              action="action_garment_yarn_composition" sequence="15"/>
+    <menuitem id="menu_garment_size_consumption" name="Fabric Consumption" parent="menu_garment_config"
+              action="action_garment_size_consumption" sequence="20"/>
+    <menuitem id="menu_garment_accessory_rule" name="Accessory Rules" parent="menu_garment_config"
+              action="action_garment_accessory_rule" sequence="30"/>
+    <menuitem id="menu_garment_lab_dip" name="Lab Dips" parent="menu_garment_config"
+              action="action_garment_lab_dip" sequence="40"/>
+    <menuitem id="menu_garment_tna_template" name="T&amp;A Template" parent="menu_garment_config"
+              action="action_garment_tna_template" sequence="50"/>
+    <menuitem id="menu_garment_demo_wizard" name="Load Demo Data" parent="menu_garment_config"
+              action="action_garment_demo_wizard" sequence="90" groups="dotbd_garment_planning.group_garment_manager"/>
+    <menuitem id="menu_garment_style" name="Styles" parent="menu_garment_config"
+              action="action_garment_style" sequence="20"/>
+    <menuitem id="menu_garment_season" name="Seasons" parent="menu_garment_config"
+              action="action_garment_season" sequence="22"/>
+    <menuitem id="menu_garment_brand" name="Brands" parent="menu_garment_config"
+              action="action_garment_brand" sequence="24"/>
+    <menuitem id="menu_garment_fabric_quality" name="Fabric Qualities" parent="menu_garment_config"
+              action="action_garment_fabric_quality" sequence="26"/>
+    <menuitem id="menu_garment_process_type" name="Process Types" parent="menu_garment_config"
+              action="action_garment_process_type" sequence="28"/>
+    <menuitem id="menu_garment_wastage_rule" name="Wastage Rules" parent="menu_garment_config"
+              action="action_garment_wastage_rule" sequence="30"/>
+    <menuitem id="menu_garment_defect" name="Defects" parent="menu_garment_config"
+              action="action_garment_defect" sequence="32"/>
+    <menuitem id="menu_garment_carton_type" name="Carton Types" parent="menu_garment_config"
+              action="action_garment_carton_type" sequence="34"/>
+    <menuitem id="menu_garment_yarn_packaging" name="Yarn Packaging" parent="menu_garment_config"
+              action="action_garment_yarn_packaging" sequence="36"/>
+    <menuitem id="menu_garment_fabric_type" name="Fabric Types" parent="menu_garment_config"
+              action="action_garment_fabric_type" sequence="60"/>
+</odoo>

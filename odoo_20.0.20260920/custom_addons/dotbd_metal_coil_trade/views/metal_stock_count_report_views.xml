@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ Coil & Piece Stock (per warehouse and form) -->
+    <record id="view_metal_stock_form_report_list" model="ir.ui.view">
+        <field name="name">metal.stock.form.report.list</field>
+        <field name="model">metal.stock.form.report</field>
+        <field name="arch" type="xml">
+            <list string="Coil &amp; Piece Stock" create="0" edit="0" delete="0">
+                <field name="product_id"/>
+                <field name="warehouse_id"/>
+                <field name="count_uom_id" string="Form" placeholder="Loose kg"/>
+                <field name="on_hand_count" sum="On Hand"/>
+                <field name="free_count" sum="Free"/>
+                <field name="reserved_count" optional="hide"/>
+                <field name="incoming_count" sum="Incoming"/>
+                <field name="outgoing_count" sum="Outgoing"/>
+                <field name="forecast_count" optional="show"/>
+                <field name="on_hand_weight" sum="Weight" optional="show"/>
+                <field name="free_weight" optional="hide"/>
+                <field name="incoming_weight" optional="hide"/>
+                <field name="outgoing_weight" optional="hide"/>
+                <field name="forecast_weight" optional="hide"/>
+                <field name="uom_id" string="" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_stock_form_report_pivot" model="ir.ui.view">
+        <field name="name">metal.stock.form.report.pivot</field>
+        <field name="model">metal.stock.form.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Coil &amp; Piece Stock">
+                <field name="product_id" type="row"/>
+                <field name="count_uom_id" type="col"/>
+                <field name="on_hand_count" type="measure"/>
+                <field name="free_count" type="measure"/>
+                <field name="on_hand_weight" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_stock_form_report_search" model="ir.ui.view">
+        <field name="name">metal.stock.form.report.search</field>
+        <field name="model">metal.stock.form.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="warehouse_id"/>
+                <field name="count_uom_id"/>
+                <filter name="forms_only" string="Coils / Pieces" domain="[('count_uom_id', '!=', False)]"/>
+                <filter name="loose_only" string="Loose Weight" domain="[('count_uom_id', '=', False)]"/>
+                <group>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="group_form" string="Form" context="{'group_by': 'count_uom_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_stock_form_report" model="ir.actions.act_window">
+        <field name="name">Coil &amp; Piece Stock</field>
+        <field name="res_model">metal.stock.form.report</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="context">{'search_default_group_product': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No coils or pieces yet</p>
+            <p>Per product, warehouse and form: on hand, free to use, incoming, outgoing and forecasted coils and pieces.
+               The empty form is loose weight.</p>
+        </field>
+    </record>
+
+    <!-- ============================================================ Stock by lot and form -->
+    <record id="view_metal_stock_count_report_list" model="ir.ui.view">
+        <field name="name">metal.stock.count.report.list</field>
+        <field name="model">metal.stock.count.report</field>
+        <field name="arch" type="xml">
+            <list string="Stock by Lot and Form" create="0" edit="0" delete="0">
+                <field name="product_id"/>
+                <field name="warehouse_id"/>
+                <field name="location_id" groups="stock.group_stock_multi_locations"/>
+                <field name="lot_id" groups="stock.group_production_lot"/>
+                <field name="lc_id" optional="show"/>
+                <field name="count_uom_id" placeholder="Loose kg"/>
+                <field name="count_qty" sum="Coils / Pieces"/>
+                <field name="weight_qty" sum="Weight"/>
+                <field name="uom_id" string=""/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_stock_count_report_pivot" model="ir.ui.view">
+        <field name="name">metal.stock.count.report.pivot</field>
+        <field name="model">metal.stock.count.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Stock by Lot and Form">
+                <field name="product_id" type="row"/>
+                <field name="warehouse_id" type="col"/>
+                <field name="weight_qty" type="measure"/>
+                <field name="count_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_stock_count_report_search" model="ir.ui.view">
+        <field name="name">metal.stock.count.report.search</field>
+        <field name="model">metal.stock.count.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="warehouse_id"/>
+                <field name="location_id"/>
+                <field name="lot_id"/>
+                <field name="lc_id"/>
+                <field name="count_uom_id"/>
+                <field name="categ_id"/>
+                <filter name="forms_only" string="Coils / Pieces" domain="[('count_uom_id', '!=', False)]"/>
+                <filter name="loose_only" string="Loose Weight" domain="[('count_uom_id', '=', False)]"/>
+                <group>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="group_location" string="Location" context="{'group_by': 'location_id'}"/>
+                    <filter name="group_lc" string="LC" context="{'group_by': 'lc_id'}"/>
+                    <filter name="group_lot" string="Lot" context="{'group_by': 'lot_id'}"/>
+                    <filter name="group_form" string="Form" context="{'group_by': 'count_uom_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_stock_count_report" model="ir.actions.act_window">
+        <field name="name">Stock by Lot and Form</field>
+        <field name="res_model">metal.stock.count.report</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="context">{'search_default_group_product': 1, 'search_default_group_warehouse': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No stock yet</p>
+            <p>Weight and number of coils / pieces per warehouse, location, lot, LC and form.</p>
+        </field>
+    </record>
+
+    <!-- ============================================================ count adjustments -->
+    <record id="view_metal_count_adjustment_list" model="ir.ui.view">
+        <field name="name">metal.count.adjustment.list</field>
+        <field name="model">metal.count.adjustment</field>
+        <field name="arch" type="xml">
+            <list string="Count Adjustments" editable="top">
+                <field name="date"/>
+                <field name="product_id" readonly="state == 'done'"/>
+                <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                <field name="count_uom_id" readonly="state == 'done'" options="{'no_create': True}"/>
+                <field name="location_id" readonly="state == 'done'"/>
+                <field name="lot_id" readonly="state == 'done'" groups="stock.group_production_lot"/>
+                <field name="current_count" invisible="state == 'done'"/>
+                <field name="new_count" readonly="state == 'done'"/>
+                <field name="count_qty"/>
+                <field name="name" readonly="state == 'done'"/>
+                <field name="company_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"/>
+                <button name="action_apply" string="Apply" type="object" class="btn-primary" invisible="state != 'draft'"
+                        groups="dotbd_metal_coil_trade.group_count_adjustment"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_metal_count_adjustment" model="ir.actions.act_window">
+        <field name="name">Count Adjustments</field>
+        <field name="res_model">metal.count.adjustment</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Correct the number of coils or pieces</p>
+            <p>Use it for opening counts or after a physical count. The weight is not changed.</p>
+        </field>
+    </record>
+</odoo>

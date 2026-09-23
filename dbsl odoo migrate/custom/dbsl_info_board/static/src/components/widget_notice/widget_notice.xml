@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetNotice">
+        <div t-if="latestNotice" t-attf-class="dbsl-notice-content-wrapper #{getPriorityClass(latestNotice.priority)}">
+            <div class="dbsl-notice-header fw-bold mb-1">
+                <span t-esc="latestNotice.name"/>
+                <span class="dbsl-notice-date dbsl-text-muted ms-2 small" t-esc="latestNotice.date"/>
+            </div>
+            <div class="dbsl-notice-content small" t-out="noticeContent"/>
+        </div>
+        <div t-else="" class="dbsl-text-muted small">No active notices</div>
+    </t>
+</templates>

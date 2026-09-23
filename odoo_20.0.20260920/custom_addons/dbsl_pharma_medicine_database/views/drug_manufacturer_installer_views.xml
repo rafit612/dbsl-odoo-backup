@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Drug Manufacturer Installer Form View -->
+        <record id="view_drug_manufacturer_installer_form" model="ir.ui.view">
+            <field name="name">drug.manufacturer.installer.form</field>
+            <field name="model">drug.manufacturer.installer</field>
+            <field name="arch" type="xml">
+                <form string="Drug Manufacturer Database Installation">
+                    <header>
+                        <field name="state" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <i class="oi" data-icon="factory"/> 🏭 Install Drug Manufacturer Database
+                            </h1>
+                        </div>
+
+                        <div class="alert alert-info" role="alert" invisible="state != 'draft'">
+                            <strong>🏭 Drug Manufacturer Database Installation</strong>
+                            <p>
+                                This will install the complete drug manufacturer database from a single optimized CSV file
+                                containing all four manufacturer types: 🏭 Allopathic, 🌿 Ayurvedic, 🌱 Herbal, and ⚗️ Homeopathic.
+                            </p>
+                            <ul>
+                                <li>🏭 <strong>Allopathic:</strong> 315+ pharmaceutical manufacturers</li>
+                                <li>🌿 <strong>Ayurvedic:</strong> 206+ ayurvedic manufacturers</li>
+                                <li>🌱 <strong>Herbal:</strong> 44+ herbal manufacturers</li>
+                                <li>⚗️ <strong>Homeopathic:</strong> 71+ homeopathic manufacturers</li>
+                            </ul>
+                            <p><strong>Total:</strong> 636+ manufacturer records from single combined database file</p>
+                            <p><strong>Benefits:</strong> Very fast installation (2-5 minutes), comprehensive license tracking, status monitoring</p>
+                        </div>
+
+                        <div class="alert alert-warning" role="alert" invisible="state != 'installing'">
+                            <strong>⏳ Installation in Progress...</strong>
+                            <p>Please wait while the drug manufacturer database is being installed. This should be very fast.</p>
+                        </div>
+
+                        <div class="alert alert-success" role="alert" invisible="state != 'completed'">
+                            <strong>✅ Installation Completed Successfully!</strong>
+                            <p>The drug manufacturer database has been installed successfully.</p>
+                        </div>
+
+                        <div class="alert alert-danger" role="alert" invisible="state != 'error'">
+                            <strong>❌ Installation Failed</strong>
+                            <p>There was an error during installation. Please check the logs below.</p>
+                        </div>
+
+                        <group>
+                            <group>
+                                <field name="total_records" invisible="total_records == 0"/>
+                                <field name="installed_records" invisible="installed_records == 0"/>
+                                <field name="progress_percentage" widget="progressbar"
+                                       invisible="progress_percentage == 0"/>
+                            </group>
+                        </group>
+
+                        <group string="Installation Statistics" invisible="state == 'draft'">
+                            <group>
+                                <field name="allopathic_count" invisible="allopathic_count == 0"/>
+                                <field name="ayurvedic_count" invisible="ayurvedic_count == 0"/>
+                            </group>
+                            <group>
+                                <field name="herbal_count" invisible="herbal_count == 0"/>
+                                <field name="homeopathic_count" invisible="homeopathic_count == 0"/>
+                            </group>
+                        </group>
+
+                        <group string="Installation Options" invisible="state != 'draft'">
+                            <group>
+                                <field name="skip_duplicates"/>
+                                <field name="batch_size"/>
+                            </group>
+                        </group>
+
+                        <group string="Installation Log" invisible="not installation_log">
+                            <field name="installation_log" nolabel="1" readonly="1"/>
+                        </group>
+
+                        <footer>
+                            <button name="action_install_manufacturer_database"
+                                    string="🚀 Start Installation"
+                                    type="object"
+                                    class="btn-primary"
+                                    invisible="state != 'draft'"/>
+                            <button string="Close" class="btn-secondary" special="cancel"/>
+                        </footer>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+    </data>
+</odoo>

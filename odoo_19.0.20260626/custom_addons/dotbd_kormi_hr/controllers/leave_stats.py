@@ -269,6 +269,83 @@ def _day(value, default):
         return None
 
 
+
+def _balance_problem(env):
+    """An error envelope when balances cannot be served at all, else None."""
+    if not env['kormi.config'].get_singleton().show_leave_balance:
+        return err('disabled', 'Time-off balances are switched off.')
+    if 'hr.leave' not in env or not (
+            'hr.work.entry.type' in env or 'hr.leave.type' in env):
+        return err('module_missing', 'Time Off is not installed on this server.')
+    return None
+
+
+def _own_employee(env):
+    own = env['hr.employee'].sudo().search([('user_id', '=', env.uid)], limit=1)
+    if not own:
+        grant = env['kormi.access.grant'].sudo()._resolve_for_user(env.uid)
+        if grant:
+            own = grant.employee_id
+    return own
+
+
+def balance_team(env):
+    """Employees whose balances the caller may see besides their own, or None.
+
+    The time-off statistics scope, plus an internal user's direct reports:
+    a line manager who is not the Time Off approver still manages the team.
+    Plain employees (portal or internal) get None.
+    """
+    employees, _scope = leave_stats_employees(env)
+    if env.user._is_internal():
+        reports = env['hr.employee'].sudo().search([
+            ('company_id', 'in', env.companies.ids),
+            ('parent_id.user_id', '=', env.uid)])
+        if reports:
+            employees = (employees or env['hr.employee'].sudo()) | reports
+    return employees if employees else None
+
+
+def balance_cards(env, employee, target_date=None, include_empty=False):
+    """Odoo's own dashboard numbers for one employee, one dict per type."""
+    type_model = 'hr.work.entry.type' if 'hr.work.entry.type' in env else 'hr.leave.type'
+    model = env[type_model].sudo().with_context(
+        employee_id=employee.id,
+        allowed_company_ids=(employee.company_id or env.company).ids)
+    try:
+        rows = model.get_allocation_data_request(target_date, False)
+    except Exception:                                      # noqa: BLE001
+        rows = []
+    cards = []
+    for row in rows or []:
+        # [name, data, is_default, type_id] on every version measured.
+        name = row[0] if len(row) > 0 else ''
+        data = row[1] if len(row) > 1 and isinstance(row[1], dict) else {}
+        type_id = row[3] if len(row) > 3 and isinstance(row[3], int) else None
+        cards.append({
+            'type_id': type_id,
+            'name': name,
+            # The numbers are in unit_of_measure where it exists (19.5+);
+            # request_unit only says how people ask, and on 20 a type
+            # requested in days is still counted in hours. Reading
+            # request_unit there labelled 40 hours as "40 days".
+            'unit': data.get('unit_of_measure') or data.get('request_unit') or 'day',
+            'allocated': round(data.get('max_leaves') or 0.0, 2),
+            'approved': round(data.get('leaves_approved') or data.get('leaves_taken') or 0.0, 2),
+            'pending': round(data.get('leaves_requested') or 0.0, 2),
+            'available': round(data.get('virtual_remaining_leaves') or 0.0, 2),
+            'allows_negative': bool(data.get('allows_negative')),
+            'expires': data.get('closest_allocation_expire') or None,
+            'icon': data.get('icon') or None,
+        })
+    # 19.5 merged time-off types into work entry types, so the list also holds
+    # rows that are not leave at all ("Work", overtime buckets). A card with
+    # nothing on it says nothing; Odoo's own dashboard leaves them out too.
+    if not include_empty:
+        cards = [card for card in cards if any(
+            card[key] for key in ('allocated', 'approved', 'pending', 'available'))]
+    return cards
+
 class KormiLeaveStatsController(http.Controller):
 
     @http.route('/kormi/api/v1/leave/stats', type=JSON, auth='user')
@@ -307,3 +384,67 @@ class KormiLeaveStatsController(http.Controller):
         if with_options is True:
             data['options'] = filter_options(env, scoped)
         return ok(data)
+
+    @http.route('/kormi/api/v1/leave/balance', type=JSON, auth='user')
+    def balance(self, employee_id=None, target_date=None, include_empty=False):
+        """One card per leave type: allocated, approved, pending, available.
+
+        This is what Odoo's own Time Off screen shows above the calendar, and
+        it comes from the same call the web client uses
+        (``get_allocation_data_request``), which every version from 18.0 on
+        has — on ``hr.leave.type`` up to 19.0 and on ``hr.work.entry.type``
+        from 19.5, where the model was merged.
+
+        Everyone gets their own cards. Someone else's only when that person is
+        in the caller's team — the same people they may see time-off
+        statistics for (Time Off officers, the approver of those employees, a
+        portal manager's grant scope) plus their direct reports. Before this
+        any internal user could read anyone's balance by passing an id.
+        """
+        env = request.env
+        problem = _balance_problem(env)
+        if problem:
+            return problem
+        own = _own_employee(env)
+        employee = own
+        if employee_id and (not own or int(employee_id) != own.id):
+            team = balance_team(env)
+            if team is None or int(employee_id) not in team.ids:
+                return err('access_denied', 'That employee is not in your team.')
+            employee = team.browse(int(employee_id))
+        if not employee:
+            return err('no_employee', 'This account is not linked to an employee.')
+        pending_allocations = env['hr.leave.allocation'].sudo().search_count([
+            ('employee_id', '=', employee.id), ('state', '=', 'confirm')])
+        return ok({
+            'employee': {'id': employee.id, 'name': employee.display_name},
+            'cards': balance_cards(env, employee, target_date, include_empty),
+            'pending_allocation_requests': pending_allocations,
+        })
+
+    @http.route('/kormi/api/v1/leave/balance/team', type=JSON, auth='user')
+    def team_balances(self, target_date=None, offset=0, limit=30):
+        """The team's balances, for managers (portal or internal).
+
+        A plain employee — portal or internal — has no team here and is
+        refused; they see only their own cards through /leave/balance.
+        """
+        env = request.env
+        problem = _balance_problem(env)
+        if problem:
+            return problem
+        team = balance_team(env)
+        if team is None:
+            return err('access_denied', 'Only managers can see their team\'s balances.')
+        own = _own_employee(env)
+        members = (team - own).sorted('name')
+        page = members[max(0, int(offset)):max(0, int(offset)) + min(60, int(limit))]
+        rows = []
+        for employee in page:
+            rows.append({
+                'employee': {'id': employee.id, 'name': employee.display_name,
+                             'job': employee.job_title or employee.job_id.name or None,
+                             'department': employee.department_id.name or None},
+                'cards': balance_cards(env, employee, target_date, False),
+            })
+        return ok({'records': rows, 'total': len(members)})

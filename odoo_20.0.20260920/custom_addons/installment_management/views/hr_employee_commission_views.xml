@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Simplified Employee Commission Tab View -->
+    <record id="hr_employee_view_form_commission_inherit" model="ir.ui.view">
+        <field name="name">hr.employee.commission.form.simple</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Add Commission Tab -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Commission" name="commission">
+
+                    <!-- Enable Commission Toggle -->
+                    <group>
+                        <group>
+                            <field name="enable_commission" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+
+                    <div invisible="not enable_commission">
+
+                        <!-- Commission Rates from Job Position -->
+                        <group string="📊 Commission Rates (From Job Position)">
+                            <group>
+                                <field name="job_id" readonly="1"/>
+                            </group>
+                            <group>
+                                <!-- Empty to balance layout -->
+                            </group>
+                        </group>
+
+                        <!-- Show hierarchy level when job is assigned -->
+                        <group string="Job Hierarchy" invisible="not job_id">
+                            <group>
+                                <field name="job_hierarchy_level" string="Hierarchy Level" readonly="1"/>
+                                <field name="job_commission_enabled" invisible="1"/>
+                            </group>
+                        </group>
+
+                            <!-- Info Alert -->
+                            <div class="alert alert-info" role="alert" invisible="not job_id">
+                                <strong><i class="oi" data-icon="info"/> How It Works:</strong>
+                                <ul class="mb-0 mt-2">
+                                    <li>Commission rates per stream (Booking / Down Payment / Installment / Referral / Royalty) are configured under <strong>MLM Configuration → Designation Rules</strong>, scoped per job position and project.</li>
+                                </ul>
+                            </div>
+
+                            <!-- No Job Warning -->
+                            <div class="alert alert-warning" role="alert" invisible="job_id">
+                                <strong><i class="oi" data-icon="warning"/> No Job Position Assigned</strong>
+                                <p class="mb-0">
+                                    Please assign a job position to this employee to enable commission tracking.
+                                    Commission rates are configured per job position.
+                                </p>
+                            </div>
+
+                        <!-- Commission Balance -->
+                        <group string="💰 Commission Balance">
+                            <group>
+                                <field name="commission_currency_id" invisible="1"/>
+                                <field name="commission_balance" widget="monetary" options="{'currency_field': 'commission_currency_id'}"
+                                       style="font-size: 18px; font-weight: bold; color: #28a745;"/>
+                                <field name="total_commission_earned" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                                <field name="total_commission_pending" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                            </group>
+                            <group>
+                                <field name="total_commission_withdrawn" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                                <field name="commission_record_count" string="Total Records"/>
+                                <field name="commission_withdrawal_count" string="Withdrawals"/>
+                            </group>
+                        </group>
+
+                        <!-- Action Buttons -->
+                        <group>
+                            <group>
+                                <button name="action_view_commission_records"
+                                        type="object"
+                                        string="View My Commission Records"
+                                        class="btn-primary"
+                                        icon="format_list_bulleted"/>
+                            </group>
+                        </group>
+
+                        <!-- Sales Performance is shown via the top smart buttons
+                             (My Sales / Customers / Invoices / Paid / Unpaid). -->
+                        <div class="alert alert-light" role="status" invisible="not job_id">
+                            <i class="oi me-1" data-icon="show_chart"/>
+                            Sales performance (My Sales, Customers, Invoices, Paid/Unpaid)
+                            is available from the smart buttons at the top of this form.
+                        </div>
+
+                        <!-- Sales Targets -->
+                        <group string="🎯 Sales Targets">
+                            <group>
+                                <field name="target_period"/>
+                                <field name="sales_target_amount" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                                <field name="sales_target_quantity"/>
+                            </group>
+                            <group>
+                                <field name="current_period_sales" widget="monetary" options="{'currency_field': 'commission_currency_id'}"/>
+                                <field name="target_achievement_percentage" widget="progressbar" options="{'editable': false}"/>
+                            </group>
+                        </group>
+
+                        <!-- Team Information (for managers) -->
+                        <group string="👥 Team Management" invisible="not parent_id">
+                            <div class="alert alert-secondary" role="alert">
+                                <strong><i class="oi" data-icon="group"/> Your Team</strong>
+                                <p class="mb-0 mt-2">
+                                    As a manager, you earn <strong>Team Commission</strong> when your subordinates make sales.
+                                    Build and train your team to increase your passive income!
+                                </p>
+                            </div>
+                        </group>
+
+                    </div>
+
+                    <!-- Commission Disabled Message -->
+                    <div class="alert alert-secondary" role="alert" invisible="enable_commission">
+                        <h4><i class="oi" data-icon="info"/> Commission Tracking Disabled</h4>
+                        <p class="mb-0">
+                            Commission tracking is currently disabled for this employee.
+                            Enable it above to start tracking commission earnings.
+                        </p>
+                    </div>
+
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit the auth_totp_mail template to customize the resend button -->
+    <template id="auth_mobile_login_totp_form" inherit_id="auth_totp_mail.auth_totp_mail_form">
+        
+        <!-- Replace the message to show SMS or Email based on login method -->
+        <!-- Replace the message to show SMS or Email based on login method -->
+        <xpath expr="//div[@t-if=&quot;user._mfa_type() == 'totp_mail'&quot;]" position="replace">
+            <div t-if="user._mfa_type() == 'totp_mail'" class="mb-2 mt-2 text-muted">
+                <t t-set="login_credential" t-value="request.session.get('pre_login', '')"/>
+                <t t-set="user_phone" t-value="user.sudo().partner_id.phone or ''"/>
+                <t t-set="is_sms" t-value="user_phone and login_credential == user_phone"/>
+                
+                <i t-if="is_sms" class="oi" data-icon="smartphone"/>
+                <i t-else="" class="oi" data-icon="mail"/>
+                
+                <span t-if="is_sms">
+                    To login, enter below the six-digit authentication code just sent via SMS to <t t-out="user_phone"/>.
+                </span>
+                <span t-else="">
+                    To login, enter below the six-digit authentication code just sent via email to <t t-out="user.email"/>.
+                </span>
+                <br/>
+            </div>
+        </xpath>
+        
+        <!-- Replace the resend button with explicit options -->
+        <xpath expr="//form[input[@name='send_email']]" position="replace">
+            <t t-set="user_phone" t-value="user.sudo().partner_id.phone"/>
+            
+            <div class="d-flex gap-2">
+                <!-- Send/Resend Email Button -->
+                <form method="POST" t-if="user._mfa_type() == 'totp_mail'" id="resendEmailForm" class="flex-fill">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="send_email" value="1"/>
+                    
+                    <button type="submit" class="btn btn-secondary w-100 resend-btn" data-type="email">
+                        <span>Resend Email</span>
+                        <span class="cooldown-timer" style="display:none;"> (<span class="countdown">60</span>s)</span>
+                    </button>
+                </form>
+
+                <!-- Send/Resend SMS Button (Only if phone exists) -->
+                <form method="POST" t-if="user._mfa_type() == 'totp_mail' and user_phone" id="sendSmsForm" class="flex-fill">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="send_sms" value="1"/>
+                    
+                    <button type="submit" class="btn btn-primary w-100 resend-btn" data-type="sms">
+                        <span>Send OTP SMS</span>
+                        <span class="cooldown-timer" style="display:none;"> (<span class="countdown">60</span>s)</span>
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Global Cooldown Script -->
+            <script type="text/javascript">
+                (function() {
+                    // Check if a cooldown is active from localStorage
+                    // Key: 'otp_cooldown_expiry'
+                    
+                    function updateButtons() {
+                        var now = new Date().getTime();
+                        var expiry = localStorage.getItem('otp_cooldown_expiry');
+                        
+                        if (expiry &amp;&amp; now &lt; expiry) {
+                            var remaining = Math.ceil((expiry - now) / 1000);
+                            
+                            document.querySelectorAll('.resend-btn').forEach(btn => {
+                                btn.disabled = true;
+                                var timer = btn.querySelector('.cooldown-timer');
+                                var count = btn.querySelector('.countdown');
+                                if (timer) timer.style.display = 'inline';
+                                if (count) count.textContent = remaining;
+                            });
+                            
+                            // Schedule next update
+                            setTimeout(updateButtons, 1000);
+                        } else {
+                            // Cooldown expired
+                            document.querySelectorAll('.resend-btn').forEach(btn => {
+                                btn.disabled = false;
+                                var timer = btn.querySelector('.cooldown-timer');
+                                if (timer) timer.style.display = 'none';
+                            });
+                            localStorage.removeItem('otp_cooldown_expiry');
+                        }
+                    }
+
+                    // Attach click handlers
+                    document.querySelectorAll('.resend-btn').forEach(btn => {
+                        btn.addEventListener('click', function(e) {
+                            // Set 60s cooldown in localStorage
+                            var now = new Date().getTime();
+                            var expiry = now + (60 * 1000);
+                            localStorage.setItem('otp_cooldown_expiry', expiry);
+                            
+                            // Immediately update UI (form will submit and reload page, 
+                            // but localStorage persists the timer)
+                            updateButtons();
+                        });
+                    });
+
+                    // Initial check
+                    updateButtons();
+                })();
+            </script>
+        </xpath>
+    </template>
+</odoo>

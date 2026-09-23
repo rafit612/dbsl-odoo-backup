@@ -1,0 +1,71 @@
+<odoo>
+    <data>
+        <!--
+            De-duplicated from both source modules' security/attendance_security.xml
+            (see PLAN.md / CLAUDE.md rule 2). The two source files differed only in
+            group display labels ("ZK Attendance: X" vs "Hikvision Attendance: X")
+            and in which vendor's machine-attendance model their ir.rule blocks
+            targeted &#8212; the groups themselves are otherwise identical.
+
+            ir.rule blocks are intentionally NOT all brought in yet: several target
+            models that don't exist in this module until a later phase
+            (biometric.device.details -> Phase 2, zk/hikvision.machine.attendance ->
+            Phase 3). Bringing in a rule that refs a nonexistent model_id would break
+            install. Each ir.rule block lands in the same change that adds its target
+            model &#8212; see TODO.md.
+        -->
+
+        <!-- User Group: Basic Employee - View Own Attendance Only -->
+        <record id="group_attendance_employee" model="res.groups">
+            <field name="name">Attendance: Employee</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Employees can view their own attendance records and late check-ins</field>
+        </record>
+
+        <!-- User Group: HR Officer - Manage Attendance -->
+        <record id="group_attendance_officer" model="res.groups">
+            <field name="name">Attendance: Officer</field>
+            <field name="implied_ids" eval="[(4, ref('group_attendance_employee')), (4, ref('hr.group_hr_user'))]"/>
+            <field name="comment">HR Officers can view all attendance, generate reports, but cannot configure devices or approve penalties</field>
+        </record>
+
+        <!-- Payroll Category -->
+        <record model="ir.module.category" id="module_category_dotbd_payroll">
+            <field name="name">DotBD Payroll</field>
+            <field name="description">Helps you manage your payroll system.</field>
+            <field name="sequence">16</field>
+        </record>
+
+        <!-- Payroll backend access (models, records) &#8212; implied by Manager/Admin -->
+        <!-- Note: category_id removed &#8212; res.groups.category_id no longer exists in Odoo 19 -->
+        <record id="group_payroll_access" model="res.groups">
+            <field name="name">DotBD Payroll Access</field>
+            <field name="comment">Users with this group have access to payroll features.</field>
+        </record>
+
+        <!-- Payroll MENU VISIBILITY &#8212; standalone, no implied_ids.
+             Controls whether DotBD Payroll menus appear per user.
+             Since nothing implies it, removing stays removed (unlike
+             group_payroll_access which is re-added via manager implied_ids).
+             Controlled by "Show DotBD Payroll" toggle on user settings. -->
+        <record id="group_dotbd_payroll_visible" model="res.groups">
+            <field name="name">DotBD Payroll: Menu Visible</field>
+            <field name="comment">Controls visibility of DotBD Payroll menus per user. No implied groups.</field>
+        </record>
+
+        <!-- Manager Group: HR Manager - Full Configuration -->
+        <record id="group_attendance_manager" model="res.groups">
+            <field name="name">Attendance: Manager</field>
+            <field name="implied_ids" eval="[(4, ref('group_attendance_officer')), (4, ref('hr.group_hr_manager')), (4, ref('group_payroll_access'))]"/>
+            <field name="comment">HR Managers have full access: configure devices, manage penalties, approve late check-ins, access all reports, and full payroll access</field>
+        </record>
+
+        <!-- Admin Group: System Administrator -->
+        <record id="group_attendance_admin" model="res.groups">
+            <field name="name">Attendance: Administrator</field>
+            <field name="implied_ids" eval="[(4, ref('group_attendance_manager')), (4, ref('base.group_system'))]"/>
+            <field name="comment">System administrators have unrestricted access to all attendance features and configurations</field>
+        </record>
+
+        </data>
+</odoo>

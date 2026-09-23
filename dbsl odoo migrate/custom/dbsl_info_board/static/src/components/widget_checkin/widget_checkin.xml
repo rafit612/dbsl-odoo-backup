@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetCheckin">
+        <div class="dbsl-card dbsl-card-checkin">
+            <div class="dbsl-card-icon"><i class="fa fa-sign-in"/></div>
+            <div class="dbsl-card-body">
+                <div class="dbsl-card-title">Today's Check-in</div>
+                <div t-if="isCheckedIn" class="dbsl-stat-value text-success">
+                    <i class="fa fa-check-circle me-1"/>
+                    <span t-esc="checkInTime"/>
+                    <span t-if="isLateToday" class="badge text-bg-warning ms-2">
+                        <i class="fa fa-exclamation-circle me-1"/>Late
+                    </span>
+                    <span t-if="isOnTimeToday" class="badge text-bg-success ms-2">
+                        <i class="fa fa-check me-1"/>On time
+                    </span>
+                </div>
+                <div t-else="" class="dbsl-stat-value dbsl-text-muted">
+                    <i class="fa fa-minus-circle me-1"/>Not checked in yet
+                </div>
+
+                <!-- Monthly KPIs -->
+                <t t-if="stats">
+                    <div class="dbsl-checkin-stats d-flex justify-content-between mt-2 text-center">
+                        <div class="dbsl-checkin-stat">
+                            <div class="dbsl-checkin-stat-value text-warning" t-esc="monthLate"/>
+                            <div class="dbsl-checkin-stat-label">Late</div>
+                        </div>
+                        <div class="dbsl-checkin-stat">
+                            <div class="dbsl-checkin-stat-value text-success" t-esc="monthOnTime"/>
+                            <div class="dbsl-checkin-stat-label">On time</div>
+                        </div>
+                        <div class="dbsl-checkin-stat">
+                            <div class="dbsl-checkin-stat-value text-danger" t-esc="monthAbsent"/>
+                            <div class="dbsl-checkin-stat-label">Absent</div>
+                        </div>
+                    </div>
+                    <div class="dbsl-checkin-stats-caption dbsl-text-muted mt-1">This month</div>
+
+                    <!-- Late KPI alert -->
+                    <div t-if="lateAlert" class="alert alert-warning py-1 px-2 mt-2 mb-0" role="alert">
+                        <i class="fa fa-exclamation-triangle me-1"/>
+                        <small>
+                            <span t-esc="monthLate"/> late days this month
+                            (limit <span t-esc="lateThreshold"/>). Please arrive on time.
+                        </small>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

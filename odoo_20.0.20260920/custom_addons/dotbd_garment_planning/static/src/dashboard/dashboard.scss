@@ -1,0 +1,188 @@
+// Design: monochromatic indigo + glassmorphism. One hue family for chrome, surfaces and accent;
+// status pills keep a little semantic colour (done / late / blocked) because an ops board that
+// cannot be scanned for "what needs attention" at a glance stops being useful — but even those
+// are desaturated to sit inside the same family rather than fighting it.
+// Every colour is a token, so the dark bundle only has to redefine the tokens
+// (dashboard.dark.scss). Odoo compiles this file into both colour schemes.
+.gp-dashboard, .o_form_view.gp-garment-form, .gp-garment-list, .gp-garment-kanban {
+    --gp-canvas: #eef0fb;
+    --gp-canvas-glow-1: #c7d2fe80;
+    --gp-canvas-glow-2: #a5b4fc4d;
+    --gp-surface: #ffffffb3;
+    --gp-surface-solid: #ffffff;
+    --gp-surface-2: #ffffff66;
+    --gp-border: #4338ca26;
+    --gp-input-border: #4338ca4d;
+    --gp-ink: #1e2140;
+    --gp-muted: #5b5f82;
+    --gp-accent: #4f46e5;
+    --gp-accent-ink: #4338ca;
+    --gp-accent-soft: #4f46e51f;
+    --gp-hero-bg: linear-gradient(135deg, #1e2140 0%, #322a7a 55%, #4338ca 100%);
+    --gp-hero-ink: #f5f6ff;
+    --gp-hero-sub: #c7c9f5;
+    --gp-eyebrow: #a5b4fc;
+    --gp-warning: #92651f;
+    --gp-warning-soft: #f59e0b26;
+    --gp-danger: #9f2247;
+    --gp-danger-soft: #f43f7a26;
+    --gp-success: #0f6d5c;
+    --gp-success-soft: #14b8a626;
+    --gp-neutral-soft: #5b5f8214;
+    --gp-focus: #4338ca;
+    --gp-grid: #1e214014;
+    --gp-shadow: #1e214026;
+    --gp-glass-blur: 16px;
+    --gp-glass-border: #ffffff80;
+    --gp-radius: 16px;
+}
+.gp-dashboard {
+    overflow: auto; height: 100%; padding: 24px; color: var(--gp-ink);
+    background:
+        radial-gradient(680px 420px at 88% -8%, var(--gp-canvas-glow-1), transparent 60%),
+        radial-gradient(560px 380px at -6% 18%, var(--gp-canvas-glow-2), transparent 60%),
+        var(--gp-canvas);
+    .gp-hero { display: flex; justify-content: space-between; align-items: center; gap: 20px; background: var(--gp-hero-bg); color: var(--gp-hero-ink); border-radius: var(--gp-radius); padding: 28px 32px; margin-bottom: 20px; box-shadow: 0 18px 40px -18px var(--gp-shadow);
+        h1 { font-size: clamp(24px, 3vw, 34px); font-weight: 700; margin: 9px 0; color: var(--gp-hero-ink); }
+        p { color: var(--gp-hero-sub); margin: 0; }
+    }
+    .gp-eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 700; color: var(--gp-eyebrow); }
+
+    // Sidebar navigation: every screen this user may open, grouped the way the menus group them,
+    // so nobody has to hunt through menu → submenu to reach a stage.
+    .gp-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .gp-body-wide { grid-template-columns: minmax(0, 1fr); }   // sidebar hidden: give the dashboard the full width
+    .gp-nav { position: sticky; top: 0; max-height: calc(100vh - 210px); overflow: auto;
+        background: var(--gp-surface); backdrop-filter: blur(var(--gp-glass-blur)); -webkit-backdrop-filter: blur(var(--gp-glass-blur));
+        border: 1px solid var(--gp-glass-border); border-radius: var(--gp-radius); padding: 16px;
+        box-shadow: 0 10px 30px -20px var(--gp-shadow);
+        h3 { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 700;
+             color: var(--gp-muted); margin: 14px 0 6px; }
+        .gp-nav-group:first-of-type h3 { margin-top: 6px; }
+    }
+    .gp-nav-search { width: 100%;
+        input { margin-top: 5px; } }
+    .gp-nav-item { display: block; width: 100%; text-align: left; border: 0; border-radius: 8px;
+        background: transparent; color: var(--gp-ink); font-size: 13px; padding: 7px 10px; line-height: 1.35;
+        &:hover { background: var(--gp-accent-soft); color: var(--gp-accent-ink); }
+    }
+    .gp-actions, .gp-section-heading { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+    .gp-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(155px,1fr)); gap: 12px;
+        background: var(--gp-surface); backdrop-filter: blur(var(--gp-glass-blur)); -webkit-backdrop-filter: blur(var(--gp-glass-blur));
+        border: 1px solid var(--gp-glass-border); border-radius: var(--gp-radius); padding: 18px; box-shadow: 0 10px 30px -18px var(--gp-shadow); }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; }
+    input:not([type=checkbox]), select { width: 100%; min-height: 36px; border: 1px solid var(--gp-input-border); background: var(--gp-surface-solid); color: var(--gp-ink); border-radius: 8px; padding: 6px 9px; }
+    option { background: var(--gp-surface-solid); color: var(--gp-ink); }
+    // type-to-find filter fields (Odoo's AutoComplete) must fill the label like the plain selects did
+    .o-autocomplete { width: 100%;
+        .o-autocomplete--input { width: 100%; }
+    }
+    .gp-scope { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 16px 0 8px; font-size: 12px; label { flex-direction: row; align-items: center; } }
+    .gp-note { font-size: 12px; line-height: 1.6; color: var(--gp-muted); }
+    .gp-kpis { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; margin: 18px 0 10px; }
+    .gp-kpi { display: flex; flex-direction: column; align-items: flex-start; padding: 18px; gap: 8px;
+        border: 1px solid var(--gp-glass-border); border-radius: var(--gp-radius);
+        background: var(--gp-surface); backdrop-filter: blur(var(--gp-glass-blur)); -webkit-backdrop-filter: blur(var(--gp-glass-blur));
+        color: var(--gp-ink); text-align: left; position: relative; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease;
+        &::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--gp-accent); }
+        span { font-size: 12px; font-weight: 600; color: var(--gp-muted); } strong { font-size: clamp(22px,2vw,30px); } small { color: var(--gp-muted); }
+        &:hover { box-shadow: 0 14px 30px -14px var(--gp-shadow); transform: translateY(-2px); }
+    }
+    .gp-warning::before { background: var(--gp-danger); }
+    .gp-shortcuts { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 15px; }
+    .gp-chart-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+    .gp-panel { background: var(--gp-surface); backdrop-filter: blur(var(--gp-glass-blur)); -webkit-backdrop-filter: blur(var(--gp-glass-blur));
+        border: 1px solid var(--gp-glass-border); border-radius: var(--gp-radius); padding: 22px; min-width: 0; box-shadow: 0 10px 30px -20px var(--gp-shadow);
+        h2 { font-size: 17px; font-weight: 650; margin: 0 0 9px; color: var(--gp-ink); } }
+    .gp-chart { position: relative; height: 260px; }
+    details { margin-top: 12px; font-size: 12px; summary { cursor: pointer; color: var(--gp-accent); } }
+    .gp-table-wrap { overflow: auto; }
+    .gp-stock { max-height: 400px; }
+    .table { font-size: 12px; color: var(--gp-ink); margin-bottom: 0; --bs-table-bg: transparent; --bs-table-color: var(--gp-ink); --bs-border-color: var(--gp-border);
+        th { background: var(--gp-surface-2); color: var(--gp-ink); white-space: nowrap; padding: 12px 9px; } td { padding: 11px 9px; vertical-align: middle; } thead { position: sticky; top: 0; z-index: 1; } }
+    .gp-badge { background: var(--gp-accent-soft); color: var(--gp-accent-ink); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+    .btn-primary { background: var(--gp-accent); border-color: var(--gp-accent); }
+    .btn-link { color: var(--gp-accent); }
+    .alert-info { background: var(--gp-accent-soft); border-color: var(--gp-border); color: var(--gp-ink); }
+    :focus-visible { outline: 3px solid var(--gp-focus); outline-offset: 3px; }
+
+    // Order status board: one pill per stage, same status vocabulary as the form's stage strip.
+    // Capped so a factory with two hundred open orders does not push every chart off the page.
+    .gp-board .gp-table-wrap { max-height: 420px; }
+    .gp-pipeline-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 12px;
+        thead th { text-align: left; color: var(--gp-muted); font-weight: 600; padding: 6px 10px; white-space: nowrap;
+            position: sticky; top: 0; z-index: 1; background: var(--gp-surface-solid); }
+        tbody tr { background: var(--gp-surface-2); }
+        td { padding: 10px; vertical-align: middle; white-space: nowrap; }
+        td:first-child { border-radius: 10px 0 0 10px; } td:last-child { border-radius: 0 10px 10px 0; }
+        .gp-pipeline-order small { color: var(--gp-muted); }
+    }
+    .gp-pill { display: inline-block; min-width: 84px; text-align: center; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+        background: var(--gp-neutral-soft); color: var(--gp-muted); border: 1px solid transparent; }
+    .gp-pill-progress, .gp-pill-partial, .gp-pill-inspection { background: var(--gp-accent-soft); color: var(--gp-accent-ink); }
+    .gp-pill-done, .gp-pill-qc_pass { background: var(--gp-success-soft); color: var(--gp-success); }
+    .gp-pill-qc_fail, .gp-pill-cancelled { background: var(--gp-danger-soft); color: var(--gp-danger); }
+    .gp-pill-waiting, .gp-pill-planning { background: var(--gp-warning-soft); color: var(--gp-warning); }
+
+    @media(max-width:1100px) { .gp-kpis { grid-template-columns: repeat(3,1fr); }
+        // stacked: the sidebar becomes a short scrollable block above the dashboard, not a wall of links
+        .gp-body { grid-template-columns: minmax(0, 1fr); }
+        .gp-nav { position: static; max-height: 230px; }
+    }
+    @media(max-width:700px) { padding: 12px; .gp-hero { padding: 22px; flex-direction: column; align-items: flex-start; } .gp-kpis { grid-template-columns: repeat(2,1fr); } .gp-chart-grid { grid-template-columns: 1fr; } .gp-panel { padding: 16px; } }
+}
+.o_form_view.gp-garment-form {
+    .o_form_sheet_bg { background:
+        radial-gradient(600px 360px at 90% -10%, var(--gp-canvas-glow-1), transparent 60%),
+        var(--gp-canvas); }
+    .o_form_sheet { border-radius: var(--gp-radius); border-color: var(--gp-border);
+        background: var(--gp-surface); backdrop-filter: blur(var(--gp-glass-blur)); -webkit-backdrop-filter: blur(var(--gp-glass-blur));
+        box-shadow: 0 14px 34px -22px var(--gp-shadow); }
+    .oe_title h1 { color: var(--gp-ink); }
+    .o_notebook .nav-link { padding: 12px 16px; color: var(--gp-muted); }
+    .o_notebook .nav-link.active { color: var(--gp-accent); border-bottom: 3px solid var(--gp-accent); }
+    [name="stage_strip"] { background: var(--gp-surface-2); border: 1px solid var(--gp-border); border-radius: var(--gp-radius); padding: 15px; row-gap: 12px !important; }
+    .oe_stat_button { min-height: 52px; }
+    .o_group { margin-top: 8px; }
+    .badge.text-bg-success { background: var(--gp-success-soft) !important; color: var(--gp-success) !important; }
+    .badge.text-bg-warning { background: var(--gp-warning-soft) !important; color: var(--gp-warning) !important; }
+    .badge.text-bg-danger { background: var(--gp-danger-soft) !important; color: var(--gp-danger) !important; }
+    .badge.text-bg-primary, .badge.text-bg-info { background: var(--gp-accent-soft) !important; color: var(--gp-accent-ink) !important; }
+}
+.gp-garment-list {
+    background:
+        radial-gradient(600px 360px at 92% -14%, var(--gp-canvas-glow-1), transparent 60%),
+        var(--gp-canvas);
+    .o_list_renderer { background: transparent; }
+    .o_list_table { background: var(--gp-surface); border-radius: var(--gp-radius); overflow: hidden;
+        border: 1px solid var(--gp-border); }
+    .o_list_table thead { background: var(--gp-surface-2); th { color: var(--gp-ink); font-weight: 650; border-color: var(--gp-border); } }
+    .o_list_table tbody tr { border-color: var(--gp-border); }
+    .o_list_table tbody tr:hover { background: var(--gp-accent-soft); }
+    .badge.text-bg-success { background: var(--gp-success-soft) !important; color: var(--gp-success) !important; }
+    .badge.text-bg-warning { background: var(--gp-warning-soft) !important; color: var(--gp-warning) !important; }
+    .badge.text-bg-danger { background: var(--gp-danger-soft) !important; color: var(--gp-danger) !important; }
+    .badge.text-bg-primary, .badge.text-bg-info { background: var(--gp-accent-soft) !important; color: var(--gp-accent-ink) !important; }
+}
+.gp-garment-kanban {
+    background:
+        radial-gradient(600px 360px at 92% -14%, var(--gp-canvas-glow-1), transparent 60%),
+        var(--gp-canvas);
+    .o_kanban_record { border-radius: var(--gp-radius); border: 1px solid var(--gp-glass-border); border-left: 3px solid var(--gp-accent);
+        background: var(--gp-surface); backdrop-filter: blur(var(--gp-glass-blur)); -webkit-backdrop-filter: blur(var(--gp-glass-blur));
+        box-shadow: 0 10px 26px -20px var(--gp-shadow); color: var(--gp-ink); }
+    .o_kanban_group { background: var(--gp-surface-2); border-radius: var(--gp-radius); }
+    .badge.text-bg-success { background: var(--gp-success-soft) !important; color: var(--gp-success) !important; }
+    .badge.text-bg-warning { background: var(--gp-warning-soft) !important; color: var(--gp-warning) !important; }
+    .badge.text-bg-danger { background: var(--gp-danger-soft) !important; color: var(--gp-danger) !important; }
+}
+
+// The dashboard sidebar replaces Odoo's menu row, which users found hard to navigate. The class is
+// put on <body> only while the dashboard is open AND the sidebar is showing, and removed when the
+// sidebar is hidden or the user leaves the dashboard, so there is never a screen with no way out.
+// Only the menu entries go: the app switcher, the brand and the systray stay where users expect them
+// (navbar.xml: .o_menu_brand, .o_menu_toggle, .o_menu_systray are separate from .o_menu_sections).
+// !important is needed, not lazy: the element carries Bootstrap's `d-flex` utility
+// (navbar.xml:148 `class="o_menu_sections d-flex ..."`), which is itself `display: flex !important`.
+body.gp-hide-app-menu .o_main_navbar .o_menu_sections,
+body.gp-hide-app-menu .o_main_navbar .o_menu_sections_more { display: none !important; }

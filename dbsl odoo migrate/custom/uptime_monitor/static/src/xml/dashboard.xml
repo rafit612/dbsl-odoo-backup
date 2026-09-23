@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="uptime_monitor.Dashboard" owl="1">
+        <div class="container-fluid uptime_monitor_dashboard_container py-4">
+
+            <!-- Dashboard Header -->
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h2 class="mb-0 fw-bold">Uptime Monitor Dashboard v3 Powered By DBSL</h2>
+                </div>
+            </div>
+
+            <t t-if="state.loading">
+                <div class="text-center py-5">
+                    <i class="fa fa-spinner fa-spin fa-3x text-primary"/>
+                    <p class="mt-3">Loading dashboard data...</p>
+                </div>
+            </t>
+
+            <t t-else="">
+                <!-- KPI Cards Row -->
+                <div class="row mb-3 g-3">
+                    <div class="col-xl-3 col-md-6">
+                        <div class="card kpi-card" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
+                            <div class="card-body text-white">
+                                <h6 class="text-white-50 mb-2 small">Total Monitors</h6>
+                                <h2 class="mb-0 fw-bold" t-esc="state.dashboardData?.total_monitors || 0"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+                        <div class="card kpi-card" style="background: linear-gradient(135deg, #28a745 0%, #218838 100%);">
+                            <div class="card-body text-white">
+                                <h6 class="text-white-50 mb-2 small">Online</h6>
+                                <h2 class="mb-0 fw-bold" t-esc="state.dashboardData?.monitors_up || 0"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+                        <div class="card kpi-card" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);">
+                            <div class="card-body text-white">
+                                <h6 class="text-white-50 mb-2 small">Down</h6>
+                                <h2 class="mb-0 fw-bold" t-esc="state.dashboardData?.monitors_down || 0"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+                        <div class="card kpi-card" style="background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);">
+                            <div class="card-body text-white">
+                                <h6 class="text-white-50 mb-2 small">Paused</h6>
+                                <h2 class="mb-0 fw-bold" t-esc="state.dashboardData?.monitors_paused || 0"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Last Updated and Refresh -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <small class="text-muted">Last updated: <t t-esc="new Date().toLocaleString()"/></small>
+                        <button class="btn btn-sm btn-primary ms-2" t-on-click="loadDashboardData">
+                            <i class="fa fa-refresh"/> Refresh
+                        </button>
+                        <button class="btn btn-sm btn-success ms-2" t-on-click="syncAllMonitors">
+                            <i class="fa fa-sync"/> Sync All Monitors
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h4 class="mb-3 fw-bold">
+                            <i class="fa fa-chart-bar"/> Analytics Dashboard
+                        </h4>
+                    </div>
+                </div>
+
+                <!-- Charts Row 1 -->
+                <div class="row mb-4 g-3">
+                    <!-- Status Distribution Doughnut Chart -->
+                    <div class="col-xl-4 col-lg-6 col-12">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div style="height: 300px; position: relative;">
+                                    <canvas t-ref="statusChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Monitor Type Distribution Bar Chart -->
+                    <div class="col-xl-4 col-lg-6 col-12">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div style="height: 300px; position: relative;">
+                                    <canvas t-ref="typeChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Uptime Percentage Radar Chart -->
+                    <div class="col-xl-4 col-lg-12 col-12">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div style="height: 300px; position: relative;">
+                                    <canvas t-ref="trendsChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row 2 -->
+                <div class="row mb-4 g-3">
+                    <!-- Uptime vs Downtime Bar Chart -->
+                    <div class="col-xl-6 col-12">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div style="height: 350px; position: relative;">
+                                    <canvas t-ref="uptimeChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Response Time Line Chart -->
+                    <div class="col-xl-6 col-12">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div style="height: 350px; position: relative;">
+                                    <canvas t-ref="responseChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row 3 - Advanced Charts -->
+                <div class="row mb-4 g-3">
+                    <!-- Incidents Bar Chart -->
+                    <div class="col-xl-4 col-lg-6 col-12">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div style="height: 300px; position: relative;">
+                                    <canvas t-ref="incidentsChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scatter Plot -->
+                    <div class="col-xl-4 col-lg-6 col-12">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div style="height: 300px; position: relative;">
+                                    <canvas t-ref="scatterChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Polar Area Chart -->
+                    <div class="col-xl-4 col-lg-12 col-12">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div style="height: 300px; position: relative;">
+                                    <canvas t-ref="polarChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row 4 - Bubble Chart -->
+                <div class="row mb-4 g-3">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <div style="height: 400px; position: relative;">
+                                    <canvas t-ref="bubbleChart"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monitor Cards Header -->
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <h4 class="mb-0 fw-bold">
+                            <i class="fa fa-server"/> Monitor Details
+                        </h4>
+                    </div>
+                </div>
+
+                <!-- Monitor Cards -->
+                <t t-if="state.monitors and state.monitors.length">
+                    <div class="row g-3">
+                        <t t-foreach="state.monitors" t-as="monitor" t-key="monitor.id">
+                            <div class="col-xl-4 col-lg-6 col-12">
+                                <div class="card monitor-card h-100">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div class="d-flex align-items-center">
+                                                <t t-if="monitor.favicon_url">
+                                                    <img t-att-src="monitor.favicon_url"
+                                                         class="monitor-favicon"
+                                                         onerror="this.style.display='none'"/>
+                                                </t>
+                                                <h5 class="card-title mb-0 fw-bold" t-esc="monitor.name"/>
+                                            </div>
+                                            <t t-if="monitor.status == '2'">
+                                                <span class="badge bg-success">UP</span>
+                                            </t>
+                                            <t t-elif="monitor.status == '9'">
+                                                <span class="badge bg-danger">DOWN</span>
+                                            </t>
+                                            <t t-elif="monitor.status == '0'">
+                                                <span class="badge bg-secondary">PAUSED</span>
+                                            </t>
+                                            <t t-else="">
+                                                <span class="badge bg-warning">UNKNOWN</span>
+                                            </t>
+                                        </div>
+
+                                        <div class="mb-2">
+                                            <span t-if="monitor.monitor_type == 'ping'" class="badge bg-primary">PING</span>
+                                            <span t-elif="monitor.monitor_type == 'port'" class="badge bg-primary">PORT</span>
+                                            <span t-elif="monitor.monitor_type == 'http'" class="badge bg-primary">HTTP</span>
+                                            <span t-else="" class="badge bg-primary" t-esc="monitor.monitor_type"/>
+                                            <a t-att-href="monitor.url" target="_blank" rel="noopener noreferrer" class="monitor-url-link ms-2 small">
+                                                <i class="fa fa-external-link me-1"/>
+                                                <t t-esc="monitor.url"/>
+                                            </a>
+                                        </div>
+
+                                        <t t-if="monitor.last_incident_reason">
+                                            <div t-att-class="monitor.last_incident_status == 'Ongoing' ? 'alert alert-danger' : 'alert alert-warning'" class="alert-sm py-1 px-2 small mb-2 incident-alert">
+                                                <strong class="incident-text">
+                                                    <t t-if="monitor.last_incident_status == 'Ongoing'">Ongoing Incident:</t>
+                                                    <t t-else="">Last Incident:</t>
+                                                </strong> <span class="incident-text"><t t-esc="monitor.last_incident_reason"/></span>
+                                                <t t-if="monitor.last_incident_started">
+                                                    <span class="incident-text">(<t t-esc="new Date(monitor.last_incident_started).toLocaleString()"/>)</span>
+                                                </t>
+                                            </div>
+                                        </t>
+
+                                        <div class="row g-2 small">
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">API Uptime (30-Day)</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="(monitor.uptime_ratio || 0).toFixed(2)"/>%</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Calculated Uptime</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="(monitor.calculated_uptime_percentage || 0).toFixed(2)"/>%</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Total Up Days</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="monitor.total_up_days || 0"/> days</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Total Down Days</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="monitor.total_down_days || 0"/> days</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Total Up Time</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="(monitor.total_up_time_hours || 0).toFixed(2)"/>h</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Total Down Time</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="(monitor.total_down_time_hours || 0).toFixed(2)"/>h</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Current State</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;" t-esc="monitor.status_label || 'Unknown'"/>
+                                            </div>
+                                            <t t-if="monitor.current_state_duration">
+                                                <div class="col-6">
+                                                    <div class="text-muted" style="color: #ffffff !important;">Current State Duration</div>
+                                                    <div class="fw-bold" style="color: #ffffff !important;">
+                                                        <t t-if="monitor.current_state_duration >= 3600">
+                                                            <t t-esc="Math.floor(monitor.current_state_duration / 3600)"/>h
+                                                        </t>
+                                                        <t t-elif="monitor.current_state_duration >= 60">
+                                                            <t t-esc="Math.floor(monitor.current_state_duration / 60)"/>m
+                                                        </t>
+                                                        <t t-else="">
+                                                            <t t-esc="monitor.current_state_duration"/>s
+                                                        </t>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Check Interval</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="Math.round((monitor.interval || 300)/60)"/> min</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Response Time</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="Math.round(monitor.response_time || 0)"/> ms</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Timeout</div>
+                                                <div class="fw-bold" style="color: #ffffff !important;"><t t-esc="monitor.timeout || 30"/>s</div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="text-muted" style="color: #ffffff !important;">Monitor ID</div>
+                                                <div class="fw-bold small" style="color: #ffffff !important;">#<t t-esc="monitor.uptimerobot_id || 'N/A'"/></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="alert alert-info">
+                        <i class="fa fa-info-circle"/> No monitors found. Import monitors from UptimeRobot to see them here.
+                    </div>
+                </t>
+            </t>
+
+        </div>
+    </t>
+
+</templates>

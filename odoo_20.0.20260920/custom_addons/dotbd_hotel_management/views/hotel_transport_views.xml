@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hotel_transport_list" model="ir.ui.view">
+        <field name="name">hotel.transport.request.list</field>
+        <field name="model">hotel.transport.request</field>
+        <field name="arch" type="xml">
+            <list string="Transport" class="o_hotel_view" decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="scheduled_at"/>
+                <field name="scheduled_to" optional="show"/>
+                <field name="direction"/>
+                <field name="guest_name"/>
+                <field name="guest_mobile" optional="show"/>
+                <field name="room_id" optional="show"/>
+                <field name="origin"/>
+                <field name="destination"/>
+                <field name="passenger_count" optional="hide"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="entitlement_id" optional="show" string="Covered by"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'completed'"
+                       decoration-info="state == 'dispatched'"
+                       decoration-muted="state == 'cancelled'"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_transport_form" model="ir.ui.view">
+        <field name="name">hotel.transport.request.form</field>
+        <field name="model">hotel.transport.request</field>
+        <field name="arch" type="xml">
+            <form string="Transport Request" class="o_hotel_view">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_dispatch" type="object" string="Dispatch"
+                            class="btn-primary" invisible="state != 'confirmed'"/>
+                    <button name="action_complete" type="object"
+                            string="Complete &amp; Settle" class="btn-primary"
+                            invisible="state != 'dispatched'"/>
+                    <button name="action_print_driver_slip" type="object"
+                            string="Print Driver Slip"
+                            invisible="state in ('draft', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('completed', 'cancelled')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,dispatched,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoice" type="object"
+                                class="oe_stat_button" icon="attach_money"
+                                invisible="not invoice_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Invoice</span></div>
+                        </button>
+                        <button name="action_view_folio" type="object"
+                                class="oe_stat_button" icon="list_alt"
+                                invisible="not folio_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Bill</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-success" role="alert"
+                         invisible="not entitlement_id">
+                        This transfer is covered by the guest's package. It will
+                        still appear on the folio, at a full discount, so the
+                        guest can see what was included.
+                    </div>
+                    <group>
+                        <group string="Journey">
+                            <field name="direction"/>
+                            <field name="scheduled_at"/>
+                            <field name="scheduled_to"/>
+                            <field name="origin"/>
+                            <field name="destination"/>
+                            <field name="passenger_count"/>
+                            <field name="luggage_note"/>
+                            <field name="flight_number"/>
+                        </group>
+                        <group string="Guest">
+                            <field name="booking_id"/>
+                            <field name="room_id"/>
+                            <field name="guest_id"/>
+                            <field name="guest_name" readonly="1"/>
+                            <field name="guest_mobile" readonly="1"/>
+                            <field name="property_id"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Vehicle">
+                            <field name="vehicle_id"/>
+                            <field name="driver_id"/>
+                            <field name="driver_mobile" readonly="1"/>
+                        </group>
+                        <group string="Charge">
+                            <field name="product_id"/>
+                            <field name="price_per_way"/>
+                            <field name="way_count"/>
+                            <field name="discount"/>
+                            <field name="tax_ids" widget="many2many_tags"/>
+                            <field name="entitlement_id" readonly="1"/>
+                            <field name="settlement" widget="radio"/>
+                            <field name="amount_total" readonly="1"/>
+                            <field name="is_charged" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hotel_transport_search" model="ir.ui.view">
+        <field name="name">hotel.transport.request.search</field>
+        <field name="model">hotel.transport.request</field>
+        <field name="arch" type="xml">
+            <search string="Transport">
+                <field name="name"/>
+                <field name="guest_name"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="room_id"/>
+                <filter name="open" string="Open"
+                        domain="[('state', 'in', ('draft', 'confirmed', 'dispatched'))]"/>
+                <filter name="today" string="Today"
+                        domain="[('scheduled_at', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0))),
+                                 ('scheduled_at', '&lt;=', datetime.datetime.combine(context_today(), datetime.time(23,59,59)))]"/>
+                <group>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_direction" string="Direction"
+                            context="{'group_by': 'direction'}"/>
+                    <filter name="group_driver" string="Driver"
+                            context="{'group_by': 'driver_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_hotel_transport_calendar" model="ir.ui.view">
+        <field name="name">hotel.transport.request.calendar</field>
+        <field name="model">hotel.transport.request</field>
+        <field name="arch" type="xml">
+            <calendar string="Transport" date_start="scheduled_at"
+                      date_stop="scheduled_to" color="state"
+                      mode="week" quick_create="false">
+                <field name="guest_name"/>
+                <field name="direction"/>
+                <field name="vehicle_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="action_hotel_transport" model="ir.actions.act_window">
+        <field name="name">Transport</field>
+        <field name="res_model">hotel.transport.request</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+</odoo>

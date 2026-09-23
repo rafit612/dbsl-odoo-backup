@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.ThemeToggle">
+        <div class="o_nav_entry" t-on-click="toggleTheme" style="cursor: pointer; padding: 0 12px; display: flex; align-items: center;">
+            <i t-attf-class="fa fa-lg #{state.isDarkMode ? 'fa-sun-o text-warning' : 'fa-moon-o text-white'}"/>
+        </div>
+    </t>
+</templates>

@@ -79,6 +79,9 @@ class MetalTradeCommon(TransactionCase):
                 move.quantity = qty
         picking.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')).picked = True
         result = picking.button_validate()
+        if isinstance(result, dict) and result.get('res_model') == 'metal.lot.choice':
+            # "which coil goes out?" - the user presses Skip and Odoo reserves as usual
+            result = self.env['metal.lot.choice'].with_context(result['context']).create({}).action_skip()
         if isinstance(result, dict) and result.get('res_model') == 'stock.backorder.confirmation':
             wizard = self.env['stock.backorder.confirmation'].with_context(result['context']).create({})
             if backorder:

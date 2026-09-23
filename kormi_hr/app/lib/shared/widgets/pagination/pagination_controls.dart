@@ -101,3 +101,54 @@ class PaginationControls extends StatelessWidget {
     );
   }
 }
+
+/// The same pill as [PaginationControls] shows, without the arrows.
+///
+/// Lists that grow as they are scrolled have nowhere to page back to, but
+/// people still want to know how much of the list they are looking at, so
+/// "1–20 / 61" stays.
+class CountBadge extends StatelessWidget {
+  const CountBadge({
+    super.key,
+    required this.text,
+    required this.isDark,
+    required this.theme,
+  });
+
+  final String text;
+  final bool isDark;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      decoration: BoxDecoration(
+        color: isDark ? KormiColors.surfaceRaisedDark : KormiColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withOpacity(0.10)
+              : Colors.black.withOpacity(0.05),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withOpacity(0.25)
+                : Colors.black.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: isDark ? Colors.white.withOpacity(0.9) : KormiColors.inkBody,
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetHolidays">
+        <t t-if="this.hasData">
+            <div t-if="this.props.holidays and this.props.holidays.length" class="dbsl-holiday-list">
+                <div t-foreach="this.props.holidays" t-as="holiday" t-key="holiday_index"
+                     class="dbsl-holiday-item">
+                    <i class="oi text-danger me-1" data-icon="flag"/>
+                    <span class="dbsl-holiday-name" t-out="holiday.name"/>
+                    <span class="dbsl-holiday-date dbsl-text-muted ms-1" t-out="holiday.date_from"/>
+                </div>
+            </div>
+            <div t-if="this.props.mandatoryDays and this.props.mandatoryDays.length" class="dbsl-mandatory-list mt-2">
+                <div class="fw-bold small dbsl-text-muted mb-1">Mandatory</div>
+                <div t-foreach="this.props.mandatoryDays" t-as="day" t-key="day_index"
+                     class="dbsl-holiday-item">
+                    <i class="oi text-warning me-1" data-icon="error"/>
+                    <span class="dbsl-holiday-name" t-out="day.name"/>
+                    <span class="dbsl-holiday-date dbsl-text-muted ms-1" t-out="day.start_date"/>
+                </div>
+            </div>
+        </t>
+        <div t-else="" class="dbsl-text-muted text-center">No upcoming holidays</div>
+    </t>
+</templates>

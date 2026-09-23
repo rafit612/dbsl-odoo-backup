@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="local_video_view_list" model="ir.ui.view">
+        <field name="name">website.slides.external.video.local.list</field>
+        <field name="model">website.slides.external.video.local</field>
+        <field name="arch" type="xml">
+            <list string="Odoo Videos" create="false">
+                <field name="name"/>
+                <field name="filename"/>
+                <field name="file_size_display" string="Size"/>
+                <field name="duration_hours" widget="float_time" string="Duration"/>
+                <field name="channel_id"/>
+                <field name="slide_count" string="Used In"/>
+                <field name="create_date" string="Uploaded"/>
+                <button name="action_use_in_slide" type="object"
+                        string="Use in Lesson" icon="check" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="local_video_view_form" model="ir.ui.view">
+        <field name="name">website.slides.external.video.local.form</field>
+        <field name="model">website.slides.external.video.local</field>
+        <field name="arch" type="xml">
+            <form string="Odoo Video" create="false">
+                <header>
+                    <button name="action_use_in_slide" type="object"
+                            string="Use in Lesson" class="oe_highlight"
+                            invisible="not context.get('target_slide_id')"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_slides" type="object"
+                                icon="school" class="oe_stat_button"
+                                invisible="slide_count == 0">
+                            <field name="slide_count" widget="statinfo" string="Lessons"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Title"/>
+                        <h1><field name="name" placeholder="e.g. Lesson 1 - Introduction"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="channel_id"/>
+                            <field name="filename" readonly="1"/>
+                            <field name="mimetype" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="file_size_display" string="Size"/>
+                            <field name="duration_hours" widget="float_time" string="Duration"/>
+                            <field name="create_date" string="Uploaded" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Replace File">
+                        <field name="id" invisible="1"/>
+                        <p class="text-muted">
+                            Uploading a new file here replaces the video everywhere it is
+                            used, keeping the same lessons attached.
+                        </p>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="local_video_action" model="ir.actions.act_window">
+        <field name="name">Odoo Videos</field>
+        <field name="res_model">website.slides.external.video.local</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No videos uploaded to Odoo yet</p>
+            <p>Upload a video from any video lesson using "Upload Video to Odoo".</p>
+        </field>
+    </record>
+
+    <menuitem id="local_video_menu"
+              name="Odoo Videos"
+              parent="website_slides.website_slides_menu_configuration"
+              action="local_video_action"
+              groups="website_slides.group_website_slides_officer"
+              sequence="99"/>
+</odoo>

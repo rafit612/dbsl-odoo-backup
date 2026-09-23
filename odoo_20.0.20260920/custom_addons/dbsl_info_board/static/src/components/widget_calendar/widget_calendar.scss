@@ -1,0 +1,224 @@
+// Month calendar, frosted-glass concept.
+// The glass material itself comes from .dbsl-glass (board_glass.scss).
+
+.dbsl-cal-glass {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 20px;
+    padding: 20px;
+}
+
+// --- big "today" card ----------------------------------------------
+
+.dbsl-cal-today {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 200px;
+    padding: 16px 22px;
+    text-align: center;
+}
+
+.dbsl-cal-today-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--dbsl-glass-border);
+}
+
+.dbsl-cal-today-month {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.dbsl-cal-today-year {
+    font-size: 15px;
+    color: var(--dbsl-glass-ink-soft);
+}
+
+.dbsl-cal-today-day {
+    font-size: 84px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.04em;
+}
+
+.dbsl-cal-today-weekday {
+    margin-top: 6px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.dbsl-cal-today-hijri {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--dbsl-glass-ink-soft);
+}
+
+// --- month grid ------------------------------------------------------
+
+.dbsl-cal-grid-wrap {
+    flex: 1 1 280px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dbsl-cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.dbsl-cal-nav-btn,
+.dbsl-cal-nav-label {
+    border: 0;
+    background: transparent;
+    color: var(--dbsl-glass-ink);
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 4px 10px;
+
+    &:hover { background: var(--dbsl-glass-bg-strong); }
+}
+
+.dbsl-cal-nav-label {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.dbsl-cal-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.dbsl-cal-cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+    min-height: 30px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 600;
+
+    &.is-muted { opacity: .35; }
+
+    &.is-today {
+        background: var(--dbsl-glass-bg-strong);
+        box-shadow: 0 4px 12px var(--dbsl-glass-shadow);
+        font-weight: 800;
+    }
+
+    // Marked days carry a dot as well as colour, so the meaning does not
+    // rest on colour alone.
+    &.is-holiday { color: #c0392b; font-weight: 800; }
+    &.is-mandatory { color: #1f7a8c; font-weight: 800; }
+}
+
+.dbsl-cal-dot {
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+
+    // In the legend the dot stands on its own, so it needs its own colour
+    // and no absolute placement.
+    &.is-holiday,
+    &.is-mandatory {
+        position: static;
+        transform: none;
+        flex: 0 0 auto;
+    }
+    &.is-holiday { background: #c0392b; }
+    &.is-mandatory { background: #1f7a8c; }
+}
+
+.dbsl-cal-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--dbsl-glass-border);
+    font-size: 12px;
+    color: var(--dbsl-glass-ink-soft);
+}
+
+.dbsl-cal-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dbsl-cal-legend-day {
+    min-width: 1.6em;
+    font-weight: 700;
+    color: var(--dbsl-glass-ink);
+}
+
+.dbsl-cal-weekday {
+    color: var(--dbsl-glass-ink-soft);
+    font-weight: 700;
+    aspect-ratio: auto;
+    min-height: 0;
+}
+
+@media (max-width: 575.98px) {
+    .dbsl-cal-today {
+        width: 100%;
+        min-width: 0;
+    }
+    .dbsl-cal-today-day { font-size: 60px; }
+}
+
+/* --- hover preview ------------------------------------------------ */
+
+.dbsl-cal-cell {
+    cursor: default;
+    transition: background-color .12s ease;
+
+    &:hover:not(.is-today) {
+        background: var(--dbsl-glass-bg-strong);
+    }
+}
+
+.dbsl-cal-today {
+    /* The card swaps content on hover; a hint of a border says it is
+       showing a preview rather than today. */
+    transition: box-shadow .15s ease;
+
+    &.is-preview {
+        box-shadow: 0 18px 40px var(--dbsl-glass-shadow),
+                    inset 0 0 0 1px var(--dbsl-glass-border);
+    }
+}
+
+.dbsl-cal-today-note {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #c0392b;
+}
+
+.dbsl-cal-today-hint {
+    margin-top: 8px;
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    opacity: .5;
+}

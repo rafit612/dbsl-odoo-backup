@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetCalendar">
+        <div class="dbsl-cal-glass dbsl-glass">
+            <!-- today, as the torn-off page in the concept -->
+            <div class="dbsl-cal-today dbsl-glass" t-att-class="{ 'is-preview': this.isPreviewing }">
+                <div class="dbsl-cal-today-head">
+                    <span class="dbsl-cal-today-month" t-out="this.focusMonthName"/>
+                    <span class="dbsl-cal-today-year" t-out="this.focusYear"/>
+                </div>
+                <div class="dbsl-cal-today-day" t-out="this.focusDayNumber"/>
+                <div class="dbsl-cal-today-weekday" t-out="this.focusWeekday"/>
+                <div t-if="this.focusMarkName" class="dbsl-cal-today-note" t-out="this.focusMarkName"/>
+                <div t-elif="this.showHijri and !this.isPreviewing"
+                     class="dbsl-cal-today-hijri" t-out="this.hijriDate"/>
+                <div t-if="this.isPreviewing" class="dbsl-cal-today-hint">Hover a date</div>
+            </div>
+
+            <!-- month grid -->
+            <div class="dbsl-cal-grid-wrap">
+                <div class="dbsl-cal-nav">
+                    <button class="dbsl-cal-nav-btn" title="Previous month"
+                            t-on-click="() => this.shiftMonth(-1)">
+                        <i class="oi" data-icon="chevron_left"/>
+                    </button>
+                    <button class="dbsl-cal-nav-label" title="Back to today"
+                            t-on-click="() => this.goToday()">
+                        <t t-out="this.monthName"/> <t t-out="this.state.year"/>
+                    </button>
+                    <button class="dbsl-cal-nav-btn" title="Next month"
+                            t-on-click="() => this.shiftMonth(1)">
+                        <i class="oi" data-icon="chevron_right"/>
+                    </button>
+                </div>
+
+                <div class="dbsl-cal-row dbsl-cal-row-head">
+                    <t t-foreach="this.weekdayLetters" t-as="letter" t-key="letter_index">
+                        <span class="dbsl-cal-cell dbsl-cal-weekday" t-out="letter"/>
+                    </t>
+                </div>
+
+                <t t-foreach="this.weeks" t-as="week" t-key="week.key">
+                    <div class="dbsl-cal-row" t-on-mouseleave="() => this.onLeaveGrid()">
+                        <t t-foreach="week.days" t-as="day" t-key="day.key">
+                            <span class="dbsl-cal-cell"
+                                  t-att-class="{
+                                      'is-muted': !day.inMonth,
+                                      'is-today': day.isToday,
+                                      'is-holiday': day.markKind === 'holiday',
+                                      'is-mandatory': day.markKind === 'mandatory',
+                                  }"
+                                  t-att-title="day.markName or false"
+                                  t-on-mouseenter="() => this.onHoverDay(day)">
+                                <t t-out="day.day"/>
+                                <span t-if="day.markKind" class="dbsl-cal-dot"/>
+                            </span>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- what the marked days are -->
+                <div t-if="this.monthMarks.length" class="dbsl-cal-legend">
+                    <t t-foreach="this.monthMarks" t-as="mark" t-key="mark.key">
+                        <span class="dbsl-cal-legend-item">
+                            <span class="dbsl-cal-dot"
+                                  t-att-class="mark.markKind === 'mandatory' ? 'is-mandatory' : 'is-holiday'"/>
+                            <span class="dbsl-cal-legend-day" t-out="mark.day"/>
+                            <span t-out="mark.markName"/>
+                        </span>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

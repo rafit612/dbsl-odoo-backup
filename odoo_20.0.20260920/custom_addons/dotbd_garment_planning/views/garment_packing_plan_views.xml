@@ -1,0 +1,218 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_packing_plan_view_form" model="ir.ui.view">
+        <field name="name">garment.packing.plan.form</field>
+        <field name="model">garment.packing.plan</field>
+        <field name="arch" type="xml">
+            <form string="Packing Plan" class="gp-garment-form">
+                <header>
+                    <button name="action_generate_cartons" type="object" string="Number the Cartons" invisible="state not in ('draft', 'approved')" groups="dotbd_garment_planning.group_garment_user"/>
+                    <field name="has_cartons_to_weigh" invisible="1"/>
+                    <button name="action_estimate_weights" type="object" string="Estimate Weights" invisible="not carton_ids or not has_cartons_to_weigh or state in ('packed', 'shipped', 'cancel')" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_packed" type="object" string="Mark Packed" class="btn-primary" invisible="state not in ('draft', 'approved')" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_shipped" type="object" string="Mark Shipped" invisible="state != 'packed'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('approved', 'packed')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('shipped', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_print_pdf" type="object" string="Packing List PDF" class="btn-secondary"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved,packed,shipped"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="plan_id" readonly="id"/>
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="export_country_id"/>
+                            <field name="export_reference"/>
+                            <field name="picking_id"/>
+                        </group>
+                        <group>
+                            <field name="carton_type_id" readonly="not can_edit_locked"/>
+                            <field name="packing_date"/>
+                            <field name="shipment_date"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Quantities">
+                            <field name="qty_ordered"/>
+                            <field name="qty_packed"/>
+                            <field name="qty_balance"/>
+                            <field name="carton_count"/>
+                        </group>
+                        <group string="Shipment">
+                            <field name="net_kg"/>
+                            <field name="gross_kg"/>
+                            <field name="cbm"/>
+                        </group>
+                    </group>
+                    <group string="Approval &amp; Changes" name="garment_audit">
+                        <group>
+                            <field name="approved_by_id"/>
+                            <field name="approved_date"/>
+                        </group>
+                        <group>
+                            <field name="change_reason" placeholder="Why a quantity or date was changed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Cartons" name="cartons">
+                            <div class="alert alert-info" role="alert" invisible="not has_cartons_to_weigh">
+                                Type the <b>Net KG</b> of each carton — the weight of the garments inside it.
+                                <b>Gross KG</b> fills itself (net + the empty carton weight). Or press
+                                <b>Estimate Weights</b> in the header: type the <b>Weight per Garment (kg)</b> below
+                                (for example 0.20 for a polo shirt) and every carton is filled at once — correct
+                                the odd one by hand afterwards.
+                            </div>
+                            <field name="piece_weight_kg" invisible="not has_cartons_to_weigh"/>
+                            <field name="carton_ids">
+                                <list editable="bottom">
+                                    <field name="carton_no"/>
+                                    <field name="carton_type_id"/>
+                                    <field name="qty_pieces" sum="Total"/>
+                                    <field name="net_kg" sum="Total"/>
+                                    <field name="tare_kg" optional="hide"/>
+                                    <field name="gross_kg" sum="Total"/>
+                                    <field name="length_cm" optional="hide"/>
+                                    <field name="width_cm" optional="hide"/>
+                                    <field name="height_cm" optional="hide"/>
+                                    <field name="cbm" sum="Total"/>
+                                    <field name="shipping_mark" optional="show"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                                <form string="Carton">
+                                    <group>
+                                        <group>
+                                            <field name="carton_no"/>
+                                            <field name="carton_type_id"/>
+                                            <field name="shipping_mark"/>
+                                            <field name="qty_pieces"/>
+                                        </group>
+                                        <group>
+                                            <field name="net_kg"/>
+                                            <field name="tare_kg"/>
+                                            <field name="gross_kg"/>
+                                            <field name="length_cm"/>
+                                            <field name="width_cm"/>
+                                            <field name="height_cm"/>
+                                            <field name="cbm"/>
+                                        </group>
+                                    </group>
+                                    <field name="line_ids">
+                                        <list editable="bottom">
+                                            <field name="plan_line_id"/>
+                                            <field name="colour_value_id"/>
+                                            <field name="size_value_id"/>
+                                            <field name="qty_pieces" sum="Total"/>
+                                        </list>
+                                    </field>
+                                    <field name="note" placeholder="Remarks"/>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Assortment" name="assortment">
+                            <field name="carton_ids" readonly="1" nolabel="1" widget="one2many">
+                                <list>
+                                    <field name="carton_no"/>
+                                    <field name="line_ids" widget="many2many_tags" string="Contents"/>
+                                    <field name="qty_pieces" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_packing_plan_view_list" model="ir.ui.view">
+        <field name="name">garment.packing.plan.list</field>
+        <field name="model">garment.packing.plan</field>
+        <field name="arch" type="xml">
+            <list string="Packing Plans" class="gp-garment-list">
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="export_country_id" optional="show"/>
+                <field name="packing_date"/>
+                <field name="shipment_date" optional="show"/>
+                <field name="carton_count" sum="Cartons"/>
+                <field name="qty_packed" sum="Total"/>
+                <field name="gross_kg" sum="Total"/>
+                <field name="cbm" sum="Total"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_packing_plan_view_search" model="ir.ui.view">
+        <field name="name">garment.packing.plan.search</field>
+        <field name="model">garment.packing.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="partner_id"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('shipped', 'cancel'))]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="create_date"/><filter name="gp_month" string="Month" context="{'group_by': 'create_date:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_packing_plan" model="ir.actions.act_window">
+        <field name="name">Packing &amp; Export</field>
+        <field name="res_model">garment.packing.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan the packing of an order</p>
+            <p>Number the cartons, weigh and measure them, then print the export packing list.</p>
+        </field>
+    </record>
+
+    <!-- Carton register across orders -->
+    <record id="garment_packing_carton_view_list" model="ir.ui.view">
+        <field name="name">garment.packing.carton.list</field>
+        <field name="model">garment.packing.carton</field>
+        <field name="arch" type="xml">
+            <list string="Cartons" create="false" class="gp-garment-list">
+                <field name="packing_plan_id"/>
+                <field name="plan_id"/>
+                <field name="carton_no"/>
+                <field name="carton_type_id"/>
+                <field name="qty_pieces" sum="Total"/>
+                <field name="net_kg" sum="Total"/>
+                <field name="gross_kg" sum="Total"/>
+                <field name="cbm" sum="Total"/>
+                <field name="shipping_mark"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_garment_packing_carton" model="ir.actions.act_window">
+        <field name="name">Cartons</field>
+        <field name="res_model">garment.packing.carton</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="garment_packing_carton_view_list"/>
+    </record>
+
+    <!-- Point 50: the delivery shows its packing list -->
+    <record id="view_picking_form_garment_packing" model="ir.ui.view">
+        <field name="name">stock.picking.form.garment.packing</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="garment_packing_plan_ids" widget="many2many_tags" invisible="not garment_packing_plan_ids" readonly="1" string="Packing List"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

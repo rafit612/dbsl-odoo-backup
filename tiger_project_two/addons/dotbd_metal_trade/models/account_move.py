@@ -1,4 +1,7 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+from .metal_access import require_feature
 
 
 class AccountMove(models.Model):
@@ -31,6 +34,29 @@ class AccountMove(models.Model):
             move.mt_advance = amounts['advance']
             own = move.amount_residual_signed if move.state == 'posted' else move.amount_total_signed
             move.mt_total_due = amounts['due'] + own
+
+
+    def action_mt_pay_with_previous_dues(self):
+        """One payment for this invoice and the customer's older unpaid ones (client 2026-09-21)."""
+        self.ensure_one()
+        require_feature(self.env, 'group_customer_due', self.env._('Customer Due'))
+        if self.state != 'posted' or self.move_type != 'out_invoice':
+            raise UserError(self.env._("Post the customer invoice first."))
+        invoices = self | self.mt_open_invoice_ids
+        unpaid = invoices.filtered(lambda m: m.payment_state in ('not_paid', 'partial'))
+        if not unpaid:
+            raise UserError(self.env._("Nothing to pay: this invoice and the previous ones are settled."))
+        action = self.env['ir.actions.act_window']._for_xml_id('account.action_account_payment_register')
+        action['context'] = {
+            'active_model': 'account.move',
+            'active_ids': unpaid.ids,
+            'default_group_payment': True,
+            'dont_redirect_to_payments': True,
+        }
+        action['name'] = self.env._('Pay %(count)s invoices — %(total)s',
+                                    count=len(unpaid),
+                                    total=self.currency_id.format(sum(unpaid.mapped('amount_residual'))))
+        return action
 
 
 class AccountMoveLine(models.Model):

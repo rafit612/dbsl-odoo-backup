@@ -4,7 +4,7 @@ from collections import defaultdict
 from markupsafe import Markup
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 from .metal_access import require_feature
 from .product import _fmt, counts_text
@@ -178,9 +178,10 @@ class SaleOrder(models.Model):
         self.ensure_one()
         if self.state != 'sale' or self.locked:
             return self.env['sale.order.line']
+        # both ways: less delivered (short shipment) and more delivered (heavier coils than ordered)
         return self.order_line.filtered(
             lambda line: line.product_id.type == 'consu'
-            and line.product_uom_id.compare(line.qty_delivered, line.product_uom_qty) < 0
+            and line.product_uom_id.compare(line.qty_delivered, line.product_uom_qty) != 0
             and not line.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')))
 
     # ------------------------------------------------------------------ actions
@@ -196,6 +197,62 @@ class SaleOrder(models.Model):
         })
         return action
 
+    def action_confirm(self):
+        """Confirm, then reserve exactly the coils the seller promised (client 2026-09-21).
+
+        When no coil was chosen yet the user is asked once, and may skip; the delivery asks again.
+        """
+        result = super().action_confirm()
+        self._mt_reserve_chosen_coils()
+        if len(self) == 1 and not self.env.context.get('mt_skip_lot_question') and self._mt_lines_without_lot():
+            action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lot_choice')
+            action['context'] = {'default_sale_order_id': self.id}
+            return action
+        return result
+
+    def _mt_lines_without_lot(self):
+        """Lot-tracked lines where nobody said yet which coil / LC goes out."""
+        self.ensure_one()
+        return self.order_line.filtered(
+            lambda l: not l.display_type and l.product_id.is_storable
+            and l.product_id.tracking != 'none' and not l.mt_lot_ids)
+
+    def _mt_reserve_chosen_coils(self):
+        """Reserve the chosen lots on the delivery instead of letting Odoo take any coil."""
+        MoveLine = self.env['stock.move.line'].sudo()
+        for order in self:
+            for line in order.order_line.filtered(lambda l: l.mt_lot_ids and l.move_ids):
+                moves = line.move_ids.filtered(lambda m: m.state not in ('done', 'cancel') and m.picking_id)
+                if not moves:
+                    continue
+                move = moves[0]
+                move.move_line_ids.filtered(lambda ml: ml.state not in ('done', 'cancel')).unlink()
+                remaining = move.product_qty
+                for lot in line.mt_lot_ids:
+                    quants = self.env['stock.quant'].sudo().search([
+                        ('product_id', '=', move.product_id.id), ('lot_id', '=', lot.id),
+                        ('location_id', 'child_of', move.location_id.id), ('quantity', '>', 0)])
+                    for quant in quants:
+                        free = quant.quantity - quant.reserved_quantity
+                        take = min(free, remaining)
+                        if move.product_id.uom_id.compare(take, 0) <= 0:
+                            continue
+                        MoveLine.create({
+                            'move_id': move.id, 'picking_id': move.picking_id.id, 'product_id': move.product_id.id,
+                            'product_uom_id': move.product_uom.id, 'quantity': take, 'lot_id': lot.id,
+                            'location_id': quant.location_id.id, 'location_dest_id': move.location_dest_id.id,
+                            'mt_count_uom_id': line.mt_count_uom_id.id,
+                            'mt_count_qty': 1 if len(line.mt_lot_ids) == int(line.mt_count_qty or 0) else 0,
+                        })
+                        remaining -= take
+                        if move.product_id.uom_id.compare(remaining, 0) <= 0:
+                            break
+                    if move.product_id.uom_id.compare(remaining, 0) <= 0:
+                        break
+                if move.picking_id:
+                    move.picking_id.message_post(body=self.env._(
+                        "Reserved the coils chosen on the order: %s", ', '.join(line.mt_lot_ids.mapped('name'))))
+
     def action_mt_match_delivered(self):
         """Short delivery without backorder: set ordered = delivered before invoicing (03 AD-7)."""
         self.ensure_one()
@@ -203,17 +260,7 @@ class SaleOrder(models.Model):
         lines = self._mt_lines_to_match()
         if not lines:
             raise UserError(self.env._("Nothing to adjust: every line is delivered or still has a delivery in progress."))
-        rows = []
-        for line in lines:
-            rows.append(Markup('<li>%s: %s → %s %s</li>') % (
-                line.product_id.display_name, _fmt(line.product_uom_qty), _fmt(line.qty_delivered), line.product_uom_id.name))
-            # a quantity change makes Odoo re-read the pricelist; keep the price agreed with the customer
-            vals = {'product_uom_qty': line.qty_delivered, 'price_unit': line.price_unit, 'discount': line.discount}
-            if line.mt_count_qty:
-                vals['mt_count_qty'] = line.mt_count_delivered
-            line.write(vals)
-        self.message_post(body=Markup('<p>%s</p><ul>%s</ul>') % (
-            self.env._('Order adjusted to the delivered quantity:'), Markup('').join(rows)))
+        rows = self._mt_sync_to_delivered(lines)
         return {
             'type': 'ir.actions.client', 'tag': 'display_notification',
             'params': {
@@ -222,6 +269,88 @@ class SaleOrder(models.Model):
                 'message': self.env._('%s line(s) now match the delivered quantity. You can create the invoice.', len(lines)),
                 'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
             },
+        }
+
+    def _mt_sync_to_delivered(self, lines=None, update_invoices=True):
+        """Set ordered = delivered on the given lines, keeping the agreed price (03 AD-13).
+
+        Works both ways: less delivered (short shipment) and more delivered (heavier coils).
+        Draft invoices follow; a posted invoice cannot change, so what is left over becomes a
+        credit note or an extra invoice the user creates from the order.
+        """
+        self.ensure_one()
+        lines = lines or self._mt_lines_to_match()
+        rows, touched_invoices = [], self.env['account.move']
+        for line in lines:
+            if line.product_uom_id.compare(line.qty_delivered, line.product_uom_qty) == 0:
+                continue
+            rows.append(Markup('<li>%s: %s → %s %s</li>') % (
+                line.product_id.display_name, _fmt(line.product_uom_qty), _fmt(line.qty_delivered),
+                line.product_uom_id.name))
+            # what the customer ordered but never received is demand we lost (client 2026-09-21)
+            if line.product_uom_id.compare(line.qty_delivered, line.product_uom_qty) < 0:
+                self.env['metal.demand.shortage']._mt_record(
+                    line.product_id, line.product_uom_qty, line.qty_delivered, 'short_delivery',
+                    company_id=self.company_id.id, partner_id=self.partner_id.id,
+                    user_id=self.user_id.id, warehouse_id=self.warehouse_id.id or False,
+                    count_uom_id=line.mt_count_uom_id.id or False, asked_count=line.mt_count_qty,
+                    served_count=line.mt_count_delivered, sale_order_id=self.id,
+                    note=self.env._('Short delivery on %s', self.name))
+            vals = {'product_uom_qty': line.qty_delivered, 'price_unit': line.price_unit, 'discount': line.discount}
+            if line.mt_count_qty:
+                vals['mt_count_qty'] = line.mt_count_delivered
+            line.write(vals)
+            if update_invoices:
+                for invoice_line in line.invoice_lines.filtered(lambda il: il.move_id.state == 'draft'):
+                    invoice_vals = {'quantity': line.qty_delivered}
+                    if line.mt_count_qty:
+                        invoice_vals['mt_count_qty'] = line.mt_count_delivered
+                    invoice_line.write(invoice_vals)
+                    touched_invoices |= invoice_line.move_id
+        if rows:
+            body = Markup('<p>%s</p><ul>%s</ul>') % (
+                self.env._('Order set to what really left the warehouse:'), Markup('').join(rows))
+            if touched_invoices:
+                body += Markup('<p>%s</p>') % self.env._(
+                    'Draft invoices updated: %s', ', '.join(touched_invoices.mapped('name')))
+            posted = lines.invoice_lines.move_id.filtered(lambda m: m.state == 'posted')
+            if posted:
+                body += Markup('<p>%s</p>') % self.env._(
+                    'These invoices are already posted and were not touched: %s. Use "Create Invoice" on the order: '
+                    'Odoo bills the extra weight, or gives a credit note when less was delivered.',
+                    ', '.join(posted.mapped('name')))
+            self.message_post(body=body)
+        return rows
+
+    def action_mt_add_due_note(self):
+        """Put the customer's previous due in the order lines as a note (client 2026-09-21).
+
+        A note line, not a priced one: the old invoices are already money owed, so billing them again
+        would book the same revenue twice and leave the old invoices open. The money is settled with
+        "Pay with Previous Dues" on the invoice.
+        """
+        self.ensure_one()
+        require_feature(self.env, 'group_customer_due', self.env._('Customer Due'))
+        if not self.mt_previous_due:
+            raise UserError(self.env._("%s has no unpaid invoice.", self.partner_id.display_name))
+        invoices = self.mt_open_invoice_ids
+        text = self.env._(
+            'Previous due %(due)s%(invoices)s. This quotation does not include it; it is paid with its own invoices.',
+            due=self.currency_id.format(self.mt_previous_due),
+            invoices=' — %s' % ', '.join(invoices.mapped('name')) if invoices else '')
+        existing = self.order_line.filtered(lambda l: l.display_type == 'line_note' and l.mt_is_due_note)
+        if existing:
+            existing[0].write({'name': text})
+            note = existing[0]
+        else:
+            note = self.env['sale.order.line'].create({
+                'order_id': self.id, 'display_type': 'line_note', 'name': text, 'mt_is_due_note': True,
+                'sequence': max(self.order_line.mapped('sequence') or [10]) + 1,
+            })
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'type': 'success', 'sticky': False, 'title': self.env._('Previous due noted'),
+                       'message': note.name, 'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
         }
 
     def action_mt_view_returns(self):
@@ -258,6 +387,15 @@ class SaleOrderLine(models.Model):
     mt_stock_hint = fields.Char('Stock', compute='_compute_mt_stock_hint',
                                 help="Free weight and free coils / pieces per warehouse.")
     mt_lc_hint = fields.Char('LC Stock', compute='_compute_mt_stock_hint', help="On-hand weight per Letter of Credit.")
+    mt_location_hint = fields.Char('Stock by Location', compute='_compute_mt_stock_hint',
+                                   help="Free weight and free coils / pieces in each location of this warehouse.")
+    mt_lot_ids = fields.Many2many('stock.lot', 'metal_sale_line_lot_rel', 'line_id', 'lot_id', 'Chosen Coils',
+                                  copy=False, help="The exact coils promised to the customer; the delivery reserves "
+                                                   "these lots instead of picking any coil.")
+    mt_lot_text = fields.Char('Coils', compute='_compute_mt_lot_text')
+    mt_weight_range = fields.Char('Allowed Weight', compute='_compute_mt_weight_range',
+                                  help="Weight these pieces may have: count x min ... count x max per piece.")
+    mt_is_due_note = fields.Boolean('Previous Due Note', copy=False)
 
     @api.depends('product_id')
     def _compute_mt_allowed_count_uom_ids(self):
@@ -279,6 +417,44 @@ class SaleOrderLine(models.Model):
                 line.product_uom_qty = line.product_id.uom_id._compute_quantity(
                     line.mt_count_qty * nominal, line.product_uom_id or line.product_id.uom_id, round=False)
 
+    @api.depends('product_id', 'mt_count_uom_id', 'mt_count_qty')
+    def _compute_mt_weight_range(self):
+        for line in self:
+            form = line.product_id.product_tmpl_id._mt_form(line.mt_count_uom_id) if line.product_id else False
+            if form and (form.min_weight or form.max_weight) and line.mt_count_qty:
+                line.mt_weight_range = '%s – %s %s' % (
+                    _fmt(form.min_weight * line.mt_count_qty),
+                    _fmt(form.max_weight * line.mt_count_qty) if form.max_weight else '…',
+                    line.product_id.uom_id.name)
+            else:
+                line.mt_weight_range = False
+
+    def _mt_weight_range_error(self):
+        """The typed weight must fit the pieces: count x min ... count x max (client 2026-09-21)."""
+        self.ensure_one()
+        if self.display_type or not self.product_id or not self.mt_count_uom_id:
+            return False
+        form = self.product_id.product_tmpl_id._mt_form(self.mt_count_uom_id)
+        if not form:
+            return False
+        weight = (self.product_uom_id or self.product_id.uom_id)._compute_quantity(
+            self.product_uom_qty, self.product_id.uom_id, round=False)
+        return form._mt_range_error(weight, self.mt_count_qty)
+
+    @api.onchange('product_uom_qty')
+    def _onchange_mt_weight_range(self):
+        """Warn while typing; the constraint below refuses to save."""
+        error = self._mt_weight_range_error()
+        if error:
+            return {'warning': {'title': self.env._('Weight outside the allowed range'), 'message': error}}
+
+    @api.constrains('product_uom_qty', 'mt_count_qty', 'mt_count_uom_id')
+    def _check_mt_weight_range(self):
+        for line in self:
+            error = line._mt_weight_range_error()
+            if error:
+                raise ValidationError(error)
+
     def _compute_mt_count_delivered(self):
         for line in self:
             outgoing, incoming = line._get_outgoing_incoming_moves()
@@ -294,15 +470,30 @@ class SaleOrderLine(models.Model):
                 total += sign * inv_line.mt_count_qty
             line.mt_count_invoiced = total
 
+    @api.depends('mt_lot_ids')
+    def _compute_mt_lot_text(self):
+        for line in self:
+            line.mt_lot_text = ', '.join(line.mt_lot_ids.mapped('name')) or False
+
+    def action_mt_choose_coils(self):
+        """Open the coil picker for this line (client 2026-09-21)."""
+        self.ensure_one()
+        if not self.product_id.is_storable:
+            raise UserError(self.env._("Only storable products have coils to choose."))
+        action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_coil_picker')
+        action['context'] = {'default_sale_line_id': self.id}
+        return action
+
     @api.depends('product_id', 'order_id.warehouse_id')
     def _compute_mt_stock_hint(self):
         for line in self:
             product = line.product_id
             if not product or not product.is_storable or line.display_type:
-                line.mt_stock_hint = line.mt_lc_hint = False
+                line.mt_stock_hint = line.mt_lc_hint = line.mt_location_hint = False
                 continue
             company = line.company_id or self.env.company
             line.mt_stock_hint = product._mt_stock_hint(company, line.order_id.warehouse_id)
+            line.mt_location_hint = product._mt_location_hint(company, line.order_id.warehouse_id)
             per_lc = product._mt_stock_by_lc(company)
             line.mt_lc_hint = ' · '.join(
                 '%s: %s' % (lc.name if lc else self.env._('No LC'), product._mt_format_qty(qty))

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <!--
+        Room number goes immediately under the cashier name, where the table
+        number sits in a restaurant: the top of the ticket, because that is
+        the line a runner or a kitchen hand reads first.
+
+        point_of_sale.ReceiptHeader (order_receipt/receipt_header) is a plain
+        OWL component in this Odoo version: no server-side "extra_data"
+        generator model to extend, unlike the newer unified receipt-data
+        architecture some later builds ship. Extending the template directly
+        with t-inherit is this version's own supported way to add to it.
+    -->
+    <t t-name="dotbd_hotel_management.ReceiptHeaderHotel"
+       t-inherit="point_of_sale.ReceiptHeader" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('cashier')]" position="after">
+            <div class="w-100 text-center mb-2 fw-bolder"
+                 t-if="order.config.hotel_property_id and order.hotelRoomLabel">
+                Room <t t-out="order.hotelRoomLabel"/>
+                <t t-if="order.hotel_booking_id?.guest_name">
+                    &#8212; <t t-out="order.hotel_booking_id.guest_name"/>
+                </t>
+            </div>
+            <div class="w-100 text-center mb-2"
+                 t-if="order.config.hotel_property_id and order.hotel_charge_to_room">
+                Charged to the room bill. Not paid at the till.
+            </div>
+        </xpath>
+    </t>
+
+</templates>

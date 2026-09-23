@@ -11,7 +11,11 @@
                     <button name="action_received" string="Mark Goods Received" type="object" class="oe_highlight" invisible="state not in ('open', 'shipped')"/>
                     <button name="action_create_landed_cost" string="Add LC Costs" type="object" invisible="state in ('draft', 'cancel', 'closed')"
                             help="Bank margin, duty, freight... added to the cost of the goods of this LC"/>
-                    <button name="action_close" string="Close LC" type="object" invisible="state != 'received'"/>
+                    <button name="action_mt_close_wizard" string="Close LC" type="object"
+                            invisible="state not in ('shipped', 'received')" groups="dotbd_metal_trade.group_lc_manager"
+                            help="Checks what is still open, then closes and prints the reconciliation."/>
+                    <button name="%(dotbd_metal_trade.action_report_metal_lc_reconciliation)d" string="Reconciliation"
+                            type="action" invisible="state == 'draft'"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state in ('closed', 'cancel')"/>
                     <button name="action_draft" string="Reset to Draft" type="object" invisible="state != 'cancel'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,open,shipped,received,closed"/>
@@ -88,7 +92,91 @@
                             </group>
                             <field name="product_summary_html" nolabel="1"/>
                         </page>
+                        <page string="Margin &amp; Refund" name="margin">
+                            <group>
+                                <group string="Deposit">
+                                    <field name="deposit_total"/>
+                                    <field name="margin_settled"/>
+                                    <field name="refund_amount"/>
+                                    <field name="refund_received"/>
+                                    <field name="mt_post_entries" invisible="1"/>
+                                    <field name="margin_settled_booked" invisible="not mt_post_entries"/>
+                                    <field name="refund_booked" invisible="not mt_post_entries"/>
+                                    <field name="mt_move_ids" widget="many2many_tags" invisible="not mt_move_ids"/>
+                                    <div colspan="2" invisible="not mt_post_entries" groups="dotbd_metal_trade.group_lc_manager">
+                                        <button name="action_mt_book_settlement" type="object" string="Book Settlement"
+                                                class="btn-link" icon="oi-arrow-right"
+                                                invisible="margin_settled == margin_settled_booked"/>
+                                        <button name="action_mt_book_refund" type="object" string="Book Refund"
+                                                class="btn-link" icon="oi-arrow-right"
+                                                invisible="refund_received == refund_booked"/>
+                                    </div>
+                                </group>
+                                <group string="Check">
+                                    <field name="refund_state" widget="badge"
+                                           decoration-danger="refund_state in ('not_checked', 'disputed')"
+                                           decoration-success="refund_state == 'verified'"/>
+                                    <field name="refund_checked_by"/>
+                                    <field name="refund_checked_on"/>
+                                    <button name="action_mt_verify_refund" type="object" string="Mark Refund Verified"
+                                            class="btn-link" icon="oi-arrow-right" invisible="refund_state == 'verified'"
+                                            groups="dotbd_metal_trade.group_lc_manager"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Costs" name="lc_costs">
+                            <div class="text-muted mb-2">
+                                Charges of the credit itself (margin, bank commission, amendment, premium).
+                                Charges that belong to one arrival are entered on that shipment.
+                            </div>
+                            <field name="cost_line_ids" context="{'default_lc_id': id}">
+                                <list editable="bottom" decoration-success="state == 'capitalized'">
+                                    <field name="date"/>
+                                    <field name="cost_type_id" options="{'no_create': True}"/>
+                                    <field name="name"/>
+                                    <field name="shipment_id" optional="show" options="{'no_create': True}"/>
+                                    <field name="partner_id" optional="hide"/>
+                                    <field name="payment_mode" optional="show"/>
+                                    <field name="amount_fc" sum="Amount"/>
+                                    <field name="currency_id" groups="base.group_multi_currency"/>
+                                    <field name="amount" sum="Total" optional="show"/>
+                                    <field name="capitalize"/>
+                                    <field name="is_deposit" optional="show"/>
+                                    <field name="state" widget="badge"/>
+                                    <button name="action_confirm" type="object" icon="fa-check" title="Confirm"
+                                            invisible="state != 'draft'"/>
+                                    <field name="lc_id" column_invisible="True"/>
+                                    <field name="company_currency_id" column_invisible="True"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Shipments" name="shipments">
+                            <div class="text-muted mb-2">
+                                Each partial shipment keeps its own bill of lading, receipts and costs.
+                            </div>
+                            <field name="shipment_ids" context="{'default_lc_id': id}">
+                                <list editable="bottom">
+                                    <field name="name" readonly="1"/>
+                                    <field name="code" readonly="1" optional="show"/>
+                                    <field name="bl_number"/>
+                                    <field name="bl_date"/>
+                                    <field name="arrival_date" optional="show"/>
+                                    <field name="amount" sum="Value"/>
+                                    <field name="exchange_rate" optional="hide"/>
+                                    <field name="received_qty" readonly="1" sum="Received"/>
+                                    <field name="direct_cost_total" readonly="1" optional="show"/>
+                                    <field name="cost_per_kg" readonly="1" optional="show"/>
+                                    <field name="state" widget="badge" readonly="1"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="company_currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Purchase Orders" name="purchases">
+                            <button name="%(dotbd_metal_trade.action_metal_lc_link_purchase)d" type="action"
+                                    string="Add Existing Purchase Orders" class="btn-link" icon="oi-arrow-right"
+                                    context="{'default_lc_id': id}" invisible="not id"/>
                             <field name="purchase_ids" context="{'default_mt_lc_id': id, 'default_partner_id': partner_id}">
                                 <list>
                                     <field name="name"/>

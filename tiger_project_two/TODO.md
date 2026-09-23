@@ -1,7 +1,7 @@
 # TODO — `dotbd_metal_trade`
 
 Status legend: [x] done and tested · [ ] open. Update with every change.
-Test command and environment: see CLAUDE.md. Current: v19.0.1.3.1, 72 tests, 0 failed (2026-09-16); walkthrough 80 checks OK.
+Test command and environment: see CLAUDE.md. Current: v19.0.1.9.0, 131 tests, 0 failed (2026-09-22); walkthrough 80 checks OK.
 
 ## Phase 0 — Analysis
 - [x] Odoo 19 EE module list classified (`tools/module_inventory.py` → 02)
@@ -75,6 +75,74 @@ Test command and environment: see CLAUDE.md. Current: v19.0.1.3.1, 72 tests, 0 f
 - [x] Multi-company and branch support (AD-14): strict per-company stock, branch-aware LC, `_check_company_auto`, 6 tests
 - [x] Duplicate field labels removed (`metal.lc`, `stock.picking`)
 - [x] **Factory** app for the cutting floor: own home-screen menu (Coil Processing right), Cutting kanban grouped by state, Coil & Piece Stock
+
+## Phase 10 — Client feedback 2026-09-21 (per-coil identity)
+- [x] 10.1 One lot per coil: `metal.product.form.mt_track_single`, receipt "Split into coils" (one lot + real weight per coil), cutting outputs one lot per coil
+- [x] 10.2 Coil picker on the sale line: choose real coils (weight, location, LC), line qty = sum of their weights, chosen coils noted on the line
+- [x] 10.3 Sale order confirmation popup: pick the LC / lot per line (skippable); chosen coils are reserved on the delivery
+- [x] 10.4 Delivery validation popup: which lot is going out (skippable); coil/piece count editable before validating
+- [x] 10.5 Short or over delivery: "No backorder, update the sales order" on the backorder wizard; over-delivery updates the order too; draft invoice updated, posted invoice gets a credit note (less) or an extra invoice (more)
+- [x] 10.6 Stock hints per **location**, not only per warehouse (quotation line, delivery line, kiosk)
+- [x] 10.7 LC and purchase order linked both ways (add POs from the LC form)
+- [x] 10.8 Processing order: refuse an input form the lot does not hold (caused negative Piece weight on the client's PRC/2026/0004)
+- [x] 10.9 Previous due as a note line on the quotation + "Pay with previous dues" on the invoice (one payment settles the old invoices)
+
+## Phase 11 — Client feedback 2026-09-21/22 (demand, LC costing, operations)
+### Block A — sales demand (done)
+- [x] 11.A1 Product short code on `default_code`: unique per company, editable, **Generate** button + category prefix
+- [x] 11.A2 `metal.demand.shortage`: every unserved demand, fed by short deliveries and by the order query
+- [x] 11.A3 `metal.order.query` cart: availability and shortage per **location**, four decisions (quote available /
+      quote full demand / pre-order / cancel) behind one customer window (search by name or mobile, B2B/B2C, create)
+- [x] 11.A4 Demand report: list, pivot, graph, filters and group-by (month, product, short code, category, customer,
+      warehouse, form, reason) + Excel export through xlsxwriter
+- [x] 11.A5 Leftover coil: the rest of a partly cut mother coil moves to its own form, so mother / child / leftover
+      are counted separately
+### Block D — market demand intelligence (Khairul, 2026-09-22)
+- [x] 11.D1 `metal.demand.request`: requesting party, party type (customer / competitor / trader / agent), end
+      customer, product + short code, quantity, salesperson, stock available, confidence, status, notes
+- [x] 11.D2 `metal.market.demand`: requests for the same metal join one demand, so the underlying quantity is the
+      real one (1,000 kg asked by three parties stays 1,000 kg) while "asked in total" keeps the echoes
+- [x] 11.D3 LC planning report: per product Confirmed / Potential demand, stock, goods already coming, short of,
+      suggested review (buy / watch / covered) + PDF; the final quantity stays the purchase team's call
+- [x] 11.D4 KPI dashboard (*Metal Trade → KPI Dashboard*): period + category/product filter; unique market demand
+      and underlying quantity as headline; requests, asked in total, unique end customers, direct vs competitor,
+      linked/duplicate, unverified, unfulfilled, sales against demand; plus demand not served, delivered and low
+      stock alerts. Every tile opens the records behind it
+
+### Block B — LC & purchase (next)
+- [x] 11.B1 `metal.lc.shipment` layer (partial BLs, own costs, own receipts, lot per shipment, sheet grid
+      with value-share allocation); lots are settled at validation, when the shipment is known
+- [x] 11.B2 Cost types as data (12 starter types, renameable) + cost lines per LC / shipment; "Put Costs in the
+      Goods" builds one landed cost; split "By LC Invoice Value" follows the sheet even when the receipt value
+      differs; recoverable VAT and margin never enter the goods; unbilled-line warning
+- [x] 11.B3 Packing list (supplier's columns) received coil by coil: label -> the coil's own lot, real net
+      weight, B/L; the last coil of a purchase order validates the receipt; a label can be used once
+- [x] 11.B4 Running profit per shipment while the LC is open (cut coils inherit the shipment); margin
+      settled / refund due / refund received with a verified-by check; close wizard (blocks on uncosted shipments
+      and pending costs, asks to confirm an unchecked refund) + PDF reconciliation
+- [x] 11.B5 (optional, **off by default**) LC charges booked in accounting (AD-23): company switch + LC journal +
+      clearing / bank / cash / loan accounts; account per cost type; confirming a charge books Dr clearing (goods) /
+      deposit / expense, Cr what paid it; the landed cost credits the clearing account; cancel reverses; margin
+      settlement (Dr vendor, Cr deposit) and refund (Dr bank, Cr deposit) buttons on the LC.
+      **Still waiting for the accountant** (margin = advance or deposit? vendor bill in Odoo?) before switching it on
+### Block C — operations
+- [x] 11.C1 Weighbridge ticket (`metal.weighbridge.ticket`, own feature group): gross/tare with times, net,
+      charge, handler, remark, optional transfer with scale-vs-transfer difference; PDF prints "For Keeping" and
+      "For Submission" side by side; menus in Inventory and Factory
+- [x] 11.C2 Low-stock alerts (`metal.stock.alert`, own feature group): product or category, optional form,
+      warehouse or one location (factory floor / godown), min kg and/or count, people to tell; free = on hand minus
+      reserved; hourly cron warns once on the way down (message + e-mail), again only after a refill
+- [x] 11.C3 Piece min/max weight on the form; sale line shows the allowed range, warns while typing and refuses
+      to save; delivery / internal transfer validation refuses a weight outside min × count … max × count
+- [x] 11.C4 Delivery report (`metal.delivery.report` SQL view): per warehouse, per store (source location) or
+      both; kg + coils/pieces; customer returns negative; pivot / graph / list
+- [x] 11.G HOW_TO_USE Parts 16-21 (short code, weight range, shipment, packing list, costs, order query, market
+      demand, KPIs, LC planning, alerts, weighbridge, delivery report) on a second product + LC; walkthrough 114 checks
+- [x] 11.A1 fix: the Generate Short Code button, list action and category prefix were missing from the screens
+- [x] 11.R Release 2026-09-23: upgrade migration hands the 3 new feature rights to internal users; duplicate field
+      labels fixed + test; client repo tigersteelltd `testeleven` pushed (19.0.1.10.0, upgrade from 19.0.1.4.1
+      tested); Apps Store `dotbd_metal_coil_trade` 19.0 and 18.0 (18.0.1.10.0) pushed - 172 tests and 114 guide
+      checks green on both Odoo versions
 
 ## Later / client questions
 - [ ] Store/Field of the old opening data: warehouses or locations? (PLANNING open question 1)

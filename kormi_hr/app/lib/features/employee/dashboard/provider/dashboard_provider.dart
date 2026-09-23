@@ -1,4 +1,5 @@
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'package:kormi_hr/core/exceptions/odoo_user_message.dart';
 import 'package:kormi_hr/core/events/workday_refresh_bus.dart';
 import 'package:kormi_hr/core/services/location_gate.dart';
@@ -125,20 +126,49 @@ class DashboardProvider extends ChangeNotifier {
       return;
     }
 
-    await fetchUserDetails(session!.userId!);
-    setGreetings();
+    try {
+      // The employee record first: My attendance and check-in depend on it,
+      // and before this it came fourth — any earlier step failing (a field
+      // renamed on a newer Odoo) left it empty for the rest of the session.
+      await ensureEmployeeId();
 
-    await fetchNextLeaveDate();
-    await fetchLeaveBalance(session.userId!);
-    await fetchLeaveRequestCount();
-    await fetchYesterdayWorkingHours();
-    await fetchRecentLeave();
+      await fetchUserDetails(session!.userId!);
+      setGreetings();
 
-    buildDashboardModel();
+      await fetchNextLeaveDate();
+      await fetchLeaveBalance(session.userId!);
+      await fetchLeaveRequestCount();
+      await fetchYesterdayWorkingHours();
+      await fetchRecentLeave();
+
+      buildDashboardModel();
+    } catch (error) {
+      // Let the next visit try again instead of staying half-loaded until
+      // the app is restarted.
+      isInitialized = false;
+      debugPrint('kormi: dashboard load failed: $error');
+    }
 
     isDashboardLoading = false;
     safeNotify();
     startRecentLeaveWatcher();
+  }
+
+  /// This user's employee id, looked up now if nothing has loaded it yet.
+  ///
+  /// Screens that need it (My attendance) call this rather than trusting
+  /// that the My day dashboard ran first: a manager can open My attendance
+  /// straight from More, without ever seeing My day.
+  Future<int?> ensureEmployeeId() async {
+    if (employeeId != null) return employeeId;
+    try {
+      final session = await OdooSessionManager.getCurrentSession();
+      final userId = session?.userId;
+      if (userId != null) await fetchEmployeeIdFromUser(userId);
+    } catch (error) {
+      debugPrint('kormi: employee lookup failed: $error');
+    }
+    return employeeId;
   }
 
   void startRecentLeaveWatcher() {
@@ -707,6 +737,9 @@ class DashboardProvider extends ChangeNotifier {
 
   /// Refresh Dashboard
   Future<void> refreshDashboard({bool isRefresh = false}) async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     if (KormiAccess.usesPortalPlane) {
       await _refreshPortal();
       return;

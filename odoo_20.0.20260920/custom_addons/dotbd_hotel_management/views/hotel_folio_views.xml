@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_hotel_folio_list" model="ir.ui.view">
+        <field name="name">hotel.folio.list</field>
+        <field name="model">hotel.folio</field>
+        <field name="arch" type="xml">
+            <list string="Guest Bills" create="false" class="o_hotel_view">
+                <field name="name"/>
+                <field name="booking_id"/>
+                <field name="guest_name"/>
+                <field name="guest_mobile" optional="show"/>
+                <field name="room_names" string="Rooms"/>
+                <field name="arrival" optional="hide"/>
+                <field name="departure" optional="hide"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="amount_invoiced" sum="Invoiced" optional="show"/>
+                <field name="amount_to_invoice" sum="To invoice"/>
+                <field name="amount_paid" sum="Paid" optional="show"/>
+                <field name="balance_due" sum="Due"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'open'"
+                       decoration-success="state in ('settled', 'closed')"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_folio_form" model="ir.ui.view">
+        <field name="name">hotel.folio.form</field>
+        <field name="model">hotel.folio</field>
+        <field name="arch" type="xml">
+            <form string="Guest Bill" create="false" class="o_hotel_view">
+                <header>
+                    <button name="action_create_invoice" type="object"
+                            string="Invoice Outstanding Charges"
+                            class="btn-primary"
+                            invisible="amount_to_invoice &lt;= 0"/>
+                    <button name="action_split" type="object" string="Split"
+                            invisible="state == 'closed'"
+                            help="Move some charges to a second bill, for a group settling in parts."/>
+                    <button name="action_close" type="object" string="Close"
+                            invisible="state == 'closed' or amount_to_invoice &gt; 0"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoices" type="object"
+                                class="oe_stat_button" icon="attach_money"
+                                invisible="invoice_count == 0">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Guest">
+                            <field name="booking_id" readonly="1"/>
+                            <field name="guest_name" readonly="1"/>
+                            <field name="guest_mobile" readonly="1"/>
+                            <field name="room_names" readonly="1"/>
+                            <field name="booking_state" readonly="1"/>
+                        </group>
+                        <group string="Billing">
+                            <field name="partner_id"/>
+                            <field name="arrival" readonly="1"/>
+                            <field name="departure" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="property_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="All Charges" name="charges">
+                            <p class="text-muted">
+                                Every charge the stay produced, whichever
+                                department raised it. Anything already settled
+                                at a department till shows as
+                                <em>Paid</em>; the rest is what the guest owes
+                                now.
+                            </p>
+                            <field name="line_ids">
+                                <list editable="bottom"
+                                      decoration-muted="payment_state != 'to_invoice'">
+                                    <field name="charge_date"/>
+                                    <field name="charge_type"/>
+                                    <field name="room_id" optional="show"/>
+                                    <field name="guest_id" optional="hide"/>
+                                    <field name="product_id"/>
+                                    <field name="name"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id" optional="hide"/>
+                                    <field name="price_unit"/>
+                                    <field name="discount"/>
+                                    <field name="tax_ids" widget="many2many_tags" optional="hide"/>
+                                    <field name="entitlement_id" optional="show" readonly="1"/>
+                                    <field name="price_subtotal" readonly="1" optional="hide"/>
+                                    <field name="price_total" readonly="1" sum="Total"/>
+                                    <field name="payment_state" widget="badge"
+                                           decoration-warning="payment_state == 'to_invoice'"
+                                           decoration-success="payment_state == 'paid'"
+                                           decoration-info="payment_state == 'invoiced'"/>
+                                    <field name="invoice_id" optional="show" readonly="1"/>
+                                    <button name="action_open_source" type="object"
+                                            icon="open_in_new"
+                                            title="Open the document that created this charge"
+                                            invisible="not source_model"/>
+                                    <field name="source_model" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_untaxed"/>
+                                <field name="amount_tax"/>
+                                <field name="amount_total" class="oe_subtotal_footer_separator"/>
+                                <field name="amount_invoiced"/>
+                                <field name="amount_to_invoice"/>
+                                <field name="amount_paid"/>
+                                <field name="balance_due"/>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hotel_folio_search" model="ir.ui.view">
+        <field name="name">hotel.folio.search</field>
+        <field name="model">hotel.folio</field>
+        <field name="arch" type="xml">
+            <search string="Guest Bills">
+                <field name="name"/>
+                <field name="guest_name"/>
+                <field name="guest_mobile" string="Mobile"/>
+                <field name="room_names" string="Room"
+                       filter_domain="[('booking_id.line_ids.room_id.name', '=ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="booking_id"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="in_house" string="Guest in house"
+                        domain="[('booking_state', '=', 'checked_in')]"/>
+                <filter name="to_invoice" string="Has uninvoiced charges"
+                        domain="[('amount_to_invoice', '&gt;', 0)]"/>
+                <filter name="outstanding" string="Balance outstanding"
+                        domain="[('balance_due', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_partner" string="Billed to"
+                            context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hotel_folio" model="ir.actions.act_window">
+        <field name="name">Guest Bills</field>
+        <field name="res_model">hotel.folio</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Guest bills appear with bookings</p>
+            <p>A guest bill is the running bill for a stay. Search by room
+               number or mobile to find it, and every charge points back at
+               the document that produced it.</p>
+        </field>
+    </record>
+
+    <!-- Charges in their own right, for finding a disputed line fast. -->
+    <record id="view_hotel_folio_line_list" model="ir.ui.view">
+        <field name="name">hotel.folio.line.list</field>
+        <field name="model">hotel.folio.line</field>
+        <field name="arch" type="xml">
+            <list string="Charges" create="false">
+                <field name="charge_date"/>
+                <field name="folio_id"/>
+                <field name="booking_id" optional="hide"/>
+                <field name="room_id"/>
+                <field name="guest_id" optional="hide"/>
+                <field name="charge_type"/>
+                <field name="name"/>
+                <field name="quantity"/>
+                <field name="price_unit"/>
+                <field name="discount" optional="hide"/>
+                <field name="price_total" sum="Total"/>
+                <field name="payment_state" widget="badge"/>
+                <field name="invoice_id" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_folio_line_search" model="ir.ui.view">
+        <field name="name">hotel.folio.line.search</field>
+        <field name="model">hotel.folio.line</field>
+        <field name="arch" type="xml">
+            <search string="Charges">
+                <field name="name"/>
+                <field name="room_id"/>
+                <field name="folio_id"/>
+                <field name="product_id"/>
+                <filter name="unbilled" string="Not yet invoiced"
+                        domain="[('payment_state', '=', 'to_invoice')]"/>
+                <filter name="today" string="Today"
+                        domain="[('charge_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_type" string="Charge type"
+                            context="{'group_by': 'charge_type'}"/>
+                    <filter name="group_room" string="Room"
+                            context="{'group_by': 'room_id'}"/>
+                    <filter name="group_date" string="Date"
+                            context="{'group_by': 'charge_date'}"/>
+                    <filter name="group_payment" string="Settlement"
+                            context="{'group_by': 'payment_state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hotel_folio_line" model="ir.actions.act_window">
+        <field name="name">All Charges</field>
+        <field name="res_model">hotel.folio.line</field>
+        <field name="view_mode">list</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_lc_form" model="ir.ui.view">
+        <field name="name">metal.lc.form</field>
+        <field name="model">metal.lc</field>
+        <field name="arch" type="xml">
+            <form string="Letter of Credit">
+                <header>
+                    <button name="action_open" string="Mark as Opened" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_shipped" string="Mark as Shipped" type="object" class="oe_highlight" invisible="state != 'open'"/>
+                    <button name="action_received" string="Mark Goods Received" type="object" class="oe_highlight" invisible="state not in ('open', 'shipped')"/>
+                    <button name="action_create_landed_cost" string="Add LC Costs" type="object" invisible="state in ('draft', 'cancel', 'closed')"
+                            help="Bank margin, duty, freight... added to the cost of the goods of this LC"/>
+                    <button name="action_close" string="Close LC" type="object" invisible="state != 'received'"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state in ('closed', 'cancel')"/>
+                    <button name="action_draft" string="Reset to Draft" type="object" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,open,shipped,received,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="shopping_cart">
+                            <field name="purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                        <button name="action_view_receipts" type="object" class="oe_stat_button" icon="local_shipping">
+                            <field name="receipt_count" widget="statinfo" string="Receipts"/>
+                        </button>
+                        <button name="action_view_landed_costs" type="object" class="oe_stat_button" icon="add_box">
+                            <field name="landed_cost_count" widget="statinfo" string="LC Costs"/>
+                        </button>
+                        <button name="action_view_lots" type="object" class="oe_stat_button" icon="barcode">
+                            <field name="lot_count" widget="statinfo" string="Lots"/>
+                        </button>
+                        <button name="action_view_process_orders" type="object" class="oe_stat_button" icon="content_cut">
+                            <field name="process_count" widget="statinfo" string="Cuttings"/>
+                        </button>
+                        <button name="action_view_deliveries" type="object" class="oe_stat_button" icon="logout">
+                            <field name="delivery_count" widget="statinfo" string="Deliveries"/>
+                        </button>
+                        <button name="action_view_stock" type="object" class="oe_stat_button" icon="inventory_2" string="Stock"/>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. LC-0425-001"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="bank_name"/>
+                            <field name="bank_reference"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" groups="base.group_multi_currency"/>
+                            <field name="amount"/>
+                            <field name="margin_percent"/>
+                            <field name="open_date"/>
+                            <field name="shipment_date"/>
+                            <field name="expiry_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Profit &amp; Stock" name="figures">
+                            <group>
+                                <group string="Purchase">
+                                    <field name="purchase_value"/>
+                                    <field name="landed_cost_value" string="Landed Costs"/>
+                                    <field name="purchased_qty"/>
+                                    <field name="received_qty"/>
+                                    <field name="received_count_text"/>
+                                </group>
+                                <group string="Sales">
+                                    <field name="sold_qty"/>
+                                    <field name="sold_count_text"/>
+                                    <field name="returned_qty"/>
+                                    <field name="revenue"/>
+                                    <field name="cogs"/>
+                                    <field name="gross_profit" class="fw-bold"/>
+                                    <field name="margin_pct"/>
+                                </group>
+                                <group string="Stock">
+                                    <field name="processed_qty"/>
+                                    <field name="wastage_qty"/>
+                                    <field name="remaining_qty"/>
+                                    <field name="remaining_count_text"/>
+                                    <field name="remaining_value" groups="stock.group_stock_manager"/>
+                                </group>
+                            </group>
+                            <field name="product_summary_html" nolabel="1"/>
+                        </page>
+                        <page string="Purchase Orders" name="purchases">
+                            <field name="purchase_ids" context="{'default_mt_lc_id': id, 'default_partner_id': partner_id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="partner_id"/>
+                                    <field name="date_order"/>
+                                    <field name="mt_count_summary"/>
+                                    <field name="amount_untaxed" sum="Total"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_list" model="ir.ui.view">
+        <field name="name">metal.lc.list</field>
+        <field name="model">metal.lc</field>
+        <field name="arch" type="xml">
+            <list string="Letters of Credit">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="bank_name" optional="show"/>
+                <field name="open_date"/>
+                <field name="expiry_date" optional="show"/>
+                <field name="amount" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="received_qty" optional="show"/>
+                <field name="sold_qty" optional="show"/>
+                <field name="remaining_qty" optional="show"/>
+                <field name="gross_profit" optional="show"/>
+                <field name="company_currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-success="state == 'closed'" decoration-info="state in ('open', 'shipped')" decoration-warning="state == 'received'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_search" model="ir.ui.view">
+        <field name="name">metal.lc.search</field>
+        <field name="model">metal.lc</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="bank_name"/>
+                <filter name="active_lc" string="Running" domain="[('state', 'in', ('open', 'shipped', 'received'))]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="open_date" string="Opening Date" date="open_date"/>
+                <group>
+                    <filter name="group_partner" string="Vendor" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_lc" model="ir.actions.act_window">
+        <field name="name">Letters of Credit</field>
+        <field name="res_model">metal.lc</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active_lc': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first Letter of Credit</p>
+            <p>Link purchase orders to the LC. Goods received get a lot named after the LC, so cut coils,
+               deliveries and returns always show which LC they came from.</p>
+        </field>
+    </record>
+
+    <!-- Letters of Credit app -->
+    <record id="action_metal_lc_purchase" model="ir.actions.act_window">
+        <field name="name">LC Purchase Orders</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('mt_lc_id', '!=', False)]</field>
+        <field name="context">{'group_by': ['mt_lc_id']}</field>
+    </record>
+    <record id="action_metal_lc_landed_cost" model="ir.actions.act_window">
+        <field name="name">LC Costs</field>
+        <field name="res_model">stock.landed.cost</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('mt_lc_id', '!=', False)]</field>
+        <field name="context">{'group_by': ['mt_lc_id']}</field>
+    </record>
+    <record id="action_metal_lc_lots" model="ir.actions.act_window">
+        <field name="name">LC Lots</field>
+        <field name="res_model">stock.lot</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('mt_lc_id', '!=', False)]</field>
+        <field name="context">{'group_by': ['mt_lc_id']}</field>
+    </record>
+    <record id="action_metal_lc_stock" model="ir.actions.act_window">
+        <field name="name">Stock by LC</field>
+        <field name="res_model">metal.stock.count.report</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('lc_id', '!=', False)]</field>
+        <field name="context">{'search_default_group_lc': 1, 'search_default_group_product': 1}</field>
+    </record>
+</odoo>

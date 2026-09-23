@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Referral Withdrawal Receipt Report
+LOCATION: healthcare_system/report/referral_withdrawal_receipt.xml
+-->
+<odoo>
+    <data>
+        
+        <!-- Referral Withdrawal Receipt Report Action -->
+        <record id="action_report_referral_withdrawal_receipt" model="ir.actions.report">
+            <field name="name">Referral Withdrawal Receipt</field>
+            <field name="model">hospital.referral.withdrawal.history</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.referral_withdrawal_receipt_template</field>
+            <field name="binding_model_id" ref="model_hospital_referral_withdrawal_history"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Referral Withdrawal Receipt Template -->
+        <template id="referral_withdrawal_receipt_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="withdrawal">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            
+                            <!-- Header -->
+                            <div class="row">
+                                <div class="col-12 text-center">
+                                    <h2>💰 REFERRAL WITHDRAWAL RECEIPT</h2>
+                                    <p class="text-muted">Receipt No: <span t-field="withdrawal.id"/></p>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Referrer Information -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <strong>👤 Referrer Information:</strong><br/>
+                                    <span t-field="withdrawal.referrer_name"/><br/>
+                                    <span t-if="withdrawal.referral_id.referrer_mobile">Mobile: <span t-field="withdrawal.referral_id.referrer_mobile"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.referrer_email">Email: <span t-field="withdrawal.referral_id.referrer_email"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.referrer_type">Type: <span t-field="withdrawal.referral_id.referrer_type"/><br/></span>
+                                </div>
+                                <div class="col-6">
+                                    <strong>📍 Location:</strong><br/>
+                                    <span t-if="withdrawal.referral_id.division_id">Division: <span t-field="withdrawal.referral_id.division_id.name"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.district_id">District: <span t-field="withdrawal.referral_id.district_id.name"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.thana_id">Thana: <span t-field="withdrawal.referral_id.thana_id.name"/><br/></span>
+                                </div>
+                            </div>
+
+                            <!-- Professional Details -->
+                            <div class="row mt-3" t-if="withdrawal.referral_id.referrer_type in ['doctor', 'nurse']">
+                                <div class="col-12">
+                                    <strong>🏥 Medical Professional Details:</strong><br/>
+                                    <span t-if="withdrawal.referral_id.medical_designation">Designation: <span t-field="withdrawal.referral_id.medical_designation"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.hospital_name">Hospital: <span t-field="withdrawal.referral_id.hospital_name"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.specialization">Specialization: <span t-field="withdrawal.referral_id.specialization"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.medical_license_no">License No: <span t-field="withdrawal.referral_id.medical_license_no"/><br/></span>
+                                </div>
+                            </div>
+
+                            <div class="row mt-3" t-if="withdrawal.referral_id.referrer_type == 'mr'">
+                                <div class="col-12">
+                                    <strong>💊 Medical Representative Details:</strong><br/>
+                                    <span t-if="withdrawal.referral_id.pharma_company">Company: <span t-field="withdrawal.referral_id.pharma_company"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.mr_territory">Territory: <span t-field="withdrawal.referral_id.mr_territory"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.mr_employee_id">Employee ID: <span t-field="withdrawal.referral_id.mr_employee_id"/><br/></span>
+                                </div>
+                            </div>
+
+                            <div class="row mt-3" t-if="withdrawal.referral_id.referrer_type == 'businessman'">
+                                <div class="col-12">
+                                    <strong>🏢 Business Details:</strong><br/>
+                                    <span t-if="withdrawal.referral_id.company_name">Company: <span t-field="withdrawal.referral_id.company_name"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.business_designation">Designation: <span t-field="withdrawal.referral_id.business_designation"/><br/></span>
+                                    <span t-if="withdrawal.referral_id.business_type">Business Type: <span t-field="withdrawal.referral_id.business_type"/><br/></span>
+                                </div>
+                            </div>
+
+                            <!-- Withdrawal Details -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <strong>💸 Withdrawal Details:</strong><br/>
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td><strong>Withdrawal Amount:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="withdrawal.withdrawal_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Withdrawal Method:</strong></td>
+                                            <td class="text-right"><span t-field="withdrawal.withdrawal_method"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Processed Date:</strong></td>
+                                            <td class="text-right"><span t-field="withdrawal.processed_date"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Processed By:</strong></td>
+                                            <td class="text-right"><span t-field="withdrawal.processed_by.name"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Status:</strong></td>
+                                            <td class="text-right"><span t-field="withdrawal.status"/></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Balance Summary -->
+                            <div class="row mt-4">
+                                <div class="col-8">
+                                    <div t-if="withdrawal.notes" class="alert alert-info">
+                                        <strong>📝 Notes:</strong><br/>
+                                        <span t-field="withdrawal.notes"/>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td><strong>Total Earned:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="withdrawal.referral_id.total_earned" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Total Withdrawn:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="withdrawal.referral_id.withdrawn_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr class="table-active">
+                                            <td><strong>Remaining Balance:</strong></td>
+                                            <td class="text-right"><strong><span t-esc="o.currency_id.symbol"/><span t-field="withdrawal.referral_id.available_balance" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Referral Code Info -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="alert alert-success">
+                                        <strong>🔗 Referral Code Information:</strong><br/>
+                                        Referral Code: <span t-field="withdrawal.referral_id.referral_code"/><br/>
+                                        Code Type: <span t-field="withdrawal.referral_id.referral_type"/><br/>
+                                        Total Referrals: <span t-field="withdrawal.referral_id.usage_count"/><br/>
+                                        Status: <span t-field="withdrawal.referral_id.status"/>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <!-- Footer -->
+                            <div class="row mt-5">
+                                <div class="col-12 text-center">
+                                    <small class="text-muted">
+                                        Thank you for your continued support and referrals!<br/>
+                                        Generated on <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M:%S')"/>
+                                    </small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

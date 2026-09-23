@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <record id="contacts_res_config_settings_view_form" model="ir.ui.view">
+            <field name="name">res.config.settings.view.form.inherit.contact.dbsl.birthday</field>
+            <field name="model">res.config.settings</field>
+            <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//setting[@id='sms']" position="after">
+                    <div class="col-xs-12 col-md-6 o_setting_box" id="send_contact_birthday_notification">
+                        <div class="o_setting_left_pane">
+                            <field name="send_contact_birthday_notification"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="send_contact_birthday_notification" string="Send Contact Birthday Email"/>
+                            <div class="text-muted">
+                                Send birthday wishes to contacts via email at midnight
+                            </div>
+                            <div class="content-group" invisible="not send_contact_birthday_notification">
+                                <div class="mt16">
+                                    <label for="contact_birthday_email_policy" string="Policy" class="o_light_label"/>
+                                    <field name="contact_birthday_email_policy" class="oe_inline"/>
+                                </div>
+                                <div class="mt8" invisible="contact_birthday_email_policy != 'specific'">
+                                    <label for="contact_birthday_email_template_id" string="Template" class="o_light_label"/>
+                                    <field name="contact_birthday_email_template_id" class="oe_inline"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xs-12 col-md-6 o_setting_box" id="send_contact_birthday_sms">
+                        <div class="o_setting_left_pane">
+                            <field name="send_contact_birthday_sms"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="send_contact_birthday_sms" string="Send Contact Birthday SMS"/>
+                            <div class="text-muted">
+                                Send birthday wishes to contacts via SMS at midnight
+                            </div>
+                            <div class="content-group" invisible="not send_contact_birthday_sms">
+                                <div class="mt16">
+                                    <label for="contact_birthday_sms_policy" string="Policy" class="o_light_label"/>
+                                    <field name="contact_birthday_sms_policy" class="oe_inline"/>
+                                </div>
+                                <div class="mt8" invisible="contact_birthday_sms_policy != 'specific'">
+                                    <label for="contact_birthday_sms_template_id" string="Template" class="o_light_label"/>
+                                    <field name="contact_birthday_sms_template_id" class="oe_inline"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </xpath>
+            </field>
+        </record>
+
+        <record id="hr_res_config_settings_view_form" model="ir.ui.view">
+            <field name="name">res.config.settings.view.form.inherit.hr.dbsl.birthday</field>
+            <field name="model">res.config.settings</field>
+            <field name="inherit_id" ref="hr.res_config_settings_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='module_hr_presence']/../.." position="after">
+                    <div class="col-xs-12 col-md-6 o_setting_box" style="margin-left: 48px;" id="birthday_timezone_setting">
+                        <div class="o_setting_left_pane">
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="birthday_timezone" string="Timezone"/>
+                            <div class="text-muted">
+                                Set the company's timezone for accurate birthday notifications
+                            </div>
+                            <div class="content-group">
+                                <div class="mt16">
+                                    <field name="birthday_timezone" class="oe_inline"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xs-12 col-md-6 o_setting_box" style="margin-left: 48px;" id="send_employee_birthday_notification">
+                        <div class="o_setting_left_pane">
+                            <field name="send_employee_birthday_notification"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="send_employee_birthday_notification" string="Send Employee Birthday Email"/>
+                            <div class="text-muted">
+                                Send birthday wishes to employees via email at midnight (12 AM)
+                            </div>
+                            <div class="content-group" invisible="not send_employee_birthday_notification">
+                                <div class="mt16">
+                                    <label for="employee_birthday_email_policy" string="Policy" class="o_light_label"/>
+                                    <field name="employee_birthday_email_policy" class="oe_inline"/>
+                                </div>
+                                <div class="mt8" invisible="employee_birthday_email_policy != 'specific'">
+                                    <label for="employee_birthday_email_template_id" string="Template" class="o_light_label"/>
+                                    <field name="employee_birthday_email_template_id" class="oe_inline"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xs-12 col-md-6 o_setting_box" style="margin-left: 48px;" id="send_employee_birthday_sms">
+                        <div class="o_setting_left_pane">
+                            <field name="send_employee_birthday_sms"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="send_employee_birthday_sms" string="Send Employee Birthday SMS"/>
+                            <div class="text-muted">
+                                Send birthday wishes to employees via SMS at midnight (12 AM)
+                            </div>
+                            <div class="content-group" invisible="not send_employee_birthday_sms">
+                                <div class="mt16">
+                                    <label for="employee_birthday_sms_policy" string="Policy" class="o_light_label"/>
+                                    <field name="employee_birthday_sms_policy" class="oe_inline"/>
+                                </div>
+                                <div class="mt8" invisible="employee_birthday_sms_policy != 'specific'">
+                                    <label for="employee_birthday_sms_template_id" string="Template" class="o_light_label"/>
+                                    <field name="employee_birthday_sms_template_id" class="oe_inline"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xs-12 col-md-6 o_setting_box" style="margin-left: 48px;" id="send_admin_birthday_alerts">
+                        <div class="o_setting_left_pane">
+                            <field name="send_admin_birthday_alerts"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="send_admin_birthday_alerts" string="Send Admin Birthday Alerts"/>
+                            <div class="text-muted">
+                                Send birthday alerts to designated admin employees at 10 AM
+                            </div>
+                        </div>
+                    </div>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

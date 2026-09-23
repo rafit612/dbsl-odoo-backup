@@ -1,0 +1,433 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — FORM VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_bug_report_view_form" model="ir.ui.view">
+        <field name="name">qa.bug.report.form</field>
+        <field name="model">qa.bug.report</field>
+        <field name="arch" type="xml">
+            <form string="Bug Report" class="o_form_project_tasks">
+                <field name="is_closed" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <header>
+                    <button name="action_print_bug_report" string="Print PDF" type="object"
+                            icon="fa-print" class="btn-secondary"/>
+                    <field name="stage_id" widget="statusbar"
+                           options="{'clickable': '1', 'fold_field': 'fold'}"/>
+                </header>
+                <sheet string="Bug Report">
+                    <div class="oe_button_box" name="button_box">
+                        <!-- Related task button -->
+                        <button name="action_view_duplicate" type="object"
+                                class="oe_stat_button" icon="fa-files-o"
+                                invisible="not duplicate_of_id"
+                                string="Duplicate">
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Closed" bg_color="text-bg-success"
+                            invisible="not is_closed"/>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="d-flex flex-column w-75">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <field name="bug_id" class="text-muted fw-bold"/>
+                            </div>
+                            <h1>
+                                <field name="name" placeholder="Bug Title..."
+                                       class="text-truncate"/>
+                            </h1>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <field name="priority" widget="priority"/>
+                            <field name="kanban_state" widget="state_selection"/>
+                        </div>
+                    </div>
+
+                    <!-- Main Info -->
+                    <group>
+                        <group string="Classification">
+                            <field name="project_id"/>
+                            <field name="task_id"/>
+                            <field name="bug_type"/>
+                            <field name="severity" widget="badge"
+                                   decoration-danger="severity in ('blocker', 'critical')"
+                                   decoration-warning="severity == 'major'"
+                                   decoration-info="severity == 'minor'"
+                                   decoration-muted="severity == 'trivial'"/>
+                            <field name="classification"/>
+                        </group>
+                        <group string="Assignment">
+                            <field name="reporter_id" widget="many2one_avatar_user"/>
+                            <field name="assignee_id" widget="many2one_avatar_user"/>
+                            <field name="reviewer_id" widget="many2one_avatar_user"/>
+                            <field name="tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <!-- ── TAB 1: Description ──────────────────────── -->
+                        <page string="Description" name="description_page">
+                            <field name="description" type="html"
+                                   placeholder="Describe the bug in detail...&#10;&#10;What happened? When did it start? Who is affected?"/>
+                        </page>
+
+                        <!-- ── TAB 2: Reproduction Steps ───────────────── -->
+                        <page string="Reproduction Steps" name="reproduction_page">
+                            <group>
+                                <group>
+                                    <field name="is_reproducible"/>
+                                    <field name="frequency"
+                                           placeholder="e.g. 3 out of 5 tries"/>
+                                </group>
+                            </group>
+                            <separator string="Steps to Reproduce"/>
+                            <field name="steps_to_reproduce" type="html"
+                                   placeholder="1. Go to Settings → ...&#10;2. Click on ...&#10;3. Observe that ..."/>
+                            <group>
+                                <group>
+                                    <field name="expected_result"
+                                           placeholder="What should have happened?"/>
+                                </group>
+                                <group>
+                                    <field name="actual_result"
+                                           placeholder="What actually happened?"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- ── TAB 3: Environment ──────────────────────── -->
+                        <page string="Environment" name="environment_page">
+                            <group>
+                                <group string="Environment Profile">
+                                    <field name="environment_id"/>
+                                    <field name="url" widget="url"
+                                           placeholder="https://..."/>
+                                    <field name="module_name"
+                                           placeholder="e.g. sale, purchase"/>
+                                </group>
+                                <group string="System Details">
+                                    <field name="os_info"
+                                           placeholder="e.g. Ubuntu 22.04"/>
+                                    <field name="browser_info"
+                                           placeholder="e.g. Chrome 120"/>
+                                    <field name="device_info"/>
+                                    <field name="app_version"
+                                           placeholder="e.g. 19.0.1.0.0"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- ── TAB 4: Attachments ──────────────────────── -->
+                        <page string="Attachments" name="attachments_page">
+                            <group>
+                                <field name="screenshot_ids" widget="many2many_binary"
+                                       string="Screenshots &amp; Files"/>
+                                <field name="video_url" widget="url"
+                                       placeholder="Link to screen recording..."/>
+                            </group>
+                        </page>
+
+                        <!-- ── TAB 5: Related ──────────────────────────── -->
+                        <page string="Related" name="related_page">
+                            <group>
+                                <group>
+                                    <field name="duplicate_of_id"/>
+                                </group>
+                            </group>
+                            <field name="related_bug_ids" nolabel="1">
+                                <list>
+                                    <field name="bug_id"/>
+                                    <field name="name"/>
+                                    <field name="severity" widget="badge"
+                                           decoration-danger="severity in ('blocker', 'critical')"/>
+                                    <field name="stage_id"/>
+                                    <field name="assignee_id" widget="many2one_avatar_user"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- ── TAB 6: Resolution ───────────────────────── -->
+                        <page string="Resolution" name="resolution_page">
+                            <group>
+                                <group>
+                                    <field name="resolution"/>
+                                </group>
+                            </group>
+                            <separator string="Resolution Notes"/>
+                            <field name="resolution_notes" type="html"
+                                   placeholder="How was this bug fixed? What changed?"/>
+                            <group string="Timeline" col="4">
+                                <field name="date_reported"/>
+                                <field name="date_assigned"/>
+                                <field name="date_fixed"/>
+                                <field name="date_verified"/>
+                                <field name="date_closed"/>
+                                <field name="days_open"/>
+                                <field name="hours_to_fix" widget="float_time"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — KANBAN VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_bug_report_view_kanban" model="ir.ui.view">
+        <field name="name">qa.bug.report.kanban</field>
+        <field name="model">qa.bug.report</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id"
+                    class="o_kanban_small_column"
+                    highlight_color="color"
+                    sample="1"
+                    default_order="priority desc, severity_sequence asc, create_date desc">
+                <field name="stage_id"/>
+                <field name="color"/>
+                <field name="severity"/>
+                <field name="is_closed"/>
+                <progressbar field="kanban_state"
+                             colors='{"done": "success", "blocked": "danger", "normal": "200"}'/>
+                <templates>
+                    <t t-name="menu" groups="base.group_user">
+                        <a role="menuitem" type="object" name="action_confirm"
+                           class="dropdown-item">Confirm</a>
+                        <a role="menuitem" type="object" name="action_reject"
+                           class="dropdown-item">Reject</a>
+                        <div role="separator" class="dropdown-divider"/>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <main t-att-class="record.is_closed.raw_value ? 'opacity-50' : ''">
+                            <!-- Bug ID + Severity Badge -->
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="text-muted fw-bold small">
+                                    <field name="bug_id"/>
+                                </span>
+                                <field name="severity" widget="badge"
+                                       decoration-danger="severity in ('blocker', 'critical')"
+                                       decoration-warning="severity == 'major'"
+                                       decoration-info="severity == 'minor'"
+                                       decoration-muted="severity == 'trivial'"/>
+                            </div>
+                            <!-- Title -->
+                            <field name="name" class="fw-bold"/>
+                            <!-- Project + Task -->
+                            <div class="text-muted small">
+                                <field name="project_id" options="{'no_open': True}"/>
+                            </div>
+                            <!-- Tags -->
+                            <field name="tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}"/>
+                            <!-- Footer -->
+                            <footer class="pt-1">
+                                <div class="d-flex align-items-center gap-1">
+                                    <field name="activity_ids" widget="kanban_activity"/>
+                                    <field name="priority" widget="priority"/>
+                                </div>
+                                <div class="d-flex ms-auto align-items-center">
+                                    <field name="assignee_id" widget="many2one_avatar_user"/>
+                                    <field name="kanban_state" widget="state_selection" class="ms-1"/>
+                                </div>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — LIST VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_bug_report_view_list" model="ir.ui.view">
+        <field name="name">qa.bug.report.list</field>
+        <field name="model">qa.bug.report</field>
+        <field name="arch" type="xml">
+            <list string="Bug Reports" sample="1" multi_edit="1"
+                  decoration-danger="severity in ('blocker', 'critical') and not is_closed"
+                  decoration-muted="is_closed"
+                  default_order="priority desc, severity_sequence asc, create_date desc">
+                <field name="bug_id" readonly="1" optional="show"/>
+                <field name="name" string="Title"/>
+                <field name="project_id" optional="show"/>
+                <field name="task_id" optional="hide"/>
+                <field name="bug_type" optional="show"/>
+                <field name="severity" widget="badge"
+                       decoration-danger="severity in ('blocker', 'critical')"
+                       decoration-warning="severity == 'major'"
+                       decoration-info="severity == 'minor'"/>
+                <field name="priority" widget="priority" optional="show"/>
+                <field name="assignee_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="reporter_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="reviewer_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="stage_id" optional="show"/>
+                <field name="is_closed" column_invisible="True"/>
+                <field name="severity_sequence" column_invisible="True"/>
+                <field name="classification" optional="hide"/>
+                <field name="is_reproducible" optional="hide"/>
+                <field name="environment_id" optional="hide"/>
+                <field name="date_reported" optional="hide"/>
+                <field name="days_open" optional="hide"/>
+                <field name="tag_ids" widget="many2many_tags"
+                       options="{'color_field': 'color'}" optional="show"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="kanban_state" widget="state_selection" nolabel="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — SEARCH VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_bug_report_view_search" model="ir.ui.view">
+        <field name="name">qa.bug.report.search</field>
+        <field name="model">qa.bug.report</field>
+        <field name="arch" type="xml">
+            <search string="Bug Reports">
+                <field name="name" string="Bug" filter_domain="['|', ('name', 'ilike', self), ('bug_id', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="task_id"/>
+                <field name="assignee_id"/>
+                <field name="reporter_id"/>
+                <field name="tag_ids"/>
+                <field name="module_name"/>
+                <separator/>
+                <!-- Quick filters -->
+                <filter string="My Bugs" name="my_bugs"
+                        domain="['|', ('assignee_id', '=', uid), ('reporter_id', '=', uid)]"/>
+                <filter string="Assigned to Me" name="assigned_to_me"
+                        domain="[('assignee_id', '=', uid)]"/>
+                <filter string="Reported by Me" name="reported_by_me"
+                        domain="[('reporter_id', '=', uid)]"/>
+                <filter string="Unassigned" name="unassigned"
+                        domain="[('assignee_id', '=', False)]"/>
+                <separator/>
+                <filter string="Open Bugs" name="open_bugs"
+                        domain="[('is_closed', '=', False)]"/>
+                <filter string="Closed Bugs" name="closed_bugs"
+                        domain="[('is_closed', '=', True)]"/>
+                <separator/>
+                <!-- Severity filters -->
+                <filter string="Blocker" name="blocker"
+                        domain="[('severity', '=', 'blocker')]"/>
+                <filter string="Critical" name="critical"
+                        domain="[('severity', '=', 'critical')]"/>
+                <filter string="Major" name="major"
+                        domain="[('severity', '=', 'major')]"/>
+                <separator/>
+                <!-- Type filters -->
+                <filter string="Functional" name="type_functional"
+                        domain="[('bug_type', '=', 'functional')]"/>
+                <filter string="UI/UX" name="type_ui"
+                        domain="[('bug_type', '=', 'ui_ux')]"/>
+                <filter string="Performance" name="type_performance"
+                        domain="[('bug_type', '=', 'performance')]"/>
+                <filter string="Regression" name="type_regression"
+                        domain="[('bug_type', '=', 'regression')]"/>
+                <separator/>
+                <filter string="Date Reported" name="date_reported" date="date_reported"/>
+                <separator/>
+                <!-- Group By -->
+                <group>
+                    <filter string="Stage" name="group_stage" context="{'group_by': 'stage_id'}"/>
+                    <filter string="Severity" name="group_severity" context="{'group_by': 'severity'}"/>
+                    <filter string="Priority" name="group_priority" context="{'group_by': 'priority'}"/>
+                    <filter string="Bug Type" name="group_type" context="{'group_by': 'bug_type'}"/>
+                    <filter string="Project" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Assignee" name="group_assignee" context="{'group_by': 'assignee_id'}"/>
+                    <filter string="Reporter" name="group_reporter" context="{'group_by': 'reporter_id'}"/>
+                    <filter string="Environment" name="group_environment" context="{'group_by': 'environment_id'}"/>
+                    <filter string="Classification" name="group_classification" context="{'group_by': 'classification'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — PIVOT VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_bug_report_view_pivot" model="ir.ui.view">
+        <field name="name">qa.bug.report.pivot</field>
+        <field name="model">qa.bug.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Bug Analysis" sample="1">
+                <field name="project_id" type="row"/>
+                <field name="severity" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — GRAPH VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_bug_report_view_graph" model="ir.ui.view">
+        <field name="name">qa.bug.report.graph</field>
+        <field name="model">qa.bug.report</field>
+        <field name="arch" type="xml">
+            <graph string="Bug Reports" sample="1">
+                <field name="stage_id"/>
+                <field name="severity"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — CALENDAR VIEW
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_bug_report_view_calendar" model="ir.ui.view">
+        <field name="name">qa.bug.report.calendar</field>
+        <field name="model">qa.bug.report</field>
+        <field name="arch" type="xml">
+            <calendar string="Bug Reports" date_start="date_reported" color="severity"
+                      mode="month" quick_create="0">
+                <field name="name"/>
+                <field name="assignee_id" widget="many2one_avatar_user"/>
+                <field name="severity"/>
+                <field name="project_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         BUG REPORT — ACTIONS
+    ══════════════════════════════════════════════════════════════ -->
+
+    <!-- Main action: All Bugs -->
+    <record id="qa_bug_report_action" model="ir.actions.act_window">
+        <field name="name">Bug Reports</field>
+        <field name="res_model">qa.bug.report</field>
+        <field name="view_mode">kanban,list,form,pivot,graph,calendar,activity</field>
+        <field name="search_view_id" ref="qa_bug_report_view_search"/>
+        <field name="context">{'search_default_open_bugs': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No bugs found — create your first bug report!
+            </p>
+            <p>
+                Track and manage software bugs with structured reports.<br/>
+                Include severity, reproduction steps, and visual proof.
+            </p>
+        </field>
+    </record>
+
+    <!-- My Bugs action -->
+    <record id="qa_bug_report_action_my" model="ir.actions.act_window">
+        <field name="name">My Bugs</field>
+        <field name="res_model">qa.bug.report</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="search_view_id" ref="qa_bug_report_view_search"/>
+        <field name="context">{'search_default_my_bugs': 1, 'search_default_open_bugs': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No bugs assigned to you!
+            </p>
+        </field>
+    </record>
+
+</odoo>

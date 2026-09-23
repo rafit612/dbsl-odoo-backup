@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_garment_plan" model="ir.sequence">
+        <field name="name">Garment Plan</field>
+        <field name="code">garment.plan</field>
+        <field name="prefix">GP/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_fabric_plan" model="ir.sequence">
+        <field name="name">Yarn &amp; Fabric Plan</field>
+        <field name="code">garment.fabric.plan</field>
+        <field name="prefix">GFP/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_dyeing_plan" model="ir.sequence">
+        <field name="name">Dyeing Plan</field>
+        <field name="code">garment.dyeing.plan</field>
+        <field name="prefix">GDP/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_cutting_plan" model="ir.sequence">
+        <field name="name">Cutting Plan</field>
+        <field name="code">garment.cutting.plan</field>
+        <field name="prefix">GCP/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_final_bom" model="ir.sequence">
+        <field name="name">Garment Final BOM</field>
+        <field name="code">garment.final.bom</field>
+        <field name="prefix">GFB/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_yarn_allocation" model="ir.sequence">
+        <field name="name">Yarn Allocation</field>
+        <field name="code">garment.yarn.allocation</field>
+        <field name="prefix">GYA/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_yarn_return" model="ir.sequence">
+        <field name="name">Yarn Return</field>
+        <field name="code">garment.yarn.return</field>
+        <field name="prefix">GYR/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_embroidery_plan" model="ir.sequence">
+        <field name="name">Embroidery / Printing Plan</field>
+        <field name="code">garment.embroidery.plan</field>
+        <field name="prefix">GEP/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_packing_plan" model="ir.sequence">
+        <field name="name">Packing Plan</field>
+        <field name="code">garment.packing.plan</field>
+        <field name="prefix">PL/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_rejection" model="ir.sequence">
+        <field name="name">Rejected Goods</field>
+        <field name="code">garment.rejection</field>
+        <field name="prefix">REJ/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

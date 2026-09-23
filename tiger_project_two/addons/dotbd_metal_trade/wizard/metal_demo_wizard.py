@@ -57,6 +57,9 @@ class MetalDemoWizard(models.TransientModel):
                 move.move_line_ids[:1].mt_count_qty = counts[move.product_id]
         moves.picked = True
         result = picking.button_validate()
+        if isinstance(result, dict) and result.get('res_model') == 'metal.lot.choice':
+            # the demo store keeper does not pick a coil by hand: skip and let Odoo reserve
+            result = self.env['metal.lot.choice'].with_context(result['context']).create({}).action_skip()
         if isinstance(result, dict) and result.get('res_model') == 'stock.backorder.confirmation':
             confirmation = self.env['stock.backorder.confirmation'].with_context(result['context']).create({})
             if backorder:

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Steadfast Delivery Provider -->
+        <record id="delivery_carrier_steadfast_provider" model="delivery.carrier">
+            <field name="name">Steadfast Courier</field>
+            <field name="delivery_type">steadfast</field>
+            <field name="product_id" ref="delivery.product_product_delivery"/>
+            <field name="sequence">20</field>
+            <field name="active">True</field>
+            <field name="company_id" eval="False"/>
+            <field name="steadfast_base_price">60.0</field>
+            <field name="steadfast_per_kg_price">10.0</field>
+            <field name="steadfast_cod_charge">1.0</field>
+            <field name="steadfast_min_cod_charge">10.0</field>
+            <field name="steadfast_delivery_type">0</field>
+            <field name="steadfast_service_areas">Dhaka, Chittagong, Sylhet, Rajshahi, Khulna, Barisal, Rangpur, Mymensingh</field>
+        </record>
+
+
+    </data>
+</odoo>

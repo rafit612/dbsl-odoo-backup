@@ -1,0 +1,482 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Activity View -->
+    <record id="helpdesk_ticket_view_activity" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.activity</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="arch" type="xml">
+            <activity string="Ticket">
+                <field name="user_id"/>
+                <templates>
+                    <div t-name="activity-box">
+                        <field name="user_id" widget="many2one_avatar_user"/>
+                        <div class="w-100">
+                            <div class="d-flex justify-content-between">
+                                <span class="o_helpdesk_activity_box_title">
+                                    <field name="name" display="full" class="o_text_block"/>
+                                </span>
+                                <span class="flex-shrink-0">
+                                    <span class="m-1"/>#<field name="ticket_number"/>
+                                </span>
+                            </div>
+                            <field name="partner_id" muted="1" display="full" class="o_text_block"/>
+                        </div>
+                    </div>
+                </templates>
+            </activity>
+        </field>
+    </record>
+
+    <!-- Graph View -->
+    <record id="helpdesk_ticket_view_graph" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.graph</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="arch" type="xml">
+            <graph string="Helpdesk Tickets" type="bar" sample="1">
+                <field name="stage_id"/>
+                <field name="priority"/>
+                <field name="user_id" string="Assigned"/>
+                <field name="avg_response_hours" widget="float_time"/>
+                <field name="first_response_hours" widget="float_time"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Pivot View -->
+    <record id="helpdesk_ticket_view_pivot" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.pivot</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="arch" type="xml">
+            <pivot string="Helpdesk Tickets" sample="1">
+                <field name="stage_id" type="col"/>
+                <field name="user_id" type="row"/>
+                <field name="first_response_hours" widget="float_time"/>
+                <field name="avg_response_hours" widget="float_time"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_helpdesk_ticket_search" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.search</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Tickets">
+                <field name="name" string="Ticket"
+                       filter_domain="['|', ('name', 'ilike', self), ('ticket_number', 'ilike', self)]"/>
+                <field name="tag_ids"/>
+                <field name="user_id"/>
+                <field name="partner_id"
+                       filter_domain="['|', '|', ('partner_id', 'ilike', self), ('partner_email', 'ilike', self), ('partner_name', 'ilike', self)]"/>
+                <field name="team_id"/>
+                <field name="stage_id"/>
+                <field name="ticket_type_id"/>
+
+                <filter string="My Tickets" domain="[('user_id', '=', uid)]" name="my_ticket"/>
+                <filter string="Followed" domain="[('message_is_follower', '=', True)]" name="my_follow_ticket"/>
+                <filter string="Unassigned" domain="[('user_id', '=', False)]" name="unassigned"/>
+                <separator/>
+                <filter string="Urgent" domain="[('priority', '=', '3')]" name="urgent_priority"/>
+                <filter string="High Priority" domain="[('priority', '=', '2')]" name="high_priority"/>
+                <filter string="Normal Priority" domain="[('priority', '=', '1')]" name="medium_priority"/>
+                <filter string="Low Priority" domain="[('priority', '=', '0')]" name="low_priority"/>
+                <separator/>
+                <filter string="SLA At Risk" name="sla_at_risk"
+                        domain="['|', ('sla_response_status', '=', 'at_risk'), ('sla_resolution_status', '=', 'at_risk')]"/>
+                <filter string="SLA Breached" name="sla_breached"
+                        domain="['|', ('sla_response_status', '=', 'breached'), ('sla_resolution_status', '=', 'breached')]"/>
+                <separator/>
+                <filter string="Open" domain="[('stage_id.fold', '=', False)]" name="is_open"/>
+                <filter string="Closed" domain="[('stage_id.fold', '=', True)]" name="is_close"/>
+                <filter string="Rotting" name="filter_rotting" domain="[('is_rotting', '=', True)]"/>
+                <separator/>
+                <filter string="Creation Date" date="create_date" name="creation_date"/>
+                <separator/>
+                <filter string="Unread Messages" name="message_needaction"
+                        domain="[('message_needaction', '=', True)]"
+                        groups="mail.group_mail_notification_type_inbox"/>
+                <group>
+                    <filter string="Assigned to" name="assignee" context="{'group_by': 'user_id'}"/>
+                    <filter string="Helpdesk Team" name="team" context="{'group_by': 'team_id'}"/>
+                    <filter string="Stage" name="stage" context="{'group_by': 'stage_id'}"/>
+                    <filter string="Status" name="state" context="{'group_by': 'kanban_state'}"/>
+                    <filter string="Type" name="ticket_type" context="{'group_by': 'ticket_type_id'}"/>
+                    <filter string="Tags" name="tag" context="{'group_by': 'tag_ids'}"/>
+                    <filter string="Priority" name="priority" context="{'group_by': 'priority'}"/>
+                    <filter string="Customer" name="partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Create Date" name="created_by" context="{'group_by': 'create_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- List View -->
+    <record id="view_helpdesk_ticket_tree" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.list</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Tickets" multi_edit="1" sample="1"
+                  default_order="priority desc, sla_response_deadline, id">
+                <field name="ticket_number" string="ID" readonly="1" optional="show"/>
+                <field name="priority" optional="show" widget="priority"/>
+                <field name="name" string="Name"/>
+                <field name="team_id" optional="show" readonly="1"/>
+                <field name="user_id" optional="show" widget="many2one_avatar_user"/>
+                <field name="partner_id" optional="show" options="{'no_open': True}"/>
+                <field name="ticket_type_id" optional="hide"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="sla_response_deadline" optional="show" widget="remaining_days"
+                       string="Response Deadline"/>
+                <field name="sla_resolution_deadline" optional="hide" widget="remaining_days"
+                       string="Resolution Deadline"/>
+                <field name="create_date" optional="hide" readonly="1" string="Creation Date"/>
+                <field name="tag_ids" optional="hide" widget="many2many_tags"
+                       options="{'color_field': 'color'}"/>
+                <field name="kanban_state" nolabel="1" width="20px" optional="show"
+                       widget="state_selection"/>
+                <field name="stage_id" optional="show" options="{'no_open': True}"/>
+                <field name="is_rotting" column_invisible="True"/>
+                <field name="is_overdue" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Quick Create Form for Kanban -->
+    <record id="helpdesk_ticket_view_quick_create" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.form.quick_create</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="priority">1000</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="stage_id" invisible="1"/>
+                    <field name="team_id" invisible="1"/>
+                    <field name="name" string="Ticket Title" placeholder="e.g. Product arrived damaged"/>
+                    <field name="team_id" required="1"
+                           invisible="context.get('default_team_id')"
+                           options="{'no_open': True}"/>
+                    <field name="user_id" options="{'no_open': True}"
+                           widget="many2one_avatar_user"/>
+                    <field name="partner_id" options="{'no_open': True}"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_helpdesk_ticket_kanban" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.kanban</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="priority">10</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id"
+                    on_create="quick_create"
+                    quick_create_view="dotbd_helpdesk_community.helpdesk_ticket_view_quick_create"
+                    class="o_kanban_small_column"
+                    sample="1">
+                <field name="activity_ids"/>
+                <field name="activity_state"/>
+                <field name="team_id"/>
+                <field name="rating_count"/>
+                <field name="rating_last_value"/>
+                <field name="is_rotting"/>
+                <field name="is_overdue"/>
+                <field name="sla_response_status"/>
+                <field name="sla_resolution_status"/>
+                <field name="sla_response_deadline"/>
+                <progressbar field="kanban_state"
+                             colors='{"done": "success", "blocked": "danger", "normal": "200"}'/>
+                <templates>
+                    <t t-name="menu">
+                    </t>
+                    <t t-name="card">
+                        <div class="fw-bold fs-5">
+                            <field name="name"/> (#<field name="ticket_number"/>)
+                        </div>
+                        <field name="partner_id"/>
+                        <field name="tag_ids" widget="many2many_tags"
+                               options="{'color_field': 'color'}"
+                               invisible="not tag_ids"/>
+                        <div t-if="record.sla_response_deadline.raw_value">
+                            <t t-if="luxon.DateTime.fromISO(record.sla_response_deadline.raw_value) &lt; luxon.DateTime.local()"
+                               t-set="red" t-value="'text-danger fw-bold'"/>
+                            <span t-attf-class="{{red}}">
+                                <field name="sla_response_deadline" widget="remaining_days"/>
+                            </span>
+                        </div>
+                        <footer class="pt-1">
+                            <div class="d-flex align-items-center">
+                                <field name="priority" widget="priority"/>
+                                <field name="activity_ids" widget="kanban_activity" class="ms-2"/>
+                                <b t-if="record.rating_count.raw_value > 0" class="ms-2">
+                                    <strong class="oi oi-fw oi-lg text-success fw-bolder" data-icon="sentiment_satisfied"
+                                            t-if="record.rating_last_value.raw_value >= 4"
+                                            title="Happy" role="img" aria-label="Happy face"/>
+                                    <strong class="oi oi-fw oi-lg text-warning fw-bolder" data-icon="sentiment_neutral"
+                                            t-elif="record.rating_last_value.raw_value >= 2"
+                                            title="Neutral" role="img" aria-label="Neutral face"/>
+                                    <strong class="oi oi-fw oi-lg text-danger fw-bolder" data-icon="sentiment_dissatisfied"
+                                            t-else=""
+                                            title="Unhappy" role="img" aria-label="Unhappy face"/>
+                                </b>
+                            </div>
+                            <div class="d-flex align-items-center ms-auto">
+                                <field name="user_id" widget="many2one_avatar_user" class="ms-1"/>
+                                <field name="kanban_state" widget="state_selection"
+                                       groups="base.group_user" class="ms-1"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_helpdesk_ticket_form" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.form</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Helpdesk Ticket">
+                <header>
+                    <field name="use_product_repairs" invisible="1"/>
+                    <field name="use_coupons" invisible="1"/>
+                    <field name="use_giftcards" invisible="1"/>
+                    <button name="action_convert_to_lead" string="Convert to Lead"
+                            type="object" invisible="state in ('closed', 'cancelled')"
+                            groups="sales_team.group_sale_salesman"/>
+                    <button name="action_generate_coupon" string="Coupon" type="object"
+                            invisible="not use_coupons"
+                            context="{'coupon_program_type': 'coupons'}"/>
+                    <button name="action_generate_coupon" string="Gift Card" type="object"
+                            invisible="not use_giftcards"
+                            context="{'coupon_program_type': 'gift_card'}"/>
+                    <button name="action_create_repair" string="Repair" type="object"
+                            invisible="not use_product_repairs"
+                            groups="stock.group_stock_user"/>
+                    <field name="stage_id" widget="statusbar"
+                           options="{'clickable': '1', 'fold_field': 'fold'}"/>
+                </header>
+                <sheet>
+                    <field name="rating_count" invisible="1"/>
+                    <field name="rating_last_value" invisible="1"/>
+                    <div class="oe_button_box" name="button_box" groups="base.group_user">
+                        <button name="action_open_rating" type="object"
+                                class="oe_stat_button" icon=""
+                                invisible="not rating_count">
+                            <i class="oi oi-fw o_button_icon text-success" data-icon="sentiment_satisfied"
+                               invisible="rating_last_value &lt; 4" title="Happy"/>
+                            <i class="oi oi-fw o_button_icon text-warning" data-icon="sentiment_neutral"
+                               invisible="rating_last_value &lt; 2 or rating_last_value &gt;= 4"
+                               title="Neutral"/>
+                            <i class="oi oi-fw o_button_icon text-danger" data-icon="sentiment_dissatisfied"
+                               invisible="rating_last_value &gt;= 2" title="Unhappy"/>
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="rating_count" nolabel="1"/>
+                                </span>
+                                <span class="o_stat_text">Rating</span>
+                            </div>
+                        </button>
+                        <button name="action_view_repairs" type="object"
+                                class="oe_stat_button" icon="build"
+                                invisible="not repair_count"
+                                groups="stock.group_stock_user">
+                            <field name="repair_count" widget="statinfo" string="Repairs"/>
+                        </button>
+                        <button name="action_view_coupons" type="object"
+                                class="oe_stat_button" icon="confirmation_number"
+                                invisible="not coupon_count">
+                            <field name="coupon_count" widget="statinfo" string="Coupons"/>
+                        </button>
+                        <button name="action_open_origin_channel" type="object"
+                                class="oe_stat_button" icon="forum"
+                                invisible="not origin_channel_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">View</span>
+                                <span class="o_stat_text">Chat</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <widget name="web_ribbon" title="Overdue" bg_color="text-bg-danger"
+                            invisible="not is_overdue"/>
+                    <field name="is_overdue" invisible="1"/>
+                    <field name="is_rotting" invisible="1"/>
+
+                    <field name="kanban_state" widget="state_selection"/>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" options="{'line_breaks': False}" widget="text"
+                                   placeholder="e.g. Product arrived damaged"/>
+                        </h1>
+                    </div>
+
+                    <div class="d-flex mb-3" invisible="not sla_policy_id">
+                        <div class="me-3 text-muted d-inline-flex align-items-center"
+                             invisible="not sla_response_deadline">
+                            <i class="oi me-1" data-icon="schedule" title="Response Deadline"/>
+                            <span class="me-1">Response:</span>
+                            <field name="sla_response_deadline" widget="remaining_days" class="mb-0"/>
+                        </div>
+                        <div class="text-muted d-inline-flex align-items-center"
+                             invisible="not sla_resolution_deadline">
+                            <i class="oi me-1" data-icon="schedule" title="Resolution Deadline"/>
+                            <span class="me-1">Resolution:</span>
+                            <field name="sla_resolution_deadline" widget="remaining_days" class="mb-0"/>
+                        </div>
+                    </div>
+
+                    <group class="mb-0 mt-4">
+                        <group>
+                            <field name="team_id" required="1" string="Helpdesk Team"/>
+                            <field name="user_id" widget="many2one_avatar_user" string="Assigned to"/>
+                            <field name="priority" widget="priority"/>
+                            <field name="tag_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color', 'no_create_edit': True}"/>
+                        </group>
+                        <group>
+                            <field name="partner_id" string="Customer"/>
+                            <field name="partner_phone" widget="phone" string="Phone"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Description" name="description">
+                            <field name="description"
+                                   placeholder="Add details about this ticket..."/>
+                        </page>
+                        <page string="Timesheets" name="timesheets"
+                              invisible="not use_helpdesk_timesheet"
+                              groups="hr_timesheet.group_hr_timesheet_user">
+                            <field name="use_helpdesk_timesheet" invisible="1"/>
+                            <field name="project_id" invisible="1"/>
+                            <field name="timesheet_ids"
+                                   context="{'default_project_id': project_id, 'default_helpdesk_ticket_id': id}">
+                                <list editable="bottom" string="Timesheets">
+                                    <field name="date"/>
+                                    <field name="employee_id" widget="many2one_avatar_employee"/>
+                                    <field name="name" string="Description" required="0"/>
+                                    <field name="unit_amount" string="Hours Spent" widget="float_time"/>
+                                    <field name="project_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer oe_right" name="timesheet_total">
+                                <field name="total_hours_spent" widget="float_time" string="Total Hours"/>
+                            </group>
+                        </page>
+                        <page string="Extra Info" name="extra_info">
+                            <group>
+                                <group string="Details">
+                                    <field name="ticket_type_id"/>
+                                    <field name="partner_email" widget="email" string="Email"/>
+                                    <field name="origin_channel_id" readonly="1"
+                                           invisible="not origin_channel_id"/>
+                                </group>
+                                <group string="Internal Notes"
+                                       groups="dotbd_helpdesk_community.group_helpdesk_user,dotbd_helpdesk_community.group_helpdesk_agent,dotbd_helpdesk_community.group_helpdesk_manager">
+                                    <field name="internal_note" nolabel="1"
+                                           placeholder="Private notes visible only to staff..."/>
+                                </group>
+                                <group string="Dates"
+                                       groups="dotbd_helpdesk_community.group_helpdesk_user,dotbd_helpdesk_community.group_helpdesk_agent,dotbd_helpdesk_community.group_helpdesk_manager">
+                                    <field name="create_date" readonly="1" string="Created"/>
+                                    <field name="assigned_date" readonly="1"/>
+                                    <field name="resolved_date" readonly="1"/>
+                                    <field name="closed_date" readonly="1"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="SLA"
+                                       invisible="not sla_policy_id"
+                                       groups="dotbd_helpdesk_community.group_helpdesk_user,dotbd_helpdesk_community.group_helpdesk_agent,dotbd_helpdesk_community.group_helpdesk_manager">
+                                    <field name="sla_policy_id" readonly="1"/>
+                                    <field name="sla_response_status" readonly="1"
+                                           decoration-success="sla_response_status == 'met'"
+                                           decoration-warning="sla_response_status == 'at_risk'"
+                                           decoration-danger="sla_response_status == 'breached'"/>
+                                    <field name="sla_resolution_status" readonly="1"
+                                           decoration-success="sla_resolution_status == 'met'"
+                                           decoration-warning="sla_resolution_status == 'at_risk'"
+                                           decoration-danger="sla_resolution_status == 'breached'"/>
+                                    <field name="first_response_hours" readonly="1"
+                                           string="First Response (h)"/>
+                                    <field name="avg_response_hours" readonly="1"
+                                           string="Avg. Response (h)"/>
+                                </group>
+                                <group string="Marketing"
+                                       groups="dotbd_helpdesk_community.group_helpdesk_manager">
+                                    <field name="source_id"/>
+                                    <field name="medium_id"/>
+                                    <field name="campaign_id"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter reload_on_post="True"/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_helpdesk_ticket_my_tickets" model="ir.actions.act_window">
+        <field name="name">My Tickets</field>
+        <field name="res_model">helpdesk.ticket</field>
+        <field name="view_mode">list,kanban,form,activity,pivot,graph</field>
+        <field name="search_view_id" ref="view_helpdesk_ticket_search"/>
+        <field name="context">{
+            'search_default_my_ticket': True,
+            'search_default_is_open': True,
+            'default_user_id': uid,
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tickets found. Let's create one!</p>
+            <p>Track and resolve customer issues efficiently.</p>
+        </field>
+    </record>
+
+    <record id="action_helpdesk_ticket_all" model="ir.actions.act_window">
+        <field name="name">All Tickets</field>
+        <field name="res_model">helpdesk.ticket</field>
+        <field name="view_mode">list,kanban,form,activity,pivot,graph</field>
+        <field name="search_view_id" ref="view_helpdesk_ticket_search"/>
+        <field name="context">{'search_default_is_open': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tickets found. Let's create one!</p>
+            <p>Track and resolve customer issues efficiently.</p>
+        </field>
+    </record>
+
+    <record id="action_helpdesk_ticket" model="ir.actions.act_window">
+        <field name="name">Tickets</field>
+        <field name="res_model">helpdesk.ticket</field>
+        <field name="view_mode">kanban,list,form,activity,pivot,graph</field>
+        <field name="domain">[('team_id', '=', active_id)]</field>
+        <field name="context">{'default_team_id': active_id}</field>
+        <field name="search_view_id" ref="view_helpdesk_ticket_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tickets found. Let's create one!</p>
+        </field>
+    </record>
+
+    <record id="action_helpdesk_ticket_analysis" model="ir.actions.act_window">
+        <field name="name">Tickets Analysis</field>
+        <field name="res_model">helpdesk.ticket</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="view_helpdesk_ticket_search"/>
+        <field name="context">{}</field>
+    </record>
+
+    <record id="action_helpdesk_sla_status_analysis" model="ir.actions.act_window">
+        <field name="name">SLA Status Analysis</field>
+        <field name="res_model">helpdesk.ticket</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="domain">[('sla_policy_id', '!=', False)]</field>
+        <field name="search_view_id" ref="view_helpdesk_ticket_search"/>
+        <field name="context">{}</field>
+    </record>
+
+</odoo>

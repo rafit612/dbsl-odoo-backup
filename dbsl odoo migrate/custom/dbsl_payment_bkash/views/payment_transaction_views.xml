@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Inherit Payment Transaction List View to add bKash Transaction ID -->
+    <record id="payment_transaction_list_bkash" model="ir.ui.view">
+        <field name="name">payment.transaction.list.bkash</field>
+        <field name="model">payment.transaction</field>
+        <field name="inherit_id" ref="payment.payment_transaction_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='provider_id']" position="after">
+                <field name="bkash_trx_id" string="bKash TrxID" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit Payment Transaction Form View to add bKash fields -->
+    <record id="payment_transaction_form_bkash" model="ir.ui.view">
+        <field name="name">payment.transaction.form.bkash</field>
+        <field name="model">payment.transaction</field>
+        <field name="inherit_id" ref="payment.payment_transaction_form"/>
+        <field name="arch" type="xml">
+            <!-- Add bKash Refund button in header -->
+            <xpath expr="//header" position="inside">
+                <button name="action_bkash_refund"
+                        string="Refund"
+                        type="object"
+                        class="btn-primary"
+                        invisible="provider_code != 'bkash' or state != 'done' or bkash_refundable_amount &lt;= 0"/>
+                <button name="action_check_bkash_refund_status"
+                        string="Check Refund Status"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="provider_code != 'bkash' or state != 'done'"
+                        help="Check the status of all refunds for this transaction from bKash"/>
+                <button name="action_view_bkash_refunds"
+                        string="View Refunds"
+                        type="object"
+                        class="btn-secondary"
+                        invisible="provider_code != 'bkash' or not bkash_refund_ids"/>
+            </xpath>
+
+            <!-- Add bKash specific fields in a dedicated group -->
+            <xpath expr="//group[@name='transaction_details']" position="after">
+                <group name="bkash_details" string="bKash Details" invisible="provider_code != 'bkash'">
+                    <group>
+                        <field name="bkash_trx_id" readonly="1"/>
+                        <field name="bkash_payment_id" readonly="1"/>
+                        <field name="bkash_payment_mode" readonly="1"/>
+                        <field name="bkash_customer_msisdn" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="bkash_create_time" readonly="1"/>
+                        <field name="bkash_execute_time" readonly="1"/>
+                        <field name="bkash_verification_status" readonly="1"/>
+                        <field name="bkash_agreement_id" readonly="1"/>
+                    </group>
+                </group>
+
+
+                <!-- Refund Information -->
+                <group name="bkash_refund_info" string="Refund Information" invisible="provider_code != 'bkash' or state != 'done'">
+                    <group>
+                        <field name="bkash_refunded_amount" readonly="1"/>
+                        <field name="bkash_refundable_amount" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="bkash_refund_ids" invisible="1"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Action to view all bKash Transactions -->
+    <record id="action_bkash_payment_transactions" model="ir.actions.act_window">
+        <field name="name">bKash Transactions</field>
+        <field name="res_model">payment.transaction</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('provider_code', '=', 'bkash')]</field>
+        <field name="context">{'search_default_group_by_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No bKash transactions found
+            </p>
+            <p>
+                All payment transactions processed through bKash will appear here.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item for bKash Transactions -->
+    <menuitem id="menu_bkash_transactions"
+              name="bKash Transactions"
+              parent="dbsl_payment_bkash.menu_bkash_root"
+              action="action_bkash_payment_transactions"
+              sequence="5"/>
+
+</odoo>

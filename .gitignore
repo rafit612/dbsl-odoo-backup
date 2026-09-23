@@ -11,7 +11,9 @@
 
 # --- Odoo source trees (community + enterprise, every version) --------------
 # e.g. odoo_19.0.20260626/odoo-19.0.post20260626/, odoo_18.0+e.20260626/odoo-18.0+e.20260626/
-odoo_*/odoo-1*/
+odoo_*/odoo-*/
+# Migration workspaces can also contain unpacked upstream Odoo source trees.
+dbsl odoo migrate/odoo-*/
 # top-level upstream checkouts (odoo-master 1.2 GB, enterprise-master 777 MB):
 # same policy — source, not module work, and re-downloadable.
 odoo-master/
@@ -121,6 +123,15 @@ a2z_migration/*/__pycache__/
 key.properties
 *.jks
 *.keystore
+**/google-services.json
+
+# Local IDE/agent settings and reviewer credentials are machine-specific.
+.claude/settings.local.json
+**/SIGNIN_DETAILS.txt
+
+# Standalone dependency clones are kept as working copies, not broken gitlinks.
+dbsl odoo migrate/custom/employee_log_module_odoo_18/
+odoo_20.0.20260920/custom_addons/employee_log_module_odoo_18/
 
 # --- Root-level Odoo filestore of the test databases (binary attachments) ----
 /data-dir/

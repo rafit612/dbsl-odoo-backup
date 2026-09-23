@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Medicine Import Wizard Form View -->
+        <record id="view_pharma_medicine_import_wizard_form" model="ir.ui.view">
+            <field name="name">pharma.medicine.import.wizard.form</field>
+            <field name="model">pharma.medicine.import.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Import Medicine Data">
+                    <header>
+                        <button name="action_import_data" string="Import Data" type="object"
+                                class="btn-primary" invisible="state != 'draft'"/>
+                        <button name="action_reset" string="Reset" type="object"
+                                class="btn-secondary" invisible="state == 'draft'"/>
+                        <field name="state" widget="statusbar" statusbar_visible="draft,imported"/>
+                    </header>
+
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <i class="oi" data-icon="upload"/> Medicine Data Import
+                            </h1>
+                        </div>
+
+                        <!-- Upload Section -->
+                        <group string="📁 File Upload" invisible="state not in ['draft']">
+                            <field name="import_file" filename="file_name" required="1"/>
+                            <field name="file_name" invisible="1"/>
+                        </group>
+
+                        <!-- Import Options -->
+                        <group string="⚙️ Import Options" invisible="state not in ['draft']">
+                            <group>
+                                <field name="skip_duplicates"/>
+                                <field name="update_existing"/>
+                            </group>
+                            <group>
+                                <field name="header_row"/>
+                            </group>
+                        </group>
+
+                        <!-- Import Statistics -->
+                        <group string="📊 Import Results" invisible="state not in ['imported']">
+                            <group>
+                                <field name="total_records" readonly="1"/>
+                                <field name="imported_count" readonly="1"/>
+                                <field name="updated_count" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="skipped_count" readonly="1"/>
+                                <field name="error_count" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <!-- Import Log -->
+                        <group string="📋 Import Log" invisible="state == 'error'">
+                            <field name="import_log" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Error Log -->
+                        <group string="❌ Error Details" invisible="state != 'error' or not error_log">
+                            <field name="error_log" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Success Message -->
+                        <div class="alert alert-success" role="alert" invisible="state != 'imported' or error_count > 0">
+                            <strong>✅ Import Successful!</strong> All medicine records have been imported successfully.
+                        </div>
+
+                        <!-- Warning Message -->
+                        <div class="alert alert-warning" role="alert" invisible="state != 'imported' or error_count == 0">
+                            <strong>⚠️ Import Completed with Warnings!</strong> Some records could not be imported. Check the error details above.
+                        </div>
+
+                        <!-- Error Message -->
+                        <div class="alert alert-danger" role="alert" invisible="state != 'error'">
+                            <strong>❌ Import Failed!</strong> The import process encountered errors. Please check the error details and try again.
+                        </div>
+
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Medicine Batch Import Wizard Form View -->
+        <record id="view_pharma_medicine_batch_import_wizard_form" model="ir.ui.view">
+            <field name="name">pharma.medicine.batch.import.wizard.form</field>
+            <field name="model">pharma.medicine.batch.import.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Batch Import Medicine Data (Large Files)">
+                    <header>
+                        <button name="action_analyze_file" string="Analyze File" type="object"
+                                class="btn-primary" invisible="state != 'draft'"/>
+                        <button name="action_start_batch_import" string="Start Batch Import" type="object"
+                                class="btn-primary" invisible="state != 'ready'"/>
+                        <button name="action_reset" string="Reset" type="object"
+                                class="btn-secondary" invisible="state in ['draft', 'importing']"/>
+                        <field name="state" widget="statusbar"
+                               statusbar_visible="draft,analyzing,ready,importing,completed"/>
+                    </header>
+
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <i class="oi" data-icon="database"/> Batch Import for Large Files
+                            </h1>
+                            <h3 invisible="state not in ['importing']">
+                                <i class="oi oi-spin" data-icon="progress_activity"/> Processing... Please wait
+                            </h3>
+                        </div>
+
+                        <!-- Upload Section -->
+                        <group string="📁 File Upload" invisible="state not in ['draft']">
+                            <field name="import_file" filename="file_name" required="1"/>
+                            <field name="file_name" invisible="1"/>
+                        </group>
+
+                        <!-- Batch Configuration -->
+                        <group string="⚙️ Batch Configuration" invisible="state not in ['draft', 'ready']">
+                            <group>
+                                <field name="batch_size"/>
+                                <field name="sub_batch_size"/>
+                                <field name="header_row"/>
+                            </group>
+                            <group>
+                                <field name="skip_duplicates"/>
+                                <field name="update_existing"/>
+                            </group>
+                        </group>
+
+                        <!-- File Analysis Results -->
+                        <group string="📊 File Analysis" invisible="state not in ['ready', 'importing', 'completed']">
+                            <group>
+                                <field name="total_rows" readonly="1"/>
+                                <field name="estimated_batches" readonly="1"/>
+                                <field name="file_size_mb" readonly="1"/>
+                            </group>
+                            <group invisible="state not in ['importing', 'completed']">
+                                <field name="start_time" readonly="1"/>
+                                <field name="end_time" readonly="1" invisible="state != 'completed'"/>
+                                <field name="duration_minutes" readonly="1" invisible="state != 'completed'"/>
+                            </group>
+                        </group>
+
+                        <!-- Progress Tracking -->
+                        <group string="⏳ Import Progress" invisible="state not in ['importing', 'completed']">
+                            <group>
+                                <field name="current_batch" readonly="1"/>
+                                <field name="progress_percentage" readonly="1" widget="progressbar"/>
+                            </group>
+                            <group invisible="state != 'completed'">
+                                <field name="total_processed" readonly="1"/>
+                                <field name="imported_count" readonly="1"/>
+                                <field name="updated_count" readonly="1"/>
+                                <field name="skipped_count" readonly="1"/>
+                                <field name="error_count" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <!-- Analysis Results -->
+                        <group string="🔍 Analysis Results" invisible="not analysis_result">
+                            <field name="analysis_result" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Import Log -->
+                        <group string="📋 Import Log" invisible="not import_log">
+                            <field name="import_log" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Error Log -->
+                        <group string="❌ Error Details" invisible="state != 'error' or not error_log">
+                            <field name="error_log" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Status Messages -->
+                        <div class="alert alert-info" role="alert" invisible="state != 'ready'">
+                            <strong>📊 File Analysis Complete!</strong> Review the analysis results and click "Start Batch Import" to begin processing.
+                        </div>
+
+                        <div class="alert alert-warning" role="alert" invisible="state != 'importing'">
+                            <strong>⏳ Processing in Progress...</strong> Please do not close this window. Large files may take several minutes to process.
+                        </div>
+
+                        <div class="alert alert-success" role="alert" invisible="state != 'completed' or error_count > 0">
+                            <strong>🎉 Batch Import Successful!</strong> All medicine records have been processed successfully.
+                        </div>
+
+                        <div class="alert alert-warning" role="alert" invisible="state != 'completed' or error_count == 0">
+                            <strong>⚠️ Batch Import Completed with Warnings!</strong> Some records could not be imported. Check the error details above.
+                        </div>
+
+                        <div class="alert alert-danger" role="alert" invisible="state != 'error'">
+                            <strong>❌ Batch Import Failed!</strong> The import process encountered errors. Please check the error details and try again.
+                        </div>
+
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Medicine CSV Import Wizard Form View -->
+        <record id="view_pharma_medicine_csv_import_wizard_form" model="ir.ui.view">
+            <field name="name">pharma.medicine.csv.import.wizard.form</field>
+            <field name="model">pharma.medicine.csv.import.wizard</field>
+            <field name="arch" type="xml">
+                <form string="CSV Import with Column Mapping">
+                    <header>
+                        <button name="action_preview_data" string="Preview Data" type="object"
+                                class="btn-primary" invisible="state != 'configure'"/>
+                        <button name="action_import_csv_data" string="Import Data" type="object"
+                                class="btn-primary" invisible="state != 'preview'"/>
+                        <button name="action_reset" string="Reset" type="object"
+                                class="btn-secondary" invisible="state in ['configure', 'importing']"/>
+                        <field name="state" widget="statusbar"
+                               statusbar_visible="configure,preview,importing,completed"/>
+                    </header>
+
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <i class="oi" data-icon="description"/> CSV Import with Column Mapping
+                            </h1>
+                        </div>
+
+                        <!-- File Upload -->
+                        <group string="📄 CSV File Upload" invisible="state not in ['configure']">
+                            <field name="csv_file" filename="file_name" required="1"/>
+                            <field name="file_name" invisible="1"/>
+                        </group>
+
+                        <!-- CSV Configuration -->
+                        <group string="⚙️ CSV Configuration" invisible="state not in ['configure']">
+                            <group>
+                                <field name="csv_delimiter"/>
+                                <field name="csv_encoding"/>
+                            </group>
+                            <group>
+                                <field name="has_header"/>
+                                <field name="header_row" invisible="not has_header"/>
+                            </group>
+                        </group>
+
+                        <!-- Column Mapping -->
+                        <group string="🗺️ Column Mapping (1-based indexing)" invisible="state not in ['configure']">
+                            <group string="Required Columns">
+                                <field name="manufacturer_column" required="1"/>
+                                <field name="generic_column" required="1"/>
+                                <field name="strength_column" required="1"/>
+                            </group>
+                            <group string="Optional Columns (0 to skip)">
+                                <field name="brand_column"/>
+                                <field name="type_column"/>
+                                <field name="category_column"/>
+                                <field name="price_column"/>
+                                <field name="dosage_column"/>
+                                <field name="use_for_column"/>
+                                <field name="dar_column"/>
+                            </group>
+                        </group>
+
+                        <!-- Import Options -->
+                        <group string="📋 Import Options" invisible="state not in ['configure', 'preview']">
+                            <group>
+                                <field name="skip_duplicates"/>
+                                <field name="update_existing"/>
+                            </group>
+                            <group>
+                                <field name="validate_phone"/>
+                            </group>
+                        </group>
+
+                        <!-- Preview Statistics -->
+                        <group string="📊 Preview Statistics" invisible="state not in ['preview']">
+                            <group>
+                                <field name="total_records" readonly="1"/>
+                                <field name="valid_records" readonly="1"/>
+                                <field name="invalid_records" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <!-- Import Statistics -->
+                        <group string="📊 Import Results" invisible="state not in ['completed']">
+                            <group>
+                                <field name="imported_count" readonly="1"/>
+                                <field name="updated_count" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="skipped_count" readonly="1"/>
+                                <field name="error_count" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <!-- Available Columns -->
+                        <group string="📋 Available Columns" invisible="not column_headers">
+                            <field name="column_headers" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Data Preview -->
+                        <group string="👁️ Data Preview" invisible="not preview_data">
+                            <field name="preview_data" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Import Log -->
+                        <group string="📋 Import Log" invisible="state != 'completed' or not import_log">
+                            <field name="import_log" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Error Log -->
+                        <group string="❌ Error Details" invisible="state != 'error' or not error_log">
+                            <field name="error_log" widget="text" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <!-- Status Messages -->
+                        <div class="alert alert-info" role="alert" invisible="state != 'preview'">
+                            <strong>👁️ Data Preview Ready!</strong> Review the preview and column mapping, then click "Import Data" to proceed.
+                        </div>
+
+                        <div class="alert alert-warning" role="alert" invisible="state != 'importing'">
+                            <strong>⏳ Import in Progress...</strong> Please wait while CSV data is being processed.
+                        </div>
+
+                        <div class="alert alert-success" role="alert" invisible="state != 'completed' or error_count > 0">
+                            <strong>✅ CSV Import Successful!</strong> All medicine records have been imported successfully.
+                        </div>
+
+                        <div class="alert alert-warning" role="alert" invisible="state != 'completed' or error_count == 0">
+                            <strong>⚠️ CSV Import Completed with Warnings!</strong> Some records could not be imported. Check the error details above.
+                        </div>
+
+                        <div class="alert alert-danger" role="alert" invisible="state != 'error'">
+                            <strong>❌ CSV Import Failed!</strong> The import process encountered errors. Please check the error details and try again.
+                        </div>
+
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+    </data>
+</odoo>

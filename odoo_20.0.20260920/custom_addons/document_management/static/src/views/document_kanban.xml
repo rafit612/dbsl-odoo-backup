@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="document_management.KanbanButtons">
+        <div class="btn-group">
+            <button type="button" class="btn btn-primary"
+                    t-on-click="() => this.onQuickUpload()">
+                <i class="oi me-1" data-icon="upload"/>Upload
+            </button>
+            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split"
+                    data-bs-toggle="dropdown" aria-expanded="false"/>
+            <div class="dropdown-menu">
+                <button type="button" class="dropdown-item" t-on-click="() => this.onNewFolder()">
+                    <i class="oi me-2 text-warning" data-icon="folder"/>New Folder
+                </button>
+                <button type="button" class="dropdown-item" t-on-click="() => this.onNewLink()">
+                    <i class="oi me-2 text-info" data-icon="link"/>New Link
+                </button>
+                <button type="button" class="dropdown-item" t-on-click="() => this.onNewRequest()">
+                    <i class="oi me-2" data-icon="send"/>Request Document
+                </button>
+                <button type="button" class="dropdown-item" t-on-click="() => this.onNewSpreadsheet()">
+                    <i class="oi me-2 text-success" data-icon="table"/>New Spreadsheet
+                </button>
+            </div>
+        </div>
+    </t>
+
+</templates>

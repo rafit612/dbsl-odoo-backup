@@ -6,3 +6,16 @@ from . import test_kiosk
 from . import test_reports
 from . import test_forms_access
 from . import test_multi_company
+from . import test_coil_identity
+from . import test_demand
+from . import test_lc_shipment
+from . import test_lc_costing
+from . import test_packing_list
+from . import test_lc_close
+from . import test_market_demand
+from . import test_weight_range
+from . import test_weighbridge
+from . import test_delivery_report
+from . import test_stock_alert
+from . import test_kpi_dashboard
+from . import test_lc_accounting

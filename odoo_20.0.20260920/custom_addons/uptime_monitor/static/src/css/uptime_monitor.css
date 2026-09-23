@@ -1,0 +1,235 @@
+/* Uptime Monitor Styles - Bootstrap 4.6 Compatible */
+
+.uptime_monitor_dashboard {
+    padding: 20px;
+}
+
+/* Monitor Status Cards */
+.monitor_status_card {
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.monitor_status_card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.monitor_status_card.status_up {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+}
+
+.monitor_status_card.status_down {
+    background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);
+    color: white;
+}
+
+.monitor_status_card.status_paused {
+    background: linear-gradient(135deg, #6c757d 0%, #adb5bd 100%);
+    color: white;
+}
+
+.monitor_status_card.status_warning {
+    background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+    color: white;
+}
+
+/* KPI Cards */
+.kpi_card {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.kpi_card h3 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin: 10px 0;
+    color: #007bff;
+}
+
+.kpi_card .kpi_label {
+    font-size: 0.875rem;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.kpi_card .kpi_icon {
+    font-size: 2rem;
+    color: #007bff;
+    margin-bottom: 10px;
+}
+
+/* Monitor List Enhancements */
+.o_list_table .monitor_status_badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.monitor_status_badge.up {
+    background-color: #28a745;
+    color: white;
+}
+
+.monitor_status_badge.down {
+    background-color: #dc3545;
+    color: white;
+}
+
+.monitor_status_badge.paused {
+    background-color: #6c757d;
+    color: white;
+}
+
+/* Uptime Progress Bar */
+.uptime_progress {
+    height: 24px;
+    border-radius: 12px;
+    background-color: #e9ecef;
+    overflow: hidden;
+}
+
+.uptime_progress_bar {
+    height: 100%;
+    background: linear-gradient(90deg, #20c997 0%, #28a745 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.75rem;
+    transition: width 0.6s ease;
+}
+
+/* Response Time Indicator */
+.response_time {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.875rem;
+}
+
+.response_time.fast {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.response_time.moderate {
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.response_time.slow {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+/* Dashboard Charts */
+.dashboard_chart_container {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.dashboard_chart_title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: #212529;
+}
+
+/* SVG Icons Styling */
+.uptime_icon {
+    width: 24px;
+    height: 24px;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.uptime_icon_large {
+    width: 48px;
+    height: 48px;
+}
+
+/* Animations */
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.05);
+        opacity: 0.8;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.monitor_pulse {
+    animation: pulse 2s infinite;
+}
+
+/* Status Indicator Dots */
+.status_dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+.status_dot.up {
+    background-color: #28a745;
+    box-shadow: 0 0 8px rgba(40, 167, 69, 0.6);
+}
+
+.status_dot.down {
+    background-color: #dc3545;
+    box-shadow: 0 0 8px rgba(220, 53, 69, 0.6);
+    animation: pulse 1s infinite;
+}
+
+.status_dot.paused {
+    background-color: #6c757d;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .kpi_card h3 {
+        font-size: 2rem;
+    }
+
+    .monitor_status_card {
+        margin-bottom: 15px;
+    }
+}
+
+/* Dark Mode Support (Odoo 18+) */
+@media (prefers-color-scheme: dark) {
+    .kpi_card,
+    .dashboard_chart_container {
+        background: #1e1e1e;
+        color: #e0e0e0;
+    }
+
+    .dashboard_chart_title {
+        color: #e0e0e0;
+    }
+}

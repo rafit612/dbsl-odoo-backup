@@ -1,6 +1,6 @@
 {
     'name': 'Metal Trade: Coil & Piece Stock by Weight, Slitting, LC and Delivery Kiosks',
-    'version': '19.0.1.3.1',
+    'version': '19.0.1.10.0',
     'category': 'Inventory/Inventory',
     'summary': 'Sell and stock coils and pieces by kg, cut coils, track stock and profit per Letter of Credit, '
                'show customer due, source deliveries from other warehouses, adjust returns, sales and store kiosks',
@@ -17,6 +17,12 @@ Metal trade toolkit for importers and traders of coils, sheets and pieces sold b
 * Delivery helpers: bring stock from another warehouse or ship directly from it
 * Return adjustment: exchange or credit note in one click
 * Sales kiosk and inventory kiosk
+* Order query: free stock per location for a customer, quote what is there, record the demand you could not serve
+* Market demand: requests from customers and competitors joined into one real demand, LC planning, KPI dashboard
+* LC shipments with their own receipts, lots and import costs; costs shared by invoice value; margin and refund check
+* Packing list received coil by coil, the label becomes the coil's lot
+* Piece weight range, weighbridge ticket, low-stock alerts per store or factory, delivery report
+* Optional journal entries for LC charges
 """,
     'author': 'Dot BD Solutions Limited',
     'website': 'https://dotbdsolutions.com',
@@ -26,16 +32,37 @@ Metal trade toolkit for importers and traders of coils, sheets and pieces sold b
         'security/metal_security.xml',
         'security/ir.model.access.csv',
         'data/uom_data.xml',
+        'data/metal_lc_cost_data.xml',
         'data/ir_sequence_data.xml',
         'views/product_views.xml',
+        'wizard/metal_lc_link_purchase_views.xml',
+        'views/metal_lc_cost_views.xml',
+        'views/metal_lc_shipment_views.xml',
+        'report/metal_lc_reconciliation.xml',
+        'report/metal_demand_planning_report.xml',
         'views/metal_lc_views.xml',
+        'views/metal_packing_list_views.xml',
+        'report/metal_weighbridge_report.xml',
+        'views/metal_weighbridge_views.xml',
+        'views/metal_stock_alert_views.xml',
         'views/metal_process_order_views.xml',
         'views/metal_stock_count_report_views.xml',
+        'views/metal_demand_views.xml',
+        'views/metal_demand_request_views.xml',
+        'views/metal_order_query_views.xml',
         'views/purchase_order_views.xml',
         'views/sale_order_views.xml',
         'views/stock_picking_views.xml',
+        'views/stock_backorder_confirmation_views.xml',
         'views/account_move_views.xml',
         'wizard/metal_source_wizard_views.xml',
+        'wizard/metal_coil_picker_views.xml',
+        'wizard/metal_query_customer_views.xml',
+        'wizard/metal_demand_export_views.xml',
+        'wizard/metal_demand_planning_views.xml',
+        'wizard/metal_lc_close_views.xml',
+        'wizard/metal_kpi_dashboard_views.xml',
+        'wizard/metal_lot_choice_wizard_views.xml',
         'wizard/metal_return_adjust_wizard_views.xml',
         'wizard/metal_demo_wizard_views.xml',
         'views/res_config_settings_views.xml',

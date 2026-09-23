@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="product_attribute_colour" model="product.attribute">
+        <field name="name">Colour</field>
+        <field name="create_variant">always</field>
+        <field name="display_type">color</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="product_attribute_size" model="product.attribute">
+        <field name="name">Size</field>
+        <field name="create_variant">always</field>
+        <field name="display_type">pills</field>
+        <field name="sequence">2</field>
+    </record>
+
+    <record id="product_attribute_style" model="product.attribute">
+        <field name="name">Style</field>
+        <field name="create_variant">no_variant</field>
+        <field name="display_type">select</field>
+        <field name="sequence">3</field>
+    </record>
+
+    <record id="product_category_garment_root" model="product.category">
+        <field name="name">Garment Materials</field>
+    </record>
+    <record id="product_category_garments" model="product.category">
+        <field name="name">Garments</field>
+        <field name="parent_id" ref="product_category_garment_root"/>
+    </record>
+    <record id="product_category_yarn" model="product.category">
+        <field name="name">Yarn</field>
+        <field name="parent_id" ref="product_category_garment_root"/>
+    </record>
+    <record id="product_category_grey_fabric" model="product.category">
+        <field name="name">Grey Fabric</field>
+        <field name="parent_id" ref="product_category_garment_root"/>
+    </record>
+    <record id="product_category_dyed_fabric" model="product.category">
+        <field name="name">Dyed Fabric</field>
+        <field name="parent_id" ref="product_category_garment_root"/>
+    </record>
+    <record id="product_category_accessories" model="product.category">
+        <field name="name">Accessories</field>
+        <field name="parent_id" ref="product_category_garment_root"/>
+    </record>
+    <record id="product_category_packing" model="product.category">
+        <field name="name">Packing Material</field>
+        <field name="parent_id" ref="product_category_garment_root"/>
+    </record>
+
+    <record id="fabric_type_single_jersey" model="garment.fabric.type">
+        <field name="name">Single Jersey</field>
+    </record>
+    <record id="fabric_type_pique" model="garment.fabric.type">
+        <field name="name">Pique</field>
+    </record>
+    <record id="fabric_type_rib" model="garment.fabric.type">
+        <field name="name">Rib</field>
+    </record>
+    <record id="fabric_type_fleece" model="garment.fabric.type">
+        <field name="name">Fleece</field>
+    </record>
+</odoo>

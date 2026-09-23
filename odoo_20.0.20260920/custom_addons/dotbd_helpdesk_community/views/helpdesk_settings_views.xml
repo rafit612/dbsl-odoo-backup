@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit_helpdesk" model="ir.ui.view">
+        <field name="name">dotbd_helpdesk_community.res.config.settings.view.form</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Helpdesk" string="Helpdesk" name="dotbd_helpdesk_community">
+                    <block title="Tickets" name="helpdesk_ticket_settings">
+                        <group>
+                            <group string="Automation">
+                                <field name="helpdesk_auto_close_resolved"/>
+                                <field name="helpdesk_auto_close_days"
+                                       invisible="not helpdesk_auto_close_resolved"
+                                       string="Days before auto-close"/>
+                            </group>
+                        </group>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

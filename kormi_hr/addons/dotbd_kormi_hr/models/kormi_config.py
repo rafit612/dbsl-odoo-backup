@@ -177,6 +177,78 @@ class KormiConfig(models.Model):
         'Schedule Ahead (days)', default=30,
         help='How far ahead the phone schedules reminders.')
 
+    # ── Push notifications (this customer's own Firebase project) ───────────
+    # The app ships with no Firebase configuration of its own. Each customer
+    # creates their own Firebase project and pastes its values here; the app
+    # reads them after login and starts Firebase with them. That keeps every
+    # company's notifications, and the credentials behind them, inside that
+    # company — nothing passes through DOT BD Solutions.
+    #
+    # The four client fields below are not secrets: they are the same values
+    # Google puts in google-services.json, which ships inside every Android
+    # app built against that project. The service account IS a secret, and is
+    # never sent to the phone — only the server signs with it.
+    push_enabled = fields.Boolean(
+        'Enable Push Notifications', default=False,
+        help='Off until this company supplies its own Firebase project. '
+             'With it off the app still shows notifications, but only while '
+             'it is open — it reads them from the in-app feed.')
+    push_project_id = fields.Char(
+        'Firebase Project ID',
+        help='Firebase console > Project settings > General > Project ID.')
+    push_app_id = fields.Char(
+        'Firebase App ID',
+        help='The Android app id, like 1:123456789012:android:abc123. '
+             'Project settings > Your apps.')
+    push_api_key = fields.Char(
+        'Firebase API Key',
+        help='The Android API key from the same page. Not a secret: it is '
+             'built into every app that uses this project.')
+    push_sender_id = fields.Char(
+        'Firebase Sender ID',
+        help='The project number, shown as Sender ID under Cloud Messaging.')
+    push_service_account = fields.Text(
+        'Service Account JSON',
+        groups='dotbd_kormi_hr.group_kormi_admin',
+        help='Project settings > Service accounts > Generate new private '
+             'key. This signs the messages this server sends. It never '
+             'leaves the server and is never sent to a phone. Anyone holding '
+             'it can send notifications to this company\'s staff, so treat '
+             'it like a password.')
+
+    def _push_client_config(self):
+        """The values the phone needs to start Firebase, or {} when unset.
+
+        Deliberately excludes the service account: the phone receives
+        messages, it never sends them.
+        """
+        self.ensure_one()
+        if not self.push_enabled:
+            return {}
+        fields_needed = (
+            self.push_project_id,
+            self.push_app_id,
+            self.push_api_key,
+            self.push_sender_id,
+        )
+        if not all(fields_needed):
+            return {}
+        return {
+            'projectId': self.push_project_id,
+            'appId': self.push_app_id,
+            'apiKey': self.push_api_key,
+            'messagingSenderId': self.push_sender_id,
+        }
+
+    def _push_ready(self):
+        """True when this server can actually send a message."""
+        self.ensure_one()
+        return bool(
+            self.push_enabled
+            and self.sudo().push_service_account
+            and self._push_client_config()
+        )
+
     @api.model
     def get_singleton(self):
         cfg = self.sudo().search([], limit=1)

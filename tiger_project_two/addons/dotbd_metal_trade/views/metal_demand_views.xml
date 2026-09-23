@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_demand_shortage_list" model="ir.ui.view">
+        <field name="name">metal.demand.shortage.list</field>
+        <field name="model">metal.demand.shortage</field>
+        <field name="arch" type="xml">
+            <list string="Unserved Demand" create="false">
+                <field name="date"/>
+                <field name="product_id"/>
+                <field name="product_code" optional="show"/>
+                <field name="categ_id" optional="hide"/>
+                <field name="count_uom_id" optional="hide"/>
+                <field name="asked_qty" sum="Asked"/>
+                <field name="served_qty" sum="Served" optional="show"/>
+                <field name="short_qty" sum="Short" decoration-danger="short_qty &gt; 0"/>
+                <field name="uom_id" string=""/>
+                <field name="partner_id"/>
+                <field name="user_id" optional="hide"/>
+                <field name="warehouse_id" optional="hide"/>
+                <field name="source"/>
+                <field name="sale_order_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_demand_shortage_pivot" model="ir.ui.view">
+        <field name="name">metal.demand.shortage.pivot</field>
+        <field name="model">metal.demand.shortage</field>
+        <field name="arch" type="xml">
+            <pivot string="Unserved Demand" sample="1">
+                <field name="product_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="short_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_demand_shortage_graph" model="ir.ui.view">
+        <field name="name">metal.demand.shortage.graph</field>
+        <field name="model">metal.demand.shortage</field>
+        <field name="arch" type="xml">
+            <graph string="Unserved Demand" sample="1">
+                <field name="product_id"/>
+                <field name="short_qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_metal_demand_shortage_search" model="ir.ui.view">
+        <field name="name">metal.demand.shortage.search</field>
+        <field name="model">metal.demand.shortage</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="product_code"/>
+                <field name="partner_id"/>
+                <field name="categ_id"/>
+                <filter name="this_month" string="This Month"
+                        domain="[('date', '&gt;=', (context_today().replace(day=1)).strftime('%Y-%m-%d'))]"/>
+                <filter name="short_delivery" string="Short Deliveries" domain="[('source', '=', 'short_delivery')]"/>
+                <filter name="lost_orders" string="Lost Orders" domain="[('source', 'in', ('cancelled', 'pre_order'))]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_code" string="Short Code" context="{'group_by': 'product_code'}"/>
+                    <filter name="group_categ" string="Product Category" context="{'group_by': 'categ_id'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_form" string="Coil / Piece" context="{'group_by': 'count_uom_id'}"/>
+                    <filter name="group_source" string="Reason" context="{'group_by': 'source'}"/>
+                    <filter name="group_warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_demand_shortage" model="ir.actions.act_window">
+        <field name="name">Demand We Could Not Serve</field>
+        <field name="res_model">metal.demand.shortage</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="context">{'search_default_group_product': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No lost demand recorded yet</p>
+            <p>Every short delivery and every order query that could not be served completely is kept here, so
+               purchasing can see which products the market wanted and how much was missed.</p>
+        </field>
+    </record>
+</odoo>

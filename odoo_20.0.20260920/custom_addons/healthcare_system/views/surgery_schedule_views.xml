@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Surgery Schedule Form View -->
+    <record id="view_surgery_schedule_form" model="ir.ui.view">
+        <field name="name">hospital.surgery.schedule.form</field>
+        <field name="model">hospital.surgery.schedule</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <!-- Status Workflow Buttons -->
+                    <button name="action_confirm" type="object" string="✅ Confirm"
+                            class="btn-primary" invisible="state != 'scheduled'"/>
+                    <button name="action_start" type="object" string="⚕️ Start Surgery"
+                            class="btn-success" invisible="state != 'confirmed'"/>
+                    <button name="action_complete" type="object" string="🏁 Complete"
+                            class="btn-success" invisible="state != 'in_progress'"/>
+
+                    <button name="action_postpone" type="object" string="⏰ Postpone"
+                            class="btn-warning" invisible="state in ['completed', 'cancelled']"/>
+                    <button name="action_cancel" type="object" string="❌ Cancel"
+                            class="btn-danger" invisible="state in ['completed', 'cancelled']"/>
+                    <button name="action_reschedule" type="object" string="📅 Reschedule"
+                            class="btn-info" invisible="state not in ['postponed', 'cancelled']"/>
+
+                    <!-- Status Field -->
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="scheduled,confirmed,in_progress,completed"/>
+                </header>
+
+                <sheet>
+                    <!-- Smart Buttons -->
+                    <div name="button_box" class="oe_button_box">
+                        <!-- Patient Details Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_patient_details" icon="person">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Patient</span>
+                                <span class="o_stat_text">Details</span>
+                            </div>
+                        </button>
+
+                        <!-- Patient Appointments Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_patient_appointments" icon="calendar_today">
+                            <field string="Appointments" name="appointment_count" widget="statinfo"/>
+                        </button>
+
+                        <!-- Patient Medical History Button -->
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_patient_medical_history" icon="medical_services">
+                            <field string="Medical History" name="medical_history_count" widget="statinfo"/>
+                        </button>
+                    </div>
+
+                    <!-- Main Content -->
+                    <group>
+                        <group string="Patient Information">
+                            <field name="patient_id" options="{'no_create': True}" required="1"/>
+                            <field name="patient_name" readonly="1"/>
+                            <field name="patient_contact" readonly="1"/>
+                            <field name="patient_age" readonly="1"/>
+                        </group>
+
+                        <group string="Surgery Schedule">
+                            <field name="surgery_datetime" required="1"
+                                   placeholder="Select date and time for surgery"/>
+                            <field name="surgery_end_time" readonly="1"/>
+                            <field name="estimated_duration" required="1"/>
+                            <field name="doctor_id" required="1"
+                                   placeholder="Select surgeon"
+                                   options="{'no_create': False, 'no_create_edit': True}"/>
+                            <field name="ot_room" required="1"
+                                   placeholder="e.g., OT-1, OT-2, etc."/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Surgery Details">
+                            <field name="surgery_type" required="1"/>
+                            <field name="surgery_description"
+                                   placeholder="Describe the surgery procedure"/>
+                        </group>
+
+                        <group string="Notes &amp; Comments">
+                            <field name="notes"
+                                   placeholder="Additional notes, special instructions, etc."/>
+                        </group>
+                    </group>
+
+                    <!-- Schedule Conflict Warning -->
+                    <div class="alert alert-info" role="alert" style="margin-top: 20px;">
+                        <strong>📋 Scheduling Guidelines:</strong><br/>
+                        <ul>
+                            <li><strong>Surgeon Selection:</strong> Select one surgeon per surgery (like medical prescription)</li>
+                            <li><strong>No Doctor Conflicts:</strong> Same surgeon cannot have overlapping surgeries</li>
+                            <li><strong>OT Availability:</strong> Same OT room cannot be booked at overlapping times</li>
+                            <li><strong>Example:</strong> Dr. Smith for Rafit 8th Sept 5:00 PM and Dr. Smith for Sazid 8th Sept 5:00 PM = ❌ Not Allowed</li>
+                            <li><strong>Example:</strong> Dr. Smith for Rafit 8th Sept 5:00 PM and Dr. Khan for Sazid 8th Sept 6:00 PM = ✅ Allowed</li>
+                        </ul>
+                    </div>
+
+                </sheet>
+
+                <!-- Chatter -->
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Surgery Schedule List View -->
+    <record id="view_surgery_schedule_list" model="ir.ui.view">
+        <field name="name">hospital.surgery.schedule.list</field>
+        <field name="model">hospital.surgery.schedule</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'scheduled'"
+                  decoration-success="state == 'confirmed'"
+                  decoration-warning="state == 'postponed'"
+                  decoration-danger="state == 'cancelled'"
+                  decoration-muted="state == 'completed'">
+
+                <field name="surgery_datetime"/>
+                <field name="patient_name"/>
+                <field name="patient_contact" optional="show"/>
+                <field name="patient_age" optional="show"/>
+                <field name="doctor_id"/>
+                <field name="ot_room"/>
+                <field name="surgery_type"/>
+                <field name="estimated_duration" optional="show"/>
+                <field name="surgery_end_time" optional="show"/>
+                <field name="state" decoration-bf="1"/>
+                <field name="surgery_description" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Surgery Schedule Calendar View -->
+    <record id="view_surgery_schedule_calendar" model="ir.ui.view">
+        <field name="name">hospital.surgery.schedule.calendar</field>
+        <field name="model">hospital.surgery.schedule</field>
+        <field name="arch" type="xml">
+            <calendar date_start="surgery_datetime" date_stop="surgery_end_time"
+                      string="Surgery Schedule" mode="month" color="state"
+                      event_open_popup="true" event_limit="5">
+                <field name="patient_name"/>
+                <field name="doctor_id"/>
+                <field name="ot_room"/>
+                <field name="surgery_type"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Surgery Schedule Kanban View -->
+    <record id="view_surgery_schedule_kanban" model="ir.ui.view">
+        <field name="name">hospital.surgery.schedule.kanban</field>
+        <field name="model">hospital.surgery.schedule</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <field name="state"/>
+                <field name="patient_name"/>
+                <field name="doctor_id"/>
+                <field name="surgery_datetime"/>
+                <field name="ot_room"/>
+                <field name="surgery_type"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click">
+                            <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_headings">
+                                    <strong class="o_kanban_record_title">
+                                        <field name="patient_name"/>
+                                    </strong>
+                                </div>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <div>
+                                    🏥 <strong>Surgeon:</strong> <field name="doctor_id"/>
+                                </div>
+                                <div>
+                                    📅 <strong>Date:</strong> <field name="surgery_datetime"/>
+                                </div>
+                                <div>
+                                    🏠 <strong>OT Room:</strong> <field name="ot_room"/>
+                                </div>
+                                <div>
+                                    ⚕️ <strong>Type:</strong> <field name="surgery_type"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Surgery Schedule Search View -->
+    <record id="view_surgery_schedule_search" model="ir.ui.view">
+        <field name="name">hospital.surgery.schedule.search</field>
+        <field name="model">hospital.surgery.schedule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="patient_name" string="Patient Name"/>
+                <field name="patient_contact" string="Patient Contact"/>
+                <field name="doctor_id" string="Surgeon"/>
+                <field name="ot_room" string="OT Room"/>
+                <field name="surgery_type" string="Surgery Type"/>
+                <field name="surgery_datetime" string="Surgery Date"/>
+
+                <!-- Filters -->
+                <filter string="Today's Surgeries" name="today"
+                        domain="[('surgery_datetime', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0))),
+                                ('surgery_datetime', '&lt;=', datetime.datetime.combine(context_today(), datetime.time(23,59,59)))]"/>
+                <filter string="This Week" name="this_week"
+                        domain="[('surgery_datetime', '&gt;=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter string="This Month" name="this_month"
+                        domain="[('surgery_datetime', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+
+                <separator/>
+                <filter string="Scheduled" name="scheduled" domain="[('state', '=', 'scheduled')]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="In Progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Completed" name="completed" domain="[('state', '=', 'completed')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+
+                <separator/>
+                <filter string="Hair Transplant" name="ht" domain="[('surgery_type', '=', 'hair_transplant')]"/>
+                <filter string="Aesthetic" name="aesthetic" domain="[('surgery_type', '=', 'aesthetic')]"/>
+
+                <!-- Group By -->
+                
+                    <filter string="Status" name="group_status" context="{'group_by': 'state'}"/>
+                    <filter string="Surgeon" name="group_surgeon" context="{'group_by': 'doctor_id'}"/>
+                    <filter string="OT Room" name="group_ot_room" context="{'group_by': 'ot_room'}"/>
+                    <filter string="Surgery Type" name="group_surgery_type" context="{'group_by': 'surgery_type'}"/>
+                    <filter string="Surgery Date" name="group_date" context="{'group_by': 'surgery_datetime:day'}"/>
+                </search>
+        </field>
+    </record>
+
+    <!-- Surgery Schedule Action -->
+    <record id="action_surgery_schedule" model="ir.actions.act_window">
+        <field name="name">Surgery Schedule</field>
+        <field name="res_model">hospital.surgery.schedule</field>
+        <field name="view_mode">list,form,calendar,kanban</field>
+        <field name="search_view_id" ref="view_surgery_schedule_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Click to schedule a new surgery.
+            </p>
+            <p>
+                Schedule surgeries with conflict detection to prevent double booking of doctors and OT rooms.
+            </p>
+        </field>
+        <field name="context">{
+            'search_default_today': 1,
+        }</field>
+    </record>
+
+    <!-- Surgery Schedule Menu Item -->
+    <menuitem id="surgery_schedule_menu"
+              name="Surgery Schedule"
+              parent="reception"
+              action="action_surgery_schedule"
+              sequence="25"/>
+
+</odoo>

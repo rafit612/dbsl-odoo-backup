@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- PDFs of the three analysis screens (client blueprint points 61, 62, 63) -->
+    <record id="action_report_garment_tracking" model="ir.actions.report">
+        <field name="name">Production Tracking</field>
+        <field name="model">garment.tracking.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_tracking</field>
+        <field name="print_report_name">'Production Tracking'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_tracking_report"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_tracking">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Production Tracking</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Garment Plan</th><th>Sales Order</th><th>Customer</th><th>Stage</th>
+                            <th>Status</th><th>Current Stage</th><th class="text-end">Pieces</th>
+                            <th>Planned</th><th>Actual</th><th class="text-end">Delay</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="row">
+                                <td><span t-field="row.plan_id"/></td>
+                                <td><span t-field="row.sale_order_id"/></td>
+                                <td><span t-field="row.partner_id"/></td>
+                                <td><span t-field="row.stage"/></td>
+                                <td><span t-field="row.status"/></td>
+                                <td><span t-field="row.current_stage"/></td>
+                                <td class="text-end"><span t-field="row.qty_pcs"/></td>
+                                <td><span t-field="row.planned_completion_date"/></td>
+                                <td><span t-field="row.actual_completion_date"/></td>
+                                <td class="text-end"><span t-field="row.delay_days"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_garment_wastage" model="ir.actions.report">
+        <field name="name">Wastage Analysis</field>
+        <field name="model">garment.wastage.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_wastage</field>
+        <field name="print_report_name">'Wastage Analysis'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_wastage_report"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_wastage">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Wastage Analysis — allowed against actual</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Garment Plan</th><th>Document</th><th>Process</th><th>Vendor</th><th>Date</th>
+                            <th class="text-end">Base</th><th class="text-end">Allowed %</th>
+                            <th class="text-end">Allowed</th><th class="text-end">Actual</th>
+                            <th class="text-end">Variance</th><th class="text-end">Actual %</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="row">
+                                <td><span t-field="row.plan_id"/></td>
+                                <td><span t-field="row.document"/></td>
+                                <td><span t-field="row.process"/></td>
+                                <td><span t-field="row.partner_id"/></td>
+                                <td><span t-field="row.date"/></td>
+                                <td class="text-end"><span t-field="row.base_kg"/></td>
+                                <td class="text-end"><span t-field="row.allowed_pct"/></td>
+                                <td class="text-end"><span t-field="row.expected_kg"/></td>
+                                <td class="text-end"><span t-field="row.actual_kg"/></td>
+                                <td class="text-end"><span t-field="row.variance_kg"/></td>
+                                <td class="text-end"><span t-field="row.actual_pct"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot><tr class="fw-bold">
+                            <td colspan="7">Total</td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('expected_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('actual_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('variance_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            <td/>
+                        </tr></tfoot>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_garment_vendor_performance" model="ir.actions.report">
+        <field name="name">Vendor Performance</field>
+        <field name="model">garment.vendor.performance</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_vendor_performance</field>
+        <field name="print_report_name">'Vendor Performance'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_vendor_performance"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_vendor_performance">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Vendor Performance</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Vendor</th><th>Stage</th><th>Purchase Order</th><th>Item</th>
+                            <th>Ordered</th><th>Promised</th><th>Received</th>
+                            <th class="text-end">Qty Ordered</th><th class="text-end">Qty Received</th>
+                            <th class="text-end">Pending</th><th class="text-end">Lead Days</th>
+                            <th class="text-end">Days Late</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="row">
+                                <td><span t-field="row.partner_id"/></td>
+                                <td><span t-field="row.stage"/></td>
+                                <td><span t-field="row.purchase_id"/></td>
+                                <td><span t-field="row.product_id"/></td>
+                                <td><span t-field="row.date_order"/></td>
+                                <td><span t-field="row.date_planned"/></td>
+                                <td><span t-field="row.date_received"/></td>
+                                <td class="text-end"><span t-field="row.qty_ordered"/></td>
+                                <td class="text-end"><span t-field="row.qty_received"/></td>
+                                <td class="text-end"><span t-field="row.qty_pending"/></td>
+                                <td class="text-end"><span t-field="row.lead_days"/></td>
+                                <td class="text-end"><span t-field="row.days_late"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

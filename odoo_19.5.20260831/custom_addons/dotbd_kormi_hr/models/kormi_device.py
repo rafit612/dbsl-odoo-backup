@@ -43,6 +43,17 @@ class KormiDevice(models.Model):
         readonly=True)
     expires_on = fields.Datetime('Token Expires', readonly=True)
 
+    # ── Push ────────────────────────────────────────────────────────────────
+    # Firebase hands the app a registration token that identifies this one
+    # install. It is not a credential — it lets this server send to the
+    # device, nothing more — but it is rotated by Firebase, so the app
+    # re-sends it whenever it changes and the server keeps only the latest.
+    fcm_token = fields.Char(
+        'Push Token', readonly=True, index=True,
+        help='Firebase registration token for this install. Empty until the '
+             'app registers one, and cleared when Firebase reports it dead.')
+    fcm_token_updated = fields.Datetime('Push Token Updated', readonly=True)
+
     enrolled_on = fields.Datetime(default=fields.Datetime.now, readonly=True)
     enrolled_ip = fields.Char('Enrolled From', readonly=True)
     last_seen = fields.Datetime('Last Seen', readonly=True)

@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Commission Product Sale Tree View -->
+    <record id="view_commission_product_sale_tree" model="ir.ui.view">
+        <field name="name">hospital.commission.product.sale.tree</field>
+        <field name="model">hospital.commission.product.sale</field>
+        <field name="type">list</field>
+        <field name="arch" type="xml">
+            <list string="Commission Product Sales" decoration-success="state=='delivered'" decoration-warning="state=='confirmed'" decoration-muted="state=='cancelled'">
+                <field name="display_name"/>
+                <field name="sale_date"/>
+                <field name="final_customer_name"/>
+                <field name="final_customer_phone"/>
+                <field name="customer_type"/>
+                <field name="total_amount" sum="Total Sale Amount"/>
+                <field name="total_commission" sum="Total Commission"/>
+                <field name="paid_amount" sum="Total Paid"/>
+                <field name="balance_amount" sum="Total Balance"/>
+                <field name="refund_amount" sum="Total Refunded" optional="hide"/>
+                <field name="payment_status"/>
+                <field name="delivery_status"/>
+                <field name="payment_method" optional="show"/>
+                <field name="state"/>
+                <field name="sale_person"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Commission Product Sale Form View -->
+    <record id="view_commission_product_sale_form" model="ir.ui.view">
+        <field name="name">hospital.commission.product.sale.form</field>
+        <field name="model">hospital.commission.product.sale</field>
+        <field name="type">form</field>
+        <field name="arch" type="xml">
+            <form string="Commission Product Sale">
+                <header>
+                    <button name="action_confirm_sale" type="object" string="Confirm Sale" 
+                            class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_mark_delivered" type="object" string="Mark Delivered" 
+                            class="oe_highlight" invisible="state != 'confirmed'"/>
+                    <button name="action_cancel_sale" type="object" string="Cancel Sale" 
+                            invisible="state in ('delivered', 'cancelled', 'refunded')"/>
+                    <!-- Return Product button temporarily disabled - use Product Returns tab instead -->
+                    <button name="action_show_refund_wizard" type="object" string="Full Refund" 
+                            class="btn-secondary" invisible="state not in ('confirmed', 'delivered') or paid_amount == 0"/>
+                    <button name="action_show_partial_return_wizard" type="object" string="Partial Return" 
+                            class="btn-secondary" invisible="state not in ('confirmed', 'delivered') or paid_amount == 0"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,delivered,partial_return,refunded"/>
+                </header>
+                
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="%(action_report_simple_sale_receipt)d" type="action" 
+                                string="Print Customer Receipt" 
+                                class="oe_stat_button" 
+                                icon="print"
+                                invisible="state == 'draft'"/>
+                    </div>
+                    
+                    <div class="oe_title">
+                        <h1>
+                            <field name="display_name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Sale Information">
+                            <field name="sale_date" required="1"/>
+                            <field name="sale_person"/>
+                            <field name="currency_id" groups="base.group_multi_currency"/>
+                        </group>
+                        <group string="Status">
+                            <field name="payment_status"/>
+                            <field name="delivery_status"/>
+                            <field name="payment_method"/>
+                        </group>
+                    </group>
+
+                    <group string="Customer Information">
+                        <field name="customer_type" widget="radio" options="{'horizontal': true}"/>
+                        
+                        <group invisible="customer_type != 'registered'">
+                            <field name="patient_id" required="customer_type == 'registered'"/>
+                        </group>
+                        
+                        <group invisible="customer_type != 'non_registered'">
+                            <field name="customer_name" required="customer_type == 'non_registered'"/>
+                            <field name="customer_phone" required="customer_type == 'non_registered'"/>
+                            <field name="customer_address"/>
+                        </group>
+                        
+                        <group string="Customer Summary" col="4">
+                            <field name="final_customer_name" readonly="1"/>
+                            <field name="final_customer_phone" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Products" name="products">
+                            <field name="sale_line_ids" nolabel="1">
+                                <list string="Products" editable="bottom" decoration-success="is_delivered == True">
+                                    <control>
+                                        <create string="Add Product"/>
+                                    </control>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id" required="1" 
+                                           domain="[('sale_ok', '=', True)]"
+                                           context="{'default_sale_ok': True}"/>
+                                    <field name="product_name" readonly="1"/>
+                                    <field name="product_code" readonly="1"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_price"/>
+                                    <field name="subtotal" readonly="1"/>
+                                    <field name="commission_type"/>
+                                    <field name="commission_rate"/>
+                                    <field name="commission_amount" readonly="1"/>
+                                    <field name="vendor_name"/>
+                                    <field name="is_delivered"/>
+                                    <field name="delivery_date" readonly="1"/>
+                                    <field name="returned_quantity" readonly="1"/>
+                                    <field name="available_quantity" readonly="1"/>
+                                    <field name="return_status" readonly="1"/>
+                                    <button name="action_mark_delivered" type="object" 
+                                            string="Mark Delivered" 
+                                            icon="local_shipping" 
+                                            invisible="is_delivered == True"/>
+                                </list>
+                                <form string="Product Line">
+                                    <group>
+                                        <group string="Product Information">
+                                            <field name="product_id" required="1"
+                                                   domain="[('sale_ok', '=', True)]"
+                                                   context="{'default_sale_ok': True}"/>
+                                            <field name="product_name" readonly="1"/>
+                                            <field name="product_code" readonly="1"/>
+                                            <field name="product_category_id" readonly="1"/>
+                                        </group>
+                                        <group string="Pricing">
+                                            <field name="quantity"/>
+                                            <field name="unit_price"/>
+                                            <field name="subtotal" readonly="1"/>
+                                        </group>
+                                    </group>
+                                    <group>
+                                        <group string="Commission Information">
+                                            <field name="commission_type"/>
+                                            <field name="commission_rate"/>
+                                            <field name="commission_amount" readonly="1"/>
+                                            <field name="vendor_name"/>
+                                        </group>
+                                        <group string="Delivery &amp; Returns">
+                                            <field name="is_delivered"/>
+                                            <field name="delivery_date" readonly="1"/>
+                                            <field name="delivery_notes"/>
+                                            <field name="returned_quantity" readonly="1"/>
+                                            <field name="available_quantity" readonly="1"/>
+                                            <field name="return_status" readonly="1"/>
+                                        </group>
+                                    </group>
+                                </form>
+                            </field>
+                            
+                            <group class="oe_subtotal_footer oe_right">
+                                <field name="total_amount" readonly="1"/>
+                                <field name="total_commission" readonly="1"/>
+                            </group>
+                        </page>
+                        
+                        <page string="Payment Information" name="payment">
+                            <group>
+                                <group string="Payment Summary">
+                                    <field name="total_amount" readonly="1"/>
+                                    <field name="paid_amount"/>
+                                    <field name="balance_amount" readonly="1"/>
+                                    <field name="payment_status" readonly="1"/>
+                                    <field name="payment_method"/>
+                                </group>
+                                <group string="Refund Information" invisible="state != 'refunded'">
+                                    <field name="refund_amount" readonly="1"/>
+                                    <field name="refund_method" readonly="1"/>
+                                    <field name="refund_date" readonly="1"/>
+                                    <field name="refund_by" readonly="1"/>
+                                    <field name="refund_reason" readonly="1"/>
+                                </group>
+                            </group>
+                            
+                            <div invisible="state != 'refunded'" class="alert alert-warning">
+                                <h4><i class="oi" data-icon="warning"></i> Refunded Sale</h4>
+                                <p>This sale has been refunded and the refund information is available above.</p>
+                            </div>
+                        </page>
+                        
+                        
+                        <page string="Additional Information" name="additional">
+                            <group>
+                                <field name="notes" nolabel="1" placeholder="Additional notes about this commission product sale..."/>
+                            </group>
+                        </page>
+                        
+                        <page string="Inventory Moves" name="inventory_moves" invisible="not stock_move_ids">
+                            <field name="stock_move_ids" nolabel="1" readonly="1">
+                                <list string="Stock Moves">
+                                    <field name="product_id"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="location_id"/>
+                                    <field name="location_dest_id"/>
+                                    <field name="date"/>
+                                    <field name="state"/>
+                                    <field name="origin"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Commission Product Sale Search View -->
+    <record id="view_commission_product_sale_search" model="ir.ui.view">
+        <field name="name">hospital.commission.product.sale.search</field>
+        <field name="model">hospital.commission.product.sale</field>
+        <field name="type">search</field>
+        <field name="arch" type="xml">
+            <search string="Search Commission Product Sales">
+                <field name="display_name"/>
+                <field name="final_customer_name"/>
+                <field name="final_customer_phone"/>
+                <field name="patient_id"/>
+                <field name="sale_person"/>
+                <field name="payment_method"/>
+                
+                <filter string="Draft" name="filter_draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed" name="filter_confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Delivered" name="filter_delivered" domain="[('state', '=', 'delivered')]"/>
+                <filter string="Cancelled" name="filter_cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <filter string="Partially Returned" name="filter_partial_return" domain="[('state', '=', 'partial_return')]"/>
+                <filter string="Fully Refunded" name="filter_refunded" domain="[('state', '=', 'refunded')]"/>
+                
+                <separator/>
+                <filter string="Payment Pending" name="filter_payment_pending" domain="[('payment_status', '=', 'pending')]"/>
+                <filter string="Fully Paid" name="filter_paid" domain="[('payment_status', '=', 'paid')]"/>
+                <filter string="Cancelled Payment" name="filter_cancelled_payment" domain="[('payment_status', '=', 'cancelled')]"/>
+                
+                <separator/>
+                <filter string="Cash" name="filter_cash" domain="[('payment_method', '=', 'cash')]"/>
+                <filter string="bKash" name="filter_bkash" domain="[('payment_method', '=', 'bkash')]"/>
+                <filter string="Card Payment" name="filter_card" domain="[('payment_method', '=', 'card')]"/>
+                
+                <separator/>
+                <filter string="Registered Patients" name="filter_registered" domain="[('customer_type', '=', 'registered')]"/>
+                <filter string="Non-Registered" name="filter_non_registered" domain="[('customer_type', '=', 'non_registered')]"/>
+                
+                <separator/>
+                <filter string="Today" name="filter_today" domain="[('sale_date', '>=', context_today())]"/>
+                <filter string="This Week" name="filter_week" domain="[('sale_date', '>=', (context_today() - relativedelta(weeks=1)))]"/>
+                <filter string="This Month" name="filter_month" domain="[('sale_date', '>=', (context_today() - relativedelta(months=0, day=1)))]"/>
+                <filter string="Last Month" name="filter_last_month" domain="[('sale_date', '>=', (context_today() - relativedelta(months=1, day=1))), ('sale_date', '&amp;lt;', (context_today() - relativedelta(months=0, day=1)))]"/>
+                <filter string="Last 3 Months" name="filter_last_3_months" domain="[('sale_date', '>=', (context_today() - relativedelta(months=3)))]"/>
+                <filter string="This Year" name="filter_year" domain="[('sale_date', '>=', (context_today() - relativedelta(years=0, month=1, day=1)))]"/>
+                
+                
+                    <filter string="Customer Type" name="group_customer_type" context="{'group_by': 'customer_type'}"/>
+                    <filter string="Payment Status" name="group_payment_status" context="{'group_by': 'payment_status'}"/>
+                    <filter string="Delivery Status" name="group_delivery_status" context="{'group_by': 'delivery_status'}"/>
+                    <filter string="State" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Payment Method" name="group_payment_method" context="{'group_by': 'payment_method'}"/>
+                    <filter string="Salesperson" name="group_sale_person" context="{'group_by': 'sale_person'}"/>
+                    <filter string="Sale Date" name="group_sale_date" context="{'group_by': 'sale_date'}"/>
+                </search>
+        </field>
+    </record>
+
+    <!-- Commission Product Sale Kanban View -->
+    <record id="view_commission_product_sale_kanban" model="ir.ui.view">
+        <field name="name">hospital.commission.product.sale.kanban</field>
+        <field name="model">hospital.commission.product.sale</field>
+        <field name="type">kanban</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <field name="id"/>
+                <field name="display_name"/>
+                <field name="final_customer_name"/>
+                <field name="final_customer_phone"/>
+                <field name="total_amount"/>
+                <field name="total_commission"/>
+                <field name="state"/>
+                <field name="payment_status"/>
+                <field name="delivery_status"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="o_kanban_record_top mb16">
+                                <div class="o_kanban_record_headings">
+                                    <strong class="o_kanban_record_title">
+                                        <field name="display_name"/>
+                                    </strong>
+                                </div>
+                                <div class="o_kanban_record_subtitle text-muted">
+                                    <field name="final_customer_name"/> 
+                                    <span t-if="record.final_customer_phone.raw_value">
+                                        (<field name="final_customer_phone"/>)
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="o_kanban_record_body">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <strong>Sale Amount:</strong><br/>
+                                        <field name="currency_id" invisible="1"/><field name="total_amount"/>
+                                    </div>
+                                    <div class="col-6">
+                                        <strong>Commission:</strong><br/>
+                                        <field name="currency_id" invisible="1"/><field name="total_commission"/>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="o_kanban_record_bottom">
+                                <div class="oe_kanban_bottom_left">
+                                    <span class="badge badge-pill" 
+                                          t-att-class="{'badge-success': record.payment_status.raw_value == 'paid',
+                                                        'badge-warning': record.payment_status.raw_value == 'partial',
+                                                        'badge-secondary': record.payment_status.raw_value == 'pending'}">
+                                        <field name="payment_status"/>
+                                    </span>
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <span class="badge badge-pill"
+                                          t-att-class="{'badge-success': record.delivery_status.raw_value == 'delivered',
+                                                        'badge-warning': record.delivery_status.raw_value == 'partial',
+                                                        'badge-secondary': record.delivery_status.raw_value == 'pending'}">
+                                        <field name="delivery_status"/>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+</odoo>

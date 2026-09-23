@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Breadcrumb entries so the portal chrome knows where the guest is. -->
+    <template id="portal_my_home_menu_hotel" name="Portal layout: booking menu"
+              inherit_id="portal.portal_breadcrumbs" priority="30">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'booking'"
+                t-attf-class="breadcrumb-item #{'active ' if not booking else ''}">
+                <a t-if="booking" t-attf-href="/my/bookings?{{ keep_query() }}">Bookings</a>
+                <t t-else="">Bookings</t>
+            </li>
+            <li t-if="booking" class="breadcrumb-item active">
+                <t t-out="booking.name"/>
+            </li>
+        </xpath>
+    </template>
+
+    <!-- ================= List ================= -->
+    <template id="portal_my_bookings" name="My Bookings">
+        <t t-call="portal.portal_layout" breadcrumbs_searchbar="True">
+            <t t-call="portal.portal_searchbar" title.translate="Bookings"/>
+            <div t-if="not bookings" class="alert alert-info" role="alert">
+                You have no reservations with us yet.
+            </div>
+            <t t-if="bookings" t-call="portal.portal_table">
+                <thead>
+                    <tr class="active">
+                        <th>Reference</th>
+                        <th>Arrival</th>
+                        <th>Departure</th>
+                        <th class="text-center">Nights</th>
+                        <th>Room</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Balance</th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="bookings" t-as="booking">
+                        <td>
+                            <a t-att-href="booking.get_portal_url()">
+                                <t t-out="booking.name"/>
+                            </a>
+                        </td>
+                        <td><span t-field="booking.arrival"
+                                  t-options='{"widget": "date"}'/></td>
+                        <td><span t-field="booking.departure"
+                                  t-options='{"widget": "date"}'/></td>
+                        <td class="text-center" t-out="booking.nights"/>
+                        <td t-out="booking.room_names or '—'"/>
+                        <td class="text-end">
+                            <span t-field="booking.amount_total"
+                                  t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                        </td>
+                        <td class="text-end">
+                            <span t-field="booking.balance_due"
+                                  t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                        </td>
+                        <td class="text-center">
+                            <span t-attf-class="badge rounded-pill #{
+                                    'text-bg-success' if booking.state in ('checked_in', 'done')
+                                    else 'text-bg-danger' if booking.state in ('cancelled', 'no_show')
+                                    else 'text-bg-warning' if booking.state in ('pending_payment', 'cancel_requested')
+                                    else 'text-bg-info'}">
+                                <span t-field="booking.state"/>
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </t>
+        </t>
+    </template>
+
+    <!-- ================= Detail ================= -->
+    <template id="portal_booking_detail" name="Booking Detail">
+        <t t-set="o_portal_fullwidth_alert" groups="dotbd_hotel_management.group_hotel_front_desk">
+            <t t-call="portal.portal_back_in_edit_mode"
+                backend_url="'/odoo/action-dotbd_hotel_management.action_hotel_booking/%s' % booking.id"/>
+        </t>
+        <t t-call="portal.portal_layout" o_portal_fullwidth_alert="o_portal_fullwidth_alert">
+
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h3 class="mb-0">
+                        Reservation <span t-out="booking.name"/>
+                        <span t-attf-class="badge rounded-pill align-middle ms-2 #{
+                                'text-bg-success' if booking.state in ('checked_in', 'done')
+                                else 'text-bg-danger' if booking.state in ('cancelled', 'no_show')
+                                else 'text-bg-warning' if booking.state in ('pending_payment', 'cancel_requested')
+                                else 'text-bg-info'}">
+                            <span t-field="booking.state"/>
+                        </span>
+                    </h3>
+                    <div class="text-muted"><span t-field="booking.property_id.name"/></div>
+                </div>
+            </div>
+
+            <div t-if="booking.state == 'pending_payment'" class="alert alert-warning" role="alert">
+                <strong>Your rooms are not held yet.</strong>
+                They are reserved once the advance of
+                <span t-field="booking.deposit_amount"
+                      t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                reaches us.
+                <a t-if="token" class="btn btn-sm btn-primary ms-2"
+                   t-attf-href="/hotel/booking/#{booking.id}/deposit?access_token=#{token}">
+                    Pay the advance
+                </a>
+            </div>
+            <div t-if="booking.state == 'cancel_requested'" class="alert alert-info" role="alert">
+                We have your cancellation request and will call you to confirm
+                it and agree any refund.
+            </div>
+
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card mb-3">
+                        <div class="card-header">Your Stay</div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <table class="table table-sm table-borderless mb-0">
+                                        <tr>
+                                            <td class="text-muted" style="width:45%">Guest</td>
+                                            <td t-out="booking.guest_name"/>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Check in</td>
+                                            <td><span t-field="booking.arrival"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Check out</td>
+                                            <td><span t-field="booking.departure"/></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Nights</td>
+                                            <td t-out="booking.nights"/>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <table class="table table-sm table-borderless mb-0">
+                                        <tr>
+                                            <td class="text-muted" style="width:45%">Guests</td>
+                                            <td>
+                                                <span t-out="booking.adults"/> adult(s)<t t-if="booking.children">,
+                                                <span t-out="booking.children"/> child(ren)</t>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Room(s)</td>
+                                            <td t-out="booking.room_names or '—'"/>
+                                        </tr>
+                                        <tr t-if="booking.guest_mobile">
+                                            <td class="text-muted">Phone</td>
+                                            <td t-out="booking.guest_mobile"/>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header">Rooms &amp; Rates</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Room type</th>
+                                        <th>Dates</th>
+                                        <th class="text-center">Nights</th>
+                                        <th>Rate per night</th>
+                                        <th class="text-end">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="booking.line_ids" t-as="line">
+                                        <td>
+                                            <span t-out="line.room_type_id.name"/>
+                                            <div t-if="line.package_id" class="small text-muted">
+                                                <span t-out="line.package_id.name"/>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span t-field="line.date_from"/> to
+                                            <span t-field="line.date_to"/>
+                                        </td>
+                                        <td class="text-center" t-out="line.nights"/>
+                                        <td class="small" t-out="line.rate_breakdown"/>
+                                        <td class="text-end">
+                                            <span t-field="line.price_total"
+                                                  t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div t-if="entitlements" class="card mb-3">
+                        <div class="card-header">What Is Included</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Item</th>
+                                        <th>Guest</th>
+                                        <th class="text-end">Allowed</th>
+                                        <th class="text-end">Used</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="entitlements" t-as="ent">
+                                        <td><span t-field="ent.service_date"/></td>
+                                        <td>
+                                            <span t-out="ent.name"/>
+                                            <span t-if="ent.discount_percent &lt; 100"
+                                                  class="small text-muted">
+                                                (<span t-out="int(ent.discount_percent)"/>% off)
+                                            </span>
+                                        </td>
+                                        <td t-out="ent.guest_name or '—'"/>
+                                        <td class="text-end" t-out="ent.qty_allowed"/>
+                                        <td class="text-end" t-out="ent.qty_consumed"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div t-if="outstanding or settled" class="card mb-3">
+                        <div class="card-header">Your Bill</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Description</th>
+                                        <th class="text-end">Amount</th>
+                                        <th class="text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="outstanding" t-as="line">
+                                        <td><span t-field="line.charge_date"/></td>
+                                        <td t-out="line.name"/>
+                                        <td class="text-end">
+                                            <span t-field="line.price_total"
+                                                  t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge text-bg-warning">Due</span>
+                                        </td>
+                                    </tr>
+                                    <tr t-foreach="settled" t-as="line" class="text-muted">
+                                        <td><span t-field="line.charge_date"/></td>
+                                        <td t-out="line.name"/>
+                                        <td class="text-end">
+                                            <span t-field="line.price_total"
+                                                  t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge text-bg-success">Settled</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div t-if="booking.invoice_ids" class="card mb-3">
+                        <div class="card-header">Invoices</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Invoice</th>
+                                        <th>Date</th>
+                                        <th class="text-end">Amount</th>
+                                        <th class="text-center">Status</th>
+                                        <th class="text-end">PDF</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="booking.invoice_ids.sorted('invoice_date')" t-as="move">
+                                        <td>
+                                            <a t-att-href="move.get_portal_url()">
+                                                <t t-out="move.name"/>
+                                            </a>
+                                        </td>
+                                        <td><span t-field="move.invoice_date"/></td>
+                                        <td class="text-end">
+                                            <span t-field="move.amount_total"
+                                                  t-options='{"widget": "monetary", "display_currency": move.currency_id}'/>
+                                        </td>
+                                        <td class="text-center">
+                                            <span t-attf-class="badge rounded-pill #{
+                                                    'text-bg-success' if move.payment_state in ('paid', 'in_payment')
+                                                    else 'text-bg-danger' if move.state == 'cancel'
+                                                    else 'text-bg-warning'}">
+                                                <t t-if="move.state == 'cancel'">Cancelled</t>
+                                                <t t-else=""><span t-field="move.payment_state"/></t>
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a t-att-href="move.get_portal_url(report_type='pdf', download=True)"
+                                               class="btn btn-sm btn-link">
+                                                <i class="oi" data-icon="picture_as_pdf"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div t-if="spa_services or activity_types" class="card mb-3">
+                        <div class="card-header">Add to Your Stay</div>
+                        <div class="card-body">
+                            <p class="text-muted small">
+                                Charged straight to your room bill, settled
+                                at checkout like everything else.
+                            </p>
+                            <div t-if="spa_services" class="mb-3">
+                                <h6>Spa</h6>
+                                <div t-foreach="spa_services" t-as="svc"
+                                     class="d-flex align-items-center justify-content-between border-bottom py-2">
+                                    <div>
+                                        <strong t-out="svc.name"/>
+                                        <span class="text-muted small">
+                                            — <span t-field="svc.price"
+                                                  t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                        </span>
+                                    </div>
+                                    <form t-attf-action="/my/bookings/#{booking.id}/spa/#{svc.id}"
+                                          method="post" class="d-flex gap-1">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <input type="hidden" name="access_token" t-att-value="token"/>
+                                        <input type="date" name="appointment_date" class="form-control form-control-sm"
+                                               t-att-min="today.strftime('%Y-%m-%d')" required="required" style="width:9.5rem"/>
+                                        <input type="time" name="appointment_time" class="form-control form-control-sm"
+                                               value="10:00" required="required" style="width:6.5rem"/>
+                                        <button type="submit" class="btn btn-sm btn-primary">Add</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <div t-if="activity_types">
+                                <h6>Activities &amp; Rides</h6>
+                                <div t-foreach="activity_types" t-as="tt"
+                                     class="d-flex align-items-center justify-content-between border-bottom py-2">
+                                    <div>
+                                        <strong t-out="tt.name"/>
+                                        <span class="text-muted small">
+                                            — <span t-field="tt.price"
+                                                  t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                            /ticket
+                                        </span>
+                                    </div>
+                                    <form t-attf-action="/my/bookings/#{booking.id}/activities/#{tt.id}"
+                                          method="post" class="d-flex gap-1">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <input type="hidden" name="access_token" t-att-value="token"/>
+                                        <input type="date" name="activity_date" class="form-control form-control-sm"
+                                               t-att-min="today.strftime('%Y-%m-%d')" required="required" style="width:9.5rem"/>
+                                        <input type="number" name="quantity" class="form-control form-control-sm"
+                                               value="1" min="1" max="20" required="required" style="width:4.5rem"/>
+                                        <button type="submit" class="btn btn-sm btn-primary">Add</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card mb-3">
+                        <div class="card-header">Summary</div>
+                        <div class="card-body">
+                            <table class="table table-sm table-borderless mb-0">
+                                <tr>
+                                    <td class="text-muted">Total</td>
+                                    <td class="text-end">
+                                        <span t-field="booking.amount_total"
+                                              t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                    </td>
+                                </tr>
+                                <tr t-if="booking.deposit_amount">
+                                    <td class="text-muted">Advance</td>
+                                    <td class="text-end">
+                                        <span t-field="booking.deposit_amount"
+                                              t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Paid</td>
+                                    <td class="text-end">
+                                        <span t-field="booking.amount_paid"
+                                              t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                    </td>
+                                </tr>
+                                <tr class="border-top">
+                                    <td><strong>Balance</strong></td>
+                                    <td class="text-end">
+                                        <strong t-field="booking.balance_due"
+                                                t-options='{"widget": "monetary", "display_currency": booking.currency_id}'/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-body d-grid gap-2">
+                            <a class="btn btn-secondary"
+                               t-attf-href="/my/bookings/#{booking.id}?report_type=pdf&amp;download=true#{'&amp;access_token=%s' % token if token else ''}">
+                                <i class="oi me-1" data-icon="download"></i>Download reservation form
+                            </a>
+                            <a t-if="booking.state in ('pending_payment', 'confirmed')"
+                               class="btn btn-outline-danger" href="/hotel/cancel">
+                                Request a cancellation
+                            </a>
+                        </div>
+                    </div>
+
+                    <div t-if="booking.property_id.cancellation_policy" class="card">
+                        <div class="card-header">Cancellation Policy</div>
+                        <div class="card-body small">
+                            <div t-field="booking.property_id.cancellation_policy"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>

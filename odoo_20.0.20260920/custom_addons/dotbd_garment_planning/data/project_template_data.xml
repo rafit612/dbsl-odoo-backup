@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="tna_stage_todo" model="project.task.type">
+        <field name="name">To Do</field>
+        <field name="sequence">5</field>
+    </record>
+    <record id="tna_stage_progress" model="project.task.type">
+        <field name="name">In Progress</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="tna_stage_done" model="project.task.type">
+        <field name="name">Done</field>
+        <field name="sequence">15</field>
+        <field name="fold" eval="True"/>
+    </record>
+
+    <!-- Time & Action template: copied for every garment order (TNA-01/02). Offsets and durations
+         are starting values; planners adjust them per client. -->
+    <record id="project_template_tna" model="project.project">
+        <field name="name">Garment Order Time &amp; Action</field>
+        <field name="is_template" eval="True"/>
+        <field name="allow_billable" eval="True"/>
+        <field name="type_ids" eval="[Command.set([ref('tna_stage_todo'), ref('tna_stage_progress'), ref('tna_stage_done')])]"/>
+    </record>
+
+    <record id="tna_task_yarn_procurement" model="project.task">
+        <field name="name">Yarn Procurement</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">10</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">yarn_kg</field>
+        <field name="tna_offset_days">0</field>
+        <field name="tna_duration_days">7</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_knitting" model="project.task">
+        <field name="name">Knitting</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">20</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">grey_kg</field>
+        <field name="tna_offset_days">7</field>
+        <field name="tna_duration_days">7</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_grey_inspection" model="project.task">
+        <field name="name">Grey Fabric Inspection</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">30</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">grey_kg</field>
+        <field name="tna_offset_days">14</field>
+        <field name="tna_duration_days">2</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_dyeing" model="project.task">
+        <field name="name">Dyeing</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">40</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">dyed_kg</field>
+        <field name="tna_offset_days">16</field>
+        <field name="tna_duration_days">7</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_fabric_inspection" model="project.task">
+        <field name="name">Dyed Fabric Inspection</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">50</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">dyed_kg</field>
+        <field name="tna_offset_days">23</field>
+        <field name="tna_duration_days">2</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_cutting" model="project.task">
+        <field name="name">Cutting</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">60</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">order_pcs</field>
+        <field name="tna_offset_days">25</field>
+        <field name="tna_duration_days">3</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_sewing" model="project.task">
+        <field name="name">Sewing</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">70</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">order_pcs</field>
+        <field name="tna_offset_days">28</field>
+        <field name="tna_duration_days">1</field>
+        <field name="tna_plan_per_day">250</field>
+    </record>
+    <record id="tna_task_embroidery" model="project.task">
+        <field name="name">Embroidery</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">80</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">manual</field>
+        <field name="tna_offset_days">28</field>
+        <field name="tna_duration_days">3</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_printing" model="project.task">
+        <field name="name">Printing</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">90</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">manual</field>
+        <field name="tna_offset_days">28</field>
+        <field name="tna_duration_days">3</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_finishing" model="project.task">
+        <field name="name">Finishing</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">100</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">order_pcs</field>
+        <field name="tna_offset_days">33</field>
+        <field name="tna_duration_days">2</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_packing" model="project.task">
+        <field name="name">Packing</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">110</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">order_pcs</field>
+        <field name="tna_offset_days">35</field>
+        <field name="tna_duration_days">2</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_final_inspection" model="project.task">
+        <field name="name">Final Inspection</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">120</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">order_pcs</field>
+        <field name="tna_offset_days">37</field>
+        <field name="tna_duration_days">1</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+    <record id="tna_task_dispatch" model="project.task">
+        <field name="name">Dispatch</field>
+        <field name="project_id" ref="project_template_tna"/>
+        <field name="stage_id" ref="tna_stage_todo"/>
+        <field name="sequence">130</field>
+        <field name="is_tna_activity" eval="True"/>
+        <field name="tna_qty_source">order_pcs</field>
+        <field name="tna_offset_days">38</field>
+        <field name="tna_duration_days">1</field>
+        <field name="tna_plan_per_day">0</field>
+    </record>
+</odoo>

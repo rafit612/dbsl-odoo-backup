@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_metal_demand_planning" model="ir.actions.report">
+        <field name="name">LC Planning</field>
+        <field name="model">metal.demand.planning</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_demand_planning</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_demand_planning</field>
+        <field name="print_report_name">'LC Planning'</field>
+    </record>
+
+    <template id="report_metal_demand_planning">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="plan">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>LC Planning — market demand against stock</h2>
+                        <p>
+                            Demand recorded between <span t-field="plan.date_from"/> and <span t-field="plan.date_to"/>
+                            <t t-if="plan.warehouse_id"> · warehouse <span t-field="plan.warehouse_id"/></t>
+                            <t t-if="plan.categ_id"> · category <span t-field="plan.categ_id"/></t>
+                        </p>
+                        <table class="table table-sm o_main_table">
+                            <thead>
+                                <tr>
+                                    <th>Code</th><th>Product</th>
+                                    <th class="text-end">Confirmed</th><th class="text-end">Potential</th>
+                                    <th class="text-end">Stock</th><th class="text-end">Coming</th>
+                                    <th class="text-end">Short of</th><th>Suggested review</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="plan.line_ids" t-as="line">
+                                    <td><span t-field="line.product_code"/></td>
+                                    <td><span t-field="line.product_id"/></td>
+                                    <td class="text-end"><span t-field="line.confirmed_qty"/></td>
+                                    <td class="text-end"><span t-field="line.potential_qty"/></td>
+                                    <td class="text-end"><span t-field="line.stock_qty"/></td>
+                                    <td class="text-end"><span t-field="line.incoming_qty"/></td>
+                                    <td class="text-end"><span t-field="line.shortfall"/></td>
+                                    <td>
+                                        <t t-if="line.review == 'buy'"><strong>Buy now</strong></t>
+                                        <t t-elif="line.review == 'watch'">Watch</t>
+                                        <t t-else="">Covered</t>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="text-muted">
+                            The suggested review is a hint from the figures above. The final quantity of the credit
+                            stays with the purchase team: lead time, minimum order quantity, shipments already on the
+                            way, price and working capital all weigh in.
+                        </p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Roll inspection report (client blueprint points 23, 24, 30) -->
+    <record id="action_report_garment_roll" model="ir.actions.report">
+        <field name="name">Fabric Inspection</field>
+        <field name="model">garment.fabric.roll</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_roll</field>
+        <field name="print_report_name">'Fabric Inspection'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_fabric_roll"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_roll">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3>Fabric Inspection</h3>
+                    <table class="table table-sm o_main_table">
+                        <thead><tr>
+                            <th>Garment Plan</th><th>Stage</th><th>Fabric</th><th>Colour</th><th>Roll</th>
+                            <th>Lot</th><th class="text-end">Net KG</th><th class="text-end">GSM</th>
+                            <th class="text-end">Width</th><th class="text-end">Shrinkage %</th>
+                            <th>Shade</th><th>Defects</th><th>Result</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="roll">
+                                <td><span t-field="roll.plan_id"/></td>
+                                <td><span t-field="roll.stage"/></td>
+                                <td><span t-field="roll.product_id"/></td>
+                                <td><span t-field="roll.colour_value_id"/></td>
+                                <td><span t-field="roll.roll_no"/></td>
+                                <td><span t-field="roll.lot_id"/></td>
+                                <td class="text-end"><span t-field="roll.net_kg"/></td>
+                                <td class="text-end"><span t-field="roll.gsm"/></td>
+                                <td class="text-end"><span t-field="roll.width_inch"/></td>
+                                <td class="text-end"><span t-field="roll.shrinkage_pct"/></td>
+                                <td><span t-field="roll.shade"/></td>
+                                <td><span t-esc="', '.join(roll.defect_ids.mapped('name'))"/></td>
+                                <td><span t-field="roll.result"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot><tr class="fw-bold">
+                            <td colspan="6">Total</td>
+                            <td class="text-end"><t t-esc="sum(docs.mapped('net_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            <td colspan="6"/>
+                        </tr></tfoot>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

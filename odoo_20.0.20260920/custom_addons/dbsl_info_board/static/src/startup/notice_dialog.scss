@@ -1,0 +1,45 @@
+// First-visit notice pop-up.
+// Colours come from Odoo's own dialog, so the box follows whatever theme
+// the web client is in rather than carrying a palette of its own.
+
+.dbsl-notice-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.dbsl-notice-badge {
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #fff;
+    background: #6c757d;
+
+    &.is-p1 { background: #f0ad4e; }
+    &.is-p2 { background: #d9534f; }
+}
+
+.dbsl-notice-date {
+    font-size: 12px;
+    opacity: .7;
+}
+
+.dbsl-notice-body {
+    max-height: 60vh;
+    overflow-y: auto;
+    line-height: 1.6;
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+.dbsl-notice-counter {
+    font-size: 12px;
+    opacity: .7;
+}

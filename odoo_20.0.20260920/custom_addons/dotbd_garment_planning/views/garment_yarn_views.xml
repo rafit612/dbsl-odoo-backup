@@ -1,0 +1,260 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <!-- Yarn packaging master (point 11) -->
+    <record id="garment_yarn_packaging_view_list" model="ir.ui.view">
+        <field name="name">garment.yarn.packaging.list</field>
+        <field name="model">garment.yarn.packaging</field>
+        <field name="arch" type="xml">
+            <list string="Yarn Packaging" editable="bottom" class="gp-garment-list">
+                <field name="name"/>
+                <field name="code" optional="show"/>
+                <field name="product_id"/>
+                <field name="qty"/>
+                <field name="uom_id"/>
+                <field name="weight_kg"/>
+                <field name="cones" optional="hide"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_garment_yarn_packaging" model="ir.actions.act_window">
+        <field name="name">Yarn Packaging</field>
+        <field name="res_model">garment.yarn.packaging</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the standard bag or carton of yarn</p>
+            <p>The weight can be in LBS: the plan converts it to kilos to count bags.</p>
+        </field>
+    </record>
+
+    <!-- Bag register (point 13) -->
+    <record id="garment_yarn_bag_view_list" model="ir.ui.view">
+        <field name="name">garment.yarn.bag.list</field>
+        <field name="model">garment.yarn.bag</field>
+        <field name="arch" type="xml">
+            <list string="Yarn Bag Register" editable="bottom" multi_edit="1" class="gp-garment-list">
+                <field name="fabric_plan_id" optional="show"/>
+                <field name="plan_id" optional="hide"/>
+                <field name="product_id"/>
+                <field name="bag_no"/>
+                <field name="packaging_id" optional="hide"/>
+                <field name="lot_id" optional="show"/>
+                <field name="vendor_id" optional="show"/>
+                <field name="receipt_date" optional="show"/>
+                <field name="standard_kg" sum="Total"/>
+                <field name="actual_kg" sum="Total"/>
+                <field name="variance_kg" sum="Total" decoration-danger="variance_kg &lt; 0"/>
+                <field name="variance_pct" optional="hide"/>
+                <field name="picking_id" optional="hide"/>
+                <field name="state" widget="badge"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_yarn_bag_view_search" model="ir.ui.view">
+        <field name="name">garment.yarn.bag.search</field>
+        <field name="model">garment.yarn.bag</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="bag_no"/>
+                <field name="product_id"/>
+                <field name="plan_id"/>
+                <field name="lot_id"/>
+                <filter name="short" string="Short Weight" domain="[('variance_kg', '&lt;', 0)]"/>
+                <filter name="in_store" string="In Store" domain="[('state', '=', 'received')]"/>
+                <group>
+                    <filter name="group_plan" string="Garment Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="group_product" string="Yarn" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_vendor" string="Spinner" context="{'group_by': 'vendor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garment_yarn_bag" model="ir.actions.act_window">
+        <field name="name">Yarn Bag Register</field>
+        <field name="res_model">garment.yarn.bag</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No bags recorded yet</p>
+            <p>Open a Yarn &amp; Fabric Plan and press <b>Bag Register</b> to create one row per expected bag.</p>
+        </field>
+    </record>
+
+    <!-- Yarn allocation (point 14) -->
+    <record id="garment_yarn_allocation_view_form" model="ir.ui.view">
+        <field name="name">garment.yarn.allocation.form</field>
+        <field name="model">garment.yarn.allocation</field>
+        <field name="arch" type="xml">
+            <form string="Yarn Allocation" class="gp-garment-form">
+                <header>
+                    <button name="action_generate_lines" type="object" string="Add Plan Yarn" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_issue" type="object" string="Issue to Knitter" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_done" type="object" string="Close" invisible="state != 'issued'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('issued', 'done')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_print_pdf" type="object" string="PDF"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,issued,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="fabric_plan_id" readonly="not can_edit_locked"/>
+                            <field name="plan_id" readonly="1"/>
+                            <field name="knitter_id" readonly="not can_edit_locked"/>
+                            <field name="allocation_date"/>
+                        </group>
+                        <group>
+                            <field name="allocated_kg"/>
+                            <field name="expected_output_kg"/>
+                            <field name="actual_output_kg"/>
+                            <field name="variance_kg" decoration-danger="variance_kg &lt; 0"/>
+                        </group>
+                    </group>
+                    <group string="Approval &amp; Changes" name="garment_audit">
+                        <group>
+                            <field name="approved_by_id"/>
+                            <field name="approved_date"/>
+                        </group>
+                        <group>
+                            <field name="change_reason" placeholder="Why a quantity or date was changed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Yarn" name="lines">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="yarn_line_id" optional="hide"/>
+                                    <field name="allocated_kg" sum="Total"/>
+                                    <field name="allowed_wastage_pct"/>
+                                    <field name="expected_output_kg" sum="Total"/>
+                                    <field name="actual_output_kg" sum="Total"/>
+                                    <field name="actual_wastage_kg" sum="Total" optional="show"/>
+                                    <field name="actual_wastage_pct" optional="show"/>
+                                    <field name="variance_kg" sum="Total" decoration-danger="variance_kg &lt; 0"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_yarn_allocation_view_list" model="ir.ui.view">
+        <field name="name">garment.yarn.allocation.list</field>
+        <field name="model">garment.yarn.allocation</field>
+        <field name="arch" type="xml">
+            <list string="Yarn Allocations" class="gp-garment-list">
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="fabric_plan_id"/>
+                <field name="knitter_id"/>
+                <field name="allocation_date"/>
+                <field name="allocated_kg" sum="Total"/>
+                <field name="expected_output_kg" sum="Total"/>
+                <field name="actual_output_kg" sum="Total"/>
+                <field name="variance_kg" sum="Total" decoration-danger="variance_kg &lt; 0"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_garment_yarn_allocation" model="ir.actions.act_window">
+        <field name="name">Yarn Allocation</field>
+        <field name="res_model">garment.yarn.allocation</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Yarn return (point 18) -->
+    <record id="garment_yarn_return_view_form" model="ir.ui.view">
+        <field name="name">garment.yarn.return.form</field>
+        <field name="model">garment.yarn.return</field>
+        <field name="arch" type="xml">
+            <form string="Yarn Return" class="gp-garment-form">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_create_transfer" type="object" string="Create Transfer" class="btn-primary" invisible="state != 'confirmed' or picking_id" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_done" type="object" string="Mark Received" invisible="state != 'confirmed'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('confirmed', 'done')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_print_pdf" type="object" string="PDF"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="vendor_id" readonly="not can_edit_locked"/>
+                            <field name="fabric_plan_id" readonly="not can_edit_locked"/>
+                            <field name="plan_id" readonly="1"/>
+                            <field name="allocation_id" readonly="not can_edit_locked"/>
+                        </group>
+                        <group>
+                            <field name="return_date"/>
+                            <field name="reason"/>
+                            <field name="returned_kg"/>
+                            <field name="picking_id" readonly="1"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                    <group string="Approval &amp; Changes" name="garment_audit">
+                        <group>
+                            <field name="approved_by_id"/>
+                            <field name="approved_date"/>
+                        </group>
+                        <group>
+                            <field name="change_reason" placeholder="Why a quantity or date was changed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Yarn" name="lines">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="qty" sum="Total"/>
+                                    <field name="lot_id" optional="show"/>
+                                    <field name="bag_ids" widget="many2many_tags" optional="hide"/>
+                                    <field name="note" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_yarn_return_view_list" model="ir.ui.view">
+        <field name="name">garment.yarn.return.list</field>
+        <field name="model">garment.yarn.return</field>
+        <field name="arch" type="xml">
+            <list string="Yarn Returns" class="gp-garment-list">
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="plan_id"/>
+                <field name="return_date"/>
+                <field name="reason"/>
+                <field name="returned_kg" sum="Total"/>
+                <field name="picking_id" optional="show"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_garment_yarn_return" model="ir.actions.act_window">
+        <field name="name">Yarn Returns</field>
+        <field name="res_model">garment.yarn.return</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

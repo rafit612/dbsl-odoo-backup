@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="bunny_webhook_log_view_list" model="ir.ui.view">
+        <field name="name">website.slides.external.video.bunny.webhook.log.list</field>
+        <field name="model">website.slides.external.video.bunny.webhook.log</field>
+        <field name="arch" type="xml">
+            <list string="Bunny Webhook Logs" create="false" edit="false" default_order="create_date desc"
+                  decoration-danger="error or not signature_valid" decoration-muted="matched_count == 0 and not error">
+                <field name="create_date" string="Received"/>
+                <field name="guid"/>
+                <field name="status_label"/>
+                <field name="signature_valid" widget="boolean_toggle" readonly="1"/>
+                <field name="matched_count"/>
+                <field name="error"/>
+                <field name="remote_addr"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="bunny_webhook_log_view_form" model="ir.ui.view">
+        <field name="name">website.slides.external.video.bunny.webhook.log.form</field>
+        <field name="model">website.slides.external.video.bunny.webhook.log</field>
+        <field name="arch" type="xml">
+            <form string="Bunny Webhook Log" create="false" edit="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="create_date" string="Received"/>
+                            <field name="library_id"/>
+                            <field name="guid"/>
+                            <field name="status_label"/>
+                        </group>
+                        <group>
+                            <field name="signature_valid"/>
+                            <field name="matched_count"/>
+                            <field name="error"/>
+                            <field name="remote_addr"/>
+                        </group>
+                    </group>
+                    <group string="Raw Payload">
+                        <field name="raw_payload" nolabel="1" widget="text"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="bunny_webhook_log_action" model="ir.actions.act_window">
+        <field name="name">Bunny Webhook Logs</field>
+        <field name="res_model">website.slides.external.video.bunny.webhook.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="help">
+            Every call Bunny makes to your Webhook URL is recorded here, whether
+            it was accepted or rejected - use this to check the webhook is
+            actually reaching Odoo before assuming it's misconfigured.
+        </field>
+    </record>
+
+    <menuitem id="bunny_webhook_log_menu"
+              name="Bunny Webhook Logs"
+              parent="website_slides.website_slides_menu_configuration"
+              action="bunny_webhook_log_action"
+              groups="website_slides.group_website_slides_officer"
+              sequence="100"/>
+</odoo>

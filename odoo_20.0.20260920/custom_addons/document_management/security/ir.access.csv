@@ -1,0 +1,21 @@
+id,name,model_id,group_id/id,operation,domain
+rule_document_user_read,Document: user read access,document.document,document_management.group_document_user,r,"['|', '|',
+            ('owner_id', '=', user.id),
+            ('access_internal', 'in', ('view', 'edit')),
+            ('access_ids', 'any', [('partner_id', '=', user.partner_id.id)])]"
+rule_document_user_write,Document: user edit access,document.document,document_management.group_document_user,cud,"['|', '|',
+            ('owner_id', '=', user.id),
+            ('access_internal', '=', 'edit'),
+            ('access_ids', 'any', [('partner_id', '=', user.partner_id.id),
+                                   ('role', '=', 'edit')])]"
+rule_document_manager_all,Document: manager all documents,document.document,document_management.group_document_manager,crud,
+rule_document_company,Document: multi-company,document.document,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_document_tag_user,document.tag.user,document.tag,document_management.group_document_user,r,
+access_document_tag_manager,document.tag.manager,document.tag,document_management.group_document_manager,crud,
+rule_document_access_user,Document Access: user,document.access,document_management.group_document_user,crud,"['|', '|',
+            ('document_id.owner_id', '=', user.id),
+            ('document_id.access_internal', 'in', ('view', 'edit')),
+            ('partner_id', '=', user.partner_id.id)]"
+access_document_operation_wizard_user,document.operation.wizard.user,document.operation.wizard,document_management.group_document_user,crud,
+access_document_centralize_rule_user,document.centralize.rule.user,document.centralize.rule,document_management.group_document_user,r,
+access_document_centralize_rule_manager,document.centralize.rule.manager,document.centralize.rule,document_management.group_document_manager,crud,

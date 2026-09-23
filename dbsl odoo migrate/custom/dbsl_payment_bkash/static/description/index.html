@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bKash Payment Gateway for Odoo 18 Enterprise</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container my-5">
+        <!-- Hero Section -->
+        <div class="bg-white p-5 text-center mb-0 border-bottom border-5" style="border-color: #e1338c !important;">
+            <img src="images/bkash_logo.png" alt="bKash Logo" class="img-fluid mb-4" style="max-height: 100px;">
+            <h1 class="display-4 fw-bold mb-3" style="color: #e1338c;">bKash Payment Gateway</h1>
+            <p class="lead fs-3" style="color: #e1338c;">Complete Integration for Odoo 18 Enterprise</p>
+            <p class="alert alert-secondary d-inline-block px-4 py-2 rounded-pill">
+                <strong>Version 19.0.1.3</strong> | October 2025 | Production Ready
+            </p>
+            <div class="mt-4">
+                <span class="badge fs-6 px-3 py-2 me-2" style="background: #667eea; color: white;">✓ Production Ready</span>
+                <span class="badge fs-6 px-3 py-2 me-2" style="background: #f5576c; color: white;">🔒 Enterprise Security</span>
+                <span class="badge fs-6 px-3 py-2 me-2" style="background: #00b4d8; color: white;">⚡ Real-time Processing</span>
+                <span class="badge fs-6 px-3 py-2" style="background: #06d6a0; color: white;">🔄 Multi-mode Support</span>
+            </div>
+        </div>
+
+        <!-- Core Features Image -->
+        <div class="my-5 text-center">
+            <h2 class="border-bottom border-3 pb-3 mb-5" style="border-color: #e1338c !important;">⭐ Core Features</h2>
+            <img src="images/bkash_with_odoo.png" alt="bKash with Odoo Integration" class="img-fluid rounded shadow">
+        </div>
+
+        <!-- Feature Cards -->
+        <div class="mb-5">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="fs-1 text-center mb-3">💳</div>
+                            <h3 class="h5 card-title" style="color: #e1338c;">Multi-Mode Payments</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Tokenized (0001) - PIN-only</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Checkout (0011) - Full verification</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Agreement (0000) - Recurring</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Smart auto-mode selection</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Customer preference support</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="fs-1 text-center mb-3">🔄</div>
+                            <h3 class="h5 card-title" style="color: #e1338c;">Refund System</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Partial & full refunds</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Up to 10 refunds per transaction</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Real-time status tracking</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Automated processing</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Complete audit trail</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="fs-1 text-center mb-3">🔔</div>
+                            <h3 class="h5 card-title" style="color: #e1338c;">AWS SNS Webhooks</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Real-time notifications</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Auto-subscription confirm</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Signature verification</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> IPN logging (11 types)</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> In-app notifications</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="fs-1 text-center mb-3">💰</div>
+                            <h3 class="h5 card-title" style="color: #e1338c;">Disbursements</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> B2C customer payouts</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> B2B merchant transfers</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Intra-account transfers</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Balance queries</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Batch processing ready</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="fs-1 text-center mb-3">🔐</div>
+                            <h3 class="h5 card-title" style="color: #e1338c;">Security</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> JWT token authentication</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> SSL/TLS encryption</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> AWS SNS verification</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Secure credentials</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Comprehensive logging</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="fs-1 text-center mb-3">🔗</div>
+                            <h3 class="h5 card-title" style="color: #e1338c;">Odoo Integration</h3>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Sales order automation</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Invoice generation</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Journal entries</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Email notifications</li>
+                                <li class="mb-2"><span class="text-danger fw-bold">✓</span> Multi-company support</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Tracking -->
+        <div class="mb-5">
+            <div class="card border-0 shadow-sm bg-light">
+                <div class="card-body p-4">
+                    <h2 class="border-bottom border-3 pb-3 mb-4" style="border-color: #e1338c !important;">📊 Automatic Payment Tracking</h2>
+                    <p class="lead"><strong>All payments are automatically linked to invoices and sales orders!</strong></p>
+                    <div class="alert alert-success">
+                        <h3 class="h5 alert-heading">✅ No Configuration Needed!</h3>
+                        <p class="mb-2">Payment tracking works <strong>out-of-the-box</strong> for both e-commerce and manual invoices. Every payment includes:</p>
+                        <ul class="mb-2">
+                            <li>bKash Transaction ID (TrxID)</li>
+                            <li>Linked invoice(s) and sales order(s)</li>
+                            <li>Payment journal entry</li>
+                            <li>Customer bKash wallet number</li>
+                            <li>Complete reconciliation data</li>
+                        </ul>
+                        <p class="mb-0 small">📖 See <code>PAYMENT_TRACKING.md</code> for detailed guide with examples.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video Documentation -->
+        <div class="mb-5 text-center">
+            <h2 class="border-bottom border-3 pb-3 mb-4" style="border-color: #e1338c !important;">📹 Video Documentation</h2>
+            <div class="card border-0 shadow mx-auto" style="max-width: 800px; background: #e8f4ff;">
+                <div class="card-body p-4">
+                    <h3 class="h5 mb-3" style="color: #0d47a1;">🎥 Complete Setup & Configuration Guide</h3>
+                    <p class="mb-3" style="color: #0d47a1;">Watch our comprehensive video tutorial for step-by-step installation and configuration:</p>
+                    <div class="bg-white p-3 rounded mb-3">
+                        <p class="fs-5 fw-bold text-primary mb-0" style="word-break: break-all;">🔗 https://www.dotbdsolutions.com/r/wXV</p>
+                    </div>
+                    <a href="https://www.dotbdsolutions.com/r/wXV" target="_blank" class="btn btn-primary btn-lg">▶️ Watch Now</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Installation Guide -->
+        <div class="mb-5">
+            <h2 class="border-bottom border-3 pb-3 mb-4" style="border-color: #e1338c !important;">📦 Installation Guide</h2>
+
+            <div class="alert alert-info">
+                <h3 class="h5 alert-heading">Prerequisites</h3>
+                <ul class="mb-0">
+                    <li><strong>Odoo 18 Enterprise Edition</strong></li>
+                    <li><strong>bKash Merchant Account</strong> with Tokenized Checkout API access</li>
+                    <li><strong>Valid SSL Certificate</strong> (for production webhooks)</li>
+                </ul>
+            </div>
+
+            <h3 class="h4 mb-4" style="color: #e1338c;">Step-by-Step Installation</h3>
+
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="card border-start border-4 shadow-sm" style="border-color: #e1338c !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #e1338c !important;">
+                                <strong>1</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #e1338c;">Download Module</strong>
+                                <p class="mb-0 text-muted">Download the payment_bkash module from your source or repository</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 shadow-sm" style="border-color: #e1338c !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #e1338c !important;">
+                                <strong>2</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #e1338c;">Copy to Addons</strong>
+                                <p class="mb-0 text-muted">Copy module to your Odoo custom addons directory: <code>cp -r payment_bkash /path/to/odoo/custom_addons/</code></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 shadow-sm" style="border-color: #e1338c !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #e1338c !important;">
+                                <strong>3</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #e1338c;">Install Dependencies</strong>
+                                <p class="mb-0 text-muted">Install required Python packages: <code>pip install requests>=2.28.0 cryptography>=41.0.0</code></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 shadow-sm" style="border-color: #e1338c !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #e1338c !important;">
+                                <strong>4</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #e1338c;">Update Apps List</strong>
+                                <p class="mb-0 text-muted">In Odoo: Apps → Update Apps List</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 shadow-sm" style="border-color: #e1338c !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #e1338c !important;">
+                                <strong>5</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #e1338c;">Install Module</strong>
+                                <p class="mb-0 text-muted">Search for "bKash Payment Gateway" and click Install<br>
+                                <span class="badge bg-success">✅ Automatically creates account 101002 & journal BNK1</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 shadow-sm" style="border-color: #e1338c !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #e1338c !important;">
+                                <strong>6</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #e1338c;">Configure Credentials</strong>
+                                <p class="mb-0 text-muted">Navigate to: Settings → Payment Providers → bKash<br>Enter: Username, Password, App Key, App Secret</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 shadow-sm" style="border-color: #e1338c !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #e1338c !important;">
+                                <strong>7</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #e1338c;">Setup Webhooks</strong>
+                                <p class="mb-0 text-muted">Copy the webhook URL shown in provider settings<br>Configure it in your bKash merchant dashboard with AWS SNS</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card border-start border-4 shadow-sm" style="border-color: #e1338c !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="flex-shrink-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #e1338c !important;">
+                                <strong>8</strong>
+                            </div>
+                            <div>
+                                <strong style="color: #e1338c;">Enable & Test</strong>
+                                <p class="mb-0 text-muted">Set State to "Test Mode" for sandbox or "Enabled" for production<br>Test a payment to verify the complete flow</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-warning mt-4">
+                <h3 class="h5 alert-heading">⚠️ Disbursement Features Note</h3>
+                <p><strong>B2C Payout, B2B Payout, Intra-Account Transfer, and Organization Balance features</strong> are fully implemented and production-ready but require special API permissions from bKash.</p>
+                <p class="mb-0">These features return <code>403 Forbidden</code> until bKash enables the disbursement APIs for your merchant account. Contact bKash support to request access.</p>
+            </div>
+        </div>
+
+        <!-- Security Features -->
+        <div class="mb-5 text-center">
+            <h2 class="border-bottom border-3 pb-3 mb-4" style="border-color: #e1338c !important;">🛡️ Security & Compliance</h2>
+            <img src="images/bkash_features_showcase.png" alt="Security Features" class="img-fluid rounded shadow">
+        </div>
+
+        <!-- Business Benefits -->
+        <div class="mb-5 text-center">
+            <h2 class="border-bottom border-3 pb-3 mb-4" style="border-color: #e1338c !important;">📈 Business Benefits</h2>
+            <img src="images/bkash_odoo_integration_banner.png" alt="Business Benefits" class="img-fluid rounded shadow mb-4">
+
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="fs-1 mb-3">📊</div>
+                            <h3 class="h5 mb-3" style="color: #e1338c;">Increased Sales</h3>
+                            <ul class="list-unstyled text-start">
+                                <li class="mb-2">✓ 25-40% higher conversion</li>
+                                <li class="mb-2">✓ Reduced cart abandonment</li>
+                                <li class="mb-2">✓ One-click repeat purchases</li>
+                                <li class="mb-2">✓ Guest checkout support</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="fs-1 mb-3">⚡</div>
+                            <h3 class="h5 mb-3" style="color: #e1338c;">Faster Operations</h3>
+                            <ul class="list-unstyled text-start">
+                                <li class="mb-2">✓ 60% faster checkouts</li>
+                                <li class="mb-2">✓ Real-time confirmations</li>
+                                <li class="mb-2">✓ Automated processing</li>
+                                <li class="mb-2">✓ Instant notifications</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body text-center">
+                            <div class="fs-1 mb-3">💡</div>
+                            <h3 class="h5 mb-3" style="color: #e1338c;">Better Experience</h3>
+                            <ul class="list-unstyled text-start">
+                                <li class="mb-2">✓ Mobile-first design</li>
+                                <li class="mb-2">✓ Familiar bKash interface</li>
+                                <li class="mb-2">✓ Multiple payment options</li>
+                                <li class="mb-2">✓ Error-free transactions</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Showcase GIFs -->
+        <div class="mb-5 text-center">
+            <h2 class="border-bottom border-3 pb-3 mb-4" style="border-color: #e1338c !important;">🎬 Module Showcase</h2>
+            <img src="gifs/Untitled design.gif" alt="bKash Banner 1" class="img-fluid rounded shadow mb-4" style="max-width: 800px;">
+            <img src="gifs/Untitled design_two.gif" alt="bKash Banner 2" class="img-fluid rounded shadow" style="max-width: 800px;">
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-white text-center p-5 border-top">
+            <h2 class="h3 mb-3">🚀 Transform Your E-commerce with bKash</h2>
+            <p class="lead mb-4">Accept payments from millions of bKash users across Bangladesh</p>
+
+            <div class="mb-4">
+                <a href="https://www.youtube.com/@DotBdSolutionsLimited" target="_blank" class="btn btn-lg me-2 mb-2" style="background: #e1338c; color: white;">📺 Watch Video Guide</a>
+                <a href="mailto:info@dotbdsolutions.com" class="btn btn-lg mb-2" style="background: #667eea; color: white;">💬 Get Support</a>
+            </div>
+
+            <hr class="my-5">
+
+            <img src="images/img.png" alt="Dot BD Solutions Limited" class="img-fluid mb-4" style="max-width: 250px;">
+
+            <h3 class="h4 mb-4">Developed by <strong style="color: #e1338c;">Dot BD Solutions Limited</strong></h3>
+
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="card bg-light h-100">
+                        <div class="card-body">
+                            <strong style="color: #e1338c;">📍 Address</strong>
+                            <p class="mb-0 mt-2 small">57, SEL Trident Tower<br>Naya Paltan, Dhaka-1000<br>Bangladesh</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-light h-100">
+                        <div class="card-body">
+                            <strong style="color: #e1338c;">📞 Contact</strong>
+                            <p class="mb-0 mt-2 small">
+                                Phone: <a href="tel:+8809617171533" style="color: #e1338c;">+880 9617171533</a><br>
+                                Email: <a href="mailto:info@dotbdsolutions.com" style="color: #e1338c;">info@dotbdsolutions.com</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-light h-100">
+                        <div class="card-body">
+                            <strong style="color: #e1338c;">🌐 Online</strong>
+                            <p class="mb-0 mt-2 small">
+                                Website: <a href="https://www.dotbdsolutions.com" target="_blank" style="color: #e1338c;">dotbdsolutions.com</a><br>
+                                YouTube: <a href="https://www.youtube.com/@DotBdSolutionsLimited" target="_blank" style="color: #e1338c;">@DotBdSolutionsLimited</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="mb-2">Built with ❤️ for the Bangladeshi e-commerce ecosystem</p>
+            <p class="small text-muted"><strong>Developer:</strong> Rafiur Rahman Rafit</p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

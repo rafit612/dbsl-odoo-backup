@@ -28,6 +28,12 @@
                 <field name="mt_can_match_delivered" invisible="1"/>
                 <field name="mt_company_currency_id" invisible="1"/>
             </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_mt_add_due_note" type="object" string="Add Previous Due Note"
+                        groups="dotbd_metal_trade.group_customer_due"
+                        invisible="not mt_previous_due or state not in ('draft', 'sent')"
+                        help="Writes the customer's unpaid invoices in the order lines as a note. The money stays on its own invoices and is settled with Pay with Previous Dues."/>
+            </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_mt_customer_invoices" type="object" class="oe_stat_button" icon="fa-file-text-o"
                         invisible="not partner_id or not mt_customer_invoice_count" groups="dotbd_metal_trade.group_customer_due">
@@ -45,6 +51,11 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="after">
                 <field name="mt_stock_hint" optional="show" column_invisible="parent.state == 'sale'"/>
+                <field name="mt_location_hint" optional="hide" column_invisible="parent.state == 'sale'"/>
+                <field name="mt_lot_text" optional="show" string="Coils"/>
+                <field name="mt_weight_range" optional="show"/>
+                <button name="action_mt_choose_coils" type="object" icon="fa-list-ul" title="Choose the coils"
+                        invisible="display_type or not product_id"/>
                 <field name="mt_lc_hint" optional="hide"/>
                 <field name="mt_count_delivered" optional="hide" column_invisible="parent.state != 'sale'"/>
             </xpath>
@@ -53,6 +64,7 @@
                 <field name="mt_count_uom_id" options="{'no_create': True}"/>
                 <field name="mt_count_qty" invisible="not mt_count_uom_id"/>
                 <field name="mt_stock_hint"/>
+                <field name="mt_location_hint"/>
                 <field name="mt_lc_hint"/>
             </xpath>
             <xpath expr="//field[@name='payment_term_id']" position="after">

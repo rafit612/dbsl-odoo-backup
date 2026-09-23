@@ -1,6 +1,7 @@
 import '../notifications/kormi_notification_service.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'offline_cache.dart';
+import 'rpc_memo.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -979,14 +980,21 @@ class OdooSessionManager {
       await callWithSession((client) => client.callKw(payload)),
     );
     // The company list comes through here; offline it must still load.
-    if (!_isReadMethod(payload['method'])) return live();
+    if (!_isReadMethod(payload['method'])) {
+      RpcMemo.invalidate();
+      return live();
+    }
     final scope = await _cacheScope();
     if (scope == null) return live();
-    return OfflineCache.guard(
-      scope,
-      'kw0:${jsonEncode(payload)}',
-      live,
-      online: ConnectivityService.instance.online.value,
+    final key = '$scope|kw0:${jsonEncode(payload)}';
+    return RpcMemo.run(
+      key,
+      () => OfflineCache.guard(
+        scope,
+        'kw0:${jsonEncode(payload)}',
+        live,
+        online: ConnectivityService.instance.online.value,
+      ),
     );
   }
 
@@ -999,14 +1007,22 @@ class OdooSessionManager {
     Future<dynamic> live() async => normalizeBinaries(
       await callWithSession((client) => client.callRPC(path, method, args)),
     );
-    if (!_isCacheableRpc(path)) return live();
+    if (!_isCacheableRpc(path)) {
+      // The uncacheable paths are exactly the ones that change something.
+      RpcMemo.invalidate();
+      return live();
+    }
     final scope = await _cacheScope();
     if (scope == null) return live();
-    return OfflineCache.guard(
-      scope,
-      'rpc:$path:${jsonEncode(args)}',
-      live,
-      online: ConnectivityService.instance.online.value,
+    final key = '$scope|rpc:$path:${jsonEncode(args)}';
+    return RpcMemo.run(
+      key,
+      () => OfflineCache.guard(
+        scope,
+        'rpc:$path:${jsonEncode(args)}',
+        live,
+        online: ConnectivityService.instance.online.value,
+      ),
     );
   }
 
@@ -1244,6 +1260,8 @@ class OdooSessionManager {
 
     _cachedSession = updatedSession;
     await updatedSession.saveToPrefs();
+    // Every held answer was read in the old company's context.
+    RpcMemo.invalidate();
 
     _onSessionUpdated?.call(updatedSession);
   }
@@ -1330,14 +1348,23 @@ class OdooSessionManager {
               timeout: timeout,
             ),
     );
-    if (!_isReadMethod(map['method'])) return live();
+    if (!_isReadMethod(map['method'])) {
+      // A write has just changed something, so nothing held in memory can be
+      // trusted to describe the server any more.
+      RpcMemo.invalidate();
+      return live();
+    }
     final scope = await _cacheScope();
     if (scope == null) return live();
-    return OfflineCache.guard(
-      scope,
-      'kw:${jsonEncode(map)}',
-      live,
-      online: ConnectivityService.instance.online.value,
+    final key = '$scope|kw:${jsonEncode(map)}';
+    return RpcMemo.run(
+      key,
+      () => OfflineCache.guard(
+        scope,
+        'kw:${jsonEncode(map)}',
+        live,
+        online: ConnectivityService.instance.online.value,
+      ),
     );
   }
 
@@ -1407,6 +1434,7 @@ class OdooSessionManager {
 
     // Cached HR data belongs to the person who just left.
     await OfflineCache.clearAll();
+    RpcMemo.invalidate();
     // No reminder of the previous person may keep firing on this phone.
     await KormiNotificationService.instance.clearAll();
 

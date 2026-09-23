@@ -48,6 +48,8 @@
                             <field name="finish_input" readonly="state != 'draft'"/>
                             <field name="wastage_qty" readonly="state != 'draft' or finish_input"/>
                             <field name="wastage_mode" readonly="state != 'draft'"/>
+                            <field name="leftover_count_uom_id" readonly="state != 'draft'" options="{'no_create': True}"
+                                   invisible="finish_input"/>
                             <field name="wastage_product_id" readonly="state != 'draft'" options="{'no_create': True}"
                                    invisible="wastage_mode != 'product'" required="wastage_mode == 'product' and wastage_qty > 0"/>
                             <field name="scrap_value" invisible="state != 'done' or not wastage_qty" groups="stock.group_stock_manager"/>

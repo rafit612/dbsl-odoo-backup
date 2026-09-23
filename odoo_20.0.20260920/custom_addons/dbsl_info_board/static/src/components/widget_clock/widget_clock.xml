@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetClock">
+        <div class="dbsl-clock-glass dbsl-glass">
+            <div class="dbsl-clock-head">
+                <span class="dbsl-clock-label">Clock</span>
+                <i class="oi" data-icon="schedule"/>
+            </div>
+
+            <div class="dbsl-clock-readout">
+                <span class="dbsl-clock-hours" t-out="this.state.hours"/><span
+                      class="dbsl-clock-sep">:</span><span
+                      class="dbsl-clock-minutes" t-out="this.state.minutes"/><span
+                      class="dbsl-clock-sep">:</span><span
+                      class="dbsl-clock-seconds" t-out="this.state.seconds"/><span
+                      class="dbsl-clock-sep dbsl-clock-sep-sm">:</span><span
+                      class="dbsl-clock-hundredths" t-out="this.state.hundredths"/>
+                <span class="dbsl-clock-meridiem" t-out="this.state.meridiem"/>
+            </div>
+
+            <div class="dbsl-clock-date" t-out="this.state.date"/>
+
+            <div class="dbsl-clock-alts">
+                <span t-if="this.showHijri" class="dbsl-clock-alt">
+                    <i class="oi me-1" data-icon="calendar_today"/>
+                    <t t-out="this.hijriDate"/>
+                </span>
+                <span t-if="this.showBangla" class="dbsl-clock-alt">
+                    <i class="oi me-1" data-icon="calendar_today"/>
+                    <t t-out="this.banglaDate"/>
+                </span>
+            </div>
+        </div>
+    </t>
+</templates>

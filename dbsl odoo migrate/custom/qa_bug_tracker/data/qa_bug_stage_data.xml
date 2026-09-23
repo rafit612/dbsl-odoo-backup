@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ══════════════════════════════════════════════════════════════════
+         DEFAULT BUG STAGES — matching the full bug lifecycle
+    ══════════════════════════════════════════════════════════════════ -->
+    <data noupdate="1">
+
+        <record id="bug_stage_new" model="qa.bug.stage">
+            <field name="name">New</field>
+            <field name="sequence">10</field>
+            <field name="fold">False</field>
+            <field name="is_closed">False</field>
+            <field name="description">Newly reported bugs awaiting triage</field>
+            <field name="color">4</field>
+        </record>
+
+        <record id="bug_stage_confirmed" model="qa.bug.stage">
+            <field name="name">Confirmed</field>
+            <field name="sequence">20</field>
+            <field name="fold">False</field>
+            <field name="is_closed">False</field>
+            <field name="description">Bug has been triaged and confirmed as valid</field>
+            <field name="color">9</field>
+        </record>
+
+        <record id="bug_stage_in_progress" model="qa.bug.stage">
+            <field name="name">In Progress</field>
+            <field name="sequence">30</field>
+            <field name="fold">False</field>
+            <field name="is_closed">False</field>
+            <field name="description">Developer is actively working on a fix</field>
+            <field name="color">2</field>
+        </record>
+
+        <record id="bug_stage_fixed" model="qa.bug.stage">
+            <field name="name">Fixed</field>
+            <field name="sequence">40</field>
+            <field name="fold">False</field>
+            <field name="is_closed">False</field>
+            <field name="description">Developer has implemented a fix, awaiting QA review</field>
+            <field name="color">10</field>
+        </record>
+
+        <record id="bug_stage_in_review" model="qa.bug.stage">
+            <field name="name">In Review</field>
+            <field name="sequence">50</field>
+            <field name="fold">False</field>
+            <field name="is_closed">False</field>
+            <field name="description">QA is verifying the fix</field>
+            <field name="color">3</field>
+        </record>
+
+        <record id="bug_stage_verified" model="qa.bug.stage">
+            <field name="name">Verified</field>
+            <field name="sequence">60</field>
+            <field name="fold">False</field>
+            <field name="is_closed">False</field>
+            <field name="description">QA has verified the fix works correctly</field>
+            <field name="color">7</field>
+        </record>
+
+        <record id="bug_stage_closed" model="qa.bug.stage">
+            <field name="name">Closed</field>
+            <field name="sequence">70</field>
+            <field name="fold">True</field>
+            <field name="is_closed">True</field>
+            <field name="description">Bug has been resolved and closed</field>
+            <field name="color">10</field>
+        </record>
+
+        <record id="bug_stage_reopened" model="qa.bug.stage">
+            <field name="name">Reopened</field>
+            <field name="sequence">25</field>
+            <field name="fold">False</field>
+            <field name="is_closed">False</field>
+            <field name="description">Previously closed bug has reappeared</field>
+            <field name="color">1</field>
+        </record>
+
+        <record id="bug_stage_rejected" model="qa.bug.stage">
+            <field name="name">Rejected</field>
+            <field name="sequence">80</field>
+            <field name="fold">True</field>
+            <field name="is_closed">True</field>
+            <field name="description">Bug was invalid, duplicate, or cannot reproduce</field>
+            <field name="color">5</field>
+        </record>
+
+    </data>
+</odoo>

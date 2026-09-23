@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kormi_config_form" model="ir.ui.view">
+        <field name="name">kormi.config.form</field>
+        <field name="model">kormi.config</field>
+        <field name="arch" type="xml">
+            <form string="Kormi HR Configuration">
+                <sheet>
+                    <group>
+                        <group string="Mobile Check-in">
+                            <field name="mobile_checkin_enabled"/>
+                        </group>
+                        <group string="Location">
+                            <field name="geofence_enabled"/>
+                            <field name="office_fence_enabled"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        <strong>Enforce Geofence</strong> refuses a check-in outside a site.
+                        <strong>Show Sites on Map</strong> only marks records inside or outside on the map —
+                        it never refuses anything. They are independent on purpose.
+                    </div>
+                    <group>
+                        <group string="Portal Edits">
+                            <field name="portal_edit_requires_approval"/>
+                        </group>
+                        <group string="Anti-Spoofing">
+                            <field name="block_mock_location"/>
+                            <field name="block_rooted_devices"/>
+                        </group>
+                    </group>
+                    <group string="App Notifications">
+                        <group string="Time Off">
+                            <field name="notify_leave_requests"/>
+                            <field name="notify_leave_decisions"/>
+                        </group>
+                        <group string="Recruitment">
+                            <field name="notify_new_applicants"/>
+                        </group>
+                        <group string="Public Holidays &amp; Mandatory Days">
+                            <field name="notify_holidays"/>
+                            <field name="notify_mandatory_days"/>
+                            <field name="holiday_notify_days_before"/>
+                            <field name="holiday_notify_hour" widget="float_time"/>
+                            <field name="holiday_notify_last_workday"/>
+                            <field name="holiday_last_workday_hour" widget="float_time"
+                                   invisible="not holiday_notify_last_workday"/>
+                            <field name="holiday_popup_days"/>
+                            <field name="holiday_lookahead_days"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        Managers (internal and portal) are told about new time-off requests; only
+                        internal users can approve or refuse from the app. Holiday reminders are
+                        scheduled on the phone in the employee's time zone, so they arrive even when
+                        the app is closed.
+                    </div>
+                    <group string="Push Notifications (your own Firebase project)">
+                        <field name="push_enabled"/>
+                        <group invisible="not push_enabled">
+                            <field name="push_project_id" required="push_enabled"/>
+                            <field name="push_app_id" required="push_enabled"/>
+                            <field name="push_api_key" required="push_enabled"/>
+                            <field name="push_sender_id" required="push_enabled"/>
+                            <field name="push_service_account" password="True"
+                                   required="push_enabled"
+                                   placeholder="Paste the whole service account JSON file here"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="status" invisible="not push_enabled">
+                        <strong>What leaves this server.</strong> With push on, a notification's
+                        title and text, and the Firebase registration token of the phone it is
+                        going to, are sent to Google's Firebase servers so they can deliver it.
+                        They go to <em>your own</em> Firebase project, using the service account
+                        you paste above — never to DOT BD Solutions, and never to any other
+                        company using this app. Nothing else is sent: no employee names, no
+                        attendance, no salary. Turn this off and the app still shows the same
+                        notifications, but only while it is open.
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="push_enabled">
+                        Push is off. Notifications still reach the app, but only while it is
+                        open — it reads them from the in-app feed. To have them arrive with the
+                        app closed, create a Firebase project of your own
+                        (<em>console.firebase.google.com</em>), add an Android app with the
+                        package name <code>com.dotbdsolutions.kormihr</code>, and paste its
+                        values above. Your notifications then travel through your own project,
+                        under your own Google account.
+                    </div>
+                    <group string="What the App Shows">
+                        <group string="Payroll">
+                            <field name="payroll_source"/>
+                        </group>
+                        <group string="Other Screens">
+                            <field name="show_timesheets"/>
+                            <field name="show_leave_balance"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status">
+                        Odoo's own payroll is Enterprise only. On Community the ZKTeco /
+                        Hikvision suites bring <strong>Dot BD payroll</strong>, and the app
+                        shows whichever one this database has. Timesheets appear only when
+                        the Timesheets app is installed.
+                    </div>
+                    <group string="Mobile Tokens">
+                        <field name="token_lifetime_days"/>
+                        <field name="max_devices_per_user"/>
+                        <field name="require_login_with_token"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kormi_config" model="ir.actions.act_window">
+        <field name="name">Configuration</field>
+        <field name="res_model">kormi.config</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'create': False}</field>
+    </record>
+</odoo>

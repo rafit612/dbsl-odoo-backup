@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Payment Refund Tree View -->
+    <record id="view_installment_payment_refund_tree" model="ir.ui.view">
+        <field name="name">installment.payment.refund.tree</field>
+        <field name="model">installment.payment.refund</field>
+        <field name="arch" type="xml">
+            <list string="Payment Refunds" decoration-success="state=='confirmed'" decoration-info="state=='draft'">
+                <field name="name"/>
+                <field name="receipt_id"/>
+                <field name="schedule_id"/>
+                <field name="partner_id"/>
+                <field name="refund_date"/>
+                <field name="amount" widget="monetary"/>
+                <field name="state" widget="badge" decoration-success="state=='confirmed'" decoration-info="state=='draft'"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Payment Refund Form View -->
+    <record id="view_installment_payment_refund_form" model="ir.ui.view">
+        <field name="name">installment.payment.refund.form</field>
+        <field name="model">installment.payment.refund</field>
+        <field name="arch" type="xml">
+            <form string="Payment Refund">
+                <header>
+                    <button name="action_confirm" string="Confirm Refund" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="receipt_id"/>
+                            <field name="schedule_id"/>
+                            <field name="partner_id"/>
+                        </group>
+                        <group>
+                            <field name="refund_date"/>
+                            <field name="amount" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Reason">
+                        <field name="reason" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Payment Refund Action -->
+    <record id="action_installment_payment_refund" model="ir.actions.act_window">
+        <field name="name">Payment Refunds</field>
+        <field name="res_model">installment.payment.refund</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No refunds yet
+            </p>
+            <p>
+                Refunds are created when payment receipts are refunded.
+            </p>
+        </field>
+    </record>
+</odoo>

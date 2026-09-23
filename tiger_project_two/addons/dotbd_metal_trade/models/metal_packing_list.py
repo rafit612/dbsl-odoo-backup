@@ -1,0 +1,183 @@
+from odoo import Command, api, fields, models
+from odoo.exceptions import UserError
+
+from .metal_access import require_feature
+from .product import _fmt
+
+
+class MetalPackingList(models.Model):
+    """The supplier's packing list, received coil by coil against the LC (client 2026-09-21).
+
+    The day before delivery the supplier sends the list of coils with their label numbers. At the gate the store
+    finds the LC, picks the product by its short code, types the label and the B/L and receives that one coil.
+    When every coil of a purchase order is in, the receipt is validated.
+    """
+    _name = 'metal.packing.list'
+    _description = 'Packing List'
+    _inherit = ['mail.thread']
+    _order = 'date desc, id desc'
+    _check_company_auto = True
+
+    name = fields.Char('Packing List No.', required=True, tracking=True)
+    date = fields.Date(default=fields.Date.context_today, required=True)
+    company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
+    lc_id = fields.Many2one('metal.lc', 'Letter of Credit', required=True, check_company=True, tracking=True)
+    shipment_id = fields.Many2one('metal.lc.shipment', 'Shipment', domain="[('lc_id', '=', lc_id)]",
+                                  check_company=True)
+    partner_id = fields.Many2one(related='lc_id.partner_id', string='Supplier')
+    bl_number = fields.Char('B/L No.', help="Copied to every coil received from this list unless a line has its own.")
+    line_ids = fields.One2many('metal.packing.list.line', 'packing_id', 'Coils', copy=True)
+    state = fields.Selection([('draft', 'To Receive'), ('partial', 'Partly Received'), ('done', 'Received')],
+                             compute='_compute_state', store=True)
+    received_count = fields.Integer(compute='_compute_totals')
+    total_count = fields.Integer(compute='_compute_totals')
+    net_weight = fields.Float('Net Weight', digits='Product Unit', compute='_compute_totals')
+    received_weight = fields.Float('Received Weight', digits='Product Unit', compute='_compute_totals')
+
+    _name_company_uniq = models.Constraint('unique(name, company_id)', 'This packing list number already exists.')
+
+    @api.depends('line_ids.state')
+    def _compute_state(self):
+        for packing in self:
+            states = set(packing.line_ids.mapped('state'))
+            packing.state = 'done' if states == {'received'} else ('partial' if 'received' in states else 'draft')
+
+    @api.depends('line_ids.state', 'line_ids.net_weight')
+    def _compute_totals(self):
+        for packing in self:
+            received = packing.line_ids.filtered(lambda l: l.state == 'received')
+            packing.total_count = len(packing.line_ids)
+            packing.received_count = len(received)
+            packing.net_weight = sum(packing.line_ids.mapped('net_weight'))
+            packing.received_weight = sum(received.mapped('net_weight'))
+
+    @api.onchange('lc_id')
+    def _onchange_lc_id(self):
+        if self.lc_id and not self.shipment_id and len(self.lc_id.shipment_ids) == 1:
+            self.shipment_id = self.lc_id.shipment_ids
+
+
+class MetalPackingListLine(models.Model):
+    """One coil of the packing list, exactly the columns the supplier sends."""
+    _name = 'metal.packing.list.line'
+    _description = 'Packing List Coil'
+    _order = 'packing_id, sequence, id'
+    _check_company_auto = True
+
+    packing_id = fields.Many2one('metal.packing.list', required=True, ondelete='cascade', index=True)
+    company_id = fields.Many2one(related='packing_id.company_id', store=True)
+    lc_id = fields.Many2one(related='packing_id.lc_id', store=True)
+    sequence = fields.Integer('No.', default=10)
+    product_id = fields.Many2one('product.product', 'Product', check_company=True,
+                                 domain="[('is_storable', '=', True)]",
+                                 help="Search by name or short code.")
+    product_code = fields.Char(related='product_id.default_code', string='Short Code')
+    purchase_line_id = fields.Many2one(
+        'purchase.order.line', 'Purchase Line', check_company=True,
+        domain="[('order_id.mt_lc_id', '=', lc_id), ('product_id', '=', product_id)]")
+    purchase_order_id = fields.Many2one(related='purchase_line_id.order_id', store=True, string='Purchase Order')
+    surface = fields.Char('Surface')
+    size = fields.Char('Size', help="As printed on the list, e.g. 3.30*1245*COIL.")
+    thickness_width = fields.Char('T×W')
+    approx_kg = fields.Float('≈ kg', digits='Product Unit')
+    net_weight = fields.Float('N.W (kg)', digits='Product Unit', required=True)
+    gross_weight = fields.Float('G.W (kg)', digits='Product Unit')
+    bl_net_weight = fields.Float('B/L N.W', digits='Product Unit')
+    bl_gross_weight = fields.Float('B/L G.W', digits='Product Unit')
+    container = fields.Char('Container')
+    label_no = fields.Char('Label No.', help="The label stuck on the coil; it becomes the coil's own lot.")
+    bl_number = fields.Char('B/L No.')
+    state = fields.Selection([('pending', 'To Receive'), ('received', 'Received')], default='pending', required=True)
+    move_line_id = fields.Many2one('stock.move.line', 'Receipt Line', readonly=True, copy=False)
+    lot_id = fields.Many2one('stock.lot', 'Coil Lot', readonly=True, copy=False)
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        if self.product_id and self.packing_id.lc_id:
+            line = self.env['purchase.order.line'].search([
+                ('order_id.mt_lc_id', '=', self.packing_id.lc_id.id), ('product_id', '=', self.product_id.id),
+                ('order_id.state', 'in', ('purchase', 'done'))], limit=1)
+            self.purchase_line_id = line
+
+    def _mt_receipt_move(self):
+        """The still-open receipt move of this coil's purchase line."""
+        self.ensure_one()
+        return self.purchase_line_id.move_ids.filtered(
+            lambda m: m.state not in ('done', 'cancel') and m.picking_id.picking_type_code == 'incoming')[:1]
+
+    def action_receive(self):
+        """Receive this one coil: its label becomes its lot, its net weight the received quantity."""
+        require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
+        for line in self:
+            if line.state == 'received':
+                continue
+            if not line.product_id or not line.purchase_line_id:
+                raise UserError(self.env._("Choose the product of coil No. %s first.", line.sequence))
+            if not line.label_no:
+                raise UserError(self.env._("Type the label number of coil No. %s.", line.sequence))
+            move = line._mt_receipt_move()
+            if not move:
+                raise UserError(self.env._(
+                    "No open receipt for %(product)s on %(order)s — it may be received already.",
+                    product=line.product_id.display_name, order=line.purchase_order_id.name))
+            # the label may already be a lot, or waiting on a receipt that is not validated yet
+            existing = self.env['stock.lot'].search([
+                ('name', '=', line.label_no), ('product_id', '=', line.product_id.id),
+                ('company_id', 'in', (False, line.company_id.id))], limit=1)
+            pending = self.env['stock.move.line'].search([
+                ('lot_name', '=', line.label_no), ('product_id', '=', line.product_id.id),
+                ('state', 'not in', ('done', 'cancel'))], limit=1)
+            if existing or pending:
+                raise UserError(self.env._(
+                    "Label %(label)s is already used by another coil of %(product)s. Every coil keeps its own label.",
+                    label=line.label_no, product=line.product_id.display_name))
+            # the receipt was prepared with one line for the whole quantity; the first coil replaces it
+            placeholders = move.move_line_ids.filtered(lambda ml: not ml.mt_packing_line_id and ml.state != 'done')
+            placeholders.unlink()
+            picking = move.picking_id
+            form = line.product_id.product_tmpl_id.mt_form_ids.filtered('mt_track_single')[:1] \
+                or line.product_id.product_tmpl_id.mt_form_ids[:1]
+            move_line = self.env['stock.move.line'].create({
+                'move_id': move.id, 'picking_id': picking.id, 'product_id': line.product_id.id,
+                'product_uom_id': move.product_uom.id, 'quantity': line.net_weight,
+                'location_id': move.location_id.id, 'location_dest_id': move.location_dest_id.id,
+                'lot_name': line.label_no, 'mt_count_qty': 1, 'mt_count_uom_id': form.count_uom_id.id,
+                'mt_packing_line_id': line.id, 'picked': True,
+            })
+            if line.packing_id.shipment_id and not picking.mt_shipment_id:
+                picking.mt_shipment_id = line.packing_id.shipment_id
+            line.write({'state': 'received', 'move_line_id': move_line.id,
+                        'bl_number': line.bl_number or line.packing_id.bl_number})
+            picking.message_post(body=self.env._(
+                'Coil %(label)s received from packing list %(packing)s: %(weight)s %(unit)s (B/L %(bl)s).',
+                label=line.label_no, packing=line.packing_id.name, weight=_fmt(line.net_weight),
+                unit=line.product_id.uom_id.name, bl=line.bl_number or '-'))
+            line._mt_validate_when_complete(picking)
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'type': 'success', 'sticky': False, 'title': self.env._('Coil received'),
+                       'message': ', '.join(self.mapped('label_no')),
+                       'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
+        }
+
+    def _mt_validate_when_complete(self, picking):
+        """Every coil of the purchase order is in: validate the receipt."""
+        coils = self.search([('purchase_order_id', '=', self.purchase_order_id.id)])
+        if coils.filtered(lambda l: l.state != 'received'):
+            return
+        result = picking.with_context(skip_backorder=True, mt_lot_asked=True, skip_sms=True).button_validate()
+        if isinstance(result, dict) and result.get('res_model') == 'stock.backorder.confirmation':
+            self.env['stock.backorder.confirmation'].with_context(result['context']).create({}).process()
+        picking.message_post(body=self.env._('Every coil of %s is received: receipt validated.',
+                                             self.purchase_order_id.name))
+        for line in coils:
+            line.lot_id = line.move_line_id.lot_id
+            if line.lot_id and line.packing_id.shipment_id and not line.lot_id.mt_shipment_id:
+                line.lot_id.mt_shipment_id = line.packing_id.shipment_id
+
+
+class StockMoveLine(models.Model):
+    _inherit = 'stock.move.line'
+
+    mt_packing_line_id = fields.Many2one('metal.packing.list.line', 'Packing List Coil', index='btree_not_null',
+                                         copy=False)

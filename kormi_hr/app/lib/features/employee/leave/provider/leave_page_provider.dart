@@ -1,4 +1,5 @@
 import 'package:kormi_hr/core/services/connectivity_service.dart';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'package:kormi_hr/core/offline/offline_queue.dart';
 import 'dart:io';
 import 'dart:convert';
@@ -343,10 +344,30 @@ class LeavePageProvider extends ChangeNotifier {
 
   /// Refreshes the user's time-off records.
   Future<void> refreshMyTimeOff() async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     await fetchMyTimeOff(isRefresh: true);
   }
 
-  /// Fetches the user's time-off request history from the server.
+  /// True while a further page is on its way, so the list can show a spinner
+  /// at the bottom rather than replacing what is already on screen.
+  bool _isLoadingMoreTimeOff = false;
+  bool get isLoadingMoreTimeOff => _isLoadingMoreTimeOff;
+
+  /// False once the server has run out of older requests.
+  bool _hasMoreTimeOff = true;
+  bool get hasMoreTimeOff => _hasMoreTimeOff;
+
+  List<dynamic> _myTimeOffDomain(int? userId) => [
+    ['user_id', '=', userId],
+  ];
+
+  /// Fetches the first page of the user's time-off history, newest first.
+  /// Older requests arrive through [loadMoreMyTimeOff] as the list is
+  /// scrolled — a person with years of service has hundreds of them, and
+  /// waiting for all of them before drawing the first is what made this
+  /// screen slow to open.
   Future<void> fetchMyTimeOff({bool isRefresh = false}) async {
     final session = await OdooSessionManager.getCurrentSession();
     final userId = session?.userId.toInt();
@@ -354,20 +375,43 @@ class LeavePageProvider extends ChangeNotifier {
       _isLoading = true;
       notifyListeners();
 
-      final data = await ManagerCalendarService.fetchLeaveTimeOffDetails(
-        domain: [
-          ['user_id', '=', userId],
-        ],
+      final page = await ManagerCalendarService.fetchLeaveTimeOffPage(
+        domain: _myTimeOffDomain(userId),
       );
 
       _timeOffList
         ..clear()
-        ..addAll(data);
+        ..addAll(page.rows);
+      _hasMoreTimeOff = page.hasMore;
     } catch (_) {
       _timeOffList.clear();
+      _hasMoreTimeOff = false;
     } finally {
       _isLoading = false;
       _isInitialLoadDone = true;
+      notifyListeners();
+    }
+  }
+
+  /// Appends the next page. Safe to call on every scroll notification: it
+  /// returns at once while a page is already in flight or the list is whole.
+  Future<void> loadMoreMyTimeOff() async {
+    if (_isLoadingMoreTimeOff || !_hasMoreTimeOff || _isLoading) return;
+    _isLoadingMoreTimeOff = true;
+    notifyListeners();
+    try {
+      final session = await OdooSessionManager.getCurrentSession();
+      final page = await ManagerCalendarService.fetchLeaveTimeOffPage(
+        domain: _myTimeOffDomain(session?.userId.toInt()),
+        offset: _timeOffList.length,
+      );
+      _timeOffList.addAll(page.rows);
+      _hasMoreTimeOff = page.hasMore;
+    } catch (_) {
+      // Keep what is already on screen; the next scroll tries again.
+      _hasMoreTimeOff = false;
+    } finally {
+      _isLoadingMoreTimeOff = false;
       notifyListeners();
     }
   }

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    hr.employee form — merged from both source modules.
+
+    The two source views put a single vendor's enrolment block on the
+    "Biometric Data" page. Here both blocks are present and each is gated on
+    has_zk_device / has_hikvision_device (computed in models/hr_employee.py),
+    so a single-vendor site sees exactly what it saw before the merge, and a
+    mixed-hardware site sees both. Same approach as the Phase 5 device form:
+    identical content merged into one group, genuinely different content
+    (ADMS fingerprint enrolment vs ISAPI face/card/fingerprint) kept as two
+    vendor-gated groups rather than one group with per-field branches.
+-->
+<odoo>
+    <!--    Inherited hr employee for adding new field and smart button-->
+    <record id="view_employee_form" model="ir.ui.view">
+        <field name="name">hr.employee.view.form.inherit.biometric.attendance</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <!-- In Odoo 19, employee_type moved to hr.version (Payroll tab).
+                 Place device_id_num in the Settings → Attendance/POS group
+                 next to PIN and barcode, where biometric IDs logically belong. -->
+            <xpath expr="//group[@name='identification_group']"
+                   position="inside">
+                <field name="device_id_num"/>
+                <field name="dotbd_shift_template_id"/>
+            </xpath>
+
+            <!-- Add Biometric Information Section -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Biometric Data" name="biometric_data">
+                    <!-- Technical vendor-presence flags, needed by the
+                         invisible= expressions below. -->
+                    <field name="has_zk_device" invisible="1"/>
+                    <field name="has_hikvision_device" invisible="1"/>
+                    <group>
+                        <group string="Device Registration">
+                            <field name="device_id_num" string="Device User ID"/>
+                            <div colspan="2">
+                                <p class="text-muted">
+                                    <i class="oi" data-icon="info" title="Info circle" aria-label="Info circle"/> This is the unique ID used by biometric devices to identify this employee
+                                    (the ZKTeco PIN, or the Hikvision employeeNo).
+                                    Must be set before syncing to device or enrolling fingerprint.
+                                </p>
+                            </div>
+                        </group>
+                        <!-- ZKTeco: templates are stored in Odoo, enrolment
+                             is queued as an ADMS command. -->
+                        <group string="Fingerprint Templates (ZKTeco)"
+                               invisible="not has_zk_device">
+                            <field name="fp_template_count" string="Stored Templates"/>
+                            <button name="action_view_fp_templates"
+                                    string="View Templates"
+                                    type="object"
+                                    class="btn-secondary"
+                                    icon="format_list_bulleted"/>
+                            <button name="action_sync_to_zk_device"
+                                    string="Create/Sync User on Device"
+                                    type="object"
+                                    class="btn-secondary"
+                                    icon="person_add"
+                                    help="Queue this employee's PIN and name to be created (or updated) on their ZKTeco ADMS device(s) — do this before enrolling a fingerprint if this employee is not on the device yet"/>
+                            <button name="action_enroll_fingerprint"
+                                    string="Enroll Fingerprint (ADMS)"
+                                    type="object"
+                                    class="btn-primary"
+                                    icon="pan_tool_alt"
+                                    help="Trigger fingerprint enrollment on a ZKTeco ADMS-connected device"/>
+                        </group>
+                    </group>
+
+                    <!-- Hikvision: nothing is stored in Odoo — the device
+                         holds the face/card/fingerprint data, so this block
+                         is all actions and no counters. -->
+                    <group invisible="not has_hikvision_device">
+                        <group string="Enrol on Hikvision Device">
+                            <button name="action_upload_face_to_device"
+                                    string="Upload Face Photo"
+                                    type="object"
+                                    class="btn-primary"
+                                    icon="account_circle"
+                                    help="Sends this employee's photo (image_1920) to the device as their face template"/>
+                            <button name="action_capture_fingerprint_isapi"
+                                    string="Capture Fingerprint Now"
+                                    type="object"
+                                    class="btn-primary"
+                                    icon="pan_tool_alt"
+                                    help="Employee must place a finger on the device reader while this runs"/>
+                            <button name="action_enroll_card"
+                                    string="Enrol Card"
+                                    type="object"
+                                    class="btn-secondary"
+                                    icon="credit_card"
+                                    help="Attach an RFID card number to this employee's device user"/>
+                            <div class="text-muted mb-2" colspan="2" style="font-size:0.85em;">
+                                These three call the device directly over
+                                ISAPI (Direct or Hybrid connection mode only)
+                                — they need Device User ID set above, and for
+                                Face, a photo on this employee's profile.
+                            </div>
+                        </group>
+                    </group>
+
+                    <!-- Enrollment workflow guide — ZKTeco -->
+                    <div class="alert alert-info" role="alert" style="margin: 16px;"
+                         invisible="not has_zk_device">
+                        <h5><i class="oi" data-icon="pan_tool_alt" title="Hand pointer o" aria-label="Hand pointer o"/> Fingerprint Enrollment Workflow (ZKTeco / ADMS)</h5>
+                        <ol style="margin-bottom: 0;">
+                            <li><strong>Set Device User ID</strong> above (e.g., 1, 2, 3...)</li>
+                            <li>Click <strong>"Create/Sync User on Device"</strong> above to push just this
+                                employee, or go to <strong>Biometric Device → Sync Users</strong> to
+                                push everyone at once</li>
+                            <li>Click <strong>"Enroll Fingerprint (ADMS)"</strong> button above → select device and finger</li>
+                            <li>Employee places finger on device sensor <strong>3 times</strong></li>
+                            <li>Template is automatically saved back to Odoo ✅</li>
+                        </ol>
+                    </div>
+
+                    <!-- Enrollment workflow guide — Hikvision -->
+                    <div class="alert alert-info" role="alert" style="margin: 16px;"
+                         invisible="not has_hikvision_device">
+                        <h5><i class="oi" data-icon="pan_tool_alt" title="Hand pointer o" aria-label="Hand pointer o"/> Enrolment Workflow (Hikvision / ISAPI)</h5>
+                        <ol style="margin-bottom: 0;">
+                            <li><strong>Set Device User ID</strong> above (e.g., 1, 2, 3...) — matching the ID you'll use on the device</li>
+                            <li>Add a real photo to this employee's profile, then click <strong>Upload Face Photo</strong> — you'll be shown the exact photo to confirm before it's sent</li>
+                            <li>Click <strong>Capture Fingerprint Now</strong> and have the employee place a finger on the device reader while it runs</li>
+                            <li>Click <strong>Enrol Card</strong> to attach an RFID card number, if the site uses cards</li>
+                        </ol>
+                    </div>
+
+                    <group>
+                        <group string="Quick Actions">
+                            <button name="%(dotbd_hr_zkteco_hikvision.action_biometric_device_details)d"
+                                    string="View Biometric Devices"
+                                    type="action"
+                                    class="btn-primary"
+                                    icon="monitor"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+
+            <!-- Plan 1: Roster smart button -->
+            <div name="button_box" position="inside">
+                <button name="action_view_dotbd_roster" type="object"
+                        class="oe_stat_button" icon="calendar_today">
+                    <field name="dotbd_roster_count" widget="statinfo" string="Roster"/>
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <!--Smart button in hr.employee.public to show the late check in records - Temporarily disabled
+    <record id="hr_employee_public_view_form" model="ir.ui.view">
+        <field name="name">hr.employee.public.view.form.inherit.biometric.attendance</field>
+        <field name="model">hr.employee.public</field>
+        <field name="inherit_id" ref="hr.hr_employee_public_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_to_open_late_check_in_records"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="schedule">
+                    <field name="late_check_in_count" widget="statinfo" string="Late Check-In"/>
+                </button>
+            </div>
+        </field>
+    </record>
+    -->
+</odoo>

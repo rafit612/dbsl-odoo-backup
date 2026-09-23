@@ -1,0 +1,92 @@
+/* Steadfast DBSL Frontend Styles */
+
+.steadfast-tracking-container {
+    padding: 20px;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.steadfast-tracking-form {
+    background: #f8f9fa;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 30px;
+}
+
+.steadfast-tracking-results {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.steadfast-status-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.steadfast-status-delivered {
+    background: #d4edda;
+    color: #155724;
+}
+
+.steadfast-status-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.steadfast-status-cancelled {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.steadfast-tracking-timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.steadfast-tracking-timeline::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+
+.steadfast-timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.steadfast-timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -25px;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #007bff;
+}
+
+.pathao-tracking-container,
+.redx-tracking-container {
+    padding: 20px;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.pathao-tracking-form,
+.redx-tracking-form {
+    background: #f8f9fa;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 30px;
+}

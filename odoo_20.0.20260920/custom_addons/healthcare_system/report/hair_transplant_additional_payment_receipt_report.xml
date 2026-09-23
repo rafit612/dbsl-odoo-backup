@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Hair Transplant Additional Payment Receipt Report
+LOCATION: healthcare_system/report/hair_transplant_additional_payment_receipt_report.xml
+-->
+<odoo>
+    <data>
+
+        <!-- Hair Transplant Additional Payment Receipt Report Action -->
+        <record id="action_report_hair_transplant_additional_payment_receipt" model="ir.actions.report">
+            <field name="name">Hair Transplant Additional Payment Receipt</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.hair_transplant_additional_payment_receipt_template</field>
+            <field name="binding_model_id" ref="model_hospital_service_booking"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Hair Transplant Additional Payment Receipt Template -->
+        <template id="hair_transplant_additional_payment_receipt_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="booking">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+
+                            <!-- Header -->
+                            <div class="row">
+                                <div class="col-12 text-center">
+                                    <h2 style="color: #2c5aa0;">HAIR TRANSPLANT ADDITIONAL PAYMENT RECEIPT</h2>
+                                    <p class="text-muted">Booking Reference: <span t-field="booking.name"/></p>
+                                    <div class="alert alert-success">
+                                        <strong>✅ Additional Grafts Payment Completed!</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Customer Information -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <strong>Patient Information:</strong><br/>
+                                    <span t-field="booking.patient_id.name"/><br/>
+                                    <span t-if="booking.patient_id.contact_number">Mobile: <span t-field="booking.patient_id.contact_number"/><br/></span>
+                                    <span t-if="booking.patient_id.patient_id">Patient ID: <span t-field="booking.patient_id.patient_id"/><br/></span>
+                                </div>
+                                <div class="col-6">
+                                    <strong>Additional Payment Information:</strong><br/>
+                                    Original Booking Date: <span t-field="booking.booking_date"/><br/>
+                                    Additional Payment Date: <span t-field="booking.additional_payment_date"/><br/>
+                                    Payment Method: <strong><span t-field="booking.additional_payment_method"/></strong><br/>
+                                    Procedure Type: <strong style="color: #2c5aa0;"><span t-field="booking.service_package_id.category"/></strong>
+                                </div>
+                            </div>
+
+                            <!-- Original Hair Transplant Information -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <strong>🧑‍⚕️ Original Hair Transplant Session Details:</strong><br/>
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Hair Transplant Procedure</th>
+                                                <th>Original Grafts</th>
+                                                <th>Additional Grafts</th>
+                                                <th>Total Grafts</th>
+                                                <th>Price per Graft</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><strong><span t-field="booking.service_name"/></strong></td>
+                                                <td class="text-center"><span t-field="booking.total_grafts"/> grafts</td>
+                                                <td class="text-center" style="background-color: #fff3cd;"><strong><span t-field="booking.additional_grafts"/> grafts</strong></td>
+                                                <td class="text-center"><strong><span t-esc="booking.total_grafts + booking.additional_grafts"/> grafts</strong></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-field="booking.actual_selling_price_per_graft" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Additional Grafts Breakdown -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="alert alert-warning">
+                                        <strong>📊 Additional Grafts Payment Breakdown:</strong><br/>
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <strong>Additional Grafts Required:</strong> <span t-field="booking.additional_grafts"/> grafts<br/>
+                                                <strong>Price Per Additional Graft:</strong> <span t-esc="o.currency_id.symbol"/><span t-field="booking.additional_grafts_price_per_graft" t-options="{'widget': 'float', 'precision': 2}"/><br/>
+                                                <strong>Payment Method:</strong> <span t-field="booking.additional_payment_method"/>
+                                            </div>
+                                            <div class="col-6">
+                                                <div style="background-color: #d1ecf1; border: 2px solid #bee5eb; padding: 15px; border-radius: 8px;">
+                                                    <strong>💰 Additional Payment Amount:</strong><br/>
+                                                    <h3 style="color: #0c5460; margin: 5px 0;"><span t-esc="o.currency_id.symbol"/><span t-field="booking.additional_grafts_total_amount" t-options="{'widget': 'float', 'precision': 2}"/></h3>
+                                                    <small><span t-field="booking.additional_grafts"/> grafts × <span t-esc="o.currency_id.symbol"/><span t-field="booking.additional_grafts_price_per_graft" t-options="{'widget': 'float', 'precision': 2}"/></small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <t t-if="booking.additional_payment_notes">
+                                            <hr style="margin: 10px 0;"/>
+                                            <strong>📝 Additional Notes:</strong> <span t-field="booking.additional_payment_notes"/>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Payment Summary -->
+                            <div class="row mt-4">
+                                <div class="col-8">
+                                    <!-- Payment Summary Information -->
+                                    <div class="alert alert-info">
+                                        <strong>💳 Payment Summary:</strong><br/>
+                                        <strong>Original Hair Transplant:</strong><br/>
+                                        • Original Grafts: <span t-field="booking.total_grafts"/> grafts<br/>
+                                        • Original Session Price: <span t-esc="o.currency_id.symbol"/><span t-field="booking.final_price" t-options="{'widget': 'float', 'precision': 2}"/><br/>
+
+                                        <hr style="margin: 10px 0;"/>
+                                        <strong style="color: #0c5460;">Additional Payment Today:</strong><br/>
+                                        • Additional Grafts: <span t-field="booking.additional_grafts"/> grafts<br/>
+                                        • Additional Amount: <strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.additional_grafts_total_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong><br/>
+                                        • Payment Date: <span t-field="booking.additional_payment_date"/><br/>
+                                        • Payment Method: <span t-field="booking.additional_payment_method"/>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <table class="table table-sm table-bordered">
+                                        <tr class="table-light">
+                                            <td><strong>Original Session Price:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="booking.final_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                        </tr>
+                                        <tr class="table-warning">
+                                            <td><strong>Additional Grafts (<span t-field="booking.additional_grafts"/>):</strong></td>
+                                            <td class="text-right"><strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.additional_grafts_total_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                        <tr class="table-success">
+                                            <td><strong>Total Hair Transplant Cost:</strong></td>
+                                            <td class="text-right"><strong style="font-size: 1.1em;"><span t-esc="o.currency_id.symbol"/><span t-esc="booking.final_price + booking.additional_grafts_total_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                        </tr>
+                                        <tr class="table-primary">
+                                            <td><strong>Additional Payment Status:</strong></td>
+                                            <td class="text-right"><span class="badge badge-success">✅ PAID</span></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Final Summary -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="alert alert-success">
+                                        <strong>🎉 Payment Complete Summary:</strong><br/>
+                                        <div class="row">
+                                            <div class="col-4 text-center">
+                                                <div style="padding: 15px; border: 2px solid #28a745; border-radius: 8px; background-color: #d4edda;">
+                                                    <h5 style="color: #28a745;">✅ Additional Payment</h5>
+                                                    <p style="margin: 0;"><strong><span t-esc="o.currency_id.symbol"/><span t-field="booking.additional_grafts_total_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></p>
+                                                    <small>Successfully Paid</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-4 text-center">
+                                                <div style="padding: 15px; border: 2px solid #2c5aa0; border-radius: 8px; background-color: #e8f4fd;">
+                                                    <h5 style="color: #2c5aa0;">🧑‍⚕️ Total Grafts</h5>
+                                                    <p style="margin: 0;"><strong><span t-esc="booking.total_grafts + booking.additional_grafts"/> grafts</strong></p>
+                                                    <small>Original + Additional</small>
+                                                </div>
+                                            </div>
+                                            <div class="col-4 text-center">
+                                                <div style="padding: 15px; border: 2px solid #fd7e14; border-radius: 8px; background-color: #fff3cd;">
+                                                    <h5 style="color: #fd7e14;">💰 Grand Total</h5>
+                                                    <p style="margin: 0;"><strong><span t-esc="o.currency_id.symbol"/><span t-esc="booking.final_price + booking.additional_grafts_total_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></p>
+                                                    <small>All Payments</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Terms and Conditions -->
+                            <div class="row mt-4" t-if="booking.service_package_id.terms_conditions">
+                                <div class="col-12">
+                                    <strong>Terms &amp; Conditions:</strong><br/>
+                                    <small><span t-field="booking.service_package_id.terms_conditions"/></small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

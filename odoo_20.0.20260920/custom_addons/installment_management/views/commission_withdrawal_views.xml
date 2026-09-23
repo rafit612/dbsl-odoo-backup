@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Commission Withdrawal Form View -->
+    <record id="view_commission_withdrawal_form" model="ir.ui.view">
+        <field name="name">commission.withdrawal.form</field>
+        <field name="model">commission.withdrawal</field>
+        <field name="arch" type="xml">
+            <form string="Commission Withdrawal" class="o_form_dbsl_modern">
+                <header>
+                    <button name="action_submit" string="Submit" type="object"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object"
+                            class="btn-success" invisible="state != 'submitted'"
+                            groups="installment_management.group_installment_manager"/>
+                    <button name="action_reject" string="Reject" type="object"
+                            invisible="state != 'submitted'"
+                            groups="installment_management.group_installment_manager"/>
+                    <button name="action_create_invoice" string="Create Invoice" type="object"
+                            class="btn-primary" invisible="state != 'approved' or invoice_id"
+                            groups="installment_management.group_installment_manager"/>
+                    <button name="action_mark_paid" string="Mark as Paid" type="object"
+                            class="btn-success" invisible="state != 'approved' or not invoice_id"
+                            groups="installment_management.group_installment_manager"/>
+                    <button name="action_view_invoice" string="View Invoice" type="object"
+                            class="btn-info" invisible="not invoice_id or state not in ['approved', 'in_payment']"
+                            groups="installment_management.group_installment_manager"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state not in ['draft', 'submitted']"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state not in ['rejected', 'cancelled']"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoice" type="object"
+                                class="oe_stat_button" icon="description"
+                                invisible="not invoice_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Invoice</span>
+                            </div>
+                        </button>
+                        <button name="action_view_commission_records" type="object"
+                                class="oe_stat_button" icon="payments"
+                                invisible="not commission_record_ids">
+                            <field name="commission_count" widget="statinfo" string="Commissions"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Employee Information">
+                            <field name="employee_id"/>
+                            <field name="department_id"/>
+                            <field name="job_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group string="Withdrawal Type">
+                            <field name="withdrawal_type" widget="radio"/>
+                        </group>
+                    </group>
+
+                    <group string="Commission Balance">
+                        <group>
+                            <field name="total_commission_earned" readonly="1"/>
+                            <field name="total_commission_deducted" readonly="1"/>
+                            <field name="total_commission_withdrawn" readonly="1"/>
+                            <field name="available_balance" readonly="1" class="oe_subtotal_footer_separator"/>
+                        </group>
+                        <group>
+                            <field name="withdrawal_amount" class="oe_subtotal_footer_separator"/>
+                            <field name="currency_id" invisible="1"/>
+                            <div class="text-muted" colspan="2">
+                                Available balance and Withdrawal Amount are NET, after the company's
+                                commission deduction. See linked Commission Records for the per-record
+                                deduction breakdown.
+                            </div>
+                        </group>
+                    </group>
+
+                    <group string="Payment Details" invisible="state not in ['approved', 'in_payment', 'paid']">
+                        <group>
+                            <field name="payment_method"/>
+                            <field name="payment_date"/>
+                            <field name="payment_reference"/>
+                        </group>
+                        <group>
+                            <field name="bank_account_id"/>
+                            <field name="bank_name"/>
+                            <field name="account_number"/>
+                        </group>
+                    </group>
+
+                    <group string="Approval Information" invisible="state in ['draft', 'submitted']">
+                        <group>
+                            <field name="approved_by"/>
+                            <field name="approved_date"/>
+                        </group>
+                        <group>
+                            <field name="invoice_id"/>
+                            <field name="invoice_state"/>
+                            <field name="invoice_payment_state"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <field name="notes" placeholder="Additional notes..."/>
+                    </group>
+
+                    <group string="Rejection Reason" invisible="state != 'rejected'">
+                        <field name="rejection_reason" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Commission Withdrawal List View -->
+    <record id="view_commission_withdrawal_tree" model="ir.ui.view">
+        <field name="name">commission.withdrawal.tree</field>
+        <field name="model">commission.withdrawal</field>
+        <field name="arch" type="xml">
+            <list string="Commission Withdrawals" class="o_list_dbsl_modern"
+                  decoration-success="state == 'paid'"
+                  decoration-primary="state == 'in_payment'"
+                  decoration-info="state == 'approved'"
+                  decoration-warning="state == 'submitted'"
+                  decoration-danger="state == 'rejected'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="employee_id"/>
+                <field name="withdrawal_type"/>
+                <field name="withdrawal_amount" sum="Total"/>
+                <field name="payment_method"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Commission Withdrawal Search View -->
+    <record id="view_commission_withdrawal_search" model="ir.ui.view">
+        <field name="name">commission.withdrawal.search</field>
+        <field name="model">commission.withdrawal</field>
+        <field name="arch" type="xml">
+            <search string="Search Commission Withdrawals">
+                <field name="name"/>
+                <field name="employee_id"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="submitted" string="Submitted" domain="[('state', '=', 'submitted')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="in_payment" string="In Payment" domain="[('state', '=', 'in_payment')]"/>
+                <filter name="paid" string="Paid" domain="[('state', '=', 'paid')]"/>
+                <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <filter name="partial" string="Partial" domain="[('withdrawal_type', '=', 'partial')]"/>
+                <filter name="full" string="Full" domain="[('withdrawal_type', '=', 'full')]"/>
+                <separator/>
+                <group>
+                    <filter name="group_by_employee" string="Employee" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_by_type" string="Withdrawal Type" context="{'group_by': 'withdrawal_type'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_by_date" string="Date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Commission Withdrawal Action -->
+    <record id="action_commission_withdrawal" model="ir.actions.act_window">
+        <field name="name">Commission Withdrawals</field>
+        <field name="res_model">commission.withdrawal</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_submitted': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create Commission Withdrawal Request
+            </p>
+            <p>
+                Employees can request to withdraw their earned commission.
+            </p>
+        </field>
+    </record>
+
+</odoo>

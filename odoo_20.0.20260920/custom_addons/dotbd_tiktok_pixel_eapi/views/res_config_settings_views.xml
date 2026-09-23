@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_tiktok" model="ir.ui.view">
+        <field name="name">res.config.settings.view.tiktok.pixel</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority">30</field>
+        <field name="inherit_id" ref="website.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Add TikTok Pixel block after the Tracking & SEO block -->
+            <xpath expr="//block[@id='website_settings']" position="after">
+
+                <block title="TikTok Pixel &amp; Events API" id="tiktok_pixel_settings" invisible="not website_id">
+
+                    <!-- Master toggle -->
+                    <setting
+                        id="tiktok_tracking_setting"
+                        string="TikTok Pixel + Events API"
+                        help="Enable TikTok Pixel (browser-side) and Events API (server-side) tracking with automatic event deduplication."
+                    >
+                        <field name="tiktok_tracking"/>
+                        <div class="content-group" invisible="not tiktok_tracking">
+                            <div class="row mt8">
+                                <label class="col-lg-3" string="Pixel ID" for="tiktok_pixel_id"/>
+                                <field name="tiktok_pixel_id"
+                                       placeholder="e.g. D8ATSE3C77U6KT5BQCSG"
+                                       class="col-lg-6"/>
+                            </div>
+                            <div class="row mt8">
+                                <label class="col-lg-3" string="Access Token" for="tiktok_access_token"/>
+                                <field name="tiktok_access_token"
+                                       password="True"
+                                       class="col-lg-6"/>
+                            </div>
+                            <div class="row mt8">
+                                <label class="col-lg-3" string="Test Event Code" for="tiktok_test_event_code"/>
+                                <field name="tiktok_test_event_code"
+                                       placeholder="e.g. TEST12345"
+                                       class="col-lg-6"/>
+                            </div>
+                        </div>
+                    </setting>
+
+                </block>
+
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

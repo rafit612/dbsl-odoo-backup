@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show DateUtils;
 import 'dart:convert';
 
+import 'package:kormi_hr/core/const/pagination.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/models/model_allocation_data.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/models/model_leave_calendar_event.dart';
@@ -402,9 +404,43 @@ class ManagerCalendarService {
         "${d.day.toString().padLeft(2, '0')} 00:00:00";
   }
 
-  /// Fetches detailed time-off request records, optionally filtered by a [domain].
+  /// One page of time-off requests, newest first.
+  ///
+  /// Before this took a [limit] it read every `hr.leave` row the user could
+  /// see — for a manager, with no domain at all, that is every request every
+  /// employee has ever made. On a company with a few years of history the
+  /// screen waited for thousands of rows to arrive before drawing anything.
+  ///
+  /// One row more than [limit] is asked for and then dropped: it says whether
+  /// a "load more" is worth offering without paying for a second
+  /// `search_count` round trip.
+  static Future<TimeOffPage> fetchLeaveTimeOffPage({
+    List<dynamic>? domain,
+    int limit = timeOffPageSize,
+    int offset = 0,
+  }) async {
+    final rows = await fetchLeaveTimeOffDetails(
+      domain: domain,
+      limit: limit + 1,
+      offset: offset,
+    );
+    final hasMore = rows.length > limit;
+    return TimeOffPage(
+      rows: hasMore ? rows.sublist(0, limit) : rows,
+      hasMore: hasMore,
+    );
+  }
+
+  /// Rows per page on the time-off lists — the app-wide figure, so every
+  /// scrolling list behaves the same.
+  static const timeOffPageSize = KormiPaging.pageSize;
+
+  /// Fetches detailed time-off request records, optionally filtered by a
+  /// [domain]. Pass [limit] 0 only when the caller genuinely needs every row.
   static Future<List<ModelTimeOffData>> fetchLeaveTimeOffDetails({
     List<dynamic>? domain,
+    int limit = 0,
+    int offset = 0,
   }) async {
     try {
       final odooClient = await OdooSessionManager.callKwWithCompany;
@@ -438,6 +474,8 @@ class ManagerCalendarService {
             'create_date',
           ],
           'order': 'date_from DESC',
+          if (limit > 0) 'limit': limit,
+          if (offset > 0) 'offset': offset,
         },
       });
 
@@ -450,7 +488,10 @@ class ManagerCalendarService {
             (e) => ModelTimeOffData.fromJson(Map<String, dynamic>.from(e)),
           )
           .toList();
-    } catch (_) {
+    } catch (error) {
+      // Still an empty list for the screen, but said out loud: silently
+      // swallowed, a broken query looks exactly like "no time off".
+      debugPrint('kormi: time-off list failed: $error');
       return [];
     }
   }
@@ -651,4 +692,12 @@ class ManagerCalendarService {
       'kwargs': {},
     });
   }
+}
+
+/// One page of time-off rows plus whether the server has more behind them.
+class TimeOffPage {
+  const TimeOffPage({required this.rows, required this.hasMore});
+
+  final List<ModelTimeOffData> rows;
+  final bool hasMore;
 }

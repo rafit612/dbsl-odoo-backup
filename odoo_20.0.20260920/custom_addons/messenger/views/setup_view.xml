@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<odoo>
+
+    <record id="messenger_setup_view_list" model="ir.ui.view">
+        <field name="name">messenger.setup.view.list</field>
+        <field name="model">messenger.setup</field>
+        <field name="arch" type="xml">
+            <list string="Setup">
+                <field name="app_id"/>
+                <field name="verify_token"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_messenger_setup_form" model="ir.ui.view">
+        <field name="name">messenger.setup.form</field>
+        <field name="model">messenger.setup</field>
+        <field name="arch" type="xml">
+            <form string="Setup">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pages" type="object" class="oe_stat_button" icon="oi_facebook">
+                            <field name="page_count" widget="statinfo" string="Pages"/>
+                        </button>
+                        <button name="action_view_senders" type="object" class="oe_stat_button" icon="group">
+                            <field name="sender_count" widget="statinfo" string="Contacts"/>
+                        </button>
+                        <button name="action_view_messages" type="object" class="oe_stat_button" icon="mail">
+                            <field name="message_count" widget="statinfo" string="Message Logs"/>
+                        </button>
+                        <button name="action_view_queue" type="object" class="oe_stat_button" icon="checklist"
+                                invisible="queue_count == 0">
+                            <field name="queue_count" widget="statinfo" string="Queued"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1>Facebook Messenger Integration Setup</h1>
+                    </div>
+
+                    <div class="alert alert-info" role="alert">
+                        <h4>Setup Instructions</h4>
+                        <ol>
+                            <li><strong>Create a Facebook App:</strong> Go to <a href="https://developers.facebook.com/apps" target="_blank">Facebook Developers</a> and create a new app</li>
+                            <li><strong>Add Messenger Product:</strong> Add the Messenger product to your app</li>
+                            <li><strong>Configure Webhook:</strong>
+                                <ul>
+                                    <li>Webhook URL: <code>https://yourdomain.com/webhook/meta_messenger</code></li>
+                                    <li>Verify Token: Use the token from the "Webhook Verify Token" field below</li>
+                                    <li>Subscribe to: <code>messages</code>, <code>messaging_postbacks</code></li>
+                                </ul>
+                            </li>
+                            <li><strong>Get Page Access Token:</strong> Generate a Page Access Token from your Facebook Page settings</li>
+                            <li><strong>Configure Fields Below:</strong> Fill in your App ID, App Secret, and other required fields</li>
+                            <li><strong>OAuth Callback:</strong> Redirect URI should be: <code>https://yourdomain.com/meta_callback</code></li>
+                        </ol>
+                        <p><strong>Note:</strong> Messages will automatically appear in Odoo Discuss as livechat conversations. You can reply directly from Odoo Discuss.</p>
+                    </div>
+
+                    <group>
+                        <group string="Facebook App Configuration">
+                            <field name="app_id"/>
+                            <field name="app_secret" widget="password"/>
+                            <field name="verify_token"/>
+                        </group>
+                        <group string="API URLs">
+                            <field name="redirect_uri" placeholder="https://yourdomain.com/meta_callback"/>
+                            <field name="fb_auth_url"/>
+                            <field name="graph_url"/>
+                        </group>
+                    </group>
+                    <group string="Access Token">
+                        <field name="accesstoken" widget="password"/>
+                    </group>
+
+                    <group string="High-Volume Message Handling">
+                        <group>
+                            <field name="use_queue"/>
+                            <field name="queue_threshold" invisible="not use_queue"/>
+                        </group>
+                        <group>
+                            <div class="alert alert-info" role="alert" invisible="not use_queue">
+                                <p><strong>Queue Mode Enabled</strong></p>
+                                <p>Messages will be processed asynchronously to handle high volumes (e.g., from Facebook ads).
+                                   This prevents webhook timeouts and ensures reliable message delivery.</p>
+                                <p>A cron job runs every minute to process queued messages.</p>
+                            </div>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- view menu action -->
+    <record id="messenger_setup_action" model="ir.actions.act_window">
+        <field name="name">Messenger Setup</field>
+        <field name="res_model">messenger.setup</field>
+        <field name="view_mode">list,form</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

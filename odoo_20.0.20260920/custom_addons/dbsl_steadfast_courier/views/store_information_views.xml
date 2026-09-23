@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Store Information List View -->
+    <record id="view_store_information_list" model="ir.ui.view">
+        <field name="name">store.information.list</field>
+        <field name="model">store.information</field>
+        <field name="arch" type="xml">
+            <list string="Store Information"
+                  decoration-success="is_active == True"
+                  decoration-muted="active == False">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="store_type"/>
+                <field name="city"/>
+                <field name="mobile"/>
+                <field name="is_active"/>
+                <field name="total_orders"/>
+                <field name="active" column_invisible="True"/>
+
+                <button name="action_set_active" type="object"
+                        string="Set Active" icon="check_circle"
+                        invisible="is_active == True"/>
+                <button name="action_deactivate" type="object"
+                        string="Deactivate" icon="cancel"
+                        invisible="is_active == False"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Store Information Form View -->
+    <record id="view_store_information_form" model="ir.ui.view">
+        <field name="name">store.information.form</field>
+        <field name="model">store.information</field>
+        <field name="arch" type="xml">
+            <form string="Store Information">
+                <header>
+                    <button name="action_set_active" type="object"
+                            string="🟢 Set as Active Store" class="btn-success"
+                            invisible="is_active == True"/>
+                    <button name="action_deactivate" type="object"
+                            string="⚪ Deactivate Store" class="btn-warning"
+                            invisible="is_active == False"
+                            confirm="Are you sure you want to deactivate this store?"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_archive" type="object"
+                                class="oe_stat_button" icon="check_box"
+                                string="Active" invisible="not active"/>
+                        <button name="action_unarchive" type="object"
+                                class="oe_stat_button" icon="check_box"
+                                string="Archived" invisible="active"/>
+                        <field name="active" invisible="1"/>
+
+                        <button class="oe_stat_button" icon="shopping_cart">
+                            <field name="total_orders" widget="statinfo"
+                                   string="Total Orders"/>
+                        </button>
+
+                        <button class="oe_stat_button" icon="calendar_today">
+                            <field name="monthly_orders" widget="statinfo"
+                                   string="This Month"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <div class="oe_edit_only">
+                            <label for="name"/>
+                        </div>
+                        <h1>
+                            <field name="name" placeholder="Store Name"/>
+                            <span invisible="is_active == False"> </span>
+                            <span class="badge badge-success" invisible="is_active == False">ACTIVE</span>
+                        </h1>
+                        <div class="oe_edit_only">
+                            <label for="code"/>
+                        </div>
+                        <h3><field name="code" placeholder="Auto-generated"/></h3>
+                    </div>
+
+                    <group>
+                        <group name="basic_info" string="Basic Information">
+                            <field name="store_type"/>
+                            <field name="is_active" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Contact Information" name="contact">
+                            <group>
+                                <group name="contact_details" string="Contact Details">
+                                    <field name="mobile" required="1"/>
+                                    <field name="phone"/>
+                                    <field name="email" widget="email"/>
+                                </group>
+
+                                <group name="manager_info" string="Store Manager">
+                                    <field name="manager_name"/>
+                                    <field name="manager_phone"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Address Information" name="address">
+                            <group>
+                                <group name="location" string="Store Location">
+                                    <field name="address" required="1"/>
+                                    <field name="city" required="1"/>
+                                    <field name="state_id"/>
+                                    <field name="zip_code"/>
+                                    <field name="country_id"/>
+                                </group>
+
+                                <group name="operations" string="Operating Information">
+                                    <field name="operating_hours"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Courier Integration" name="courier">
+                            <group>
+                                <group name="courier_ids" string="Courier Store IDs">
+                                    <field name="steadfast_store_id"/>
+                                    <field name="pathao_store_id"/>
+                                    <field name="redx_store_id"/>
+                                </group>
+                            </group>
+
+                            <div class="alert alert-info mt-3" role="alert">
+                                <h5>📦 Courier Integration:</h5>
+                                <p class="mb-0">
+                                    Enter the store IDs provided by each courier company.
+                                    These will be used when creating consignments automatically.
+                                </p>
+                            </div>
+                        </page>
+
+                        <page string="System Information" name="system">
+                            <group>
+                                <group name="system_info" string="System Information">
+                                    <field name="company_id" options="{'no_create': True}"/>
+                                    <field name="create_date"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Store Information Action -->
+    <record id="action_store_information" model="ir.actions.act_window">
+        <field name="name">Store Information</field>
+        <field name="res_model">store.information</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{
+            'search_default_active_stores': 1
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first store!
+            </p>
+            <p>
+                Set up store information including contact details, address,
+                and courier integration. One store can be active at a time for
+                automatic consignment creation.
+            </p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,185 @@
+<templates>
+    <t t-name="dbsl_info_board.InfoBoard">
+        <div class="dbsl-background"/>
+        <div class="dbsl-info-board">
+            
+            <t t-if="!this.state.loading">
+                <!-- Lunch voting popup -->
+                <t t-if="this.state.showLunchPopup and this.state.data.lunch_voting and this.state.data.lunch_voting.eligible">
+                    <div class="dbsl-lunch-modal-backdrop" t-on-click="() => this.closeLunchPopup()">
+                        <div class="dbsl-lunch-modal" t-on-click.stop="() => {}">
+                            <button type="button" class="btn-close dbsl-lunch-modal-close"
+                                    aria-label="Close" t-on-click="() => this.closeLunchPopup()"/>
+                            <WidgetLunch lunch="this.state.data.lunch_voting"
+                                         onVote="(choice) => this.voteLunch(choice)"
+                                         inModal="true"/>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- 1. Header Section (Greeting, Clock, Check-in) -->
+                <div class="dbsl-header-widget dbsl-card span-full">
+                    <div class="header-left">
+                        <t t-if="this.state.data.employee">
+                            <h1>Good Morning, <t t-out="this.state.data.employee.name"/></h1>
+                        </t>
+                        <t t-else="">
+                            <h1>Welcome to Dashboard</h1>
+                        </t>
+                    </div>
+                    
+                    <div class="header-right">
+                        <t t-if="this.settings.show_check_in_time">
+                            <div class="dbsl-checkin-badge" t-if="this.state.data.check_in and this.state.data.check_in.checked_in">
+                                <i class="oi me-2" data-icon="check_circle"/>
+                                <span>Checked In: <t t-out="this.state.data.check_in.time"/></span>
+                            </div>
+                            <div class="dbsl-checkin-badge not-checked-in" t-if="!this.state.data.check_in or !this.state.data.check_in.checked_in">
+                                <i class="oi me-2" data-icon="schedule"/>
+                                <span>Not Checked In</span>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- Notices sit above the search: an active notice is the one
+                     thing on this page that is meant to stop you. -->
+                <div class="dbsl-card dbsl-notice-bar dbsl-clickable" t-if="this.settings.show_notices"
+                     t-on-click="() => this.openAction('dbsl_info_board.dbsl_notice_action')">
+                    <div class="dbsl-card-header">
+                        <div class="dbsl-card-icon"><i class="oi" data-icon="notifications"/></div>
+                        <h3>Notices</h3>
+                    </div>
+                    <WidgetNotice notices="this.state.data.notices || []"/>
+                </div>
+
+                <!-- 2. Main Grid -->
+                <!-- Global search: hands the query to Odoo's command palette -->
+                <BoardSearch/>
+
+                <!-- Birthdays greet you after the search, not before it. -->
+                <WidgetBirthday
+                    t-if="this.settings.show_birthday_wishes"
+                    birthdays="this.state.data.birthdays || []"
+                    specialDays="this.state.data.special_days || []"
+                    class="'dbsl-birthday-bar'"/>
+
+                <!-- Feature row.
+                     These five cards have very different natural heights, so a
+                     plain grid row would stretch to the tallest one and leave a
+                     hole under the short cards.  Two independent columns let
+                     each side stack at its own height instead. -->
+                <div class="dbsl-feature-row">
+                    <div class="dbsl-feature-col">
+                        <div class="dbsl-clickable"
+                             t-on-click="() => this.openAction('calendar.action_calendar_event')">
+                            <WidgetClock calendars="this.state.data.calendars || {}" settings="this.settings"/>
+                        </div>
+
+                        <WidgetTodo todos="this.state.data.todos || []"/>
+
+                        <!-- Daily lunch voting (only for selected users) -->
+                        <div class="dbsl-card dbsl-lunch-card"
+                             t-if="this.state.data.lunch_voting and this.state.data.lunch_voting.eligible">
+                            <div class="dbsl-card-header">
+                                <div class="dbsl-card-icon"><i class="oi" data-icon="restaurant"/></div>
+                                <h3>Lunch Today</h3>
+                            </div>
+                            <WidgetLunch lunch="this.state.data.lunch_voting"
+                                         onVote="(choice) => this.voteLunch(choice)"/>
+                        </div>
+
+                    <div class="dbsl-dashboard-grid">
+
+                        <!-- Stats Row 1 -->
+                        <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_project_stats"
+                             t-on-click="() => this.openAction('project.open_view_project_all')">
+                            <div class="dbsl-card-header">
+                                <div class="dbsl-card-icon"><i class="oi" data-icon="checklist"/></div>
+                                <h3>Projects</h3>
+                            </div>
+                            <WidgetProjects projectStats="this.state.data.project_stats"/>
+                        </div>
+
+                        <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_check_in_time"
+                             t-on-click="() => this.openAction('hr_attendance.hr_attendance_action_my_attendances')">
+                            <div class="dbsl-card-header">
+                                <div class="dbsl-card-icon"><i class="oi" data-icon="schedule"/></div>
+                                <h3>Attendance</h3>
+                            </div>
+                            <WidgetCheckin checkIn="this.state.data.check_in"/>
+                            <!-- Remove older header widget if using this card -->
+                        </div>
+
+                        <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_sales_stats"
+                             t-on-click="() => this.openAction('sale.action_quotations_with_onboarding')">
+                            <div class="dbsl-card-header">
+                                <div class="dbsl-card-icon"><i class="oi" data-icon="show_chart"/></div>
+                                <h3>Sales</h3>
+                            </div>
+                            <WidgetSales salesStats="this.state.data.sales_stats"/>
+                        </div>
+
+                        <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_holidays"
+                             t-on-click="() => this.openAction('hr_holidays.action_hr_holidays_dashboard')">
+                            <div class="dbsl-card-header">
+                                <div class="dbsl-card-icon"><i class="oi" data-icon="event_available"/></div>
+                                <h3>Holidays</h3>
+                            </div>
+                            <WidgetHolidays 
+                                holidays="this.state.data.holidays || []"
+                                mandatoryDays="this.state.data.mandatory_days || []"/>
+                        </div>
+
+                        <div class="dbsl-card dbsl-clickable" t-if="this.settings.show_time_off_summary"
+                             t-on-click="() => this.openAction('hr_holidays.action_hr_holidays_dashboard')">
+                            <div class="dbsl-card-header">
+                                <div class="dbsl-card-icon"><i class="oi" data-icon="flight"/></div>
+                                <h3>Time Off</h3>
+                            </div>
+                            <WidgetTimeoff timeOff="this.state.data.time_off"/>
+                        </div>
+
+                    </div>
+                    </div>
+
+                    <div class="dbsl-feature-col">
+                        <WidgetCalendar calendars="this.state.data.calendars || {}"
+                                        settings="this.settings"
+                                        marks="this.state.data.calendar_marks || {}"/>
+
+                        <t t-set="is_ramadan_active" t-value="this.settings.show_ramadan_info and this.state.data.ramadan and this.state.data.ramadan.is_ramadan"/>
+                        <div class="dbsl-card dbsl-ramadan-wrapper" t-if="is_ramadan_active">
+                            <WidgetRamadan ramadan="this.state.data.ramadan"/>
+                        </div>
+
+                        <div class="dbsl-card dbsl-salat-wrapper" t-if="this.settings.show_salat_times">
+                            <WidgetSalat salatTimes="this.state.data.salat_times"/>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- 3. Apps Grid Footer -->
+                <div class="dbsl-apps-container">
+                    <t t-foreach="this.apps" t-as="app" t-key="app.id">
+                        <a class="dbsl-app-item" t-on-click="() => this.onClickModule(app)">
+                            <img t-if="app.webIcon" class="dbsl-app-icon" t-attf-src="{{app.webIconData}}"/>
+                            <img t-if="!app.webIcon" class="dbsl-app-icon" src="/dbsl_info_board/static/src/img/default_icon.png"/>
+                            <p t-out="app.name"/>
+                        </a>
+                    </t>
+                </div>
+
+            </t>
+            
+            <t t-else="">
+                 <div class="dbsl-loading">
+                    <i class="oi oi-spin oi-3x" data-icon="progress_activity"/>
+                </div>
+            </t>
+
+        </div>
+    </t>
+</templates>

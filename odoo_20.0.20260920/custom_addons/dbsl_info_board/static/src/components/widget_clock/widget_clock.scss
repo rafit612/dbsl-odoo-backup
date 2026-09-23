@@ -1,0 +1,86 @@
+// Clock, frosted-glass concept: oversized hours and meridiem, with the
+// smaller units stepping down in weight, as in the reference.
+// The glass material itself comes from .dbsl-glass (board_glass.scss).
+
+.dbsl-clock-glass {
+    padding: 18px 24px 22px;
+}
+
+.dbsl-clock-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--dbsl-glass-border);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.dbsl-clock-readout {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    flex-wrap: wrap;
+    line-height: 1;
+    // Digits must not jiggle as the hundredths run.
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+.dbsl-clock-hours,
+.dbsl-clock-meridiem {
+    font-size: clamp(56px, 11vw, 110px);
+    font-weight: 800;
+    letter-spacing: -.04em;
+}
+
+.dbsl-clock-meridiem {
+    margin-left: .25em;
+}
+
+.dbsl-clock-minutes,
+.dbsl-clock-seconds {
+    font-size: clamp(36px, 7vw, 72px);
+    font-weight: 700;
+}
+
+.dbsl-clock-hundredths {
+    font-size: clamp(20px, 3.5vw, 36px);
+    font-weight: 600;
+    opacity: .75;
+}
+
+.dbsl-clock-sep {
+    font-size: clamp(36px, 7vw, 72px);
+    font-weight: 700;
+    opacity: .8;
+}
+
+.dbsl-clock-sep-sm {
+    font-size: clamp(20px, 3.5vw, 36px);
+    opacity: .6;
+}
+
+.dbsl-clock-date {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dbsl-glass-ink-soft);
+}
+
+.dbsl-clock-alts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 6px;
+}
+
+.dbsl-clock-alt {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    color: var(--dbsl-glass-ink-soft);
+}

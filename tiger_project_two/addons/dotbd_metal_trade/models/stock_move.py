@@ -19,6 +19,7 @@ class StockMove(models.Model):
     mt_process_id = fields.Many2one('metal.process.order', 'Processing Order', index='btree_not_null', copy=False)
     mt_process_unit_cost = fields.Float('Processing Unit Cost', digits=0, copy=False)  # unrounded: outputs must add up to the input value
     mt_stock_hint = fields.Char('Stock in Warehouses', compute='_compute_mt_stock_hint')
+    mt_location_hint = fields.Char('Stock by Location', compute='_compute_mt_stock_hint')
     # set by "ship directly from the other warehouse"; kept on backorders (copy) so the order line keeps counting it
     mt_sourced_delivery = fields.Boolean('Shipped from Another Warehouse', readonly=True)
 
@@ -38,8 +39,33 @@ class StockMove(models.Model):
                     and move.picking_type_id.code in ('outgoing', 'internal')):
                 warehouse = move.location_id.warehouse_id or move.picking_type_id.warehouse_id
                 move.mt_stock_hint = move.product_id._mt_stock_hint(move.company_id, warehouse)
+                move.mt_location_hint = move.product_id._mt_location_hint(move.company_id, warehouse)
             else:
-                move.mt_stock_hint = False
+                move.mt_stock_hint = move.mt_location_hint = False
+
+    def _mt_reserve_lots(self, lots):
+        """Reserve exactly these lots for this move, dropping whatever Odoo had reserved."""
+        self.ensure_one()
+        MoveLine = self.env['stock.move.line'].sudo()
+        self.move_line_ids.filtered(lambda ml: ml.state not in ('done', 'cancel')).unlink()
+        remaining = self.product_qty
+        for lot in lots:
+            quants = self.env['stock.quant'].sudo().search([
+                ('product_id', '=', self.product_id.id), ('lot_id', '=', lot.id),
+                ('location_id', 'child_of', self.location_id.id), ('quantity', '>', 0)])
+            for quant in quants:
+                take = min(quant.quantity - quant.reserved_quantity, remaining)
+                if self.product_id.uom_id.compare(take, 0) <= 0:
+                    continue
+                MoveLine.create({
+                    'move_id': self.id, 'picking_id': self.picking_id.id, 'product_id': self.product_id.id,
+                    'product_uom_id': self.product_uom.id, 'quantity': take, 'lot_id': lot.id,
+                    'location_id': quant.location_id.id, 'location_dest_id': self.location_dest_id.id,
+                    'mt_count_uom_id': self.mt_count_uom_id.id,
+                })
+                remaining -= take
+                if self.product_id.uom_id.compare(remaining, 0) <= 0:
+                    return
 
     def _prepare_merge_moves_distinct_fields(self):
         # a coil line and a piece line of the same product must stay separate moves
@@ -108,11 +134,14 @@ class StockMove(models.Model):
         lc = self._mt_lc()
         if (lc and not vals.get('lot_id') and self.product_id.tracking == 'lot'
                 and self.picking_type_id.use_create_lots):
-            lot = self.env['stock.lot']._mt_find_lc_lot(lc, self.product_id, self.company_id)
+            # goods of the second shipment get their own lot, so their costs never average with the first
+            shipment = self.picking_id.mt_shipment_id
+            base = shipment._mt_lot_base() if shipment else lc.name
+            lot = self.env['stock.lot']._mt_find_lc_lot(lc, self.product_id, self.company_id, name=base)
             if lot:
                 vals['lot_id'] = lot.id
             else:
-                vals['lot_name'] = lc.name
+                vals['lot_name'] = base
         return vals
 
     # ------------------------------------------------------------------ processing order valuation
@@ -176,6 +205,9 @@ class StockMoveLine(models.Model):
         lc = self.move_id.purchase_line_id.order_id.mt_lc_id or self.move_id.mt_process_id.lc_id
         if lc:
             vals['mt_lc_id'] = lc.id
+        shipment = self.picking_id.mt_shipment_id
+        if shipment:
+            vals['mt_shipment_id'] = shipment.id
         return vals
 
 
@@ -190,3 +222,4 @@ class StockScrap(models.Model):
     _inherit = 'stock.scrap'
 
     mt_process_id = fields.Many2one('metal.process.order', 'Processing Order', index='btree_not_null', readonly=True)
+

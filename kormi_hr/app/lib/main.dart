@@ -3,6 +3,7 @@ import 'package:kormi_hr/core/design/kormi_connection_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
 import 'package:kormi_hr/core/providers/logout_view_model.dart';
+import 'package:kormi_hr/core/services/kormi_push_service.dart';
 import 'package:kormi_hr/core/services/session_service.dart';
 import 'package:kormi_hr/core/theme/theme_provider.dart';
 import 'package:kormi_hr/core/theme/themeData.dart';
@@ -35,6 +36,10 @@ Future<void> main() async {
   // DateFormat created with a locale threw and screens showed "N/A" for
   // valid check-in / check-out times.
   await initializeDateFormatting();
+  // Push runs on each company's own Firebase project, so there is nothing to
+  // start until someone has signed in once and the values were saved. This
+  // picks those up on later launches; login calls configureFromServer().
+  await KormiPushService.restore();
   runApp(
     MultiProvider(
       providers: [

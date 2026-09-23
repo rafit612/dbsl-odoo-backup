@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!--
+            Bookings across every stage of the workflow, so a fresh demo
+            database shows a dashboard with numbers on it and a front desk
+            with something to do, instead of an empty shell.
+
+            Each one is created as a plain draft record, then pushed through
+            the real workflow methods (action_confirm, action_check_in, the
+            checkout wizard) rather than having its state field poked
+            directly, so the folio, entitlements and room status all come
+            out consistent with what the module actually does at runtime.
+        -->
+
+        <record id="demo_booking_arriving_today" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="booking_source">phone</field>
+            <field name="guest_name">Farhan Chowdhury</field>
+            <field name="guest_mobile">01711000001</field>
+            <field name="adults">2</field>
+            <field name="arrival" eval="DateTime.now().strftime('%Y-%m-%d 14:00:00')"/>
+            <field name="departure" eval="(DateTime.now() + timedelta(days=2)).strftime('%Y-%m-%d 12:00:00')"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_101'),
+                'date_from': DateTime.now().strftime('%Y-%m-%d'),
+                'date_to': (DateTime.now() + timedelta(days=2)).strftime('%Y-%m-%d'),
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm"
+                   eval="[[ref('demo_booking_arriving_today')]]"/>
+
+        <record id="demo_booking_in_house" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="booking_source">website</field>
+            <field name="guest_name">Nusrat Jahan</field>
+            <field name="guest_mobile">01711000002</field>
+            <field name="adults">2</field>
+            <field name="arrival" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d 14:00:00')"/>
+            <field name="departure" eval="(DateTime.now() + timedelta(days=2)).strftime('%Y-%m-%d 12:00:00')"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_104'),
+                'date_from': (DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d'),
+                'date_to': (DateTime.now() + timedelta(days=2)).strftime('%Y-%m-%d'),
+                'adults': 2,
+                'package_id': ref('demo_package_couple'),
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm"
+                   eval="[[ref('demo_booking_in_house')]]"/>
+        <function model="hotel.booking" name="action_check_in"
+                   eval="[[ref('demo_booking_in_house')]]"/>
+
+        <record id="demo_booking_departing_today" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="booking_source">walk_in</field>
+            <field name="guest_name">Imran Kabir</field>
+            <field name="guest_mobile">01711000003</field>
+            <field name="adults">1</field>
+            <field name="arrival" eval="(DateTime.now() - timedelta(days=3)).strftime('%Y-%m-%d 14:00:00')"/>
+            <field name="departure" eval="DateTime.now().strftime('%Y-%m-%d 12:00:00')"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_102'),
+                'date_from': (DateTime.now() - timedelta(days=3)).strftime('%Y-%m-%d'),
+                'date_to': DateTime.now().strftime('%Y-%m-%d'),
+                'adults': 1,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm"
+                   eval="[[ref('demo_booking_departing_today')]]"/>
+        <function model="hotel.booking" name="action_check_in"
+                   eval="[[ref('demo_booking_departing_today')]]"/>
+
+        <record id="demo_booking_checked_out" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="booking_source">agent</field>
+            <field name="guest_name">Shirin Akter</field>
+            <field name="guest_mobile">01711000004</field>
+            <field name="adults">2</field>
+            <field name="arrival" eval="(DateTime.now() - timedelta(days=5)).strftime('%Y-%m-%d 14:00:00')"/>
+            <field name="departure" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d 12:00:00')"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_hill'),
+                'room_id': ref('demo_room_103'),
+                'date_from': (DateTime.now() - timedelta(days=5)).strftime('%Y-%m-%d'),
+                'date_to': (DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d'),
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm"
+                   eval="[[ref('demo_booking_checked_out')]]"/>
+        <function model="hotel.booking" name="action_check_in"
+                   eval="[[ref('demo_booking_checked_out')]]"/>
+        <!--
+            Nothing was paid on this stay, so the unpaid-balance gate blocks
+            check-out same as it would at a real desk — overridden below the
+            way a manager would for a corporate account settling on terms, a
+            plausible scenario worth the demo showing. Demo data loads as
+            OdooBot (base.user_root), who needs the manager group to pass the
+            same server-side check a real manager would — harmless here since
+            this only runs when demo content is explicitly requested, never
+            on a production install.
+        -->
+        <function model="res.users" name="write"
+                   eval="[[ref('base.user_root')], {
+                       'group_ids': [(4, ref('dotbd_hotel_management.group_hotel_manager'))],
+                   }]"/>
+        <record id="demo_checkout_wizard_1" model="hotel.check.out">
+            <field name="booking_id" ref="demo_booking_checked_out"/>
+            <field name="checkout_time" eval="(DateTime.now() - timedelta(days=2)).strftime('%Y-%m-%d 11:30:00')"/>
+            <field name="create_invoice" eval="False"/>
+            <field name="force_checkout" eval="True"/>
+            <field name="force_reason">Demo data: corporate account, billed on terms</field>
+        </record>
+        <function model="hotel.check.out" name="action_check_out"
+                   eval="[[ref('demo_checkout_wizard_1')]]"/>
+
+        <record id="demo_booking_awaiting_deposit" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="booking_source">website</field>
+            <field name="guest_name">Tanvir Islam</field>
+            <field name="guest_mobile">01711000005</field>
+            <field name="adults">2</field>
+            <field name="arrival" eval="(DateTime.now() + timedelta(days=10)).strftime('%Y-%m-%d 14:00:00')"/>
+            <field name="departure" eval="(DateTime.now() + timedelta(days=12)).strftime('%Y-%m-%d 12:00:00')"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea'),
+                'room_id': ref('demo_room_105'),
+                'date_from': (DateTime.now() + timedelta(days=10)).strftime('%Y-%m-%d'),
+                'date_to': (DateTime.now() + timedelta(days=12)).strftime('%Y-%m-%d'),
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_request_deposit"
+                   eval="[[ref('demo_booking_awaiting_deposit')]]"/>
+
+        <record id="demo_booking_cancel_requested" model="hotel.booking">
+            <field name="property_id" ref="demo_property"/>
+            <field name="booking_source">ota</field>
+            <field name="guest_name">Rezwan Karim</field>
+            <field name="guest_mobile">01711000006</field>
+            <field name="adults">2</field>
+            <field name="arrival" eval="(DateTime.now() + timedelta(days=15)).strftime('%Y-%m-%d 14:00:00')"/>
+            <field name="departure" eval="(DateTime.now() + timedelta(days=17)).strftime('%Y-%m-%d 12:00:00')"/>
+            <field name="line_ids" eval="[(0, 0, {
+                'room_type_id': ref('demo_rt_sea_balcony'),
+                'room_id': ref('demo_room_106'),
+                'date_from': (DateTime.now() + timedelta(days=15)).strftime('%Y-%m-%d'),
+                'date_to': (DateTime.now() + timedelta(days=17)).strftime('%Y-%m-%d'),
+                'adults': 2,
+            })]"/>
+        </record>
+        <function model="hotel.booking" name="action_confirm"
+                   eval="[[ref('demo_booking_cancel_requested')]]"/>
+        <function model="hotel.booking" name="action_request_cancellation"
+                   eval="[[ref('demo_booking_cancel_requested')], 'Guest changed travel plans', 'guest']"/>
+
+    </data>
+</odoo>

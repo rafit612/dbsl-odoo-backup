@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Delivery Methods Dashboard Kanban -->
+        <record id="view_delivery_methods_dashboard_kanban" model="ir.ui.view">
+            <field name="name">delivery.methods.dashboard.kanban</field>
+            <field name="model">delivery.carrier</field>
+            <field name="arch" type="xml">
+                <kanban class="o_kanban_dashboard" create="true" quick_create="false">
+                    <field name="name"/>
+                    <field name="delivery_type"/>
+                    <field name="company_id"/>
+                    <field name="active"/>
+                    <field name="steadfast_config_id"/>
+                    <field name="pathao_config_id"/>
+                    <field name="pathao_store_id"/>
+                    <field name="redx_config_id"/>
+                    <field name="redx_pickup_store_id"/>
+                    <templates>
+                        <t t-name="card">
+                            <div class="oe_kanban_card oe_kanban_global_click">
+                                <div class="oe_kanban_content">
+                                    <div class="row">
+                                        <div class="col-12">
+                                            <strong class="o_kanban_record_title">
+                                                <field name="name"/>
+                                            </strong>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-8">
+                                            <span class="badge badge-pill badge-info">
+                                                <t t-if="record.delivery_type.raw_value == 'fixed'">📦 Fixed Price</t>
+                                                <t t-elif="record.delivery_type.raw_value == 'base_on_rule'">📏 Based on Rules</t>
+                                                <t t-elif="record.delivery_type.raw_value == 'steadfast'">🚚 Steadfast Courier</t>
+                                                <t t-elif="record.delivery_type.raw_value == 'pathao'">🚛 Pathao Courier</t>
+                                                <t t-elif="record.delivery_type.raw_value == 'redx'">📮 RedX Courier</t>
+                                                <t t-else=""><field name="delivery_type"/></t>
+                                            </span>
+                                        </div>
+                                        <div class="col-4 text-right">
+                                            <span t-if="record.active.raw_value" class="badge badge-success">Active</span>
+                                            <span t-else="" class="badge badge-secondary">Inactive</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2" t-if="record.delivery_type.raw_value == 'steadfast'">
+                                        <div class="col-12">
+                                            <div class="text-muted small">
+                                                <span class="oi" data-icon="settings"/>
+                                                <span t-if="record.steadfast_config_id.value">
+                                                    <field name="steadfast_config_id"/>
+                                                </span>
+                                                <span t-else="">No configuration</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2" t-if="record.delivery_type.raw_value == 'pathao'">
+                                        <div class="col-12">
+                                            <div class="text-muted small">
+                                                <span class="oi" data-icon="settings"/>
+                                                <span t-if="record.pathao_config_id.value">
+                                                    <field name="pathao_config_id"/>
+                                                </span>
+                                                <span t-else="">No configuration</span>
+                                            </div>
+                                            <div class="text-muted small" t-if="record.pathao_store_id.value">
+                                                <span class="oi" data-icon="storefront"/>
+                                                <field name="pathao_store_id"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2" t-if="record.delivery_type.raw_value == 'redx'">
+                                        <div class="col-12">
+                                            <div class="text-muted small">
+                                                <span class="oi" data-icon="settings"/>
+                                                <span t-if="record.redx_config_id.value">
+                                                    <field name="redx_config_id"/>
+                                                </span>
+                                                <span t-else="">No configuration</span>
+                                            </div>
+                                            <div class="text-muted small" t-if="record.redx_pickup_store_id.value">
+                                                <span class="oi" data-icon="storefront"/>
+                                                <field name="redx_pickup_store_id"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Enhanced Delivery Methods Tree View -->
+        <record id="view_delivery_methods_tree_enhanced" model="ir.ui.view">
+            <field name="name">delivery.methods.tree.enhanced</field>
+            <field name="model">delivery.carrier</field>
+            <field name="inherit_id" ref="delivery.view_delivery_carrier_tree"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='delivery_type']" position="after">
+                    <field name="steadfast_config_id" optional="hide"/>
+                    <field name="steadfast_delivery_type" optional="hide"/>
+                    <field name="pathao_config_id" optional="hide"/>
+                    <field name="pathao_store_id" optional="hide"/>
+                    <field name="pathao_delivery_type" optional="hide"/>
+                    <field name="redx_config_id" optional="hide"/>
+                    <field name="redx_pickup_store_id" optional="hide"/>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- Delivery Methods Dashboard Action -->
+        <record id="action_delivery_methods_main_dashboard" model="ir.actions.act_window">
+            <field name="name">🚛 Delivery Methods</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="view_id" ref="view_delivery_methods_dashboard_kanban"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Configure your delivery methods
+                </p>
+                <p>
+                    Create and manage delivery providers:
+                </p>
+                <ul>
+                    <li><strong>📦 Standard Delivery:</strong> Fixed price or rule-based delivery</li>
+                    <li><strong>🚚 Steadfast Courier:</strong> API-integrated courier service</li>
+                    <li><strong>🚛 Pathao Courier:</strong> Smart address and API-integrated delivery</li>
+                    <li><strong>🆕 New Providers:</strong> Add custom delivery providers</li>
+                </ul>
+                <p>
+                    <a type="action" name="%(delivery.action_delivery_carrier_form)d" class="btn btn-primary">
+                        Create Delivery Method
+                    </a>
+                </p>
+            </field>
+        </record>
+
+        <!-- Steadfast Specific Delivery Methods -->
+        <record id="action_steadfast_only_delivery_methods" model="ir.actions.act_window">
+            <field name="name">🚚 Steadfast Delivery Methods</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('delivery_type', '=', 'steadfast')]</field>
+            <field name="context">{'default_delivery_type': 'steadfast'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first Steadfast delivery method
+                </p>
+                <p>
+                    Set up Steadfast Courier as a delivery provider for your store.
+                    Configure pricing, service areas, and delivery options.
+                </p>
+            </field>
+        </record>
+
+        <!-- Pathao Specific Delivery Methods -->
+        <record id="action_pathao_only_delivery_methods" model="ir.actions.act_window">
+            <field name="name">🚛 Pathao Delivery Methods</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('delivery_type', '=', 'pathao')]</field>
+            <field name="context">{'default_delivery_type': 'pathao'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first Pathao delivery method
+                </p>
+                <p>
+                    Set up Pathao Courier as a delivery provider with smart address features.
+                    Configure API settings, store selection, and delivery options.
+                </p>
+            </field>
+        </record>
+
+        <!-- RedX Specific Delivery Methods -->
+        <record id="action_redx_only_delivery_methods" model="ir.actions.act_window">
+            <field name="name">📮 RedX Delivery Methods</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('delivery_type', '=', 'redx')]</field>
+            <field name="context">{'default_delivery_type': 'redx'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first RedX delivery method
+                </p>
+                <p>
+                    Set up RedX Courier as a delivery provider with advanced area selection.
+                    Configure API settings, pickup stores, and pricing options.
+                </p>
+            </field>
+        </record>
+
+        <!-- Standard Delivery Methods (Non-Courier) -->
+        <record id="action_standard_delivery_methods" model="ir.actions.act_window">
+            <field name="name">📦 Standard Delivery Methods</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('delivery_type', 'not in', ['steadfast', 'pathao', 'redx'])]</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first standard delivery method
+                </p>
+                <p>
+                    Set up fixed price or rule-based delivery methods for your store.
+                </p>
+            </field>
+        </record>
+
+        <!-- Quick Setup Wizard for Delivery Methods -->
+        <record id="action_delivery_setup_wizard" model="ir.actions.act_window">
+            <field name="name">🚀 Quick Delivery Setup</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">delivery.carrier</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{
+                'default_name': 'New Delivery Method',
+                'default_active': True
+            }</field>
+        </record>
+
+    </data>
+</odoo>

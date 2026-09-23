@@ -83,6 +83,16 @@ class KormiApi {
     }
   }
 
+  /// This company's Firebase values, so the app can start Firebase with the
+  /// project that will be sending its notifications. Never carries the
+  /// service account: the phone receives messages, it never sends them.
+  static Future<KormiResult> pushConfig() => _call('/push/config');
+
+  /// Tell the server which device to send notifications to. An empty [token]
+  /// clears it, which is what logout does.
+  static Future<KormiResult> pushRegister({required String token}) =>
+      _call('/push/register', {'token': token});
+
   /// Reachability + version probe. Works without authentication.
   static Future<KormiResult> info() => _call('/info');
 
@@ -126,8 +136,10 @@ class KormiApi {
 
   /// Leave events for this user plus upcoming holiday / mandatory-day
   /// reminders with the moments to fire (see KormiNotificationService).
-  static Future<KormiResult> notificationsFeed({int limit = 30}) =>
-      _call('/notifications/feed', {'limit': limit});
+  static Future<KormiResult> notificationsFeed({
+    int limit = 30,
+    int offset = 0,
+  }) => _call('/notifications/feed', {'limit': limit, 'offset': offset});
 
   static Future<KormiResult> notificationsRead({
     List<int> ids = const [],

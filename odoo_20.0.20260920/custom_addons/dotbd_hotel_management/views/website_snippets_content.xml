@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Drag-and-drop Website Builder blocks. Each one is self-contained: it
+        looks up the published property and its own records straight from
+        `request.env` rather than relying on values a controller pre-fetched,
+        which is what lets it be dropped on any page (the homepage, a custom
+        landing page, anywhere), not just the routes this module renders
+        itself. That mirrors how a plain page's own qweb arch already has
+        `request` available with no extra wiring: the same access every
+        other page-level template on this site already uses.
+
+        Each card grid reuses the exact same fields, image field name and
+        route the module's own /hotel pages already render with (see
+        website_hotel_templates.xml / website_recreation_templates.xml), so
+        a block dropped here never drifts from what the dedicated page shows.
+    -->
+
+    <template id="s_hotel_rooms" name="Hotel Rooms">
+        <section class="s_hotel_rooms o_colored_level pt48 pb48" data-snippet="s_hotel_rooms" data-name="Hotel Rooms">
+            <t t-set="hotel_property"
+               t-value="request.env['hotel.property'].sudo().search([('website_published', '=', True)], limit=1)"/>
+            <div class="container" t-if="hotel_property">
+                <h2 class="mb-1">Our Rooms</h2>
+                <p class="text-muted mb-4">
+                    <t t-out="hotel_property.name"/>
+                </p>
+                <t t-set="room_types"
+                   t-value="request.env['hotel.room.type'].sudo().search([
+                                ('property_id', '=', hotel_property.id),
+                                ('website_published', '=', True),
+                            ], limit=8)"/>
+                <div class="row g-3">
+                    <div class="col-md-6 col-lg-4" t-foreach="room_types" t-as="rt">
+                        <div class="card h-100">
+                            <img t-if="rt.image_1920" class="card-img-top"
+                                 t-attf-src="/web/image/hotel.room.type/#{rt.id}/image_1920/600x360"
+                                 style="object-fit:cover;height:180px;"
+                                 t-att-alt="rt.name"/>
+                            <div class="card-body">
+                                <h5 class="card-title"><t t-out="rt.name"/></h5>
+                                <p class="text-muted small mb-2" t-if="rt.short_description">
+                                    <t t-out="rt.short_description"/>
+                                </p>
+                                <div class="fs-5">
+                                    <span t-field="rt.rack_rate"
+                                          t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                    <span class="text-muted fs-6"> / night</span>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <a t-attf-href="/hotel/room/#{rt.id}" class="btn btn-sm btn-outline-primary">
+                                    View Room
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p t-if="not room_types" class="text-muted">
+                    No rooms are published yet. Publish a room type under Configuration to show it here.
+                </p>
+            </div>
+            <div class="container" t-else="">
+                <p class="text-muted mb-0">
+                    No published property yet -- this block will show its rooms once one is published.
+                </p>
+            </div>
+        </section>
+    </template>
+
+    <template id="s_hotel_packages" name="Hotel Packages">
+        <section class="s_hotel_packages o_colored_level pt48 pb48" data-snippet="s_hotel_packages" data-name="Hotel Packages">
+            <t t-set="hotel_property"
+               t-value="request.env['hotel.property'].sudo().search([('website_published', '=', True)], limit=1)"/>
+            <div class="container" t-if="hotel_property">
+                <h2 class="mb-1">Packages</h2>
+                <p class="text-muted mb-4">
+                    Stay plans that bundle in more than just the room.
+                </p>
+                <t t-set="packages"
+                   t-value="request.env['hotel.package'].sudo().search([
+                                ('property_id', '=', hotel_property.id),
+                                ('website_published', '=', True),
+                            ], limit=6)"/>
+                <div class="row g-3">
+                    <div class="col-md-6 col-lg-4" t-foreach="packages" t-as="pkg">
+                        <div class="card h-100">
+                            <img t-if="pkg.image_1920" class="card-img-top"
+                                 t-attf-src="/web/image/hotel.package/#{pkg.id}/image_1920/600x360"
+                                 style="object-fit:cover;height:180px;"
+                                 t-att-alt="pkg.name"/>
+                            <div class="card-body">
+                                <h5 class="card-title"><t t-out="pkg.name"/></h5>
+                                <p class="text-muted small mb-2" t-if="pkg.short_description">
+                                    <t t-out="pkg.short_description"/>
+                                </p>
+                                <p class="small mb-0" t-if="pkg.inclusion_summary">
+                                    <t t-out="pkg.inclusion_summary"/>
+                                </p>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <a href="/hotel/packages" class="btn btn-sm btn-outline-primary">
+                                    View Packages
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p t-if="not packages" class="text-muted">
+                    No packages are published yet. Publish one under Pricing &gt; Packages to show it here.
+                </p>
+            </div>
+            <div class="container" t-else="">
+                <p class="text-muted mb-0">
+                    No published property yet -- this block will show its packages once one is published.
+                </p>
+            </div>
+        </section>
+    </template>
+
+    <template id="s_hotel_activities" name="Hotel Activities &amp; Rides">
+        <section class="s_hotel_activities o_colored_level pt48 pb48" data-snippet="s_hotel_activities" data-name="Activities &amp; Rides">
+            <t t-set="hotel_property"
+               t-value="request.env['hotel.property'].sudo().search([('website_published', '=', True)], limit=1)"/>
+            <div class="container" t-if="hotel_property and hotel_property.website_sell_activities">
+                <h2 class="mb-1">Activities &amp; Rides</h2>
+                <p class="text-muted mb-4">
+                    Redeem on the day -- no room booking required.
+                </p>
+                <t t-set="ticket_types"
+                   t-value="request.env['hotel.activity.ticket.type'].sudo().search([
+                                ('property_id', '=', hotel_property.id),
+                                ('website_published', '=', True),
+                            ], limit=6)"/>
+                <div class="row g-3">
+                    <div class="col-md-6 col-lg-4" t-foreach="ticket_types" t-as="tt">
+                        <div class="card h-100">
+                            <img t-if="tt.image_1920" class="card-img-top"
+                                 t-attf-src="/web/image/hotel.activity.ticket.type/#{tt.id}/image_1920/600x360"
+                                 style="object-fit:cover;height:180px;"
+                                 t-att-alt="tt.name"/>
+                            <div class="card-body">
+                                <h5 class="card-title"><t t-out="tt.name"/></h5>
+                                <p class="text-muted small mb-2" t-if="tt.short_description">
+                                    <t t-out="tt.short_description"/>
+                                </p>
+                                <div class="fs-5">
+                                    <span t-field="tt.price"
+                                          t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                    <span class="text-muted fs-6"> / ticket</span>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <a t-attf-href="/activities/#{tt.id}" class="btn btn-sm btn-outline-primary">
+                                    Book
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p t-if="not ticket_types" class="text-muted">
+                    No activities are published yet. Publish one under Services &gt; Activities to show it here.
+                </p>
+            </div>
+            <div class="container" t-else="">
+                <p class="text-muted mb-0">
+                    No published property sells activities online yet -- this block will show its rides once one does.
+                </p>
+            </div>
+        </section>
+    </template>
+
+    <template id="s_hotel_spa" name="Hotel Spa &amp; Wellness">
+        <section class="s_hotel_spa o_colored_level pt48 pb48" data-snippet="s_hotel_spa" data-name="Spa &amp; Wellness">
+            <t t-set="hotel_property"
+               t-value="request.env['hotel.property'].sudo().search([('website_published', '=', True)], limit=1)"/>
+            <div class="container" t-if="hotel_property and hotel_property.website_sell_spa">
+                <h2 class="mb-1">Spa &amp; Wellness</h2>
+                <p class="text-muted mb-4">
+                    Massages, facials and body treatments.
+                </p>
+                <t t-set="spa_services"
+                   t-value="request.env['hotel.spa.service'].sudo().search([
+                                ('property_id', '=', hotel_property.id),
+                                ('website_published', '=', True),
+                            ], limit=6)"/>
+                <div class="row g-3">
+                    <div class="col-md-6 col-lg-4" t-foreach="spa_services" t-as="svc">
+                        <div class="card h-100">
+                            <img t-if="svc.image_1920" class="card-img-top"
+                                 t-attf-src="/web/image/hotel.spa.service/#{svc.id}/image_1920/600x360"
+                                 style="object-fit:cover;height:180px;"
+                                 t-att-alt="svc.name"/>
+                            <div class="card-body">
+                                <h5 class="card-title"><t t-out="svc.name"/></h5>
+                                <p class="text-muted small mb-2" t-if="svc.short_description">
+                                    <t t-out="svc.short_description"/>
+                                </p>
+                                <div class="fs-5">
+                                    <span t-field="svc.price"
+                                          t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                    <span class="text-muted fs-6" t-if="svc.duration_minutes">
+                                        / <t t-out="svc.duration_minutes"/> min
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <a t-attf-href="/spa/#{svc.id}" class="btn btn-sm btn-outline-primary">
+                                    Book
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p t-if="not spa_services" class="text-muted">
+                    No spa treatments are published yet. Publish one under Services &gt; Spa to show it here.
+                </p>
+            </div>
+            <div class="container" t-else="">
+                <p class="text-muted mb-0">
+                    No published property sells spa treatments online yet -- this block will show its menu once one does.
+                </p>
+            </div>
+        </section>
+    </template>
+
+    <!--
+        Manage a booking: find it, or ask to cancel it, from one compact
+        search card instead of a full page. Posts straight to the same
+        /hotel/find/submit and /hotel/cancel/submit routes the two
+        dedicated pages already use, so there is no separate logic to keep
+        in sync: this is just another way in.
+    -->
+    <template id="s_hotel_manage_booking" name="Manage a Booking">
+        <section class="s_hotel_manage_booking o_colored_level pt48 pb48" data-snippet="s_hotel_manage_booking" data-name="Manage a Booking">
+            <div class="container">
+                <div class="row justify-content-center">
+                    <div class="col-lg-6">
+                        <h2 class="text-center mb-1">Manage Your Booking</h2>
+                        <p class="text-muted text-center mb-4">
+                            Find your reservation, or ask us to cancel it --
+                            enter your reference and the mobile number or
+                            email you booked with.
+                        </p>
+                        <form action="/hotel/find/submit" method="post" class="card p-3">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="mb-3">
+                                <label class="form-label" for="s_hotel_manage_reference">
+                                    Reservation reference <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="s_hotel_manage_reference"
+                                       name="reference" required="required"
+                                       placeholder="e.g. CXB/2026/00042"/>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="s_hotel_manage_contact">
+                                    Mobile or email <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="s_hotel_manage_contact"
+                                       name="contact" required="required"/>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    Find My Booking
+                                </button>
+                                <button type="submit" formaction="/hotel/cancel/submit"
+                                        class="btn btn-outline-danger">
+                                    Request Cancellation Instead
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <!-- Register the four blocks above into the Website Builder's "Blocks"
+         panel, under the existing "Content" category, right next to the
+         other catalog-style blocks (Products, Team, and so on). -->
+    <template id="website_snippets_hotel" inherit_id="website.snippets" name="Hotel Snippets">
+        <xpath expr="//snippets[@id='snippet_content']" position="inside">
+            <t t-snippet="dotbd_hotel_management.s_hotel_rooms" string="Hotel Rooms" group="content"
+               t-thumbnail="/dotbd_hotel_management/static/description/room_types_gallery.png"/>
+            <t t-snippet="dotbd_hotel_management.s_hotel_packages" string="Hotel Packages" group="content"
+               t-thumbnail="/dotbd_hotel_management/static/description/packages_list.png"/>
+            <t t-snippet="dotbd_hotel_management.s_hotel_activities" string="Activities &amp; Rides" group="content"
+               t-thumbnail="/dotbd_hotel_management/static/description/activities_backend_list.png"/>
+            <t t-snippet="dotbd_hotel_management.s_hotel_spa" string="Spa &amp; Wellness" group="content"
+               t-thumbnail="/dotbd_hotel_management/static/description/spa_services_backend.png"/>
+            <t t-snippet="dotbd_hotel_management.s_hotel_manage_booking" string="Manage a Booking" group="content"
+               t-thumbnail="/dotbd_hotel_management/static/description/booking_form.png"/>
+        </xpath>
+    </template>
+</odoo>

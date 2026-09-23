@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="dbsl_lunch_vote_view_list" model="ir.ui.view">
+        <field name="name">dbsl.lunch.vote.list</field>
+        <field name="model">dbsl.lunch.vote</field>
+        <field name="arch" type="xml">
+            <list string="Lunch Votes">
+                <field name="date"/>
+                <field name="user_id"/>
+                <field name="choice" widget="badge"
+                       decoration-success="choice == 'yes'"
+                       decoration-danger="choice == 'no'"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dbsl_lunch_vote_view_search" model="ir.ui.view">
+        <field name="name">dbsl.lunch.vote.search</field>
+        <field name="model">dbsl.lunch.vote</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="date"/>
+                <filter name="today" string="Today"
+                        domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="yes" string="Wants Lunch" domain="[('choice', '=', 'yes')]"/>
+                <filter name="no" string="No Lunch" domain="[('choice', '=', 'no')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                    <filter name="group_choice" string="Choice" context="{'group_by': 'choice'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="dbsl_lunch_vote_action" model="ir.actions.act_window">
+        <field name="name">Lunch Votes</field>
+        <field name="res_model">dbsl.lunch.vote</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_today': 1}</field>
+    </record>
+
+    <menuitem
+        id="dbsl_info_board_menu_config_lunch"
+        name="Lunch Votes"
+        parent="dbsl_info_board_menu_config"
+        action="dbsl_lunch_vote_action"
+        sequence="60"/>
+</odoo>

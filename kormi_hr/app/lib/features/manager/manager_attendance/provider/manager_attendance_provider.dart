@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
@@ -829,6 +830,9 @@ class ManagerAttendanceProvider extends ChangeNotifier {
   }
 
   Future<void> refreshPage() async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     isLoading = true;
 
     totalMonthGroups = 0;

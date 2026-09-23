@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- RedX Main Menu -->
+        <menuitem id="menu_redx_main"
+                  name="🔴 RedX Courier"
+                  parent="steadfast_main_menu"
+                  sequence="30"/>
+
+        <!-- RedX Operations Submenu -->
+        <menuitem id="menu_redx_operations"
+                  name="Operations"
+                  parent="menu_redx_main"
+                  sequence="10"/>
+
+        <!-- RedX Consignments -->
+        <menuitem id="menu_redx_consignments"
+                  name="Consignments"
+                  parent="menu_redx_operations"
+                  action="action_redx_consignment"
+                  sequence="10"/>
+
+        <!-- RedX Track Consignments -->
+        <menuitem id="menu_redx_track_consignments"
+                  name="Track Active Consignments"
+                  parent="menu_redx_operations"
+                  action="action_redx_track_consignment"
+                  sequence="20"/>
+
+        <!-- RedX Parcel Tracking -->
+        <menuitem id="menu_redx_track_parcel"
+                  name="📦 Track Parcel"
+                  parent="menu_redx_operations"
+                  action="action_redx_track_parcel"
+                  sequence="25"/>
+
+        <!-- RedX Tracking Logs -->
+        <menuitem id="menu_redx_tracking_logs"
+                  name="📋 Tracking Logs"
+                  parent="menu_redx_operations"
+                  action="action_redx_tracking_log"
+                  sequence="30"/>
+
+        <!-- RedX Configuration Submenu -->
+        <menuitem id="menu_redx_configuration"
+                  name="Configuration"
+                  parent="menu_redx_main"
+                  sequence="90"/>
+
+        <!-- RedX Configuration -->
+        <menuitem id="menu_redx_config"
+                  name="RedX Settings"
+                  parent="menu_redx_configuration"
+                  action="action_redx_configuration"
+                  sequence="10"/>
+
+        <!-- RedX Areas -->
+        <menuitem id="menu_redx_areas"
+                  name="Delivery Areas"
+                  parent="menu_redx_configuration"
+                  action="action_redx_area"
+                  sequence="20"/>
+
+        <!-- RedX Pickup Stores -->
+        <menuitem id="menu_redx_pickup_stores"
+                  name="🏪 Pickup Stores"
+                  parent="menu_redx_configuration"
+                  action="action_redx_pickup_store"
+                  sequence="30"/>
+
+    </data>
+</odoo>

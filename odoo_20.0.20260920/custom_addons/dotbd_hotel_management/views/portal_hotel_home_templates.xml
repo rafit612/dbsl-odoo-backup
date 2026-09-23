@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        The "Your Bookings" card on /my. Uses the classic portal card
+        mechanism (inherit portal.portal_my_home, t-call
+        portal.portal_docs_entry) rather than a data-driven portal.entry
+        record: that model does not exist in this Odoo version, only in a
+        later pre-release build. The count behind placeholder_count comes
+        from HotelCustomerPortal._prepare_home_portal_values in
+        controllers/portal_hotel.py.
+    -->
+    <template id="portal_my_home_hotel" name="Your Bookings"
+              customize_show="True" inherit_id="portal.portal_my_home"
+              priority="40">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="inside">
+            <t t-call="portal.portal_docs_entry"
+                title.translate="Your Bookings"
+                url.f="/my/bookings"
+                text.translate="See your reservations, what is included, and your bill"
+                placeholder_count.f="booking_count"/>
+        </xpath>
+    </template>
+
+</odoo>

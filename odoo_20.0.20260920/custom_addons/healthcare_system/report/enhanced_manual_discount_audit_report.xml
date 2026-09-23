@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+
+        <!-- Enhanced Manual Discount Audit Report Action -->
+        <record id="action_report_enhanced_manual_discount_audit" model="ir.actions.report">
+            <field name="name">Enhanced Manual Discount Audit Report</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.enhanced_manual_discount_audit_template</field>
+            <field name="binding_model_id" ref="model_hospital_service_booking"/>
+            <field name="binding_type">report</field>
+            <field name="print_report_name">'Enhanced_Manual_Discount_Audit_%s' % (datetime.datetime.now().strftime('%Y%m%d'))</field>
+        </record>
+
+        <!-- Enhanced Manual Discount Audit Template -->
+        <template id="enhanced_manual_discount_audit_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout"
+                    high_value_discounts="all_discounts.filtered(lambda x: x.manual_discount_amount >= 5000)">
+                    <div class="page">
+                        
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <h2>🔍 ENHANCED MANUAL DISCOUNT AUDIT REPORT</h2>
+                                <p class="text-muted">Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/> | Currency: <t t-esc="company.currency_id.name"/> (<t t-esc="company.currency_id.symbol"/>)</p>
+                            </div>
+                        </div>
+
+                        <hr/>
+
+                        <!-- Executive Summary -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>📊 Executive Summary</h3>
+                                <t t-set="all_discounts" t-value="docs.filtered(lambda x: x.manual_discount_amount > 0)"/>
+                                <t t-set="total_discount_amount" t-value="sum(all_discounts.mapped('manual_discount_amount'))"/>
+                                <t t-set="total_original_amount" t-value="sum(all_discounts.mapped('original_price'))"/>
+                                <t t-set="avg_discount_rate" t-value="(total_discount_amount / total_original_amount * 100) if total_original_amount > 0 else 0"/>
+                                <t t-set="suspicious_discounts" t-value="all_discounts.filtered(lambda x: x.manual_discount_amount >= 10000)"/>
+                                
+                                <div class="row">
+                                    <div class="col-3">
+                                        <div class="alert alert-info text-center">
+                                            <h4><span t-esc="len(all_discounts)"/></h4>
+                                            <small>Total Discounts</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="alert alert-warning text-center">
+                                            <h4><span t-esc="o.currency_id.symbol"/><span t-esc="total_discount_amount" t-options="{'widget': 'float', 'precision': 2}"/></h4>
+                                            <small>Total Discount Amount</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="alert alert-primary text-center">
+                                            <h4><span t-esc="avg_discount_rate" t-options="{'widget': 'float', 'precision': 1}"/>%</h4>
+                                            <small>Average Discount Rate</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="alert alert-danger text-center">
+                                            <h4><span t-esc="len(suspicious_discounts)"/></h4>
+                                            <small>High Risk (<t t-esc="company.currency_id.symbol"/>10K)</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Risk Assessment Matrix -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>⚠️ Risk Assessment Matrix</h3>
+                                <t t-set="medium_risk" t-value="all_discounts.filtered(lambda x: x.manual_discount_amount >= 5000 and x.manual_discount_amount &lt; 10000)"/>
+                                <t t-set="low_risk" t-value="all_discounts.filtered(lambda x: x.manual_discount_amount &lt; 5000)"/>
+                                
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Risk Level</th>
+                                            <th>Amount Range</th>
+                                            <th>Count</th>
+                                            <th>Total Amount</th>
+                                            <th>% of Total</th>
+                                            <th>Action Required</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr class="table-danger">
+                                            <td><strong>🔴 HIGH RISK</strong></td>
+                                            <td>≥ <t t-esc="company.currency_id.symbol"/>10,000</td>
+                                            <td><span t-esc="len(suspicious_discounts)"/></td>
+                                            <td><span t-esc="o.currency_id.symbol"/><span t-esc="sum(suspicious_discounts.mapped('manual_discount_amount'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                            <td><span t-esc="(sum(suspicious_discounts.mapped('manual_discount_amount')) / total_discount_amount * 100) if total_discount_amount > 0 else 0" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                            <td><strong>Immediate Review Required</strong></td>
+                                        </tr>
+                                        <tr class="table-warning">
+                                            <td><strong>🟡 MEDIUM RISK</strong></td>
+                                            <td><t t-esc="company.currency_id.symbol"/>5,000 - <t t-esc="company.currency_id.symbol"/>9,999</td>
+                                            <td><span t-esc="len(medium_risk)"/></td>
+                                            <td><span t-esc="o.currency_id.symbol"/><span t-esc="sum(medium_risk.mapped('manual_discount_amount'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                            <td><span t-esc="(sum(medium_risk.mapped('manual_discount_amount')) / total_discount_amount * 100) if total_discount_amount > 0 else 0" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                            <td>Monthly Review</td>
+                                        </tr>
+                                        <tr class="table-success">
+                                            <td><strong>🟢 LOW RISK</strong></td>
+                                            <td>&lt; <t t-esc="company.currency_id.symbol"/>5,000</td>
+                                            <td><span t-esc="len(low_risk)"/></td>
+                                            <td><span t-esc="o.currency_id.symbol"/><span t-esc="sum(low_risk.mapped('manual_discount_amount'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                            <td><span t-esc="(sum(low_risk.mapped('manual_discount_amount')) / total_discount_amount * 100) if total_discount_amount > 0 else 0" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                            <td>Quarterly Review</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Authorization Analysis -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>👨‍⚕️ Authorization Analysis</h3>
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Authorized By</th>
+                                            <th>Total Discounts</th>
+                                            <th>Amount</th>
+                                            <th>Avg per Discount</th>
+                                            <th>High Risk Count</th>
+                                            <th>Risk Score</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="all_discounts.mapped('manual_discount_authorized_by')" t-as="authorizer">
+                                            <t t-set="auth_discounts" t-value="all_discounts.filtered(lambda x: x.manual_discount_authorized_by == authorizer)"/>
+                                            <t t-set="auth_amount" t-value="sum(auth_discounts.mapped('manual_discount_amount'))"/>
+                                            <t t-set="auth_high_risk" t-value="auth_discounts.filtered(lambda x: x.manual_discount_amount >= 10000)"/>
+                                            <t t-set="auth_avg" t-value="auth_amount / len(auth_discounts)"/>
+                                            <t t-set="risk_score" t-value="(len(auth_high_risk) * 50) + ((auth_avg / 1000) * 5)"/>
+                                            <tr t-att-class="'table-danger' if risk_score > 100 else 'table-warning' if risk_score > 50 else ''">
+                                                <td><strong><span t-field="authorizer.name"/></strong></td>
+                                                <td><span t-esc="len(auth_discounts)"/></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-esc="auth_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-esc="auth_avg" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                <td><span t-esc="len(auth_high_risk)"/></td>
+                                                <td>
+                                                    <span t-esc="int(risk_score)"/>
+                                                    <t t-if="risk_score > 100"> 🔴</t>
+                                                    <t t-elif="risk_score > 50"> 🟡</t>
+                                                    <t t-else=""> 🟢</t>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                                <div class="alert alert-info mt-2">
+                                    <small><strong>Risk Score Calculation:</strong> (High Risk Count × 50) + (Average Discount ÷ 1000 × 5) | 
+                                    🔴 &gt;100 (High Risk), 🟡 50-100 (Medium Risk), 🟢 &lt;50 (Low Risk)</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Temporal Pattern Analysis -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>📅 Temporal Pattern Analysis</h3>
+                                <t t-set="daily_discounts" t-value="{}"/>
+                                <t t-foreach="all_discounts" t-as="discount">
+                                    <t t-set="day_key" t-value="discount.manual_discount_date.strftime('%A') if discount.manual_discount_date else 'Unknown'"/>
+                                    <t t-set="existing_count" t-value="daily_discounts.get(day_key, 0)"/>
+                                    <t t-set="daily_discounts" t-value="daily_discounts.update({day_key: existing_count + 1}) or daily_discounts"/>
+                                </t>
+                                
+                                <div class="row">
+                                    <div class="col-6">
+                                        <h4>📊 By Day of Week</h4>
+                                        <table class="table table-sm table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <th>Day</th>
+                                                    <th>Count</th>
+                                                    <th>% of Total</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-foreach="['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']" t-as="day">
+                                                    <t t-set="day_count" t-value="daily_discounts.get(day, 0)"/>
+                                                    <tr>
+                                                        <td><span t-esc="day"/></td>
+                                                        <td><span t-esc="day_count"/></td>
+                                                        <td><span t-esc="(day_count / len(all_discounts) * 100) if all_discounts else 0" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="col-6">
+                                        <h4>⏰ Recent Activity (Last 7 Days)</h4>
+                                        <t t-set="recent_discounts" t-value="all_discounts.filtered(lambda x: x.manual_discount_date and (datetime.datetime.now().date() - x.manual_discount_date.date()).days &lt;= 7)"/>
+                                        <div class="alert alert-info">
+                                            <strong><span t-esc="len(recent_discounts)"/> discounts</strong> in last 7 days<br/>
+                                            <strong>Total:</strong> <span t-esc="o.currency_id.symbol"/><span t-esc="sum(recent_discounts.mapped('manual_discount_amount'))" t-options="{'widget': 'float', 'precision': 2}"/>
+                                        </div>
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Count</th>
+                                                    <th>Amount</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-set="recent_by_date" t-value="{}"/>
+                                                <t t-foreach="recent_discounts" t-as="discount">
+                                                    <t t-set="date_key" t-value="discount.manual_discount_date.strftime('%Y-%m-%d') if discount.manual_discount_date else 'Unknown'"/>
+                                                    <t t-set="existing_data" t-value="recent_by_date.get(date_key, {'count': 0, 'amount': 0})"/>
+                                                    <t t-set="updated_data" t-value="{'count': existing_data['count'] + 1, 'amount': existing_data['amount'] + discount.manual_discount_amount}"/>
+                                                    <t t-set="recent_by_date" t-value="recent_by_date.update({date_key: updated_data}) or recent_by_date"/>
+                                                </t>
+                                                <t t-foreach="sorted(recent_by_date.keys(), reverse=True)" t-as="date">
+                                                    <tr>
+                                                        <td><span t-esc="date"/></td>
+                                                        <td><span t-esc="recent_by_date[date]['count']"/></td>
+                                                        <td><span t-esc="o.currency_id.symbol"/><span t-esc="recent_by_date[date]['amount']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- High Risk Transactions -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>🚨 High Risk Transactions (Require Immediate Review)</h3>
+                                
+                                <t t-if="suspicious_discounts">
+                                    <div class="alert alert-danger">
+                                        <strong>⚠️ CRITICAL ALERT:</strong> <span t-esc="len(suspicious_discounts)"/> high-value discounts (<t t-esc="company.currency_id.symbol"/>10,000) require immediate management review
+                                    </div>
+
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Patient</th>
+                                                <th>Service</th>
+                                                <th>Original Price</th>
+                                                <th>Discount</th>
+                                                <th>% Discount</th>
+                                                <th>Final Price</th>
+                                                <th>Authorized By</th>
+                                                <th>Reason</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="suspicious_discounts.sorted(lambda x: x.manual_discount_amount, reverse=True)" t-as="discount">
+                                                <t t-set="discount_percent" t-value="(discount.manual_discount_amount / discount.original_price * 100) if discount.original_price > 0 else 0"/>
+                                                <tr class="table-danger">
+                                                    <td><span t-field="discount.manual_discount_date" t-options="{'widget': 'date'}"/></td>
+                                                    <td><span t-field="discount.patient_id.name"/></td>
+                                                    <td><span t-field="discount.service_name"/></td>
+                                                    <td><span t-esc="o.currency_id.symbol"/><span t-field="discount.original_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                    <td class="text-danger"><strong><span t-esc="o.currency_id.symbol"/><span t-field="discount.manual_discount_amount" t-options="{'widget': 'float', 'precision': 2}"/></strong></td>
+                                                    <td><strong><span t-esc="discount_percent" t-options="{'widget': 'float', 'precision': 1}"/>%</strong></td>
+                                                    <td><span t-esc="o.currency_id.symbol"/><span t-field="discount.final_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                                    <td><span t-field="discount.manual_discount_authorized_by.name"/></td>
+                                                    <td><small><span t-field="discount.manual_discount_reason"/></small></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else="">
+                                    <div class="alert alert-success">
+                                        <strong>✅ Good News:</strong> No high-risk discounts (<t t-esc="company.currency_id.symbol"/>10,000) found in current data set.
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Audit Recommendations -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h3>📋 Audit Recommendations</h3>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="alert alert-info">
+                                            <h5>🔍 Immediate Actions</h5>
+                                            <ul>
+                                                <t t-if="len(suspicious_discounts) > 0">
+                                                    <li><strong>Review <span t-esc="len(suspicious_discounts)"/> high-risk discounts</strong></li>
+                                                </t>
+                                                <t t-if="avg_discount_rate > 15">
+                                                    <li><strong>Average discount rate is high (<span t-esc="avg_discount_rate" t-options="{'widget': 'float', 'precision': 1}"/>%)</strong></li>
+                                                </t>
+                                                <li>Verify authorization procedures</li>
+                                                <li>Check supporting documentation</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="alert alert-warning">
+                                            <h5>📊 Control Measures</h5>
+                                            <ul>
+                                                <li>Implement discount approval limits</li>
+                                                <li>Require multiple approvals for high amounts</li>
+                                                <li>Set up automated alerts</li>
+                                                <li>Regular monthly audit reviews</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <hr/>
+                                <p class="text-center text-muted">
+                                    <strong>Enhanced Manual Discount Audit Report</strong><br/>
+                                    This report provides comprehensive audit analysis of manual discounts with risk assessment<br/>
+                                    Generated on <span t-esc="datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')"/> | 
+                                    Total Records Analyzed: <span t-esc="len(all_discounts)"/> | Currency: <t t-esc="company.currency_id.name"/> (<t t-esc="company.currency_id.symbol"/>)
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

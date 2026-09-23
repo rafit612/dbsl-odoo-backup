@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_lc_close_form" model="ir.ui.view">
+        <field name="name">metal.lc.close.form</field>
+        <field name="model">metal.lc.close</field>
+        <field name="arch" type="xml">
+            <form string="Close the Letter of Credit">
+                <field name="lc_id" invisible="1"/>
+                <div class="alert alert-danger" role="alert" invisible="not blocking">
+                    <strong>Must be fixed first</strong>
+                    <field name="blocking" readonly="1" nolabel="1"/>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not warnings">
+                    <strong>Please note</strong>
+                    <field name="warnings" readonly="1" nolabel="1"/>
+                </div>
+                <div class="alert alert-success" role="alert" invisible="blocking or warnings">
+                    Everything is settled. Closing prints the reconciliation.
+                </div>
+                <group invisible="not warnings or blocking">
+                    <field name="force"/>
+                </group>
+                <footer>
+                    <button name="action_close" type="object" string="Close and Print Reconciliation" class="btn-primary"
+                            invisible="blocking"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_metal_lc_close" model="ir.actions.act_window">
+        <field name="name">Close the Letter of Credit</field>
+        <field name="res_model">metal.lc.close</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

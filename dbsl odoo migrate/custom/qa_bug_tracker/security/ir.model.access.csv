@@ -1,0 +1,13 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_qa_bug_report_user,qa.bug.report.user,model_qa_bug_report,base.group_user,1,1,1,0
+access_qa_bug_report_manager,qa.bug.report.manager,model_qa_bug_report,project.group_project_manager,1,1,1,1
+access_qa_bug_stage_user,qa.bug.stage.user,model_qa_bug_stage,base.group_user,1,0,0,0
+access_qa_bug_stage_manager,qa.bug.stage.manager,model_qa_bug_stage,project.group_project_manager,1,1,1,1
+access_qa_environment_user,qa.environment.user,model_qa_environment,base.group_user,1,1,1,0
+access_qa_environment_manager,qa.environment.manager,model_qa_environment,project.group_project_manager,1,1,1,1
+access_qa_test_case_user,qa.test.case.user,model_qa_test_case,base.group_user,1,1,1,0
+access_qa_test_case_manager,qa.test.case.manager,model_qa_test_case,project.group_project_manager,1,1,1,1
+access_qa_test_execution_user,qa.test.execution.user,model_qa_test_execution,base.group_user,1,1,1,0
+access_qa_test_execution_manager,qa.test.execution.manager,model_qa_test_execution,project.group_project_manager,1,1,1,1
+access_qa_ticket_user,qa.ticket.user,model_qa_ticket,base.group_user,1,1,1,0
+access_qa_ticket_manager,qa.ticket.manager,model_qa_ticket,project.group_project_manager,1,1,1,1

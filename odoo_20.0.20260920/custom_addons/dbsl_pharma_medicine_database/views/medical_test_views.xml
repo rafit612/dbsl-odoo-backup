@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Medical Test List View -->
+        <record id="view_medical_test_list" model="ir.ui.view">
+            <field name="name">medical.test.list</field>
+            <field name="model">medical.test</field>
+            <field name="type">list</field>
+            <field name="arch" type="xml">
+                <list string="Medical Tests" create="true" edit="true" delete="true">
+                    <field name="code"/>
+                    <field name="name"/>
+                    <field name="category"/>
+                    <field name="subcategory"/>
+                    <field name="test_type"/>
+                    <field name="sample_type"/>
+                    <field name="price"/>
+                    <field name="currency"/>
+                    <field name="reporting_time"/>
+                    <field name="unit"/>
+                    <field name="methodology"/>
+                    <field name="quality_score" widget="progressbar"/>
+                    <field name="reference_source"/>
+                    <field name="is_active" widget="boolean_toggle"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Medical Test Form View -->
+        <record id="view_medical_test_form" model="ir.ui.view">
+            <field name="name">medical.test.form</field>
+            <field name="model">medical.test</field>
+            <field name="arch" type="xml">
+                <form string="Medical Test Details" create="true" edit="true" delete="true">
+                    <sheet>
+                        <div class="oe_title">
+                            <h1><field name="name"/></h1>
+                            <h3>
+                                <field name="category" widget="badge"/>
+                                <field name="test_type" widget="badge"/>
+                            </h3>
+                        </div>
+
+                        <group>
+                            <group string="Basic Information">
+                                <field name="code"/>
+                                <field name="category"/>
+                                <field name="test_type"/>
+                                <field name="sample_type"/>
+                            </group>
+                            <group string="Pricing Information">
+                                <field name="price"/>
+                                <field name="currency"/>
+                                <field name="formatted_price" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group>
+                            <group string="Test Details">
+                                <field name="reporting_time"/>
+                                <field name="methodology"/>
+                                <field name="unit"/>
+                            </group>
+                            <group string="Preparation">
+                                <field name="preparation_required"/>
+                                <field name="preparation_instructions" invisible="not preparation_required"/>
+                            </group>
+                        </group>
+
+                        <group string="Description">
+                            <field name="description" nolabel="1" placeholder="Test description and purpose"/>
+                        </group>
+
+                        <notebook>
+                            <page string="Reference Values">
+                                <group>
+                                    <group string="Normal Reference Ranges">
+                                        <field name="reference_range_male"/>
+                                        <field name="reference_range_female"/>
+                                        <field name="reference_range_child"/>
+                                        <field name="reference_range_adult"/>
+                                    </group>
+                                    <group string="Critical Values">
+                                        <field name="critical_low"/>
+                                        <field name="critical_high"/>
+                                        <field name="panic_values" nolabel="1" placeholder="Values requiring immediate physician notification"/>
+                                    </group>
+                                </group>
+
+                                <group>
+                                    <group string="Additional Range Information">
+                                        <field name="age_specific_ranges" nolabel="1" placeholder="Age-specific reference ranges"/>
+                                    </group>
+                                    <group string="Reference Validity">
+                                        <field name="reference_source"/>
+                                        <field name="last_updated_reference"/>
+                                    </group>
+                                </group>
+                            </page>
+
+                            <page string="Clinical Information">
+                                <group>
+                                    <group string="Clinical Details">
+                                        <field name="clinical_significance"/>
+                                        <field name="indications"/>
+                                        <field name="test_indication"/>
+                                        <field name="sample_requirements"/>
+                                    </group>
+                                    <group string="Enhanced Information">
+                                        <field name="subcategory"/>
+                                        <field name="reference_validity"/>
+                                        <field name="demographics_info"/>
+                                        <field name="additional_range_info"/>
+                                    </group>
+                                </group>
+                            </page>
+
+                            <page string="Data Quality &amp; Analytics">
+                                <group>
+                                    <group string="Quality Scores">
+                                        <field name="match_confidence"/>
+                                        <field name="range_validation_score"/>
+                                        <field name="total_quality_score"/>
+                                        <field name="quality_score"/>
+                                    </group>
+                                    <group string="Data Source">
+                                        <field name="extraction_method"/>
+                                    </group>
+                                </group>
+                            </page>
+
+                            <page string="Status &amp; Management">
+                                <group>
+                                    <group>
+                                        <field name="is_active"/>
+                                        <field name="active"/>
+                                        <field name="last_updated" readonly="1"/>
+                                    </group>
+                                </group>
+                                <group string="Additional Notes">
+                                    <field name="notes" nolabel="1" placeholder="Additional notes about this test"/>
+                                </group>
+                            </page>
+                        </notebook>
+
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Medical Test Search View -->
+        <record id="view_medical_test_search" model="ir.ui.view">
+            <field name="name">medical.test.search</field>
+            <field name="model">medical.test</field>
+            <field name="arch" type="xml">
+                <search string="Search Medical Tests">
+                    <field name="name" string="Test Name"/>
+                    <field name="code" string="Test Code"/>
+                    <field name="category" string="Category"/>
+                    <field name="subcategory" string="Subcategory"/>
+                    <field name="test_type" string="Test Type"/>
+                    <field name="sample_type" string="Sample Type"/>
+                    <field name="methodology" string="Methodology"/>
+                    <field name="reference_source" string="Reference Source"/>
+                    <field name="unit" string="Unit"/>
+                    <separator/>
+
+                    <!-- Status Filters -->
+                    <filter string="Active Tests" name="active" domain="[('is_active', '=', True)]"/>
+                    <filter string="Inactive Tests" name="inactive" domain="[('is_active', '=', False)]"/>
+                    <filter string="Active Records" name="active_records" domain="[('active', '=', True)]"/>
+                    <filter string="Archived Records" name="archived_records" domain="[('active', '=', False)]"/>
+                    <separator/>
+
+                    <!-- Sample Type Filters -->
+                    <filter string="Blood Tests" name="blood" domain="[('sample_type', '=', 'blood')]"/>
+                    <filter string="Urine Tests" name="urine" domain="[('sample_type', '=', 'urine')]"/>
+                    <filter string="Stool Tests" name="stool" domain="[('sample_type', '=', 'stool')]"/>
+                    <filter string="Sputum Tests" name="sputum" domain="[('sample_type', '=', 'sputum')]"/>
+                    <filter string="Saliva Tests" name="saliva" domain="[('sample_type', '=', 'saliva')]"/>
+                    <separator/>
+
+                    <!-- Category Filters -->
+                    <filter string="Hematology" name="hematology" domain="[('category', '=', 'hematology')]"/>
+                    <filter string="Diabetes/Endocrinology" name="diabetes" domain="[('category', '=', 'diabetes')]"/>
+                    <filter string="Lipid Profile" name="lipid" domain="[('category', '=', 'lipid')]"/>
+                    <filter string="Liver Function" name="liver" domain="[('category', '=', 'liver')]"/>
+                    <filter string="Kidney Function" name="kidney" domain="[('category', '=', 'kidney')]"/>
+                    <filter string="Thyroid Function" name="thyroid" domain="[('category', '=', 'thyroid')]"/>
+                    <filter string="Cardiac Markers" name="cardiac" domain="[('category', '=', 'cardiac')]"/>
+                    <filter string="Vitamins" name="vitamins" domain="[('category', '=', 'vitamins')]"/>
+                    <filter string="Hormones" name="hormones" domain="[('category', '=', 'hormones')]"/>
+                    <filter string="Urine Analysis" name="urine_analysis" domain="[('category', '=', 'urine')]"/>
+                    <filter string="Microbiology" name="microbiology" domain="[('category', '=', 'microbiology')]"/>
+                    <filter string="Tumor Markers" name="tumor" domain="[('category', '=', 'tumor')]"/>
+                    <filter string="General Laboratory" name="general" domain="[('category', '=', 'general')]"/>
+                    <separator/>
+
+                    <!-- Test Type Filters -->
+                    <filter string="Single Tests" name="single" domain="[('test_type', '=', 'single')]"/>
+                    <filter string="Profile Tests" name="profile" domain="[('test_type', '=', 'profile')]"/>
+                    <filter string="Culture Tests" name="culture" domain="[('test_type', '=', 'culture')]"/>
+                    <filter string="24-Hour Tests" name="24hour" domain="[('test_type', '=', '24hour')]"/>
+                    <separator/>
+
+                    <!-- Price Range Filters -->
+                    <filter string="Free Tests" name="free" domain="[('price', '=', 0)]"/>
+                    <filter string="Low Cost (&lt; 500 BDT)" name="low_cost" domain="[('price', '&gt;', 0), ('price', '&lt;', 500)]"/>
+                    <filter string="Medium Cost (500-2000 BDT)" name="medium_cost" domain="[('price', '&gt;=', 500), ('price', '&lt;=', 2000)]"/>
+                    <filter string="High Cost (&gt; 2000 BDT)" name="high_cost" domain="[('price', '&gt;', 2000)]"/>
+                    <separator/>
+
+                    <!-- Quality Filters -->
+                    <filter string="High Quality (Score &gt; 0.8)" name="high_quality" domain="[('quality_score', '&gt;', 0.8)]"/>
+                    <filter string="Medium Quality (Score 0.5-0.8)" name="medium_quality" domain="[('quality_score', '&gt;=', 0.5), ('quality_score', '&lt;=', 0.8)]"/>
+                    <filter string="Low Quality (Score &lt; 0.5)" name="low_quality" domain="[('quality_score', '&gt;', 0), ('quality_score', '&lt;', 0.5)]"/>
+                    <filter string="With Reference Ranges" name="with_references" domain="['|', '|', '|', ('reference_range_male', '!=', False), ('reference_range_female', '!=', False), ('reference_range_child', '!=', False), ('reference_range_adult', '!=', False)]"/>
+                    <separator/>
+
+                    <!-- Reporting Time Filters -->
+                    <filter string="Same Day Results" name="same_day" domain="[('reporting_time', 'ilike', 'same day')]"/>
+                    <filter string="Next Day Results" name="next_day" domain="[('reporting_time', 'ilike', '24')]"/>
+                    <filter string="Quick Results (1-2 days)" name="quick_results" domain="['|', ('reporting_time', 'ilike', '1 day'), ('reporting_time', 'ilike', '2 day')]"/>
+                    <separator/>
+
+                    <group>
+                        <filter string="Category" name="group_by_category" context="{'group_by': 'category'}"/>
+                        <filter string="Subcategory" name="group_by_subcategory" context="{'group_by': 'subcategory'}"/>
+                        <filter string="Test Type" name="group_by_type" context="{'group_by': 'test_type'}"/>
+                        <filter string="Sample Type" name="group_by_sample" context="{'group_by': 'sample_type'}"/>
+                        <filter string="Methodology" name="group_by_methodology" context="{'group_by': 'methodology'}"/>
+                        <filter string="Reference Source" name="group_by_reference_source" context="{'group_by': 'reference_source'}"/>
+                        <filter string="Currency" name="group_by_currency" context="{'group_by': 'currency'}"/>
+                        <filter string="Unit" name="group_by_unit" context="{'group_by': 'unit'}"/>
+                        <filter string="Active Status" name="group_by_active" context="{'group_by': 'is_active'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Actions for Medical Tests -->
+        <record id="action_medical_test_all" model="ir.actions.act_window">
+            <field name="name">All Medical Tests</field>
+            <field name="res_model">medical.test</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[]</field>
+            <field name="context">{}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Medical Tests Database
+                </p>
+                <p>
+                    Comprehensive database of medical tests including:<br/>
+                    • Laboratory tests with pricing information<br/>
+                    • Test categories and sample requirements<br/>
+                    • Reference ranges and clinical significance<br/>
+                    • Reporting times and preparation instructions
+                </p>
+            </field>
+        </record>
+
+        <!-- Actions for Test Categories -->
+        <record id="action_medical_test_hematology" model="ir.actions.act_window">
+            <field name="name">Hematology Tests</field>
+            <field name="res_model">medical.test</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('category', '=', 'hematology')]</field>
+            <field name="context">{}</field>
+        </record>
+
+        <record id="action_medical_test_diabetes" model="ir.actions.act_window">
+            <field name="name">Diabetes Tests</field>
+            <field name="res_model">medical.test</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('category', '=', 'diabetes')]</field>
+            <field name="context">{}</field>
+        </record>
+
+        <record id="action_medical_test_liver" model="ir.actions.act_window">
+            <field name="name">Liver Function Tests</field>
+            <field name="res_model">medical.test</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('category', '=', 'liver')]</field>
+            <field name="context">{}</field>
+        </record>
+
+        <record id="action_medical_test_kidney" model="ir.actions.act_window">
+            <field name="name">Kidney Function Tests</field>
+            <field name="res_model">medical.test</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('category', '=', 'kidney')]</field>
+            <field name="context">{}</field>
+        </record>
+
+        <record id="action_medical_test_thyroid" model="ir.actions.act_window">
+            <field name="name">Thyroid Function Tests</field>
+            <field name="res_model">medical.test</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('category', '=', 'thyroid')]</field>
+            <field name="context">{}</field>
+        </record>
+
+    </data>
+</odoo>

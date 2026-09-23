@@ -1,0 +1,113 @@
+id,sequence,category_id,parent_rule_id,company_id,register_id,create_uid,write_uid,code,quantity,condition_select,condition_range,amount_select,amount_percentage_base,name,condition_python,amount_python_compute,note,active,appears_on_payslip,create_date,write_date,condition_range_min,condition_range_max,amount_fix,amount_percentage,analytic_account_id,account_tax_id,account_debit,account_credit
+1,1,1,,1,,1,1,BASIC,1.0,none,contract.wage,code,,"{""en_US"": ""Basic Salary""}","
+                    # Available variables:
+                    #----------------------
+                    # payslip: object containing the payslips
+                    # employee: hr.employee object
+                    # contract: hr.contract object
+                    # rules: object containing the rules code (previously computed)
+                    # categories: object containing the computed salary rule categories (sum of amount of all rules belonging to that category).
+                    # worked_days: object containing the computed worked days
+                    # inputs: object containing the computed inputs
+
+                    # Note: returned value have to be set in the variable 'result'
+
+                    result = rules.NET > categories.NET * 0.10",result = contract.wage,,t,t,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922,,,,,,,,
+2,100,3,,1,,1,1,GROSS,1.0,none,contract.wage,code,,"{""en_US"": ""Gross""}","
+                    # Available variables:
+                    #----------------------
+                    # payslip: object containing the payslips
+                    # employee: hr.employee object
+                    # contract: hr.contract object
+                    # rules: object containing the rules code (previously computed)
+                    # categories: object containing the computed salary rule categories (sum of amount of all rules belonging to that category).
+                    # worked_days: object containing the computed worked days
+                    # inputs: object containing the computed inputs
+
+                    # Note: returned value have to be set in the variable 'result'
+
+                    result = rules.NET > categories.NET * 0.10",result = categories.BASIC + categories.ALW,,t,t,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922,,,,,,,,
+3,3,2,,1,,1,1,HRA,1.0,none,contract.wage,code,,"{""en_US"": ""House Rent Allowance""}","
+                    # Available variables:
+                    #----------------------
+                    # payslip: object containing the payslips
+                    # employee: hr.employee object
+                    # contract: hr.contract object
+                    # rules: object containing the rules code (previously computed)
+                    # categories: object containing the computed salary rule categories (sum of amount of all rules belonging to that category).
+                    # worked_days: object containing the computed worked days
+                    # inputs: object containing the computed inputs
+
+                    # Note: returned value have to be set in the variable 'result'
+
+                    result = rules.NET > categories.NET * 0.10",result = contract.hra,,t,t,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922,,,,30,,,,
+4,5,2,,1,,1,1,DA,1.0,none,contract.wage,code,,"{""en_US"": ""Dearness Allowance""}","
+                    # Available variables:
+                    #----------------------
+                    # payslip: object containing the payslips
+                    # employee: hr.employee object
+                    # contract: hr.contract object
+                    # rules: object containing the rules code (previously computed)
+                    # categories: object containing the computed salary rule categories (sum of amount of all rules belonging to that category).
+                    # worked_days: object containing the computed worked days
+                    # inputs: object containing the computed inputs
+
+                    # Note: returned value have to be set in the variable 'result'
+
+                    result = rules.NET > categories.NET * 0.10",result = contract.da,,t,t,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922,,,,,,,,
+5,7,2,,1,,1,1,Travel,1.0,none,contract.wage,code,,"{""en_US"": ""Travel Allowance""}","
+                    # Available variables:
+                    #----------------------
+                    # payslip: object containing the payslips
+                    # employee: hr.employee object
+                    # contract: hr.contract object
+                    # rules: object containing the rules code (previously computed)
+                    # categories: object containing the computed salary rule categories (sum of amount of all rules belonging to that category).
+                    # worked_days: object containing the computed worked days
+                    # inputs: object containing the computed inputs
+
+                    # Note: returned value have to be set in the variable 'result'
+
+                    result = rules.NET > categories.NET * 0.10",result = contract.travel_allowance,,t,t,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922,,,,,,,,
+6,9,2,,1,,1,1,Meal,1.0,none,contract.wage,code,,"{""en_US"": ""Meal Allowance""}","
+                    # Available variables:
+                    #----------------------
+                    # payslip: object containing the payslips
+                    # employee: hr.employee object
+                    # contract: hr.contract object
+                    # rules: object containing the rules code (previously computed)
+                    # categories: object containing the computed salary rule categories (sum of amount of all rules belonging to that category).
+                    # worked_days: object containing the computed worked days
+                    # inputs: object containing the computed inputs
+
+                    # Note: returned value have to be set in the variable 'result'
+
+                    result = rules.NET > categories.NET * 0.10",result = contract.meal_allowance,,t,t,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922,,,,,,,,
+7,11,2,,1,,1,1,Medical,1.0,none,contract.wage,code,,"{""en_US"": ""Medical Allowance""}","
+                    # Available variables:
+                    #----------------------
+                    # payslip: object containing the payslips
+                    # employee: hr.employee object
+                    # contract: hr.contract object
+                    # rules: object containing the rules code (previously computed)
+                    # categories: object containing the computed salary rule categories (sum of amount of all rules belonging to that category).
+                    # worked_days: object containing the computed worked days
+                    # inputs: object containing the computed inputs
+
+                    # Note: returned value have to be set in the variable 'result'
+
+                    result = rules.NET > categories.NET * 0.10",result = contract.medical_allowance,,t,t,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922,,,,,,,,
+8,200,5,,1,1,1,1,NET,1.0,none,contract.wage,code,,"{""en_US"": ""Net Salary""}","
+                    # Available variables:
+                    #----------------------
+                    # payslip: object containing the payslips
+                    # employee: hr.employee object
+                    # contract: hr.contract object
+                    # rules: object containing the rules code (previously computed)
+                    # categories: object containing the computed salary rule categories (sum of amount of all rules belonging to that category).
+                    # worked_days: object containing the computed worked days
+                    # inputs: object containing the computed inputs
+
+                    # Note: returned value have to be set in the variable 'result'
+
+                    result = rules.NET > categories.NET * 0.10",result = categories.BASIC + categories.ALW + categories.DED,,t,t,2026-03-28 10:15:45.119922,2026-03-28 10:15:45.119922,,,,,,,,

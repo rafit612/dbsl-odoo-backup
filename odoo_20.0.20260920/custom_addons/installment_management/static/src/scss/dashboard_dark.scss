@@ -1,0 +1,275 @@
+// =====================================================
+// Installment Management — Dark Mode Overrides
+// Loaded only when Odoo 19 Enterprise dark color scheme
+// is active (via `web.assets_web_dark` bundle).
+// =====================================================
+
+// Shared palette — keep in sync with Odoo's dark variables
+$dbsl-dark-bg:           #1b1d26;   // page surface
+$dbsl-dark-surface:      #262a36;   // cards
+$dbsl-dark-surface-2:    #2e3242;   // raised cards / hover
+$dbsl-dark-border:       #3c3e4b;
+$dbsl-dark-border-soft:  #2a2d39;
+$dbsl-dark-ink:          #e4e4e4;
+$dbsl-dark-ink-muted:    #b1b3bc;
+$dbsl-dark-ink-dim:      #7e8392;
+$dbsl-dark-shadow:       rgba(0, 0, 0, .35);
+$dbsl-dark-shadow-soft:  rgba(0, 0, 0, .18);
+
+// =====================================================
+// 1. List-view KPI banner (controllers/banners.py output)
+// =====================================================
+.dbsl-list-banner {
+    background: linear-gradient(135deg, #1f2333 0%, #1b2030 100%) !important;
+    border-color: $dbsl-dark-border-soft !important;
+}
+.dbsl-list-banner-tile {
+    background: $dbsl-dark-surface !important;
+    border-color: $dbsl-dark-border-soft !important;
+    box-shadow: 0 1px 2px $dbsl-dark-shadow-soft !important;
+
+    &:hover { box-shadow: 0 4px 12px $dbsl-dark-shadow !important; }
+}
+.dbsl-list-banner-value { color: $dbsl-dark-ink !important; }
+.dbsl-list-banner-label { color: $dbsl-dark-ink-muted !important; }
+
+.dbsl-list-banner-tile.dbsl-tile-info    .dbsl-list-banner-icon { background: rgba(56, 189, 248, .15)  !important; color: #38bdf8 !important; }
+.dbsl-list-banner-tile.dbsl-tile-primary .dbsl-list-banner-icon { background: rgba(52, 211, 153, .15)  !important; color: #34d399 !important; }
+.dbsl-list-banner-tile.dbsl-tile-success .dbsl-list-banner-icon { background: rgba(52, 211, 153, .15)  !important; color: #34d399 !important; }
+.dbsl-list-banner-tile.dbsl-tile-warning .dbsl-list-banner-icon { background: rgba(251, 191, 36, .15)  !important; color: #fbbf24 !important; }
+.dbsl-list-banner-tile.dbsl-tile-purple  .dbsl-list-banner-icon { background: rgba(167, 139, 250, .15) !important; color: #a78bfa !important; }
+.dbsl-list-banner-tile.dbsl-tile-danger  .dbsl-list-banner-icon { background: rgba(248, 113, 113, .15) !important; color: #f87171 !important; }
+
+// =====================================================
+// 2. Empty-state nocontent helper
+// =====================================================
+.o_view_nocontent {
+    .o_view_nocontent_smiling_face,
+    .o_nocontent_help {
+        background: $dbsl-dark-surface !important;
+        border-color: $dbsl-dark-border !important;
+        box-shadow: 0 1px 2px $dbsl-dark-shadow-soft, 0 8px 24px $dbsl-dark-shadow !important;
+        color: $dbsl-dark-ink !important;
+    }
+    p, span, div { color: $dbsl-dark-ink-muted !important; }
+}
+
+// =====================================================
+// 3. Custom search-panel pills (.o_search_panel_dbsl)
+// =====================================================
+.o_search_panel.o_search_panel_dbsl {
+    .o_search_panel_section_header { color: $dbsl-dark-ink-muted !important; }
+
+    .o_search_panel_category_value,
+    .o_search_panel_filter_value {
+        background: $dbsl-dark-surface !important;
+        border-color: $dbsl-dark-border-soft !important;
+        color: $dbsl-dark-ink !important;
+
+        &:hover { border-color: $dbsl-dark-ink-dim !important; }
+
+        &.active,
+        &.o_search_panel_category_value_active {
+            background: $dbsl-dark-ink !important;
+            border-color: $dbsl-dark-ink !important;
+            color: $dbsl-dark-bg !important;
+        }
+
+        .o_search_panel_counter { background: rgba(255, 255, 255, .08); }
+
+        &.active .o_search_panel_counter,
+        &.o_search_panel_category_value_active .o_search_panel_counter {
+            background: rgba(0, 0, 0, .25);
+        }
+    }
+}
+
+// =====================================================
+// 4. Commission / Investment dashboard (custom Owl)
+// =====================================================
+:root {
+    --dashboard-bg:           #{$dbsl-dark-bg};
+    --dashboard-card-bg:      #{$dbsl-dark-surface};
+    --dashboard-text:         #{$dbsl-dark-ink};
+    --dashboard-text-muted:   #{$dbsl-dark-ink-muted};
+    --dashboard-border:       #{$dbsl-dark-border};
+    --dashboard-shadow:       rgba(0, 0, 0, .35);
+    --dashboard-shadow-hover: rgba(0, 0, 0, .5);
+    --dbsl-bg:                #{$dbsl-dark-bg};
+    --dbsl-surface:           #{$dbsl-dark-surface};
+    --dbsl-ink:               #{$dbsl-dark-ink};
+    --dbsl-ink-muted:         #{$dbsl-dark-ink-muted};
+    --dbsl-border:            #{$dbsl-dark-border};
+    --dbsl-border-soft:       #{$dbsl-dark-border-soft};
+}
+
+// Older dashboard.css uses hardcoded whites on stat cards; force them dark.
+.o_commission_dashboard {
+    background-color: $dbsl-dark-bg !important;
+    color: $dbsl-dark-ink;
+
+    .stat-card,
+    .chart-card,
+    .kpi-card,
+    .info-card,
+    .table-card,
+    .leaderboard-card {
+        background: $dbsl-dark-surface !important;
+        color: $dbsl-dark-ink !important;
+        border-color: $dbsl-dark-border-soft !important;
+        box-shadow: 0 2px 8px $dbsl-dark-shadow !important;
+    }
+    .stat-label, .card-subtitle, .text-muted, small { color: $dbsl-dark-ink-muted !important; }
+    .stat-value, h2, h3, h4, h5, h6 { color: $dbsl-dark-ink !important; }
+
+    .table {
+        color: $dbsl-dark-ink !important;
+        thead th { background: $dbsl-dark-surface-2 !important; color: $dbsl-dark-ink !important; border-color: $dbsl-dark-border-soft !important; }
+        tbody td { background: transparent !important; border-color: $dbsl-dark-border-soft !important; color: $dbsl-dark-ink !important; }
+        tbody tr:hover { background: rgba(255, 255, 255, .04) !important; }
+    }
+
+    .filter-tabs {
+        background: $dbsl-dark-surface !important;
+        .filter-btn {
+            background: transparent !important;
+            color: $dbsl-dark-ink-muted !important;
+            &.active { background: #02c7b5 !important; color: #0d1117 !important; }
+        }
+    }
+}
+
+// =====================================================
+// 5. Plan / customer / investor cards used in modern grid
+// =====================================================
+.dbsl-plan-card,
+.dbsl-card,
+.dbsl-tile,
+.dbsl-panel,
+.dbsl-section {
+    background: $dbsl-dark-surface !important;
+    border-color: $dbsl-dark-border-soft !important;
+    color: $dbsl-dark-ink !important;
+    box-shadow: 0 1px 2px $dbsl-dark-shadow-soft, 0 8px 24px $dbsl-dark-shadow !important;
+
+    .dbsl-plan-title, .dbsl-card-title, h4, h5 { color: $dbsl-dark-ink !important; }
+    .dbsl-plan-meta, .dbsl-card-meta, .text-muted { color: $dbsl-dark-ink-muted !important; }
+    .dbsl-progress-bg, .dbsl-progress-track { background: $dbsl-dark-border-soft !important; }
+}
+
+// =====================================================
+// 6. Command palette dropdown
+// =====================================================
+.dbsl-cmd-panel,
+.dbsl-cmd-input-wrap,
+.dbsl-cmd-list,
+.dbsl-cmd-row {
+    background: $dbsl-dark-surface !important;
+    color: $dbsl-dark-ink !important;
+    border-color: $dbsl-dark-border-soft !important;
+
+    input { background: transparent !important; color: $dbsl-dark-ink !important; }
+    input::placeholder { color: $dbsl-dark-ink-dim !important; }
+    .dbsl-cmd-row-name { color: $dbsl-dark-ink !important; }
+    .dbsl-cmd-row-label, .dbsl-cmd-row-arrow { color: $dbsl-dark-ink-dim !important; }
+    &:hover { background: $dbsl-dark-surface-2 !important; }
+}
+
+// =====================================================
+// 7. Help & Setup pages, dashboard wrapper boxes
+// =====================================================
+.installment_help_container,
+.o_installment_help,
+.dbsl-help-card,
+.dbsl-help-section {
+    background: $dbsl-dark-surface !important;
+    color: $dbsl-dark-ink !important;
+    border-color: $dbsl-dark-border-soft !important;
+
+    h1, h2, h3, h4, h5 { color: $dbsl-dark-ink !important; }
+    p, li { color: $dbsl-dark-ink-muted !important; }
+    code, pre { background: #0f1116 !important; color: #e2e8f0 !important; border-color: $dbsl-dark-border-soft !important; }
+    a { color: #6ab5fb !important; }
+}
+
+// =====================================================
+// 8a. Modern list view (.o_list_dbsl_modern) — fixes the bright
+//     white horizontal stripe under the column headers.
+// =====================================================
+.o_list_view.o_list_dbsl_modern,
+.o_list_renderer.o_list_dbsl_modern {
+    table.o_list_table {
+        background: $dbsl-dark-surface !important;
+        border-color: $dbsl-dark-border-soft !important;
+        box-shadow: 0 1px 2px $dbsl-dark-shadow-soft !important;
+
+        thead {
+            background: $dbsl-dark-surface-2 !important;
+            th {
+                color: $dbsl-dark-ink-muted !important;
+                border-bottom-color: $dbsl-dark-border-soft !important;
+                background: $dbsl-dark-surface-2 !important;
+            }
+        }
+        tbody {
+            td {
+                background: transparent !important;
+                color: $dbsl-dark-ink !important;
+                border-top-color: $dbsl-dark-border-soft !important;
+            }
+            tr:hover td { background: rgba(255, 255, 255, .04) !important; }
+        }
+    }
+}
+
+// =====================================================
+// 8b. Modern kanban records, side rail, modern form sheet,
+//     pill chips, etc.
+// =====================================================
+.o_kanban_view .o_kanban_record,
+.dbsl-side-rail,
+.dbsl-side-rail-section,
+.dbsl-pill-chip {
+    background: $dbsl-dark-surface !important;
+    border-color: $dbsl-dark-border-soft !important;
+    color: $dbsl-dark-ink !important;
+    box-shadow: 0 1px 2px $dbsl-dark-shadow-soft !important;
+}
+.o_kanban_view .o_kanban_record { color: $dbsl-dark-ink; }
+
+.o_form_view.o_form_dbsl_modern {
+    --dbsl-bg:      #{$dbsl-dark-bg};
+    --dbsl-surface: #{$dbsl-dark-surface};
+    --dbsl-border:  #{$dbsl-dark-border-soft};
+    --dbsl-ink:     #{$dbsl-dark-ink};
+    --dbsl-ink-2:   #{$dbsl-dark-ink};
+    --dbsl-muted:   #{$dbsl-dark-ink-muted};
+    background: $dbsl-dark-bg !important;
+
+    .o_form_sheet,
+    .o_form_sheet_bg {
+        background: $dbsl-dark-bg !important;
+    }
+    .o_form_sheet {
+        background: $dbsl-dark-surface !important;
+        border-color: $dbsl-dark-border-soft !important;
+        box-shadow: 0 1px 2px $dbsl-dark-shadow-soft, 0 8px 24px $dbsl-dark-shadow !important;
+        color: $dbsl-dark-ink !important;
+    }
+    .o_field_widget input,
+    .o_field_widget textarea,
+    .o_field_widget select {
+        background: $dbsl-dark-surface-2 !important;
+        color: $dbsl-dark-ink !important;
+        border-color: $dbsl-dark-border-soft !important;
+    }
+    label, .o_form_label { color: $dbsl-dark-ink-muted !important; }
+}
+
+// =====================================================
+// 9. Misc alerts / wave shapes that defaulted to white
+// =====================================================
+.alert.alert-info  { background: rgba(56, 189, 248, .12)  !important; color: #93c5fd !important; border-color: rgba(56, 189, 248, .35)  !important; }
+.alert.alert-success { background: rgba(52, 211, 153, .12) !important; color: #6ee7b7 !important; border-color: rgba(52, 211, 153, .35) !important; }
+.alert.alert-warning { background: rgba(251, 191, 36, .12) !important; color: #fcd34d !important; border-color: rgba(251, 191, 36, .35) !important; }
+.alert.alert-danger  { background: rgba(248, 113, 113, .12) !important; color: #fca5a5 !important; border-color: rgba(248, 113, 113, .35) !important; }

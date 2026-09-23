@@ -1,0 +1,28 @@
+id,name,model_id,group_id/id,operation,domain
+access_metal_product_form_user,metal.product.form user,metal.product.form,base.group_user,r,
+access_metal_product_form_stock_manager,metal.product.form stock manager,metal.product.form,stock.group_stock_manager,crud,
+access_metal_product_form_sale_manager,metal.product.form sale manager,metal.product.form,sales_team.group_sale_manager,crud,
+access_metal_product_form_purchase_manager,metal.product.form purchase manager,metal.product.form,purchase.group_purchase_manager,crud,
+access_metal_lc_user,metal.lc internal user,metal.lc,base.group_user,r,
+access_metal_lc_lc_user,metal.lc lc user,metal.lc,dotbd_metal_coil_trade.group_lc_user,cru,
+access_metal_lc_lc_manager,metal.lc lc manager,metal.lc,dotbd_metal_coil_trade.group_lc_manager,crud,
+rule_metal_lc_company,Letter of Credit: multi-company,metal.lc,,crud,"[('company_id', 'parent_of', company_ids)]"
+access_metal_process_order_user,metal.process.order internal user,metal.process.order,base.group_user,r,
+access_metal_process_order_process_user,metal.process.order process user,metal.process.order,dotbd_metal_coil_trade.group_process_user,cru,
+access_metal_process_order_stock_manager,metal.process.order stock manager,metal.process.order,stock.group_stock_manager,crud,
+rule_metal_process_order_company,Processing Order: multi-company,metal.process.order,,crud,"[('company_id', 'in', company_ids)]"
+access_metal_process_output_user,metal.process.output internal user,metal.process.output,base.group_user,r,
+access_metal_process_output_process_user,metal.process.output process user,metal.process.output,dotbd_metal_coil_trade.group_process_user,crud,
+rule_metal_process_output_company,Processing Output: multi-company,metal.process.output,,crud,"[('company_id', 'in', company_ids)]"
+access_metal_stock_count_report_user,metal.stock.count.report user,metal.stock.count.report,base.group_user,r,
+rule_metal_stock_count_report_company,Stock by Lot and Form: multi-company,metal.stock.count.report,,crud,"[('company_id', 'in', company_ids)]"
+access_metal_stock_form_report_user,metal.stock.form.report user,metal.stock.form.report,base.group_user,r,
+rule_metal_stock_form_report_company,Coil & Piece Stock: multi-company,metal.stock.form.report,,crud,"[('company_id', 'in', company_ids)]"
+access_metal_count_adjustment_user,metal.count.adjustment internal user,metal.count.adjustment,base.group_user,r,
+access_metal_count_adjustment_adjust,metal.count.adjustment adjuster,metal.count.adjustment,dotbd_metal_coil_trade.group_count_adjustment,crud,
+rule_metal_count_adjustment_company,Count Adjustment: multi-company,metal.count.adjustment,,crud,"[('company_id', 'in', company_ids)]"
+access_metal_source_wizard,metal.source.wizard,metal.source.wizard,dotbd_metal_coil_trade.group_source_stock,crud,
+access_metal_source_wizard_line,metal.source.wizard.line,metal.source.wizard.line,dotbd_metal_coil_trade.group_source_stock,crud,
+access_metal_return_adjust_wizard,metal.return.adjust.wizard,metal.return.adjust.wizard,dotbd_metal_coil_trade.group_return_adjust,crud,
+access_metal_return_adjust_line,metal.return.adjust.line,metal.return.adjust.line,dotbd_metal_coil_trade.group_return_adjust,crud,
+access_metal_demo_wizard,metal.demo.wizard,metal.demo.wizard,base.group_system,crud,

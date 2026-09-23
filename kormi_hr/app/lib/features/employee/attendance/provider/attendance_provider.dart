@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'package:intl/intl.dart';
 import 'package:kormi_hr/features/employee/attendance/model/model_hr_attendance_all_leaves.dart';
 import 'package:kormi_hr/features/employee/attendance/model/model_hr_employee.dart';
@@ -96,6 +97,9 @@ class AttendanceProvider extends ChangeNotifier {
     required int employeeId,
     required DateTime month,
   }) async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     if (hasLoadedOnce) return;
 
     isInitialLoaded = false;
@@ -184,6 +188,9 @@ class AttendanceProvider extends ChangeNotifier {
     required int employeeId,
     required DateTime month,
   }) async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     final key = _monthKey(month);
 
     ///already fetched → DO NOTHING

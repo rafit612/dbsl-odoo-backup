@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- bKash IPN Log List View -->
+    <record id="bkash_ipn_log_view_list" model="ir.ui.view">
+        <field name="name">bkash.ipn.log.list</field>
+        <field name="model">bkash.ipn.log</field>
+        <field name="arch" type="xml">
+            <list string="bKash IPN Logs" default_order="create_date desc" create="false" delete="false" edit="false">
+                <field name="create_date"/>
+                <field name="message_type"/>
+                <field name="trx_id"/>
+                <field name="transaction_status"/>
+                <field name="transaction_channel"/>
+                <field name="amount"/>
+                <field name="debit_msisdn"/>
+                <field name="merchant_invoice_number"/>
+                <field name="processing_status" decoration-success="processing_status == 'processed'"
+                       decoration-danger="processing_status == 'failed'"
+                       decoration-warning="processing_status == 'pending'"
+                       decoration-muted="processing_status == 'ignored'"/>
+                <field name="payment_transaction_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- bKash IPN Log Form View -->
+    <record id="bkash_ipn_log_view_form" model="ir.ui.view">
+        <field name="name">bkash.ipn.log.form</field>
+        <field name="model">bkash.ipn.log</field>
+        <field name="arch" type="xml">
+            <form string="bKash IPN Log" create="false" delete="false">
+                <header>
+                    <field name="processing_status" widget="statusbar" readonly="1"/>
+                    <button name="action_reprocess_ipn" string="Reprocess IPN"
+                            type="object" class="btn-primary"
+                            invisible="processing_status == 'processed'"/>
+                    <button name="action_mark_as_ignored" string="Mark as Ignored"
+                            type="object" class="btn-secondary"
+                            invisible="processing_status in ['processed', 'ignored']"/>
+                    <button name="action_view_transaction" string="View Transaction"
+                            type="object" class="btn-info"
+                            invisible="not payment_transaction_id"/>
+                </header>
+                <sheet string="IPN Log Details">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_raw_data" type="object"
+                                class="oe_stat_button" icon="code">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Raw Data</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- AWS SNS Information -->
+                    <group string="AWS SNS Information">
+                        <group>
+                            <field name="message_id" readonly="1"/>
+                            <field name="message_type" readonly="1"/>
+                            <field name="topic_arn" readonly="1"/>
+                            <field name="timestamp" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="signature_verified" readonly="1"/>
+                            <field name="signature_version" readonly="1"/>
+                            <field name="verification_error" invisible="not verification_error" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Transaction Information -->
+                    <group string="Transaction Information" invisible="message_type != 'Notification'">
+                        <group>
+                            <field name="trx_id" readonly="1"/>
+                            <field name="transaction_status" readonly="1"/>
+                            <field name="transaction_type" readonly="1"/>
+                            <field name="transaction_channel" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="merchant_invoice_number" readonly="1"/>
+                            <field name="transaction_reference" readonly="1"/>
+                            <field name="payment_transaction_id" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Financial Information -->
+                    <group string="Financial Information" invisible="message_type != 'Notification' or not amount">
+                        <group>
+                            <field name="amount" readonly="1"/>
+                            <field name="currency_id" readonly="1"/>
+                            <field name="coupon_amount" invisible="not coupon_amount" readonly="1"/>
+                            <field name="merchant_share_amount" invisible="not merchant_share_amount" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="sale_amount" invisible="not sale_amount" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Customer Information -->
+                    <group string="Customer Information" invisible="message_type != 'Notification'">
+                        <group>
+                            <field name="debit_msisdn" readonly="1"/>
+                            <field name="credit_organization_name" readonly="1"/>
+                            <field name="credit_short_code" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Processing Information -->
+                    <group string="Processing Information">
+                        <field name="processing_notes" colspan="2" readonly="1"/>
+                    </group>
+
+                    <!-- Subscription Confirmation -->
+                    <group string="Subscription Information" invisible="message_type != 'SubscriptionConfirmation'">
+                        <field name="subscribe_url" widget="url" readonly="1"/>
+                        <field name="unsubscribe_url" widget="url" invisible="not unsubscribe_url" readonly="1"/>
+                    </group>
+
+                    <!-- Technical Details -->
+                    <notebook>
+                        <page string="Raw Message" name="raw_message">
+                            <field name="raw_message" widget="ace" options="{'mode': 'json'}" readonly="1"/>
+                        </page>
+                        <page string="Raw Headers" name="raw_headers">
+                            <field name="raw_headers" widget="ace" options="{'mode': 'json'}" readonly="1"/>
+                        </page>
+                        <page string="AWS Signature" name="aws_signature">
+                            <group>
+                                <field name="signature" widget="text" readonly="1"/>
+                                <field name="signing_cert_url" widget="url" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- bKash IPN Log Search View -->
+    <record id="bkash_ipn_log_view_search" model="ir.ui.view">
+        <field name="name">bkash.ipn.log.search</field>
+        <field name="model">bkash.ipn.log</field>
+        <field name="arch" type="xml">
+            <search string="Search IPN Logs">
+                <field name="message_id"/>
+                <field name="trx_id"/>
+                <field name="merchant_invoice_number"/>
+                <field name="debit_msisdn"/>
+                <field name="transaction_reference"/>
+
+                <filter string="Pending" name="pending" domain="[('processing_status', '=', 'pending')]"/>
+                <filter string="Processed" name="processed" domain="[('processing_status', '=', 'processed')]"/>
+                <filter string="Failed" name="failed" domain="[('processing_status', '=', 'failed')]"/>
+                <filter string="Ignored" name="ignored" domain="[('processing_status', '=', 'ignored')]"/>
+
+                <separator/>
+                <filter string="Subscription Confirmations" name="subscriptions"
+                        domain="[('message_type', '=', 'SubscriptionConfirmation')]"/>
+                <filter string="Payment Notifications" name="notifications"
+                        domain="[('message_type', '=', 'Notification')]"/>
+
+                <separator/>
+                <filter string="Completed Transactions" name="completed"
+                        domain="[('transaction_status', '=', 'Completed')]"/>
+                <filter string="Failed Transactions" name="failed_transactions"
+                        domain="[('transaction_status', 'in', ['Failed', 'Cancelled'])]"/>
+
+                <separator/>
+                <filter string="Today" name="today"
+                        domain="[('create_date', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0)))]"/>
+                <filter string="This Week" name="this_week"
+                        domain="[('create_date', '&gt;=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter string="This Month" name="this_month"
+                        domain="[('create_date', '&gt;=', (context_today().replace(day=1)).strftime('%Y-%m-%d'))]"/>
+
+                <group>
+                    <filter string="Message Type" name="group_message_type" context="{'group_by': 'message_type'}"/>
+                    <filter string="Processing Status" name="group_processing_status" context="{'group_by': 'processing_status'}"/>
+                    <filter string="Transaction Status" name="group_transaction_status" context="{'group_by': 'transaction_status'}"/>
+                    <filter string="Transaction Channel" name="group_transaction_channel" context="{'group_by': 'transaction_channel'}"/>
+                    <filter string="Date" name="group_date" context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- bKash IPN Log Kanban View -->
+    <record id="bkash_ipn_log_view_kanban" model="ir.ui.view">
+        <field name="name">bkash.ipn.log.kanban</field>
+        <field name="model">bkash.ipn.log</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="processing_status">
+                <field name="id"/>
+                <field name="message_type"/>
+                <field name="trx_id"/>
+                <field name="transaction_status"/>
+                <field name="amount"/>
+                <field name="debit_msisdn"/>
+                <field name="processing_status"/>
+                <field name="create_date"/>
+
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="oe_kanban_content">
+                                <div class="row">
+                                    <div class="col-8">
+                                        <strong>
+                                            <field name="message_type"/>
+                                            <t t-if="record.trx_id.value">
+                                                - <field name="trx_id"/>
+                                            </t>
+                                        </strong>
+                                    </div>
+                                    <div class="col-4 text-end">
+                                        <span t-attf-class="badge badge-#{record.processing_status.value == 'processed' ? 'success' : record.processing_status.value == 'failed' ? 'danger' : record.processing_status.value == 'pending' ? 'warning' : 'secondary'}">
+                                            <field name="processing_status"/>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-12">
+                                        <t t-if="record.transaction_status.value">
+                                            Status: <field name="transaction_status"/>
+                                        </t>
+                                        <t t-if="record.amount.value">
+                                            <br/>Amount: <field name="amount"/> BDT
+                                        </t>
+                                        <t t-if="record.debit_msisdn.value">
+                                            <br/>Customer: <field name="debit_msisdn"/>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-12 text-muted">
+                                        <i class="oi" data-icon="schedule" title="Date"/> <field name="create_date"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- bKash IPN Log Pivot View -->
+    <record id="bkash_ipn_log_view_pivot" model="ir.ui.view">
+        <field name="name">bkash.ipn.log.pivot</field>
+        <field name="model">bkash.ipn.log</field>
+        <field name="arch" type="xml">
+            <pivot string="IPN Analytics">
+                <field name="create_date" type="row" interval="day"/>
+                <field name="processing_status" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- bKash IPN Log Graph View -->
+    <record id="bkash_ipn_log_view_graph" model="ir.ui.view">
+        <field name="name">bkash.ipn.log.graph</field>
+        <field name="model">bkash.ipn.log</field>
+        <field name="arch" type="xml">
+            <graph string="IPN Trends" type="line">
+                <field name="create_date" interval="day"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="bkash_ipn_log_action" model="ir.actions.act_window">
+        <field name="name">IPN Notification Logs</field>
+        <field name="res_model">bkash.ipn.log</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="context">{'create': False, 'delete': False, 'search_default_notifications': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No IPN notifications yet!
+            </p>
+            <p>
+                This view shows all Instant Payment Notifications (IPN) received from bKash.
+                IPNs are automatically created when bKash sends webhook notifications about payment transactions.
+            </p>
+        </field>
+    </record>
+
+    <!-- Pending IPNs Action -->
+    <record id="bkash_ipn_log_pending_action" model="ir.actions.act_window">
+        <field name="name">Pending IPN Notifications</field>
+        <field name="res_model">bkash.ipn.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('processing_status', '=', 'pending')]</field>
+        <field name="context">{'create': False, 'delete': False, 'search_default_pending': 1}</field>
+    </record>
+
+    <!-- Failed IPNs Action -->
+    <record id="bkash_ipn_log_failed_action" model="ir.actions.act_window">
+        <field name="name">Failed IPN Notifications</field>
+        <field name="res_model">bkash.ipn.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('processing_status', '=', 'failed')]</field>
+        <field name="context">{'create': False, 'delete': False, 'search_default_failed': 1}</field>
+    </record>
+
+</odoo>

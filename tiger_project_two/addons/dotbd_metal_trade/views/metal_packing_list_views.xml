@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_packing_list_form" model="ir.ui.view">
+        <field name="name">metal.packing.list.form</field>
+        <field name="model">metal.packing.list</field>
+        <field name="arch" type="xml">
+            <form string="Packing List">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. T037A-HR"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="lc_id" options="{'no_create': True}"/>
+                            <field name="shipment_id" options="{'no_create': True}"/>
+                            <field name="partner_id"/>
+                        </group>
+                        <group>
+                            <field name="date"/>
+                            <field name="bl_number"/>
+                            <label for="received_count" string="Received"/>
+                            <div class="o_row">
+                                <field name="received_count" class="oe_inline"/> of
+                                <field name="total_count" class="oe_inline"/> coils ·
+                                <field name="received_weight" class="oe_inline"/> of
+                                <field name="net_weight" class="oe_inline"/> kg
+                            </div>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <div class="text-muted mb-2">
+                        Pick the product by its short code, type the label on the coil and the B/L, then press
+                        Receive on that line. When every coil of a purchase order is in, its receipt is validated.
+                    </div>
+                    <field name="line_ids" context="{'default_packing_id': id}">
+                        <list editable="bottom" decoration-success="state == 'received'">
+                            <field name="sequence" string="No."/>
+                            <field name="product_id" readonly="state == 'received'"
+                                   options="{'no_create': True}"/>
+                            <field name="product_code" optional="show"/>
+                            <field name="purchase_line_id" readonly="state == 'received'" optional="show"
+                                   options="{'no_create': True}"/>
+                            <field name="surface" optional="show"/>
+                            <field name="size"/>
+                            <field name="net_weight" sum="N.W"/>
+                            <field name="gross_weight" sum="G.W" optional="show"/>
+                            <field name="thickness_width" optional="hide"/>
+                            <field name="approx_kg" optional="hide"/>
+                            <field name="label_no" readonly="state == 'received'"/>
+                            <field name="bl_number" readonly="state == 'received'" optional="show"/>
+                            <field name="bl_net_weight" optional="hide" sum="B/L N.W"/>
+                            <field name="bl_gross_weight" optional="hide" sum="B/L G.W"/>
+                            <field name="container" optional="show"/>
+                            <field name="state" widget="badge"/>
+                            <button name="action_receive" type="object" string="Receive" icon="fa-check"
+                                    class="btn-link" invisible="state == 'received'"/>
+                            <field name="lc_id" column_invisible="True"/>
+                            <field name="company_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_packing_list_list" model="ir.ui.view">
+        <field name="name">metal.packing.list.list</field>
+        <field name="model">metal.packing.list</field>
+        <field name="arch" type="xml">
+            <list string="Packing Lists">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="lc_id"/>
+                <field name="shipment_id" optional="show"/>
+                <field name="received_count" string="Received"/>
+                <field name="total_count" string="Coils"/>
+                <field name="net_weight" sum="Net Weight"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-warning="state == 'partial'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_packing_list_line_search" model="ir.ui.view">
+        <field name="name">metal.packing.list.line.search</field>
+        <field name="model">metal.packing.list.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="label_no"/>
+                <field name="product_id" filter_domain="['|', ('product_id', 'ilike', self), ('product_code', 'ilike', self)]"/>
+                <field name="lc_id"/>
+                <field name="purchase_order_id"/>
+                <field name="container"/>
+                <filter name="pending" string="To Receive" domain="[('state', '=', 'pending')]"/>
+                <group>
+                    <filter name="group_po" string="Purchase Order" context="{'group_by': 'purchase_order_id'}"/>
+                    <filter name="group_lc" string="Letter of Credit" context="{'group_by': 'lc_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_metal_packing_list_line_list" model="ir.ui.view">
+        <field name="name">metal.packing.list.line.list</field>
+        <field name="model">metal.packing.list.line</field>
+        <field name="arch" type="xml">
+            <list string="Coils to Receive" editable="bottom" create="false" decoration-success="state == 'received'">
+                <field name="lc_id" readonly="1"/>
+                <field name="purchase_order_id" readonly="1"/>
+                <field name="sequence" string="No." readonly="1"/>
+                <field name="product_id" readonly="1"/>
+                <field name="product_code" optional="show"/>
+                <field name="size" readonly="1"/>
+                <field name="net_weight" readonly="1" sum="N.W"/>
+                <field name="label_no" readonly="state == 'received'"/>
+                <field name="bl_number" readonly="state == 'received'"/>
+                <field name="container" optional="show" readonly="1"/>
+                <field name="state" widget="badge"/>
+                <button name="action_receive" type="object" string="Receive" icon="fa-check" class="btn-link"
+                        invisible="state == 'received'"/>
+                <field name="company_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_metal_packing_list" model="ir.actions.act_window">
+        <field name="name">Packing Lists</field>
+        <field name="res_model">metal.packing.list</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Enter the supplier's packing list</p>
+            <p>One line per coil with its label, weight and container. Import the supplier's Excel file with
+               Favorites &#8250; Import records, then receive the coils one by one at the gate.</p>
+        </field>
+    </record>
+
+    <record id="action_metal_packing_receive" model="ir.actions.act_window">
+        <field name="name">Receive Coils by Label</field>
+        <field name="res_model">metal.packing.list.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_metal_packing_list_line_list"/>
+        <field name="search_view_id" ref="view_metal_packing_list_line_search"/>
+        <field name="context">{'search_default_pending': 1, 'search_default_group_po': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing waiting at the gate</p>
+            <p>Search the LC, then the product code; type the label and the B/L and press Receive.</p>
+        </field>
+    </record>
+</odoo>

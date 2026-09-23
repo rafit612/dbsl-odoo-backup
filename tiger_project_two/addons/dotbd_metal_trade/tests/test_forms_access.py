@@ -133,3 +133,18 @@ class TestSmartButtons(MetalTradeCommon):
                 for name in re.findall(r'<button[^>]*name="(action_mt_[^"]+)"', arch):
                     self.assertTrue(hasattr(self.env[model], name),
                                     '%s misses the method %s used by its form view' % (model, name))
+
+    def test_no_two_fields_share_a_label(self):
+        """Odoo warns at every start when two fields of one model carry the same label (CLAUDE.md rule 11)."""
+        models = self.env['ir.model.data'].search([('module', '=', 'dotbd_metal_trade'), ('model', '=', 'ir.model')])
+        clashes = []
+        for model in self.env['ir.model'].browse(models.mapped('res_id')):
+            if model.model not in self.env:
+                continue
+            seen = {}
+            for name, field in self.env[model.model]._fields.items():
+                label = field.string
+                if label in seen:
+                    clashes.append('%s: %s / %s = %r' % (model.model, seen[label], name, label))
+                seen.setdefault(label, name)
+        self.assertFalse(clashes)

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Sequence for Commission Record -->
+        <record id="seq_commission_record" model="ir.sequence">
+            <field name="name">Commission Record Sequence</field>
+            <field name="code">commission.record</field>
+            <field name="prefix">COM</field>
+            <field name="padding">5</field>
+            <field name="number_increment">1</field>
+            <field name="number_next">1</field>
+            <field name="implementation">standard</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Sequence for Commission Withdrawal -->
+        <record id="seq_commission_withdrawal" model="ir.sequence">
+            <field name="name">Commission Withdrawal Sequence</field>
+            <field name="code">commission.withdrawal</field>
+            <field name="prefix">WD</field>
+            <field name="padding">5</field>
+            <field name="number_increment">1</field>
+            <field name="number_next">1</field>
+            <field name="implementation">standard</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

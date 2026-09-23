@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Action for all users to view notices -->
+    <record id="dbsl_notice_action" model="ir.actions.act_window">
+        <field name="name">Notices</field>
+        <field name="res_model">dbsl.notice</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_active', '=', True)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No notices yet
+            </p>
+        </field>
+    </record>
+
+    <!-- Action for admin to manage all notices -->
+    <record id="dbsl_notice_admin_action" model="ir.actions.act_window">
+        <field name="name">Manage Notices</field>
+        <field name="res_model">dbsl.notice</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first notice
+            </p>
+            <p>Post important notices for all employees to see on the Info Board.</p>
+        </field>
+    </record>
+
+    <record id="dbsl_notice_view_list" model="ir.ui.view">
+        <field name="name">dbsl.notice.view.list</field>
+        <field name="model">dbsl.notice</field>
+        <field name="arch" type="xml">
+            <list string="Notices" decoration-danger="priority == '2'" decoration-warning="priority == '1'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="priority" widget="priority"/>
+                <field name="is_active"/>
+                <field name="created_by"/>
+                <field name="company_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dbsl_notice_view_form" model="ir.ui.view">
+        <field name="name">dbsl.notice.view.form</field>
+        <field name="model">dbsl.notice</field>
+        <field name="arch" type="xml">
+            <form string="Notice">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="date"/>
+                            <field name="priority" widget="priority"/>
+                        </group>
+                        <group>
+                            <field name="is_active"/>
+                            <field name="popup_enabled"/>
+                            <field name="created_by"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Content">
+                            <field name="content"/>
+                        </page>
+                        <page string="Seen By" invisible="not popup_enabled">
+                            <field name="seen_user_ids" widget="many2many_tags"
+                                   options="{'no_create': True}"
+                                   placeholder="Nobody has been shown this notice yet"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

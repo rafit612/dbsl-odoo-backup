@@ -4,6 +4,7 @@ import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kormi_hr/core/services/odoo_metadata_service.dart';
 import 'package:kormi_hr/core/services/offline_cache.dart';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
 
 class SettingsProvider extends ChangeNotifier {
   bool _isLoading = false;
@@ -480,6 +481,7 @@ class SettingsProvider extends ChangeNotifier {
 
       // The 7-day copies of HR data on disk.
       await OfflineCache.clearAll();
+      RpcMemo.invalidate();
       // "Does this model exist" answers from the previous server.
       OdooMetadataService.reset();
 

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_metal_weighbridge" model="ir.actions.report">
+        <field name="name">Weighbridge Ticket</field>
+        <field name="model">metal.weighbridge.ticket</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_weighbridge</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_weighbridge</field>
+        <field name="print_report_name">'Weighbridge - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_metal_weighbridge_ticket"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- one copy of the slip; printed twice side by side -->
+    <template id="report_metal_weighbridge_copy">
+        <div style="border: 1px solid #000; padding: 10px;">
+            <h4 class="text-center mb-0"><span t-field="ticket.company_id.name"/></h4>
+            <p class="text-center mb-2"><span t-out="copy_label"/></p>
+            <p class="text-end mb-1">No.: <strong><span t-field="ticket.name"/></strong></p>
+            <table class="table table-sm table-bordered mb-1">
+                <tr><td>DATE</td><td colspan="2"><span t-field="ticket.date"/></td></tr>
+                <tr><td>VEHICLE</td><td colspan="2"><span t-field="ticket.vehicle"/></td></tr>
+                <tr><td>BUYER / SELLER</td><td colspan="2"><span t-field="ticket.partner_id"/></td></tr>
+                <tr><td>GOODS</td><td colspan="2"><span t-field="ticket.goods"/></td></tr>
+                <tr>
+                    <td>GROSS WEIGHT</td>
+                    <td><span t-field="ticket.gross_time" t-options="{'widget': 'datetime', 'format': 'hh:mm a'}"/></td>
+                    <td class="text-end"><span t-out="'{:,.0f}'.format(ticket.gross_weight)"/> kg</td>
+                </tr>
+                <tr>
+                    <td>TARE WEIGHT</td>
+                    <td><span t-field="ticket.tare_time" t-options="{'widget': 'datetime', 'format': 'hh:mm a'}"/></td>
+                    <td class="text-end"><span t-out="'{:,.0f}'.format(ticket.tare_weight)"/> kg</td>
+                </tr>
+                <tr>
+                    <td><strong>NET WEIGHT</strong></td>
+                    <td/>
+                    <td class="text-end"><strong><span t-out="'{:,.0f}'.format(ticket.net_weight)"/> kg</strong></td>
+                </tr>
+                <tr><td>CHARGE</td><td colspan="2" class="text-end"><span t-field="ticket.charge"/></td></tr>
+                <tr><td>COMPANY</td><td colspan="2"><span t-field="ticket.company_id.name"/></td></tr>
+                <tr><td>ADDRESS</td><td colspan="2"><span t-field="ticket.company_id.partner_id"
+                        t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/></td></tr>
+                <tr><td>PHONE NUMBER</td><td colspan="2"><span t-field="ticket.company_id.phone"/></td></tr>
+                <tr><td>HANDLER</td><td colspan="2"><span t-field="ticket.handler"/></td></tr>
+                <tr><td colspan="3">REMARK<br/><span t-field="ticket.remark"/></td></tr>
+            </table>
+            <p class="text-center small mb-0">*This is to certify that the above statement is true</p>
+        </div>
+    </template>
+
+    <template id="report_metal_weighbridge">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="ticket">
+                <t t-call="web.basic_layout">
+                    <div class="page">
+                        <div class="row">
+                            <div class="col-6">
+                                <t t-call="dotbd_metal_trade.report_metal_weighbridge_copy">
+                                    <t t-set="copy_label">FOR KEEPING</t>
+                                </t>
+                            </div>
+                            <div class="col-6">
+                                <t t-call="dotbd_metal_trade.report_metal_weighbridge_copy">
+                                    <t t-set="copy_label">FOR SUBMISSION</t>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

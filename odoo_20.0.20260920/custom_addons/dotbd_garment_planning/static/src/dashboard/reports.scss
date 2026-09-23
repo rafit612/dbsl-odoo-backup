@@ -1,0 +1,9 @@
+.gp-report {
+    font-size: 11px; color: #18343f;
+    h2 { padding: 16px; background: #18343f; color: white; font-size: 23px; }
+    h3 { color: #147d78; font-size: 16px; margin-top: 22px; }
+    thead { display: table-header-group; background: #eaf2f3; }
+    tr { page-break-inside: avoid; }
+    th { font-weight: bold; border-bottom: 2px solid #147d78; }
+    td, th { padding: 7px; }
+}

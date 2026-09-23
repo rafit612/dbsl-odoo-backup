@@ -3,6 +3,7 @@ from collections import defaultdict
 from markupsafe import Markup
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 from .metal_access import require_feature
 from .product import counts_text
@@ -12,6 +13,9 @@ from .stock_move import round_count
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
+    mt_shipment_id = fields.Many2one('metal.lc.shipment', 'LC Shipment', index='btree_not_null', copy=False,
+                                     check_company=True, help="Partial shipment of the Letter of Credit this "
+                                                              "receipt belongs to; its costs stay with it.")
     mt_adjust_state = fields.Selection([
         ('none', 'Not a Sales Return'),
         ('pending', 'Waiting for Decision'),
@@ -51,20 +55,68 @@ class StockPicking(models.Model):
     # ------------------------------------------------------------------ validation hooks
 
     def _mt_fill_lc_lots(self):
-        for line in self.move_line_ids.filtered(
-                lambda l: not l.lot_id and not l.lot_name and l.product_id.tracking == 'lot'):
+        """Give every incoming line the lot of its LC — and of its shipment when there is one.
+
+        Lines are prepared when the order is confirmed, before anybody chose the shipment, so the lot is
+        settled here, at validation, when the shipment on the receipt is known (client 2026-09-21).
+        """
+        for line in self.move_line_ids.filtered(lambda l: l.product_id.tracking == 'lot' and l.state != 'done'):
             lc = line.move_id._mt_lc()
             if not lc:
                 continue
-            lot = self.env['stock.lot']._mt_find_lc_lot(lc, line.product_id, line.company_id)
+            base = self.mt_shipment_id._mt_lot_base() if self.mt_shipment_id else lc.name
+            if (line.lot_id and line.lot_id.name == base) or (line.lot_name and line.lot_name == base):
+                continue
+            if (line.lot_id and self.mt_shipment_id and line.lot_id.mt_shipment_id
+                    and line.lot_id.mt_shipment_id != self.mt_shipment_id and self.picking_type_id.use_create_lots):
+                line.lot_id = False  # a lot of another shipment was pre-filled at confirmation
+            if line.lot_id or line.lot_name:
+                continue
+            lot = self.env['stock.lot']._mt_find_lc_lot(lc, line.product_id, line.company_id, name=base)
             if lot:
                 line.lot_id = lot
             else:
-                line.lot_name = lc.name
+                line.lot_name = base
+
+    def _mt_check_weight_ranges(self):
+        """Pieces going out must weigh what pieces can weigh (client 2026-09-21), same rule as the quotation."""
+        errors = []
+        for move in self.move_ids.filtered(lambda m: m.state not in ('done', 'cancel') and m.mt_count_uom_id):
+            form = move.product_id.product_tmpl_id._mt_form(move.mt_count_uom_id)
+            if not form:
+                continue
+            count = sum(move.move_line_ids.mapped('mt_count_qty')) or move.mt_count_qty
+            weight = move.product_uom._compute_quantity(move.quantity, move.product_id.uom_id, round=False)
+            error = form._mt_range_error(weight, count)
+            if error:
+                errors.append(error)
+        if errors:
+            raise UserError(self.env._(
+                "Correct the weight or the number of pieces before validating:\n%s", '\n'.join(errors)))
 
     def button_validate(self):
+        for picking in self.filtered(lambda p: p.picking_type_code in ('outgoing', 'internal')):
+            picking._mt_check_weight_ranges()
         self._mt_fill_lc_lots()
+        # ask once which coil / LC leaves, unless the sale order already said so (client 2026-09-21)
+        if (len(self) == 1 and self.picking_type_code == 'outgoing' and not self.env.context.get('mt_lot_asked')
+                and self._mt_moves_without_chosen_lot()):
+            action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lot_choice')
+            action['context'] = {'default_picking_id': self.id}
+            return action
         return super().button_validate()
+
+    def _mt_moves_without_chosen_lot(self):
+        """Lot-tracked moves of a sales order where nobody said yet which coil goes out.
+
+        Only sales deliveries ask: an internal transfer or a receipt has nothing to choose.
+        """
+        self.ensure_one()
+        if not self.sale_id:
+            return self.env['stock.move']
+        return self.move_ids.filtered(
+            lambda m: m.state not in ('done', 'cancel') and m.product_id.tracking != 'none'
+            and m.sale_line_id and not m.sale_line_id.mt_lot_ids)
 
     def _action_done(self):
         res = super()._action_done()
@@ -75,6 +127,15 @@ class StockPicking(models.Model):
                 picking.sale_id.message_post(body=Markup('%s <a href="#" data-oe-model="stock.picking" data-oe-id="%s">%s</a>. %s') % (
                     self.env._('Customer return received:'), picking.id, picking.name,
                     self.env._('Use "Adjust Returns" to exchange the goods or give credit.')))
+            # heavier coils than ordered: the order follows what really left (client 2026-09-21)
+            if picking.picking_type_code == 'outgoing' and picking.sale_id and not picking.backorder_ids:
+                order = picking.sale_id
+                over = order.order_line.filtered(
+                    lambda l: l.product_id.type == 'consu' and not l.display_type
+                    and l.product_uom_id.compare(l.qty_delivered, l.product_uom_qty) > 0
+                    and not l.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')))
+                if over:
+                    order._mt_sync_to_delivered(over)
             delivery = picking.mt_source_for_picking_id
             if delivery and delivery.state not in ('done', 'cancel'):
                 delivery.action_assign()
@@ -84,6 +145,46 @@ class StockPicking(models.Model):
         return res
 
     # ------------------------------------------------------------------ actions
+
+    def action_mt_split_coils(self):
+        """One line per coil, each with its own lot and its own weight (client 2026-09-21).
+
+        The store then types the weighed value on every line; nothing forces the nominal weight.
+        """
+        self.ensure_one()
+        Command = self.env['stock.move.line']
+        created = 0
+        for move in self.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')):
+            form = move.product_id.product_tmpl_id.mt_form_ids.filtered(
+                lambda f: f.count_uom_id == move.mt_count_uom_id and f.mt_track_single)
+            count = int(round(move.mt_count_qty or 0))
+            if not form or count < 1 or move.product_id.tracking == 'none':
+                continue
+            if len(move.move_line_ids) >= count and all(ml.lot_id or ml.lot_name for ml in move.move_line_ids):
+                continue  # already split and named
+            base = (move._mt_lc().name if move._mt_lc() else False) or self.name
+            names = self.env['stock.lot']._mt_next_lot_names(move.product_id, base, count, self.company_id)
+            weight = move.product_uom_qty / count if count else 0.0
+            move.move_line_ids.filtered(lambda ml: ml.state not in ('done', 'cancel')).unlink()
+            for name in names:
+                Command.create({
+                    'move_id': move.id, 'picking_id': self.id, 'product_id': move.product_id.id,
+                    'product_uom_id': move.product_uom.id, 'quantity': weight,
+                    'location_id': move.location_id.id, 'location_dest_id': move.location_dest_id.id,
+                    'lot_name': name, 'mt_count_qty': 1, 'mt_count_uom_id': move.mt_count_uom_id.id,
+                })
+            created += count
+        if not created:
+            raise UserError(self.env._(
+                "Nothing to split. This needs lines whose form is set to \"Own Lot per Item\" on the product "
+                "(Mother Coil, Coil) with a coil / piece quantity, and a product tracked by lots."))
+        self.message_post(body=self.env._("Split into %s coils, each with its own lot. Type the weighed value on every line.", created))
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'type': 'success', 'sticky': False, 'title': self.env._('Ready to weigh'),
+                       'message': self.env._('%s lines created, one per coil. Enter each weight, then validate.', created),
+                       'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
+        }
 
     def action_mt_source_stock(self):
         self.ensure_one()

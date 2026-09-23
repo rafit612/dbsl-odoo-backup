@@ -1,0 +1,201 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_embroidery_plan_view_form" model="ir.ui.view">
+        <field name="name">garment.embroidery.plan.form</field>
+        <field name="model">garment.embroidery.plan</field>
+        <field name="arch" type="xml">
+            <form string="Embroidery / Printing Plan" class="gp-garment-form">
+                <header>
+                    <button name="action_generate_lines" type="object" string="Add Colours &amp; Sizes" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <field name="has_lines_to_order" invisible="1"/>
+                    <button name="action_create_po" type="object" string="Create Vendor Order" class="btn-primary" invisible="state not in ('approved', 'sent', 'processing') or not has_lines_to_order" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_send" type="object" string="Mark Sent" invisible="state != 'approved'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <field name="has_lines_to_receive" invisible="1"/>
+                    <button name="action_receive_all" type="object" string="Receive All" class="btn-primary" invisible="state not in ('sent', 'processing') or not has_lines_to_receive" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_done" type="object" string="Complete" invisible="state not in ('processing', 'received')" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('approved', 'sent')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_print_pdf" type="object" string="PDF"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved,sent,processing,received,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="shopping_cart" invisible="not purchase_count">
+                            <field name="purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="plan_id" readonly="id"/>
+                            <field name="sale_order_id"/>
+                            <field name="partner_id"/>
+                            <field name="process_kind" readonly="not can_edit_locked"/>
+                            <field name="process_type_id" readonly="not can_edit_locked"/>
+                            <field name="vendor_id" readonly="not can_edit_locked"/>
+                            <field name="service_product_id" readonly="not can_edit_locked"/>
+                        </group>
+                        <group>
+                            <field name="planning_date"/>
+                            <field name="deadline"/>
+                            <field name="delay_days" decoration-danger="delay_days &gt; 0"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Pieces">
+                            <field name="qty_planned"/>
+                            <field name="qty_sent"/>
+                            <field name="qty_received"/>
+                            <field name="qty_rejected"/>
+                            <field name="qty_balance"/>
+                        </group>
+                        <group string="Cost">
+                            <field name="cost_total"/>
+                        </group>
+                    </group>
+                    <group string="Approval &amp; Changes" name="garment_audit">
+                        <group>
+                            <field name="approved_by_id"/>
+                            <field name="approved_date"/>
+                        </group>
+                        <group>
+                            <field name="change_reason" placeholder="Why a quantity or date was changed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Colour x Size" name="lines">
+                            <div class="alert alert-info" role="alert" invisible="not has_lines_to_receive">
+                                Pieces are back from the vendor? Type them in the <b>Received</b> column (between
+                                <i>Sent</i> and <i>Rejected</i>), or press <b>Receive All</b> in the header.
+                                <b>Received + Rejected must equal Sent</b>, otherwise the balance stays at the vendor.
+                            </div>
+                            <div class="alert alert-info" role="alert" invisible="line_ids">
+                                Press <b>Add Colours &amp; Sizes</b> in the header: it fills this table with one line
+                                per colour and size of the order. Then set the rate per piece on each line.
+                            </div>
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="plan_line_id" string="Order Line" required="1" domain="[('plan_id', '=', parent.plan_id)]" optional="show"/>
+                                    <field name="colour_value_id" readonly="1"/>
+                                    <field name="size_value_id" readonly="1"/>
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="qty_planned" sum="Total"/>
+                                    <field name="qty_sent" sum="Total"/>
+                                    <field name="qty_received" sum="Total"/>
+                                    <field name="qty_rejected" sum="Total"/>
+                                    <field name="qty_balance" sum="Total"/>
+                                    <field name="rate"/>
+                                    <field name="cost" sum="Total"/>
+                                    <field name="defect_ids" widget="many2many_tags" optional="show"/>
+                                    <field name="quality_result" widget="badge" decoration-success="quality_result == 'pass'" decoration-danger="quality_result == 'fail'"/>
+                                    <field name="send_date" optional="show"/>
+                                    <field name="expected_receipt_date" optional="show"/>
+                                    <field name="actual_receipt_date" optional="show"/>
+                                    <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Purchase Orders" name="purchases" invisible="not purchase_order_ids">
+                            <field name="purchase_order_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="partner_id"/>
+                                    <field name="date_order"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_embroidery_plan_view_list" model="ir.ui.view">
+        <field name="name">garment.embroidery.plan.list</field>
+        <field name="model">garment.embroidery.plan</field>
+        <field name="arch" type="xml">
+            <list string="Embroidery / Printing Plans" class="gp-garment-list">
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="sale_order_id"/>
+                <field name="process_kind"/>
+                <field name="vendor_id"/>
+                <field name="deadline"/>
+                <field name="qty_planned" sum="Total"/>
+                <field name="qty_sent" sum="Total"/>
+                <field name="qty_received" sum="Total"/>
+                <field name="qty_rejected" sum="Total"/>
+                <field name="delay_days"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_embroidery_plan_view_search" model="ir.ui.view">
+        <field name="name">garment.embroidery.plan.search</field>
+        <field name="model">garment.embroidery.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="vendor_id"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('done', 'cancel'))]"/>
+                <filter name="to_approve" string="To Approve" domain="[('state', '=', 'draft')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_kind" string="Process" context="{'group_by': 'process_kind'}"/>
+                    <filter name="group_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+                </group>
+            <separator/><filter name="gp_date" string="Date range" date="create_date"/><filter name="gp_month" string="Month" context="{'group_by': 'create_date:month'}"/></search>
+        </field>
+    </record>
+
+    <record id="action_garment_embroidery_plan" model="ir.actions.act_window">
+        <field name="name">Embroidery / Printing</field>
+        <field name="res_model">garment.embroidery.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan an embroidery or printing stage</p>
+            <p>Optional: only orders whose garments are embroidered or printed need one.</p>
+        </field>
+    </record>
+
+    <!-- Report screen: one row per colour and size -->
+    <record id="garment_embroidery_line_view_list_report" model="ir.ui.view">
+        <field name="name">garment.embroidery.plan.line.list.report</field>
+        <field name="model">garment.embroidery.plan.line</field>
+        <field name="arch" type="xml">
+            <list string="Embroidery / Printing" create="false" edit="false" class="gp-garment-list">
+                <field name="embroidery_plan_id"/>
+                <field name="plan_id"/>
+                <field name="process_kind"/>
+                <field name="vendor_id"/>
+                <field name="colour_value_id"/>
+                <field name="size_value_id"/>
+                <field name="qty_planned" sum="Total"/>
+                <field name="qty_sent" sum="Total"/>
+                <field name="qty_received" sum="Total"/>
+                <field name="qty_rejected" sum="Total"/>
+                <field name="qty_balance" sum="Total"/>
+                <field name="cost" sum="Total"/>
+                <field name="quality_result" widget="badge"/>
+                <field name="actual_receipt_date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_garment_embroidery_report" model="ir.actions.act_window">
+        <field name="name">Embroidery / Printing</field>
+        <field name="res_model">garment.embroidery.plan.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="garment_embroidery_line_view_list_report"/>
+    </record>
+</odoo>

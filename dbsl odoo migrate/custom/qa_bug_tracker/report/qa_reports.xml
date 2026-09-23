@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Bug / Issue Report — single record PDF -->
+    <record id="action_report_qa_bug" model="ir.actions.report">
+        <field name="name">Bug / Issue Report</field>
+        <field name="model">qa.bug.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">qa_bug_tracker.report_qa_bug_template</field>
+        <field name="report_file">qa_bug_tracker.report_qa_bug_template</field>
+        <field name="print_report_name">'Bug Report - %s' % (object.bug_id)</field>
+        <field name="binding_model_id" ref="model_qa_bug_report"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- Bug Summary List — multi-record PDF (select bugs then Print) -->
+    <record id="action_report_qa_bug_list" model="ir.actions.report">
+        <field name="name">Bug Summary List</field>
+        <field name="model">qa.bug.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">qa_bug_tracker.report_qa_bug_list_template</field>
+        <field name="report_file">qa_bug_tracker.report_qa_bug_list_template</field>
+        <field name="print_report_name">'Bug Summary List'</field>
+        <field name="binding_model_id" ref="model_qa_bug_report"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- BUG REPORT — individual PDF template -->
+    <template id="report_qa_bug_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="row mb-4">
+                            <div class="col-8">
+                                <h2 class="mb-0">
+                                    <span class="text-muted me-2" t-esc="doc.bug_id"/>
+                                    <span t-esc="doc.name"/>
+                                </h2>
+                                <div t-if="doc.module_name" class="text-muted mt-1">
+                                    <span t-esc="doc.module_name"/>
+                                </div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span class="badge fs-6"
+                                      t-attf-style="background-color: #{'#dc3545' if doc.severity in ('blocker','critical') else '#fd7e14' if doc.severity == 'major' else '#0dcaf0' if doc.severity == 'minor' else '#adb5bd'}; color:white">
+                                    <t t-esc="doc.severity.upper()"/>
+                                </span>
+                                <br/>
+                                <small class="text-muted mt-1 d-block" t-esc="doc.stage_id.name"/>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-4">
+                            <tr>
+                                <td class="fw-bold bg-light" style="width:20%">Project</td>
+                                <td t-esc="doc.project_id.name"/>
+                                <td class="fw-bold bg-light" style="width:20%">Bug Type</td>
+                                <td t-esc="dict(doc._fields['bug_type'].selection).get(doc.bug_type, '')"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Priority</td>
+                                <td t-esc="dict(doc._fields['priority'].selection).get(doc.priority, '')"/>
+                                <td class="fw-bold bg-light">Classification</td>
+                                <td t-esc="dict(doc._fields['classification'].selection).get(doc.classification, '')"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Reported By</td>
+                                <td t-esc="doc.reporter_id.name"/>
+                                <td class="fw-bold bg-light">Assigned To</td>
+                                <td t-esc="doc.assignee_id.name or ''"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Date Reported</td>
+                                <td t-esc="doc.date_reported and doc.date_reported.strftime('%d/%m/%Y') or ''"/>
+                                <td class="fw-bold bg-light">Days Open</td>
+                                <td t-esc="doc.days_open"/>
+                            </tr>
+                            <tr t-if="doc.module_name or doc.url">
+                                <td class="fw-bold bg-light">Module</td>
+                                <td t-esc="doc.module_name or ''"/>
+                                <td class="fw-bold bg-light">URL</td>
+                                <td t-esc="doc.url or ''"/>
+                            </tr>
+                        </table>
+
+                        <h5>Environment</h5>
+                        <table class="table table-sm table-bordered mb-4">
+                            <tr>
+                                <td class="fw-bold bg-light" style="width:20%">OS</td>
+                                <td t-esc="doc.os_info or ''"/>
+                                <td class="fw-bold bg-light" style="width:20%">Browser</td>
+                                <td t-esc="doc.browser_info or ''"/>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold bg-light">Device</td>
+                                <td t-esc="dict(doc._fields['device_info'].selection).get(doc.device_info, '') if doc.device_info else ''"/>
+                                <td class="fw-bold bg-light">App Version</td>
+                                <td t-esc="doc.app_version or ''"/>
+                            </tr>
+                        </table>
+
+                        <h5>Steps to Reproduce</h5>
+                        <div class="border p-2 mb-3 bg-light" t-if="doc.steps_to_reproduce">
+                            <t t-out="doc.steps_to_reproduce"/>
+                        </div>
+                        <p t-else="" class="text-muted fst-italic">No steps provided.</p>
+
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <h6>Expected Result</h6>
+                                <div class="border p-2 bg-light" style="min-height:60px">
+                                    <t t-esc="doc.expected_result or ''"/>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <h6>Actual Result</h6>
+                                <div class="border p-2 bg-light" style="min-height:60px">
+                                    <t t-esc="doc.actual_result or ''"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div t-if="doc.resolution">
+                            <h5>Resolution</h5>
+                            <table class="table table-sm table-bordered mb-3">
+                                <tr>
+                                    <td class="fw-bold bg-light" style="width:25%">Resolution</td>
+                                    <td t-esc="dict(doc._fields['resolution'].selection).get(doc.resolution, '')"/>
+                                    <td class="fw-bold bg-light" style="width:25%">Date Fixed</td>
+                                    <td t-esc="doc.date_fixed and doc.date_fixed.strftime('%d/%m/%Y') or ''"/>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- BUG SUMMARY LIST — multi-record PDF template -->
+    <template id="report_qa_bug_list_template">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <h2 style="color:#1c52aa; margin-bottom:4px">Bug Summary Report</h2>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">
+                                Total: <strong t-esc="len(docs)"/> bugs |
+                                Open: <strong t-esc="len(docs.filtered(lambda b: not b.is_closed))"/> |
+                                Closed: <strong t-esc="len(docs.filtered(lambda b: b.is_closed))"/>
+                            </small>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm table-bordered" style="font-size:0.82em">
+                        <thead style="background-color:#1c52aa; color:#fff">
+                            <tr>
+                                <th>Bug ID</th>
+                                <th>Title</th>
+                                <th>Module</th>
+                                <th>Severity</th>
+                                <th>Priority</th>
+                                <th>Bug Type</th>
+                                <th>Stage</th>
+                                <th>Assigned To</th>
+                                <th>Reported By</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="docs" t-as="bug">
+                                <tr t-attf-style="background-color: #{'#fff5f5' if bug.severity in ('blocker','critical') and not bug.is_closed else '#f0fff4' if bug.is_closed else '#ffffff'}">
+                                    <td><strong t-esc="bug.bug_id"/></td>
+                                    <td t-esc="bug.name"/>
+                                    <td t-esc="bug.module_name or ''"/>
+                                    <td t-esc="bug.severity.upper() if bug.severity else ''"/>
+                                    <td t-esc="dict(bug._fields['priority'].selection).get(bug.priority,'') if bug.priority else ''"/>
+                                    <td t-esc="dict(bug._fields['bug_type'].selection).get(bug.bug_type,'') if bug.bug_type else ''"/>
+                                    <td t-esc="bug.stage_id.name or ''"/>
+                                    <td t-esc="bug.assignee_id.name or ''"/>
+                                    <td t-esc="bug.reporter_id.name or ''"/>
+                                    <td t-esc="bug.date_reported.strftime('%d/%m/%Y') if bug.date_reported else ''"/>
+                                    <td t-esc="'Closed' if bug.is_closed else 'Open'"/>
+                                    <td t-esc="bug.days_open"/>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <table class="table table-sm table-bordered text-center mt-3" style="font-size:0.85em; width:auto">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Blocker</th><th>Critical</th><th>Major</th><th>Minor</th><th>Trivial</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <t t-foreach="['blocker','critical','major','minor','trivial']" t-as="sev">
+                                    <td t-esc="len(docs.filtered(lambda b: b.severity == sev))"/>
+                                </t>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+</odoo>

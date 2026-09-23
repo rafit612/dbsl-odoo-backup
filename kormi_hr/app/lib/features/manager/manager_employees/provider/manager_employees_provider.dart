@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
+import 'package:kormi_hr/core/const/pagination.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:kormi_hr/features/manager/manager_employees/model/model_fetch_manager_employee_details.dart';
 import 'package:kormi_hr/features/manager/manager_employees/service/manager_employees_data_service.dart';
@@ -16,8 +18,15 @@ class ManagerEmployeesProvider extends ChangeNotifier {
   String? errorMessage;
 
   int currentPage = 1;
-  final int pageSize = 40;
+  final int pageSize = KormiPaging.pageSize;
   int totalRecords = 0;
+
+  /// The directory now grows as it is scrolled rather than jumping a page at
+  /// a time: [fetchEmployees] loads the first page, [loadMoreEmployees]
+  /// appends the next one a couple of rows before the end. The page counters
+  /// above stay because the header still reports "1-20 / 61".
+  bool isLoadingMore = false;
+  bool get hasMoreEmployees => employees.length < totalRecords;
 
   int get startCount =>
       totalRecords == 0 ? 0 : ((currentPage - 1) * pageSize) + 1;
@@ -26,8 +35,9 @@ class ManagerEmployeesProvider extends ChangeNotifier {
     return end > totalRecords ? totalRecords : end;
   }
 
-  String get paginationText =>
-      totalRecords == 0 ? '0/0' : '$startCount–$endCount / $totalRecords';
+  String get paginationText => totalRecords == 0
+      ? '0/0'
+      : '1–${employees.length} / $totalRecords';
   int get totalPages =>
       totalRecords == 0 ? 1 : (totalRecords / pageSize).ceil();
 
@@ -161,9 +171,35 @@ class ManagerEmployeesProvider extends ChangeNotifier {
         domain: buildDomain(),
         search: search,
       );
+      _lastSearch = search;
     } catch (e) {
     } finally {
       isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  String _lastSearch = '';
+
+  /// Appends the next page. Returns at once when one is already in flight,
+  /// when the list is whole, or while the first page is still loading.
+  Future<void> loadMoreEmployees() async {
+    if (isLoadingMore || isLoading || !hasMoreEmployees) return;
+    isLoadingMore = true;
+    notifyListeners();
+    try {
+      final response = await ManagerEmployeesDataService.fetchAllEmployees(
+        domain: buildDomain(),
+        offset: employees.length,
+        search: _lastSearch,
+        limit: pageSize,
+      );
+      employees.addAll(response.employees);
+      currentPage = (employees.length / pageSize).ceil();
+    } catch (_) {
+      // Keep what is on screen; the next scroll tries again.
+    } finally {
+      isLoadingMore = false;
       notifyListeners();
     }
   }
@@ -234,6 +270,9 @@ class ManagerEmployeesProvider extends ChangeNotifier {
   }
 
   Future<void> refreshEmployees() async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     await fetchEmployees(reset: true);
   }
 }

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_metal" model="ir.ui.view">
+        <field name="name">account.move.form.metal.trade</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" groups="dotbd_metal_coil_trade.group_customer_due"
+                     invisible="move_type not in ('out_invoice', 'out_refund') or not partner_id or (not mt_previous_due and not mt_advance)">
+                    <span invisible="not mt_previous_due">Previous due of this customer: <field name="mt_previous_due" class="oe_inline fw-bold"/></span>
+                    <span invisible="not mt_overdue"> · overdue <field name="mt_overdue" class="oe_inline"/></span>
+                    <span invisible="not mt_previous_due"> · total due with this invoice <field name="mt_total_due" class="oe_inline fw-bold"/></span>
+                    <div invisible="not mt_advance">
+                        Unused advance / credit: <field name="mt_advance" class="oe_inline fw-bold"/>.
+                        After posting, click <b>Add</b> next to it under <i>Outstanding credits</i> to take it off this invoice.
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='quantity']" position="before">
+                <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                <field name="mt_count_uom_id" optional="show" options="{'no_create': True}"
+                       column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund')"/>
+                <field name="mt_count_qty" optional="show"
+                       column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund')"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_filter_metal" model="ir.ui.view">
+        <field name="name">account.move.search.metal.trade</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='late']" position="after">
+                <filter name="mt_upcoming" string="Due Later"
+                        domain="[('state', '=', 'posted'), ('payment_state', 'in', ('not_paid', 'partial')), ('invoice_date_due', '&gt;=', 'today')]"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="partner_id" string="Customer Phone / Email"
+                       filter_domain="['|', '|', ('partner_id.phone', 'ilike', self), ('partner_id.email', 'ilike', self), ('partner_id.ref', 'ilike', self)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

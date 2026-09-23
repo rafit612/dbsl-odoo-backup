@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Sequence for Notification Log -->
+        <record id="seq_birthday_notification_log" model="ir.sequence">
+            <field name="name">Birthday Notification Log</field>
+            <field name="code">birthday.notification.log</field>
+            <field name="prefix">BN/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

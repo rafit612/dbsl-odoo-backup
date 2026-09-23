@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Enhanced Medical History Form View -->
+    <record id="view_medical_history_form_enhanced" model="ir.ui.view">
+        <field name="name">hospital.medical.history.form.enhanced</field>
+        <field name="model">hospital.medical.history</field>
+        <field name="arch" type="xml">
+            <form string="Medical Prescription">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <!-- Smart Buttons - Only show when patient is selected -->
+                        <button name="action_view_appointments" type="object" 
+                                class="oe_stat_button" icon="calendar_today"
+                                invisible="not patient_id">
+                            <field name="appointment_count" widget="statinfo" string="Appointments"/>
+                        </button>
+                        
+                        
+                        <button name="action_view_ht_consultant" type="object" 
+                                class="oe_stat_button" icon="stethoscope"
+                                invisible="not patient_id">
+                            <field name="ht_consultant_count" widget="statinfo" string="HT Consultant"/>
+                        </button>
+                        
+                        <button name="action_view_patient_info" type="object" 
+                                class="oe_stat_button" icon="person"
+                                invisible="not patient_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Patient Information</span>
+                            </div>
+                        </button>
+                        
+                        <button name="action_view_past_prescriptions" type="object" 
+                                class="oe_stat_button" icon="description"
+                                invisible="not patient_id">
+                            <field name="past_prescription_count" widget="statinfo" string="Past Prescriptions"/>
+                        </button>
+                        
+                        <button name="action_view_opportunities" type="object" 
+                                class="oe_stat_button" icon="handshake"
+                                invisible="not patient_id">
+                            <field name="opportunity_count" widget="statinfo" string="Opportunities"/>
+                        </button>
+                        
+                        
+                        <button name="action_view_service_bookings" type="object" 
+                                class="oe_stat_button" icon="calendar_add_on"
+                                invisible="not patient_id">
+                            <field name="service_booking_count" widget="statinfo" string="Service Bookings"/>
+                        </button>
+                        
+                        <button name="action_view_session_payments" type="object"
+                                class="oe_stat_button" icon="credit_card"
+                                invisible="not patient_id">
+                            <field name="session_payment_count" widget="statinfo" string="Session Payments"/>
+                        </button>
+
+                        <button name="action_view_surgery_schedules" type="object"
+                                class="oe_stat_button" icon="calendar_add_on"
+                                invisible="not patient_id">
+                            <field name="surgery_schedule_count" widget="statinfo" string="Surgery Schedule"/>
+                        </button>
+
+
+                        <button name="action_create_service_booking" type="object"
+                                class="oe_stat_button" icon="add_box"
+                                invisible="not patient_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Create Service Booking</span>
+                            </div>
+                        </button>
+                    </div>
+                    
+                    <div class="oe_title">
+                        <h1>
+                            <field name="patient_name" readonly="1" placeholder="Patient Name"/>
+                        </h1>
+                        <h3>
+                            Medical Prescription &amp; Treatment Plan
+                        </h3>
+                    </div>
+
+                    <group>
+                        <group string="Patient Information">
+                            <field name="patient_id" options="{'no_create': True}"
+                                   context="{'exclude_mobile_search': True}"/>
+                            <field name="patient_age" readonly="1"/>
+                            <field name="diagnosis_date"/>
+                        </group>
+
+                        <group string="Treatment Information">
+                            <field name="doctor_id" placeholder="Select treating doctor"
+                                   options="{'no_create': False, 'no_create_edit': True}"/>
+                            <field name="surgery_date" placeholder="Select surgery date (if applicable)"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Diagnosis Details">
+                            <field name="condition" placeholder="Enter medical condition/diagnosis"/>
+                            <field name="test_type_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+
+                    <!-- NEW: NOTEBOOK WITH MULTIPLE TABS -->
+                    <notebook>
+                        <!-- TAB 1: Treatment Plans (NEW) -->
+                        <page string="🔬 Treatment Plans">
+                            <field name="treatment_line_ids">
+                                <list editable="bottom">
+                                    <field name="indication_ids" widget="many2many_tags"/>
+                                    <field name="service_package_id" string="Suggested Service"/>
+                                    <field name="service_name" string="Service Name"/>
+                                    <field name="treatment_name" string="Manual Treatment"/>
+                                    <field name="sessions"/>
+                                    <field name="time_intervals"/>
+                                    <field name="treatment_area"/>
+                                    <field name="intensity_level"/>
+                                    <field name="treatment_status"/>
+                                    <field name="start_date"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <group>
+                                            <field name="indication_ids" widget="many2many_tags"/>
+                                            <field name="service_package_id" string="Suggested Service"/>
+                                            <field name="service_name" string="Service Name"/>
+                                            <field name="treatment_name" string="Manual Treatment"/>
+                                            <field name="treatment_area"/>
+                                            <field name="intensity_level"/>
+                                        </group>
+                                        <group>
+                                            <field name="sessions"/>
+                                            <field name="time_intervals"/>
+                                            <field name="start_date"/>
+                                            <field name="end_date"/>
+                                            <field name="treatment_status"/>
+                                        </group>
+                                    </group>
+                                    <group string="Treatment Details">
+                                        <field name="expected_results"/>
+                                        <field name="side_effects"/>
+                                        <field name="notes"/>
+                                    </group>
+                                </form>
+                            </field>
+
+                            <!-- Example Treatment Entry -->
+                            <group string="📝 Treatment Example">
+                                <div class="alert alert-success" role="alert">
+                                    <strong>Example Entry:</strong><br/>
+                                    <strong>Indication:</strong> Vitiligo<br/>
+                                    <strong>Treatment:</strong> Excimer Laser<br/>
+                                    <strong>Sessions:</strong> 1x weekly, 3-6 months<br/>
+                                    <strong>Time Intervals:</strong> After every 07 days
+                                </div>
+                            </group>
+                        </page>
+
+                        <!-- TAB 2: Treatment Advice (MODIFIED from Additional Notes) -->
+                        <page string="📋 Treatment Advice">
+                            <group>
+                                <group string="Pre Treatment Advice">
+                                    <field name="pre_treatment_advice"
+                                           placeholder="Instructions to follow before treatment:&#10;• Avoid sun exposure&#10;• Stop certain medications&#10;• Skin preparation steps&#10;• etc."
+                                           nolabel="1"/>
+                                </group>
+                                <group string="Post Treatment Advice">
+                                    <field name="post_treatment_advice"
+                                           placeholder="Care instructions after treatment:&#10;• Apply sunscreen daily&#10;• Avoid certain activities&#10;• Follow-up schedule&#10;• Signs to watch for&#10;• etc."
+                                           nolabel="1"/>
+                                </group>
+                            </group>
+
+                            <!-- Example for Vitiligo Treatment -->
+                            <group string="📝 Example Treatment Advice">
+                                <div class="alert alert-info" role="alert">
+                                    <strong>Example for Vitiligo + Excimer Laser:</strong><br/>
+                                    <strong>Pre-Treatment:</strong> Avoid sun exposure 2 weeks before treatment, stop photosensitizing medications<br/>
+                                    <strong>Post-Treatment:</strong> Apply prescribed cream, avoid sun for 48 hours, expect mild redness
+                                </div>
+                            </group>
+                        </page>
+
+                        <!-- TAB 3: Prescribed Medicines -->
+                        <page string="💊 Prescribed Medicines">
+                            <!-- Medicine Selection Help -->
+                            <div class="alert alert-info" role="alert">
+                                <strong>💊 Medicine Selection Options:</strong><br/>
+                                • <strong>Medicine:</strong> Select multiple medicines using tags - type to add new medicines<br/>
+                                • <strong>Product:</strong> Select from inventory products with commission<br/>
+                                🎯 <em>Choose source first, then select medicines or products</em>
+                            </div>
+                            
+                            <field name="medicine_line_ids">
+                                <list editable="bottom">
+                                    <!-- Medicine Source Selection -->
+                                    <field name="medicine_source" string="Source"/>
+                                    
+                                    <!-- Medicine Many2many Selection - without complex domain -->
+                                    <field name="medicine_name_simple" 
+                                           string="Medicines"
+                                           widget="many2many_tags"
+                                           invisible="medicine_source != 'medicine'"/>
+                                    
+                                    <!-- Commission Product Selection -->
+                                    <field name="medicine_product_id" 
+                                           string="Product"
+                                           invisible="medicine_source != 'product'"
+                                           options="{'no_create': True, 'no_open': True}"/>
+                                    
+                                    <field name="display_medicine_name" readonly="1" string="Selected"/>
+                                    <field name="dosage"/>
+                                    <field name="duration"/>
+                                    
+                                    <!-- Morning Schedule -->
+                                    <field name="morning_before"/>
+                                    <field name="morning_before_dose" invisible="not morning_before" width="60px"/>
+                                    <field name="morning_after"/>
+                                    <field name="morning_after_dose" invisible="not morning_after" width="60px"/>
+                                    
+                                    <!-- Afternoon Schedule -->
+                                    <field name="afternoon_before"/>
+                                    <field name="afternoon_before_dose" invisible="not afternoon_before" width="60px"/>
+                                    <field name="afternoon_after"/>
+                                    <field name="afternoon_after_dose" invisible="not afternoon_after" width="60px"/>
+                                    
+                                    <!-- Night Schedule -->
+                                    <field name="night_before"/>
+                                    <field name="night_before_dose" invisible="not night_before" width="60px"/>
+                                    <field name="night_after"/>
+                                    <field name="night_after_dose" invisible="not night_after" width="60px"/>
+                                    
+                                    <!-- Computed Schedule Pattern -->
+                                    <field name="dosage_schedule" readonly="1" string="Pattern"/>
+                                    <field name="priority"/>
+                                    <field name="notes"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <group string="Medicine Selection">
+                                            <!-- Medicine Source Selection -->
+                                            <field name="medicine_source" widget="radio" options="{'horizontal': true}"/>
+                                            
+                                            <!-- Medicine Many2many Selection -->
+                                            <field name="medicine_name_simple" 
+                                                   string="Medicines"
+                                                   widget="many2many_tags"
+                                                   invisible="medicine_source != 'medicine'"
+                                                   help="Select multiple medicines - type to add new ones"/>
+                                            
+                                            <!-- Commission Product Selection -->
+                                            <field name="medicine_product_id" 
+                                                   string="Product"
+                                                   invisible="medicine_source != 'product'"
+                                                   options="{'no_create': True, 'no_open': True}"
+                                                   help="Select commission product from inventory"/>
+                                            
+                                            <field name="display_medicine_name" readonly="1" string="Selected"/>
+                                        </group>
+                                        <group string="Prescription Details">
+                                            <field name="dosage"/>
+                                            <field name="duration"/>
+                                            <field name="priority"/>
+                                            <field name="status"/>
+                                        </group>
+                                    </group>
+                                    
+                                    <group string="Dosage Schedule">
+                                        <group string="Morning">
+                                            <field name="morning_before"/>
+                                            <field name="morning_before_dose" invisible="not morning_before"/>
+                                            <field name="morning_after"/>
+                                            <field name="morning_after_dose" invisible="not morning_after"/>
+                                        </group>
+                                        <group string="Afternoon">
+                                            <field name="afternoon_before"/>
+                                            <field name="afternoon_before_dose" invisible="not afternoon_before"/>
+                                            <field name="afternoon_after"/>
+                                            <field name="afternoon_after_dose" invisible="not afternoon_after"/>
+                                        </group>
+                                        <group string="Night">
+                                            <field name="night_before"/>
+                                            <field name="night_before_dose" invisible="not night_before"/>
+                                            <field name="night_after"/>
+                                            <field name="night_after_dose" invisible="not night_after"/>
+                                        </group>
+                                        <group string="Schedule Pattern">
+                                            <field name="dosage_schedule" readonly="1"/>
+                                        </group>
+                                    </group>
+                                    
+                                    <group string="Doctor's Notes">
+                                        <field name="notes" nolabel="1" placeholder="Special instructions or notes for this medicine..."/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+
+                        <!-- TAB 4: General Notes -->
+                        <page string="📝 General Notes">
+                            <group>
+                                <field name="notes" placeholder="Enter detailed medical notes and observations" nolabel="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+
+                    <!-- SAVE BUTTONS - FIXED METHOD NAME -->
+                    <div class="oe_button_box" name="buttons" style="margin-top: 20px; text-align: center;">
+                        <button name="action_save_patient"
+                                type="object"
+                                string="💾 Save Medical Prescription"
+                                class="btn-primary"
+                                style="margin-right: 10px; padding: 12px 24px; font-size: 16px; font-weight: bold;"/>
+
+                        <button name="action_print_prescription"
+                                type="object"
+                                string="🖨️ Print Prescription"
+                                class="btn-info"
+                                style="margin-right: 10px; padding: 12px 24px; font-size: 16px;"/>
+                    </div>
+                </sheet>
+                
+                <!-- Chatter -->
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Enhanced List View -->
+    <record id="view_medical_history_list_basic" model="ir.ui.view">
+        <field name="name">hospital.medical.history.list.basic</field>
+        <field name="model">hospital.medical.history</field>
+        <field name="arch" type="xml">
+            <list default_group_by="doctor_id">
+                <field name="patient_id"/>
+                <field name="doctor_id"/>
+                <field name="diagnosis_date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Enhanced Search View -->
+    <record id="view_medical_history_search_basic" model="ir.ui.view">
+        <field name="name">hospital.medical.history.search.basic</field>
+        <field name="model">hospital.medical.history</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="patient_id" string="Patient Name"/>
+                <field name="doctor_id" string="Doctor"/>
+                <field name="diagnosis_date" string="Diagnosis Date"/>
+
+
+                    <filter string="Doctor" name="group_doctor" context="{'group_by': 'doctor_id'}"/>
+                    <filter string="Patient" name="group_patient" context="{'group_by': 'patient_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Update the action to use enhanced views -->
+    <record id="action_medical_history_enhanced" model="ir.actions.act_window">
+        <field name="name">Medical Prescription</field>
+        <field name="res_model">hospital.medical.history</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_medical_history_list_basic"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create the first medical prescription record
+            </p>
+            <p>
+                Track patient medical  prescriptions, and treatment plans.
+            </p>
+        </field>
+    </record>
+
+    <!-- Doctor Menu Items -->
+    <menuitem id="doctor_medical_history_menu"
+              name="Medical Prescription"
+              parent="doctor"
+              action="action_medical_history_enhanced"
+              sequence="1"/>
+
+
+</odoo>

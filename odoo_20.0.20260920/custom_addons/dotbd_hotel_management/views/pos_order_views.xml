@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_order_form_hotel" model="ir.ui.view">
+        <field name="name">pos.order.form.hotel</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Hotel" name="hotel_link"
+                       invisible="not hotel_booking_id and not hotel_room_id">
+                    <group>
+                        <field name="hotel_room_id"/>
+                        <field name="hotel_room_number"/>
+                        <field name="hotel_booking_id"/>
+                        <field name="hotel_guest_id"/>
+                    </group>
+                    <group>
+                        <field name="hotel_charge_to_room"/>
+                        <field name="hotel_folio_id"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pos_order_list_hotel" model="ir.ui.view">
+        <field name="name">pos.order.list.hotel</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_tree"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="hotel_room_number" optional="show" string="Room"/>
+                <field name="hotel_charge_to_room" optional="hide"
+                       widget="boolean_toggle" string="To room"/>
+            </field>
+        </field>
+    </record>
+</odoo>

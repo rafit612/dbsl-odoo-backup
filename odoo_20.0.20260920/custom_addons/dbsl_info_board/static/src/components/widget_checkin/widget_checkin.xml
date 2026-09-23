@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetCheckin">
+        <div class="dbsl-card dbsl-card-checkin">
+            <div class="dbsl-card-icon"><i class="oi" data-icon="login"/></div>
+            <div class="dbsl-card-body">
+                <div class="dbsl-card-title">Today's Check-in</div>
+                <div t-if="this.isCheckedIn" class="dbsl-stat-value text-success">
+                    <i class="oi me-1" data-icon="check_circle"/>
+                    <span t-out="this.checkInTime"/>
+                </div>
+                <div t-else="" class="dbsl-stat-value dbsl-text-muted">
+                    <i class="oi me-1" data-icon="remove_circle"/>Not checked in yet
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

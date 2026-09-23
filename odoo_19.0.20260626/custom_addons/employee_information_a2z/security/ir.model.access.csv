@@ -6,3 +6,4 @@ access_a2z_agent_sync_log_manager,a2z.agent.sync.log manager,model_a2z_agent_syn
 access_a2z_withdrawal_purpose_user,a2z.withdrawal.purpose user,model_a2z_withdrawal_purpose,base.group_user,1,0,0,0
 access_a2z_withdrawal_purpose_manager,a2z.withdrawal.purpose manager,model_a2z_withdrawal_purpose,installment_management.group_installment_manager,1,1,1,1
 access_a2z_withdrawal_purpose_account,a2z.withdrawal.purpose accountant,model_a2z_withdrawal_purpose,account.group_account_manager,1,1,1,1
+access_a2z_investment_delete_wizard,a2z.investment.delete.wizard,model_a2z_investment_delete_wizard,group_feature_investment_delete,1,1,1,1

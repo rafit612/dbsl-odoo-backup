@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
+import 'package:kormi_hr/core/const/pagination.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/providers/manager_approvals_provider.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/widgets/app_shimmer.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/widgets/widget_timeoff_card.dart';
@@ -65,8 +66,28 @@ class WidgetManagerTimeOffViewPage extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: 12),
       separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemCount: provider.timeOffList.length,
+      // One extra row while older requests remain: it is the spinner the
+      // person sees if they out-scroll the fetch.
+      itemCount: provider.timeOffList.length + (provider.hasMoreTimeOff ? 1 : 0),
       itemBuilder: (context, index) {
+        // Ask for the next page a couple of rows early, so it is usually
+        // already here by the time the list gets there.
+        if (provider.hasMoreTimeOff &&
+            KormiPaging.shouldLoadMore(index, provider.timeOffList.length)) {
+          Future.microtask(provider.loadMoreTimeOff);
+        }
+        if (index >= provider.timeOffList.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(
+              child: SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          );
+        }
         final item = provider.timeOffList[index];
         final imageBytes = provider.getEmployeeImage(item.employeeId);
         if (imageBytes == null) {

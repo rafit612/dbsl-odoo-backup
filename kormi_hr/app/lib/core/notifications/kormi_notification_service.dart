@@ -61,6 +61,19 @@ class KormiNotificationService {
     }
   }
 
+  /// True when the app was started by tapping one of its notifications
+  /// while it was closed. The tap stream cannot report that one: nothing was
+  /// listening yet.
+  Future<bool> launchedFromTap() async {
+    if (!_ready) return false;
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      return details?.didNotificationLaunchApp ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Android 13+ asks once; older Android always allows.
   Future<void> requestPermission() async {
     if (!_ready || _asked) return;

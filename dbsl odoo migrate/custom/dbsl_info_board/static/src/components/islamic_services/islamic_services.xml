@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dbsl_info_board.IslamicServices">
+        <div class="dbsl-islamic-services-container">
+            <div class="dbsl-services-header">
+                <h1>Islamic Services</h1>
+            </div>
+            
+            <div class="dbsl-services-grid">
+                <!-- 1. Gregorian/Hijri Calendar -->
+                <div class="dbsl-service-card">
+                    <h3>Gregorian / Hijri Calendar</h3>
+                    <div class="iframe-wrapper">
+                        <iframe id="g2hFrame" title="islamic-calendar" 
+                                style="width: 250px; height: 312px; border: 1px solid #ddd;" 
+                                scrolling="no" 
+                                src="https://www.islamicfinder.org/islamic-calendar/widgetGregorian?type=Gregorian"> 
+                        </iframe>
+                    </div>
+                </div>
+
+                <!-- 2. Hijri/Gregorian Calendar -->
+                <div class="dbsl-service-card">
+                    <h3>Hijri / Gregorian Calendar</h3>
+                    <div class="iframe-wrapper">
+                        <iframe id="h2gFrame" title="islamic-calendar" 
+                                style="width: 250px; height: 312px; border: 1px solid #ddd;" 
+                                scrolling="no" 
+                                src="https://www.islamicfinder.org/islamic-calendar/widgetGregorian?type=Hijri"> 
+                        </iframe>
+                    </div>
+                </div>
+
+                <!-- 3. Prayer Times -->
+                <div class="dbsl-service-card">
+                    <h3>Prayer Times (Current Location)</h3>
+                    <div class="iframe-wrapper">
+                        <iframe style="width: 182px; height: 358px; border: 1px solid #ddd;" 
+                                scrolling="no" 
+                                src="https://www.islamicfinder.org/prayer-widget/"> 
+                        </iframe>
+                    </div>
+                </div>
+
+                <!-- 4. Date Converter -->
+                <div class="dbsl-service-card">
+                    <h3>Date Converter</h3>
+                    <div class="iframe-wrapper">
+                        <iframe id="iframe2" title="dateconvertor-widget" 
+                                style="width: 330px; height: 144px; border: 1px solid #ddd;" 
+                                scrolling="no" 
+                                src="https://www.islamicfinder.org/dateconvertor-widget"> 
+                        </iframe>
+                    </div>
+                </div>
+
+                <!-- 5. Special Islamic Days -->
+                <div class="dbsl-service-card">
+                    <h3>Special Islamic Days</h3>
+                    <div class="iframe-wrapper">
+                        <iframe style="width: 240px; height: 460px; border: 1px solid #ddd;" 
+                                scrolling="no" 
+                                src="https://www.islamicfinder.org/specialislamicdays"> 
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

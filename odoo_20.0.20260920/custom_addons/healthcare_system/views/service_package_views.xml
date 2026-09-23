@@ -1,0 +1,1057 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!--
+Services, Products & Packages Module Views
+LOCATION: healthcare_system/views/service_package_views.xml
+--><odoo>
+    <data>
+
+        <!-- SERVICE PACKAGE VIEWS -->
+        
+        <!-- List View -->
+        <record id="view_service_package_list" model="ir.ui.view">
+            <field name="name">hospital.service.package.list</field>
+            <field name="model">hospital.service.package</field>
+            <field name="arch" type="xml">
+                <list string="Services, Products &amp; Packages" decoration-muted="not active">
+                    <field name="serial_no"/>
+                    <field name="name"/>
+                    <field name="type"/>
+                    <field name="category"/>
+                    <field name="sessions"/>
+                    <field name="price_per_session" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                    <field name="total_package_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                    <field name="booking_count"/>
+                    <field name="active"/>
+                    <field name="currency_id" invisible="1"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="view_service_package_form" model="ir.ui.view">
+            <field name="name">hospital.service.package.form</field>
+            <field name="model">hospital.service.package</field>
+            <field name="arch" type="xml">
+                <form string="Service/Product/Package">
+                    <header>
+                        <!-- Status bar if needed -->
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <!-- Bookings Button -->
+                            <button class="oe_stat_button" type="object" name="action_view_bookings" icon="event_available">
+                                <field string="Bookings" name="booking_count" widget="statinfo"/>
+                            </button>
+                            
+                            <!-- Revenue Button -->
+                            <button class="oe_stat_button" type="object" name="action_view_revenue" icon="payments">
+                                <div class="o_field_widget o_stat_info">
+                                    <span class="o_stat_value">
+                                        <field name="currency_id" invisible="1"/><field name="revenue_generated" widget="float" options="{'precision': 2}"/>
+                                    </span>
+                                    <span class="o_stat_text">Revenue</span>
+                                </div>
+                            </button>
+                            
+                            
+                            
+                            <!-- Total Revenue Button -->
+                            <button class="oe_stat_button" type="object" name="action_view_total_revenue" icon="bar_chart">
+                                <div class="o_field_widget o_stat_info">
+                                    <span class="o_stat_value">
+                                        <field name="currency_id" invisible="1"/><field name="total_revenue_all_bookings" widget="float" options="{'precision': 2}"/>
+                                    </span>
+                                    <span class="o_stat_text">Total Revenue</span>
+                                </div>
+                            </button>
+                            
+                            <!-- Profit Margin Button -->
+                            <button class="oe_stat_button" type="object" name="action_view_profit_margin" icon="percent">
+                                <div class="o_field_widget o_stat_info">
+                                    <span class="o_stat_value">
+                                        <field name="profit_margin_percentage" widget="float" options="{'precision': 1}"/>%
+                                    </span>
+                                    <span class="o_stat_text">Profit Margin</span>
+                                </div>
+                            </button>
+                            
+                            <!-- Total Sales Button -->
+                            <button class="oe_stat_button" type="object" name="action_view_total_sales" icon="shopping_cart">
+                                <field string="Total Sales" name="total_sales_count" widget="statinfo"/>
+                            </button>
+                        </div>
+
+                        <!-- Service Image -->
+                        <div class="oe_title">
+                            <div class="o_row">
+                                <field name="image" widget="image" class="oe_avatar" options="{'preview_image': 'image', 'size': [90, 90]}"/>
+                                <div>
+                                    <label for="name" class="oe_edit_only"/>
+                                    <h1><field name="name" placeholder="Service/Package Name"/></h1>
+                                </div>
+                            </div>
+                        </div>
+
+                        <group>
+                            <group string="Basic Information">
+                                <field name="serial_no"/>
+                                <field name="type" widget="radio"/>
+                                <field name="category"/>
+                                <field name="active"/>
+                            </group>
+                            <group string="Service Details">
+                                <field name="sessions"/>
+                                <field name="duration" widget="float_time"/>
+                                <field name="session_interval_days"/>
+                                <field name="flexible_sessions"/>
+                            </group>
+                        </group>
+
+                        <group string="💰 Pricing Information">
+                            <group string="Selling Prices" invisible="is_hair_transplant">
+                                <field name="price_per_session" widget="monetary" options="{'currency_field': 'currency_id'}" invisible="type == 'package'" required="type != 'package'" string="Selling Price Per Session"/>
+                                <field name="selling_price" widget="monetary" options="{'currency_field': 'currency_id'}" string="Override Final Selling Price"/>
+                                <field name="minimum_selling_price" widget="monetary" options="{'currency_field': 'currency_id'}" string="Minimum Selling Price" help="Lowest allowed selling price - cannot discount below this amount" style="background-color: #fff3cd; border: 1px solid #ffeaa7;"/>
+                                <field name="total_package_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" string="Final Total Price"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                            
+                            <!-- Hair Transplant Graft-based Pricing (only visible for hair transplant types) -->
+                            <group string="🧑‍⚕️ Hair Transplant Pricing" invisible="not is_hair_transplant">
+                                <field name="is_hair_transplant" invisible="1"/>
+                                <field name="selling_price_per_graft" widget="monetary" options="{'currency_field': 'currency_id'}" string="Selling Price Per Graft"/>
+                                <field name="minimum_selling_price_per_graft" widget="monetary" options="{'currency_field': 'currency_id'}" string="Minimum Selling Price per Graft"/>
+                            </group>
+                        </group>
+                        
+                        <!-- Pricing Information Panel -->
+                        <group>
+                            <group>
+                                <!-- Pricing Breakdown for Services/Products -->
+                                <div class="alert alert-info" role="alert" invisible="sessions == 1 or type == 'package'">
+                                    <strong>💡 Pricing Breakdown:</strong><br/>
+                                    Selling: <field name="sessions" readonly="1"/> sessions × <field name="currency_id" invisible="1"/><field name="price_per_session" readonly="1"/> = <field name="currency_id" invisible="1"/><field name="total_package_price" readonly="1"/>
+                                </div>
+                                
+                                <!-- Package Information -->
+                                <div class="alert alert-success" role="alert" invisible="type != 'package'">
+                                    <strong>📦 Package Pricing:</strong><br/>
+                                    Cost and selling prices calculated from package items below.<br/>
+                                    Add services and products in the "Package Items" tab.
+                                </div>
+                                
+                                <!-- Hair Transplant Graft-based Pricing Information -->
+                                <div class="alert alert-info" role="alert" invisible="not is_hair_transplant">
+                                    <strong>🧑‍⚕️ Hair Transplant Graft Pricing Setup:</strong><br/>
+                                    Configure base cost and selling price per graft.<br/>
+                                    Total grafts and session pricing will be calculated at booking time based on patient needs.
+                                </div>
+                                
+                                <!-- Session Scheduling Info -->
+                                <div class="alert alert-warning" role="alert" invisible="sessions == 1">
+                                    <strong>📅 Session Scheduling:</strong><br/>
+                                    <field name="sessions" readonly="1"/> sessions with <field name="session_interval_days" readonly="1"/> days between sessions.
+                                </div>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="Description &amp; Services">
+                                <group>
+                                    <field name="description" widget="html" placeholder="Detailed description of the service/package..."/>
+                                </group>
+                                <group string="Included Services" invisible="type == 'package'">
+                                    <field name="included_services" placeholder="• Service 1&#10;• Service 2&#10;• Service 3"/>
+                                </group>
+                            </page>
+                            
+                            <!-- Package Items Tab (Only for Package type) -->
+                            <page string="📦 Package Items" invisible="type != 'package'">
+                                <field name="package_line_ids">
+                                    <list editable="bottom">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="item_type" required="1"/>
+                                        <field name="service_id" invisible="item_type != 'service'" required="item_type == 'service'"/>
+                                        <field name="product_id" invisible="item_type != 'product'" required="item_type == 'product'"/>
+                                        <field name="name" readonly="1"/>
+                                        <field name="quantity"/>
+                                        <field name="sessions" readonly="1"/>
+                                        <field name="unit_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                        <field name="subtotal" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                        <field name="discount_type"/>
+                                        <field name="discount_amount"/>
+                                        <field name="discount_value" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                        <field name="line_total" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                        <field name="currency_id" invisible="1"/>
+                                    </list>
+                                </field>
+                                
+                                <!-- Package Total Summary -->
+                                <group class="oe_subtotal_footer oe_right" colspan="2" name="package_total">
+                                    <div class="oe_subtotal_footer_separator oe_inline o_td_label">
+                                        <label for="total_package_price" string="Total Selling Price"/>
+                                    </div>
+                                    <field name="total_package_price" nolabel="1" class="oe_subtotal_footer_separator" readonly="1" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                </group>
+                            </page>
+                            
+                            <page string="Terms &amp; Conditions">
+                                <group>
+                                    <field name="terms_conditions" placeholder="Terms and conditions for this service/package..."/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    
+                    <!-- Chatter -->
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Kanban View -->
+        <record id="view_service_package_kanban" model="ir.ui.view">
+            <field name="name">hospital.service.package.kanban</field>
+            <field name="model">hospital.service.package</field>
+            <field name="arch" type="xml">
+                <kanban string="Services &amp; Packages">
+                    <field name="name"/>
+                    <field name="type"/>
+                    <field name="category"/>
+                    <field name="price_per_session"/>
+                    <field name="total_package_price"/>
+                    <field name="sessions"/>
+                    <field name="booking_count"/>
+                    <field name="active"/>
+                    <field name="image"/>
+                    <field name="currency_id"/>
+                    <templates>
+                        <t t-name="card">
+                            <div class="oe_kanban_card oe_kanban_global_click" t-att-style="record.active.raw_value ? '' : 'opacity: 0.6'">
+                                <div class="o_kanban_image">
+                                    <img t-att-src="`/web/image/hospital.service.package/${record.id.raw_value}/image`" alt="Service Image"/>
+                                </div>
+                                <div class="oe_kanban_details">
+                                    <div class="o_kanban_record_top">
+                                        <div class="o_kanban_record_headings">
+                                            <strong class="o_kanban_record_title">
+                                                <field name="name"/>
+                                            </strong>
+                                        </div>
+                                        <span class="badge badge-pill" t-att-class="record.type.raw_value === 'service' ? 'badge-primary' : record.type.raw_value === 'product' ? 'badge-success' : 'badge-warning'">
+                                            <field name="type"/>
+                                        </span>
+                                    </div>
+                                    <div class="o_kanban_record_body">
+                                        <field name="category"/>
+                                        <div t-if="record.sessions.raw_value &gt; 1">
+                                            <i class="oi" data-icon="refresh"/> <t t-out="record.sessions.raw_value"/> Sessions
+                                        </div>
+                                    </div>
+                                    <div class="o_kanban_record_bottom">
+                                        <div class="oe_kanban_bottom_left">
+                                            <div class="o_kanban_inline_block">
+                                                <strong>
+                                                    <t t-out="record.currency_id.raw_value.symbol"/><t t-out="record.price_per_session.raw_value"/>/session
+                                                </strong>
+                                                <div t-if="record.sessions.raw_value &gt; 1" class="text-muted">
+                                                    Total: <t t-out="record.currency_id.raw_value.symbol"/><t t-out="record.total_package_price.raw_value"/>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="oe_kanban_bottom_right">
+                                            <span class="badge badge-secondary">
+                                                <t t-out="record.booking_count.raw_value"/> Bookings
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Search View -->
+        <record id="view_service_package_search" model="ir.ui.view">
+            <field name="name">hospital.service.package.search</field>
+            <field name="model">hospital.service.package</field>
+            <field name="arch" type="xml">
+                <search string="Search Services &amp; Packages">
+                    <field name="name" string="Service Name" filter_domain="[('name', 'ilike', self)]"/>
+                    <field name="type"/>
+                    <field name="category"/>
+                    <separator/>
+                    <filter string="Services" name="filter_service" domain="[('type', '=', 'service')]"/>
+                    <filter string="Products" name="filter_product" domain="[('type', '=', 'product')]"/>
+                    <filter string="Packages" name="filter_package" domain="[('type', '=', 'package')]"/>
+                    <separator/>
+                    <filter string="Active" name="filter_active" domain="[('active', '=', True)]"/>
+                    <filter string="Inactive" name="filter_inactive" domain="[('active', '=', False)]"/>
+                    <separator/>
+                    
+                        <filter string="Type" name="group_type" context="{'group_by': 'type'}"/>
+                        <filter string="Category" name="group_category" context="{'group_by': 'category'}"/>
+                    </search>
+            </field>
+        </record>
+        
+        <!-- Manual Discount Form View -->
+        <record id="view_service_booking_manual_discount" model="ir.ui.view">
+            <field name="name">hospital.service.booking.manual.discount</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="arch" type="xml">
+                <form string="Apply Manual Discount">
+                    <header>
+                        <button name="action_confirm_manual_discount" string="✅ Apply Discount" type="object" class="btn-success"/>
+                        <button special="cancel" string="Cancel" class="btn-secondary"/>
+                    </header>
+                    <sheet>
+                        <div class="alert alert-warning">
+                            <strong>⚠️ Manual Discount Authorization Required</strong><br/>
+                            Please provide authorization details for applying manual discount.
+                        </div>
+                        
+                        <group>
+                            <group string="Current Pricing">
+                                <field name="service_name" readonly="1"/>
+                                <field name="total_package_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" string="Base Price"/>
+                                <field name="discount_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" invisible="discount_amount == 0" string="Existing Discount"/>
+                                <field name="service_package_id" invisible="1"/>
+                                <div class="alert alert-info">
+                                    <strong>📋 Minimum Selling Price Information:</strong><br/>
+                                    Please ensure final price does not go below the minimum allowed price for this service.
+                                </div>
+                            </group>
+                            <group string="Manual Discount Details" invisible="is_hair_transplant_booking">
+                                <field name="manual_discount_amount" widget="monetary" options="{'currency_field': 'currency_id'}" required="1" placeholder="Enter discount amount..."/>
+                                <field name="manual_discount_reason" required="1" placeholder="Enter reason (e.g., Financial aid, special case...)"/>
+                                <field name="manual_discount_authorized_by" required="1" placeholder="Select authorizing doctor/staff"/>
+                                <field name="manual_discount_given_by" readonly="1" invisible="context.get('default_manual_discount_given_by')"/>
+                            </group>
+                            
+                            <!-- Hair Transplant Per-Graft Manual Discount -->
+                            <group string="🧑‍⚕️ Hair Transplant Manual Discount (Per Graft)" invisible="not is_hair_transplant_booking">
+                                <field name="is_hair_transplant_booking" invisible="1"/>
+                                <field name="total_grafts" readonly="1" string="Total Grafts for this Booking"/>
+                                <field name="manual_discount_per_graft" widget="monetary" options="{'currency_field': 'currency_id'}" required="1" placeholder="Enter discount per graft..." string="Discount Per Graft"/>
+                                <field name="manual_discount_per_graft_percentage" widget="percentage" readonly="1" string="Discount Percentage per Graft" style="background-color: #e7f3ff; border: 1px solid #b3d8ff; font-weight: bold;"/>
+                                <field name="manual_discount_total_grafts" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" string="Total Graft Discount" style="background-color: #fff3cd; border: 1px solid #ffeaa7;"/>
+                                <field name="manual_discount_reason" required="1" placeholder="Enter reason (e.g., Financial aid, special case...)"/>
+                                <field name="manual_discount_authorized_by" required="1" placeholder="Select authorizing doctor/staff"/>
+                                <field name="manual_discount_given_by" readonly="1" invisible="context.get('default_manual_discount_given_by')"/>
+                            </group>
+                        </group>
+                        
+                        <div class="alert alert-success" invisible="not manual_discount_amount">
+                            <strong>💰 Discount Preview:</strong><br/>
+                            <span invisible="is_hair_transplant_booking">
+                                Manual Discount: <field name="currency_id" invisible="1"/><field name="manual_discount_amount" readonly="1" style="display: inline;"/><br/>
+                            </span>
+                            <span invisible="not is_hair_transplant_booking">
+                                Discount Per Graft: <field name="currency_id" invisible="1"/><field name="manual_discount_per_graft" readonly="1" style="display: inline;"/> (<field name="manual_discount_per_graft_percentage" readonly="1" style="display: inline;"/>%) × <field name="total_grafts" readonly="1" style="display: inline;"/> grafts = <field name="currency_id" invisible="1"/><field name="manual_discount_total_grafts" readonly="1" style="display: inline;"/><br/>
+                            </span>
+                            New Final Price: <field name="currency_id" invisible="1"/><field name="final_price" readonly="1" style="display: inline;"/>
+                        </div>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- SERVICE BOOKING VIEWS -->
+
+        <!-- Booking List View -->
+        <record id="view_service_booking_list" model="ir.ui.view">
+            <field name="name">hospital.service.booking.list</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="arch" type="xml">
+                <list string="Service Bookings" decoration-success="manual_state == 'completed'" decoration-info="manual_state == 'confirmed'" decoration-warning="sessions_completed &gt; 0 and sessions_completed &lt; sessions_included" decoration-muted="manual_state == 'cancelled'">
+                    <field name="name"/>
+                    <field name="booking_date"/>
+                    <field name="patient_name"/>
+                    <field name="patient_mobile"/>
+                    <field name="service_name"/>
+                    <field name="service_provider_id"/>
+                    <field name="sales_representative_id"/>
+                    <field name="sessions_included"/>
+                    <field name="sessions_completed"/>
+                    <field name="sessions_remaining"/>
+                    <field name="final_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                    <field name="booking_amount" widget="monetary" options="{'currency_field': 'currency_id'}" string="Booking Fee"/>
+                    <field name="remaining_amount" widget="monetary" options="{'currency_field': 'currency_id'}" string="Remaining"/>
+                    <field name="payment_status"/>
+                    <field name="state" widget="badge"/>
+                    <field name="manual_state" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Booking Form View -->
+        <record id="view_service_booking_form" model="ir.ui.view">
+            <field name="name">hospital.service.booking.form</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="arch" type="xml">
+                <form string="Service Booking">
+                    <header>
+                        <!-- Main Action Buttons -->
+                        <button name="action_confirm" string="Confirm Booking" type="object" invisible="manual_state != 'draft'" class="btn-primary"/>
+                        
+                        <!-- Session Management Buttons -->
+                        <button name="action_complete_session" string="Complete Session" type="object" invisible="manual_state not in ['confirmed'] or sessions_completed &gt;= sessions_included" class="btn-success"/>
+                        
+                        <button name="action_undo_session" string="Undo Last Session" type="object" invisible="sessions_completed == 0 or manual_state == 'cancelled'" class="btn-warning"/>
+                        
+                        <button name="action_complete_all" string="Complete All Sessions" type="object" invisible="manual_state not in ['confirmed'] or sessions_completed &gt;= sessions_included" class="btn-success"/>
+                        
+                        <!-- Administrative Buttons -->
+                        <button name="action_cancel" string="Cancel" type="object" invisible="manual_state in ['completed', 'cancelled']" class="btn-secondary"/>
+                        
+                        <button name="action_reset_to_draft" string="Reset to Draft" type="object" invisible="manual_state == 'draft'" class="btn-light"/>
+                        
+                        <field name="state" widget="statusbar"/>
+                        <field name="manual_state" invisible="1"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" readonly="1"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group string="Customer Information">
+                                <field name="patient_id" options="{'no_create': True}"/>
+                                <field name="patient_name" readonly="1"/>
+                                <field name="patient_mobile" readonly="1"/>
+                                <field name="booking_date"/>
+                            </group>
+                            <group string="Service Information">
+                                <field name="service_package_id" options="{'no_create': True}"/>
+                                <field name="service_name" readonly="1"/>
+                                <field name="is_flexible" invisible="1"/>
+                                <field name="sessions_included" readonly="1"/>
+                                <field name="custom_sessions" invisible="not is_flexible" placeholder="Enter custom sessions..."/>
+                                <field name="custom_session_interval" invisible="not is_flexible" placeholder="Enter days between sessions..."/>
+                                <field name="service_provider_id" options="{'no_create': False, 'create_text': 'Create and Add as Provider'}" placeholder="Select or create service provider..."/>
+                                <field name="sales_representative_id" options="{'no_create': True}" placeholder="Select sales representative..."/>
+                            </group>
+                        </group>
+
+                        <group string="📅 Session Progress">
+                            <group>
+                                <field name="sessions_completed" readonly="1"/>
+                                <field name="sessions_remaining" readonly="1"/>
+                                <field name="sessions_included" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="next_session_number" readonly="1" invisible="sessions_completed &gt;= sessions_included"/>
+                                <field name="next_session_date" readonly="1" invisible="sessions_completed &gt;= sessions_included"/>
+                                <field name="session_interval_days" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group>
+                            <group>
+                                <!-- Progress Bar -->
+                                <div class="progress mb-3">
+                                    <div class="progress-bar" role="progressbar" style="width: 0%" invisible="sessions_included == 0">
+                                        <span class="sr-only">Session Progress</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Status Messages -->
+                                <div class="alert alert-info" role="alert" invisible="sessions_completed == 0 or sessions_completed &gt;= sessions_included">
+                                    <strong>🔄 In Progress:</strong><br/>
+                                    <field name="sessions_completed"/> of <field name="sessions_included"/> sessions completed.<br/>
+                                    Current Stage: <field name="state" readonly="1"/>
+                                </div>
+                                
+                                <div class="alert alert-success" role="alert" invisible="sessions_completed != sessions_included">
+                                    <strong>✅ All Sessions Completed!</strong><br/>
+                                    This service package has been fully utilized.
+                                </div>
+                                
+                                <div class="alert alert-warning" role="alert" invisible="sessions_completed != 0 or manual_state != 'confirmed'">
+                                    <strong>⏳ Ready to Start:</strong><br/>
+                                    Click "Complete Session" to mark the first session as done.
+                                </div>
+                                
+                                <div class="alert alert-primary" role="alert" invisible="sessions_completed &gt;= sessions_included or sessions_completed == 0">
+                                    <strong>📅 Next Session Scheduled:</strong><br/>
+                                    Session <field name="next_session_number" readonly="1"/> on <field name="next_session_date" readonly="1"/><br/>
+                                    <small>Auto-scheduled <field name="session_interval_days" readonly="1"/> days after last completed session</small>
+                                </div>
+                            </group>
+                        </group>
+
+                        <group string="💰 Booking &amp; Payment">
+                            <group string="Pricing Information">
+                                <field name="price_per_session" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                <field name="total_package_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                <field name="original_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" invisible="not discount_amount"/>
+                                <field name="discount_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" invisible="not discount_amount" style="color: #28a745;"/>
+                                <field name="final_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" style="font-weight: bold; font-size: 1.2em; color: #875A7B;"/>
+                                <field name="minimum_selling_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" string="🏷️ Minimum Selling Price" invisible="is_hair_transplant_booking or minimum_selling_price == 0" style="background-color: #fff3cd; border: 1px solid #ffeaa7;"/>
+                                <field name="total_paid_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" invisible="total_paid_amount == 0" style="color: #28a745; font-weight: bold;"/>
+                                <field name="booking_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" invisible="booking_amount == 0" style="color: #28a745;"/>
+                                <field name="remaining_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" style="color: #fd7e14; font-weight: bold;"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                            
+                            <!-- Hair Transplant Graft Pricing (only visible for hair transplant bookings) -->
+                            <group string="🧑‍⚕️ Hair Transplant Graft Pricing" invisible="not is_hair_transplant_booking">
+                                <field name="is_hair_transplant_booking" invisible="1"/>
+                                <field name="total_grafts" string="Total Grafts for this Booking" required="is_hair_transplant_booking"/>
+                                <field name="actual_selling_price_per_graft" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" string="Selling Price Per Graft (from service)"/>
+                                <field name="minimum_selling_price_per_graft" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" string="🏷️ Minimum Selling Price per Graft" invisible="minimum_selling_price_per_graft == 0" style="background-color: #fff3cd; border: 1px solid #ffeaa7;"/>
+                                <field name="selling_price_total_grafts" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" string="Selling Price Total Grafts (Session Price)" style="background-color: #e8f5e8; border: 1px solid #c3e6cb;"/>
+                            </group>
+
+
+                            <!-- Hair Transplant Pricing Information Panel -->
+                            <div class="alert alert-info" role="alert" invisible="not is_hair_transplant_booking">
+                                <strong>🧑‍⚕️ Hair Transplant Graft-Based Calculation:</strong><br/>
+                                Session Price: <field name="total_grafts" readonly="1" style="display: inline;"/> grafts × <field name="currency_id" invisible="1"/><field name="actual_selling_price_per_graft" readonly="1" style="display: inline;"/> = <field name="currency_id" invisible="1"/><field name="selling_price_total_grafts" readonly="1" style="display: inline;"/><br/>
+                                <span invisible="minimum_selling_price_per_graft == 0" style="color: #d63384;"><strong>Minimum Per Graft:</strong> <field name="currency_id" invisible="1"/><field name="minimum_selling_price_per_graft" readonly="1" style="display: inline;"/> (cannot discount below this)</span><br/>
+                                <span style="color: #0c5460;"><strong>Note:</strong> Enter total grafts to calculate session pricing automatically</span>
+                            </div>
+                            
+                            <group string="🎁 Discount Code">
+                                <div class="o_row">
+                                    <field name="discount_code_input" placeholder="Enter discount or referral code" class="oe_inline"/>
+                                    <button name="action_check_discount_code" string="✓ Check Code" type="object" class="btn-info oe_inline" style="margin-left: 10px;"/>
+                                    <button name="action_clear_discount_code" string="✗ Clear" type="object" class="btn-warning oe_inline" style="margin-left: 5px;" invisible="not discount_amount"/>
+                                </div>
+                                <div class="alert alert-success" role="alert" invisible="not discount_amount" style="margin-top: 10px;">
+                                    <strong>✅ Discount Applied!</strong><br/>
+                                    <span invisible="discount_type != 'discount'">
+                                        Discount Code: <field name="discount_code_id" readonly="1" class="oe_inline"/><br/>
+                                    </span>
+                                    <span invisible="discount_type != 'referral'">
+                                        Referral Code: <field name="referral_code_id" readonly="1" class="oe_inline"/><br/>
+                                        Referrer Reward: <field name="currency_id" invisible="1"/><field name="referrer_reward_amount" readonly="1" class="oe_inline"/><br/>
+                                    </span>
+                                    You Save: <strong><field name="currency_id" invisible="1"/><field name="discount_amount" readonly="1" class="oe_inline"/></strong>
+                                </div>
+                                <field name="discount_type" invisible="1"/>
+                            </group>
+                            <group string="🩺 Manual Discount">
+                                <div class="o_row">
+                                    <button name="action_apply_manual_discount" string="💰 Apply Manual Discount" type="object" class="btn-warning" invisible="manual_discount_amount &gt; 0"/>
+                                    <span invisible="manual_discount_amount == 0 or is_hair_transplant_booking" class="badge badge-success">
+                                        Manual Discount Applied: <field name="currency_id" invisible="1"/><field name="manual_discount_amount" readonly="1" style="display: inline;"/>
+                                    </span>
+                                    <span invisible="manual_discount_amount == 0 or not is_hair_transplant_booking" class="badge badge-success">
+                                        Graft Discount Applied: <field name="currency_id" invisible="1"/><field name="manual_discount_per_graft" readonly="1" style="display: inline;"/>/graft (<field name="manual_discount_per_graft_percentage" readonly="1" style="display: inline;"/>%) = <field name="currency_id" invisible="1"/><field name="manual_discount_total_grafts" readonly="1" style="display: inline;"/>
+                                    </span>
+                                </div>
+                                <field name="manual_discount_authorized_by" readonly="1" invisible="manual_discount_amount == 0"/>
+                                <field name="manual_discount_given_by" readonly="1" invisible="manual_discount_amount == 0"/>
+                                <field name="manual_discount_reason" readonly="1" invisible="manual_discount_amount == 0"/>
+                                <field name="manual_discount_date" readonly="1" invisible="manual_discount_amount == 0"/>
+                            </group>
+                            <group string="Booking Fee">
+                                <field name="booking_fee" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                <field name="booking_payment_method" invisible="booking_fee_paid"/>
+                                <field name="booking_fee_paid" invisible="1"/>
+                                <field name="booking_payment_count" invisible="1"/>
+                                <button name="action_pay_booking_fee" string="💳 Pay Booking Fee" type="object" invisible="booking_fee_paid or booking_fee == 0" class="btn-primary"/>
+                                <button name="action_cancel_booking_fee" string="❌ Cancel Booking Fee Payment" type="object" invisible="not booking_fee_paid" class="btn-warning"/>
+                                <button name="action_print_booking_receipt" string="📄 Download Booking Receipt" type="object" invisible="not booking_fee_paid" class="btn-success"/>
+                                <button name="action_view_booking_payments" string="📋 View Booking Payments" type="object" invisible="booking_payment_count == 0" class="btn-info"/>
+                                <div invisible="not booking_fee_paid" class="alert alert-success mt-2">
+                                    <strong>✅ Booking Fee Paid:</strong> Sessions generated and payment recorded. 
+                                    <span invisible="booking_payment_count == 0">Click "View Booking Payments" to see payment record.</span>
+                                </div>
+                            </group>
+                            <group string="Overall Payment Status">
+                                <field name="payment_status" widget="badge"/>
+                                <field name="is_package_deal" readonly="1"/>
+                                <field name="package_discount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1" invisible="not is_package_deal"/>
+                                <field name="full_package_payment_method" invisible="payment_status == 'paid'"/>
+                                <button name="action_pay_full_package" string="💳 Pay Full Package" type="object" invisible="payment_status == 'paid'" class="btn-success" style="margin-right: 10px;"/>
+                                <button name="action_create_session_payments" string="Regenerate Sessions" type="object" class="btn-secondary"/>
+                                <button name="action_reschedule_sessions" string="Reschedule Future Sessions" type="object" invisible="sessions_completed == 0" class="btn-info"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="💳 Session Payments">
+                                <field name="session_payment_ids">
+                                    <list>
+                                        <field name="name"/>
+                                        <field name="session_number"/>
+                                        <field name="provider_id"/>
+                                        <field name="session_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                        <field name="discount_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                        <field name="final_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                        <field name="payment_method" invisible="not paid_status"/>
+                                        <field name="paid_status" widget="boolean_toggle"/>
+                                        <field name="session_status" widget="badge"/>
+                                        <field name="payment_date"/>
+                                        <field name="currency_id" invisible="1"/>
+                                        <button name="action_pay_session" string="💳 Pay Session" type="object" invisible="paid_status" class="btn-success"/>
+                                        <button name="action_complete_session" string="✅ Complete" type="object" invisible="not paid_status or session_status == 'completed'" class="btn-primary"/>
+                                        <button name="action_mark_no_show" string="No Show" type="object" invisible="session_status in ['completed', 'cancelled', 'no_show']" class="btn-warning"/>
+                                        <button name="action_mark_cancelled" string="Cancel" type="object" invisible="session_status in ['completed', 'cancelled', 'no_show']" class="btn-secondary"/>
+                                        <button name="action_print_receipt" string="Receipt" type="object" invisible="not paid_status" class="btn-secondary"/>
+                                    </list>
+                                </field>
+                            </page>
+                            
+                            <page string="💰 Booking Payments" invisible="not booking_payment_ids">
+                                <div class="alert alert-success" invisible="not booking_fee_paid">
+                                    <strong>✅ Booking Fee Payment Status:</strong> Booking fee has been paid and recorded below.
+                                </div>
+                                <field name="booking_payment_ids">
+                                    <list create="false" delete="false" decoration-success="status == 'reconciled'" decoration-info="status == 'confirmed'" decoration-warning="status == 'draft'">
+                                        <field name="name"/>
+                                        <field name="payment_date"/>
+                                        <field name="payment_type" widget="badge"/>
+                                        <field name="amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                        <field name="payment_method"/>
+                                        <field name="reference_number"/>
+                                        <field name="received_by"/>
+                                        <field name="status" widget="badge"/>
+                                        <field name="currency_id" invisible="1"/>
+                                        <button name="action_view_service_booking" string="📋 View Service Booking" type="object" class="btn-info"/>
+                                        <button name="action_print_receipt" string="📄 Receipt" type="object" class="btn-secondary"/>
+                                    </list>
+                                </field>
+                                <div class="alert alert-info mt-2">
+                                    <strong>ℹ️ Information:</strong> These records are automatically created when booking fees or package payments are made. 
+                                    Click "View Service Booking" to navigate to the original service booking.
+                                </div>
+                            </page>
+                            
+                            <page string="📝 Notes &amp; Instructions">
+                                <group>
+                                    <field name="notes" placeholder="Service notes, special instructions, etc."/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    
+                    <!-- Chatter -->
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Booking Kanban View -->
+        <record id="view_service_booking_kanban" model="ir.ui.view">
+            <field name="name">hospital.service.booking.kanban</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="state" string="Service Bookings">
+                    <field name="name"/>
+                    <field name="patient_name"/>
+                    <field name="service_name"/>
+                    <field name="final_price"/>
+                    <field name="sessions_completed"/>
+                    <field name="sessions_included"/>
+                    <field name="payment_status"/>
+                    <field name="state"/>
+                    <field name="currency_id"/>
+                    <templates>
+                        <t t-name="card">
+                            <div class="oe_kanban_card oe_kanban_global_click">
+                                <div class="oe_kanban_details">
+                                    <div class="o_kanban_record_top">
+                                        <div class="o_kanban_record_headings">
+                                            <strong class="o_kanban_record_title">
+                                                <field name="name"/>
+                                            </strong>
+                                        </div>
+                                        <span class="badge badge-pill" t-att-class="record.payment_status.raw_value === 'paid' ? 'badge-success' : record.payment_status.raw_value === 'partial' ? 'badge-warning' : 'badge-danger'">
+                                            <field name="payment_status"/>
+                                        </span>
+                                    </div>
+                                    <div class="o_kanban_record_body">
+                                        <strong><field name="patient_name"/></strong><br/>
+                                        <field name="service_name"/><br/>
+                                        <div>
+                                            Sessions: <t t-out="record.sessions_completed.raw_value"/>/<t t-out="record.sessions_included.raw_value"/>
+                                        </div>
+                                    </div>
+                                    <div class="o_kanban_record_bottom">
+                                        <div class="oe_kanban_bottom_left">
+                                            <strong><t t-out="record.currency_id.raw_value.symbol"/><t t-out="record.final_price.raw_value"/></strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Booking Search View -->
+        <record id="view_service_booking_search" model="ir.ui.view">
+            <field name="name">hospital.service.booking.search</field>
+            <field name="model">hospital.service.booking</field>
+            <field name="arch" type="xml">
+                <search string="Search Service Bookings">
+                    <field name="name" string="Booking Reference"/>
+                    <field name="patient_name" string="Customer"/>
+                    <field name="service_name" string="Service"/>
+                    <field name="service_provider_id" string="Service Provider"/>
+                    <field name="sales_representative_id" string="Sales Rep"/>
+                    
+                    <separator/>
+                    <!-- Date Range Filters -->
+                    <filter string="📅 Today" name="filter_today" domain="[('booking_date', '&gt;=', context_today()), ('booking_date', '&lt;', (context_today() + datetime.timedelta(days=1)).strftime('%%Y-%%m-%%d'))]"/>
+                    <filter string="📅 Yesterday" name="filter_yesterday" domain="[('booking_date', '&gt;=', (context_today() - datetime.timedelta(days=1)).strftime('%%Y-%%m-%%d')), ('booking_date', '&lt;', context_today().strftime('%%Y-%%m-%%d'))]"/>
+                    <filter string="📅 This Week" name="filter_this_week" domain="[('booking_date', '&gt;=', (context_today() - datetime.timedelta(days=context_today().weekday())).strftime('%%Y-%%m-%%d'))]"/>
+                    <filter string="📅 This Month" name="filter_this_month" domain="[('booking_date', '&gt;=', context_today().strftime('%%Y-%%m-01'))]"/>
+                    <filter string="📅 Last Month" name="filter_last_month" domain="[('booking_date', '&gt;=', (context_today().replace(day=1) - datetime.timedelta(days=1)).strftime('%%Y-%%m-01')), ('booking_date', '&lt;', context_today().strftime('%%Y-%%m-01'))]"/>
+                    
+                    <separator/>
+                    <!-- Booking Status Filters -->
+                    <filter string="📝 Draft" name="filter_draft" domain="[('manual_state', '=', 'draft')]"/>
+                    <filter string="✅ Confirmed" name="filter_confirmed" domain="[('manual_state', '=', 'confirmed')]"/>
+                    <filter string="🔄 In Progress" name="filter_in_progress" domain="[('sessions_completed', '&gt;', 0), ('sessions_completed', '&lt;', 'sessions_included')]"/>
+                    <filter string="🎯 Completed" name="filter_completed" domain="[('manual_state', '=', 'completed')]"/>
+                    <filter string="❌ Cancelled" name="filter_cancelled" domain="[('manual_state', '=', 'cancelled')]"/>
+                    
+                    <separator/>
+                    <!-- Payment Status Filters -->
+                    <filter string="💰 Unpaid" name="filter_unpaid" domain="[('payment_status', '=', 'unpaid')]"/>
+                    <filter string="💳 Booking Paid" name="filter_booking_paid" domain="[('payment_status', '=', 'booking_paid')]"/>
+                    <filter string="💵 Partial Payment" name="filter_partial" domain="[('payment_status', '=', 'partial')]"/>
+                    <filter string="💸 Fully Paid" name="filter_paid" domain="[('payment_status', '=', 'paid')]"/>
+                    <filter string="🔴 Payment Due" name="filter_payment_due" domain="[('payment_status', '!=', 'paid')]"/>
+                    
+                    <separator/>
+                    <!-- Session Progress Filters -->
+                    <filter string="📋 No Sessions Started" name="filter_no_sessions" domain="[('sessions_completed', '=', 0)]"/>
+                    <filter string="🏃 Active Sessions" name="filter_active_sessions" domain="[('sessions_completed', '&gt;', 0), ('sessions_completed', '&lt;', 'sessions_included')]"/>
+                    <filter string="✨ All Sessions Done" name="filter_completed_sessions" domain="[('sessions_completed', '&gt;=', 'sessions_included'), ('sessions_included', '&gt;', 0)]"/>
+
+                    <separator/>
+                    <!-- Discount Filters -->
+                    <filter string="🎁 With Discounts" name="filter_discounted" domain="[('discount_amount', '&gt;', 0)]"/>
+                    <filter string="🩺 Manual Discount" name="filter_manual_discount" domain="[('manual_discount_amount', '&gt;', 0)]"/>
+                    <filter string="📞 Referral Code Used" name="filter_referral" domain="[('referral_code_id', '!=', False)]"/>
+                    
+                    <separator/>
+                    
+                        <filter string="Booking Status" name="group_state" context="{'group_by': 'manual_state'}"/>
+                        <filter string="Payment Status" name="group_payment_status" context="{'group_by': 'payment_status'}"/>
+                        <filter string="Customer" name="group_customer" context="{'group_by': 'patient_name'}"/>
+                        <filter string="Service/Package" name="group_service" context="{'group_by': 'service_name'}"/>
+                        <filter string="Service Provider" name="group_provider" context="{'group_by': 'service_provider_id'}"/>
+                        <filter string="Sales Representative" name="group_sales_rep" context="{'group_by': 'sales_representative_id'}"/>
+                        <separator/>
+                        <filter string="📅 Booking Date" name="group_booking_date" context="{'group_by': 'booking_date:day'}"/>
+                        <filter string="📆 Booking Month" name="group_month" context="{'group_by': 'booking_date:month'}"/>
+                        <filter string="📊 Booking Quarter" name="group_quarter" context="{'group_by': 'booking_date:quarter'}"/>
+                        <filter string="📈 Booking Year" name="group_year" context="{'group_by': 'booking_date:year'}"/>
+                        <separator/>
+                        <filter string="💰 Revenue Range" name="group_revenue_range" context="{'group_by': 'final_price'}"/>
+                        <filter string="📈 Profit Margin Range" name="group_profit_range" context="{'group_by': 'profit_margin'}"/>
+                    </search>
+            </field>
+        </record>
+
+        <!-- SESSION PAYMENT VIEWS -->
+        
+        <!-- Session Payment Form View -->
+        <record id="view_session_payment_form" model="ir.ui.view">
+            <field name="name">hospital.service.session.payment.form</field>
+            <field name="model">hospital.service.session.payment</field>
+            <field name="arch" type="xml">
+                <form string="Session Payment">
+                    <header>
+                        <button name="action_pay_session" string="Mark as Paid" type="object" invisible="paid_status or context.get('payment_mode')" class="btn-primary"/>
+                        <button name="confirm_payment" string="💳 Confirm Payment" type="object" invisible="not context.get('payment_mode')" class="btn-success"/>
+                        <button name="action_complete_session" string="Complete Session" type="object" invisible="not paid_status or session_status == 'completed'" class="btn-success"/>
+                        <button name="action_send_manual_sms" string="📱 Send Session SMS" type="object" invisible="session_status == 'completed' or not patient_mobile" class="btn-info"/>
+                        <button name="action_print_receipt" string="Print Receipt" type="object" invisible="not paid_status" class="btn-secondary"/>
+                        <field name="session_status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" readonly="1"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group string="Session Information">
+                                <field name="booking_id" readonly="1"/>
+                                <field name="patient_id" readonly="1"/>
+                                <field name="service_name" readonly="1"/>
+                                <field name="session_number"/>
+                                <field name="session_date"/>
+                                <field name="completed_date" readonly="1"/>
+                            </group>
+                            <group string="Service Provider &amp; Sales">
+                                <field name="provider_id" options="{'no_create': True}"/>
+                                <field name="sales_representative_id" readonly="1"/>
+                                <field name="next_session_date"/>
+                            </group>
+                        </group>
+
+                        <group string="💰 Pricing &amp; Payment">
+                            <group string="Session Payment">
+                                <field name="session_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                <field name="discount_amount" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                <field name="final_price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                            <group string="Payment Status">
+                                <field name="paid_status" widget="boolean_toggle" invisible="context.get('payment_mode')"/>
+                                <field name="payment_date" readonly="1"/>
+                                <field name="payment_method" required="context.get('payment_mode')" placeholder="Select payment method..." style="font-size: 14px; padding: 8px;"/>
+                            </group>
+                            
+                            <div invisible="not context.get('payment_mode')" class="alert alert-info">
+                                <strong>💳 Payment Confirmation:</strong><br/>
+                                Please select the payment method and click "Confirm Payment" to complete this session payment.
+                            </div>
+                        </group>
+                        
+                        <group string="📊 Booking Overview">
+                            <group>
+                                <field name="booking_total_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                <field name="booking_paid_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                                <field name="booking_remaining_amount" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group string="Session Notes">
+                            <field name="session_notes" placeholder="Session notes, provider observations, next steps, etc."/>
+                        </group>
+
+                        <group string="📱 SMS Notifications" col="2">
+                            <group string="Reminder SMS">
+                                <field name="reminder_sms_sent" widget="boolean_toggle" readonly="1"/>
+                                <field name="reminder_sms_sent_date" readonly="1" invisible="not reminder_sms_sent"/>
+                            </group>
+                            <group string="Missed Session SMS">
+                                <field name="missed_sms_sent" widget="boolean_toggle" readonly="1"/>
+                                <field name="missed_sms_sent_date" readonly="1" invisible="not missed_sms_sent"/>
+                            </group>
+                        </group>
+
+                    </sheet>
+                    
+                    <!-- Chatter -->
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Session Payment List View -->
+        <record id="view_session_payment_list" model="ir.ui.view">
+            <field name="name">hospital.service.session.payment.list</field>
+            <field name="model">hospital.service.session.payment</field>
+            <field name="arch" type="xml">
+                <list string="Session Payments" decoration-success="paid_status and session_status == 'completed'" decoration-info="paid_status and session_status != 'completed'" decoration-warning="not paid_status">
+                    <field name="name"/>
+                    <field name="booking_id"/>
+                    <field name="patient_id"/>
+                    <field name="patient_mobile"/>
+                    <field name="service_name"/>
+                    <field name="session_number"/>
+                    <field name="provider_id"/>
+                    <field name="final_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                    <field name="payment_method" invisible="not paid_status"/>
+                    <field name="paid_status" widget="boolean_toggle"/>
+                    <field name="session_status" widget="badge"/>
+                    <field name="reminder_sms_sent" string="📱 Reminder SMS" widget="boolean_toggle"/>
+                    <field name="missed_sms_sent" string="❌ Missed SMS" widget="boolean_toggle"/>
+                    <field name="payment_date"/>
+                    <field name="session_date"/>
+                    <field name="completed_date"/>
+                    <field name="currency_id" invisible="1"/>
+                    <button name="action_pay_session" string="Pay" type="object" invisible="paid_status" class="btn-success"/>
+                    <button name="action_complete_session" string="Complete" type="object" invisible="not paid_status or session_status == 'completed'" class="btn-primary"/>
+                    <button name="action_mark_no_show" string="No Show" type="object" invisible="session_status in ['completed', 'cancelled', 'no_show']" class="btn-warning"/>
+                    <button name="action_mark_cancelled" string="Cancel" type="object" invisible="session_status in ['completed', 'cancelled', 'no_show']" class="btn-secondary"/>
+                    <button name="action_print_receipt" string="Receipt" type="object" invisible="not paid_status" class="btn-secondary"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Session Payment Search View -->
+        <record id="view_session_payment_search" model="ir.ui.view">
+            <field name="name">hospital.service.session.payment.search</field>
+            <field name="model">hospital.service.session.payment</field>
+            <field name="arch" type="xml">
+                <search string="Search Session Payments">
+                    <!-- Text Search Fields -->
+                    <field name="name" string="Payment Reference" filter_domain="[('name', 'ilike', self)]"/>
+                    <field name="patient_id" string="Customer" filter_domain="[('patient_id.name', 'ilike', self)]"/>
+                    <field name="patient_mobile" string="Mobile" filter_domain="[('patient_mobile', 'ilike', self)]"/>
+                    <field name="service_name" string="Service" filter_domain="[('service_name', 'ilike', self)]"/>
+                    <field name="booking_id" string="Booking" filter_domain="[('booking_id.name', 'ilike', self)]"/>
+                    <field name="provider_id" string="Provider"/>
+                    
+                    <separator/>
+                    
+                    <!-- Payment Status Filters -->
+                    <filter string="💰 Unpaid" name="filter_unpaid" domain="[('paid_status', '=', False)]"/>
+                    <filter string="✅ Paid" name="filter_paid" domain="[('paid_status', '=', True)]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Session Status Filters -->
+                    <filter string="📅 Scheduled" name="filter_scheduled" domain="[('session_status', '=', 'scheduled')]"/>
+                    <filter string="🔄 In Progress" name="filter_in_progress" domain="[('session_status', '=', 'in_progress')]"/>
+                    <filter string="✅ Completed" name="filter_completed" domain="[('session_status', '=', 'completed')]"/>
+                    <filter string="❌ Cancelled" name="filter_cancelled" domain="[('session_status', '=', 'cancelled')]"/>
+                    <filter string="🚫 No Show" name="filter_no_show" domain="[('session_status', '=', 'no_show')]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Combined Status Filters -->
+                    <filter string="🔴 Due (Unpaid &amp; Scheduled)" name="filter_due" domain="[('paid_status', '=', False), ('session_status', '=', 'scheduled')]"/>
+                    <filter string="⚠️ Overdue (Unpaid &amp; Past Session Date)" name="filter_overdue" domain="[('paid_status', '=', False), ('session_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                    
+                    <separator/>
+                    
+                    <!-- SMS Status Filters -->
+                    <filter string="📱 Reminder SMS Sent" name="filter_reminder_sent" domain="[('reminder_sms_sent', '=', True)]"/>
+                    <filter string="🔕 No Reminder SMS" name="filter_no_reminder" domain="[('reminder_sms_sent', '=', False)]"/>
+                    <filter string="❌ Missed SMS Sent" name="filter_missed_sent" domain="[('missed_sms_sent', '=', True)]"/>
+                    <filter string="🔔 Need SMS Reminder" name="filter_need_reminder" domain="[('session_status', 'in', ['scheduled', 'in_progress']),                                       ('reminder_sms_sent', '=', False),                                       ('patient_mobile', '!=', False)]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Date Filters -->
+                    <filter string="📅 Today's Sessions" name="filter_today" domain="[('session_date', '&gt;=', context_today().strftime('%Y-%m-%d')),                                       ('session_date', '&lt;', (context_today() + relativedelta(days=1)).strftime('%Y-%m-%d'))]"/>
+                    <filter string="📅 This Week" name="filter_this_week" domain="[('session_date', '&gt;=', (context_today() - relativedelta(days=context_today().weekday())).strftime('%Y-%m-%d')),                                       ('session_date', '&lt;', (context_today() - relativedelta(days=context_today().weekday()) + relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                    <filter string="📅 This Month" name="filter_this_month" domain="[('session_date', '&gt;=', context_today().strftime('%Y-%m-01')),                                       ('session_date', '&lt;', (context_today() + relativedelta(months=1)).strftime('%Y-%m-01'))]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Payment Method Filters -->
+                    <filter string="💵 Cash Payments" name="filter_cash" domain="[('payment_method', '=', 'cash')]"/>
+                    <filter string="💳 Card Payments" name="filter_card" domain="[('payment_method', '=', 'card')]"/>
+                    <filter string="📱 Mobile Banking" name="filter_mobile" domain="[('payment_method', '=', 'mobile_banking')]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Session Number Filters -->
+                    <filter string="🥇 First Sessions" name="filter_first_session" domain="[('session_number', '=', 1)]"/>
+                    <filter string="🏁 Last Sessions" name="filter_last_session" domain="[('session_number', '=', booking_id.sessions_included)]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Group By Options -->
+                    
+                        <filter string="👥 Customer" name="group_customer" context="{'group_by': 'patient_id'}"/>
+                        <filter string="🛍️ Service" name="group_service" context="{'group_by': 'service_name'}"/>
+                        <filter string="📋 Service Booking" name="group_booking" context="{'group_by': 'booking_id'}"/>
+                        <filter string="👨‍⚕️ Provider" name="group_provider" context="{'group_by': 'provider_id'}"/>
+                        <filter string="💰 Payment Status" name="group_payment_status" context="{'group_by': 'paid_status'}"/>
+                        <filter string="📊 Session Status" name="group_session_status" context="{'group_by': 'session_status'}"/>
+                        <filter string="💳 Payment Method" name="group_payment_method" context="{'group_by': 'payment_method'}"/>
+                        <filter string="🔢 Session Number" name="group_session_number" context="{'group_by': 'session_number'}"/>
+                        <filter string="📅 Session Date" name="group_session_date" context="{'group_by': 'session_date:day'}"/>
+                        <filter string="📅 Payment Date" name="group_payment_date" context="{'group_by': 'payment_date:day'}"/>
+                        <filter string="📆 Session Month" name="group_session_month" context="{'group_by': 'session_date:month'}"/>
+                        <filter string="📆 Payment Month" name="group_payment_month" context="{'group_by': 'payment_date:month'}"/>
+                    </search>
+            </field>
+        </record>
+
+        <!-- Sessions Report List View -->
+        <record id="view_session_payment_report_list" model="ir.ui.view">
+            <field name="name">hospital.service.session.payment.report.list</field>
+            <field name="model">hospital.service.session.payment</field>
+            <field name="arch" type="xml">
+                <list string="Sessions Report" create="false" delete="false" decoration-success="paid_status and session_status == 'completed'" decoration-info="paid_status and session_status != 'completed'" decoration-warning="not paid_status" decoration-muted="session_status in ['cancelled', 'no_show']">
+                    
+                    <!-- Report Generation Buttons -->
+                    <header>
+                        <button name="action_export_excel_report" string="📊 Export Excel" type="object" class="btn-primary"/>
+                        <button name="action_export_pdf_report" string="📄 Export PDF" type="object" class="btn-secondary"/>
+                        <button name="action_print_report" string="🖨️ Print Report" type="object" class="btn-info"/>
+                    </header>
+                    
+                    <field name="name"/>
+                    <field name="booking_id"/>
+                    <field name="patient_id"/>
+                    <field name="patient_mobile"/>
+                    <field name="service_name"/>
+                    <field name="session_number"/>
+                    <field name="session_date"/>
+                    <field name="session_status" widget="badge"/>
+                    <field name="paid_status" widget="boolean_toggle"/>
+                    <field name="payment_date"/>
+                    <field name="completed_date"/>
+                    <field name="final_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                    <field name="provider_id"/>
+                    <field name="currency_id" invisible="1"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Sessions Report Search View -->
+        <record id="view_session_payment_report_search" model="ir.ui.view">
+            <field name="name">hospital.service.session.payment.report.search</field>
+            <field name="model">hospital.service.session.payment</field>
+            <field name="arch" type="xml">
+                <search string="Sessions Report Filters">
+                    <!-- Quick Search -->
+                    <field name="patient_id" string="Customer" filter_domain="[('patient_id.name', 'ilike', self)]"/>
+                    <field name="patient_mobile" string="Mobile" filter_domain="[('patient_mobile', 'ilike', self)]"/>
+                    <field name="service_name" string="Service" filter_domain="[('service_name', 'ilike', self)]"/>
+                    <field name="booking_id" string="Booking" filter_domain="[('booking_id.name', 'ilike', self)]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Status Filters -->
+                    <filter string="💰 Paid" name="filter_paid" domain="[('paid_status', '=', True)]"/>
+                    <filter string="❌ Unpaid" name="filter_unpaid" domain="[('paid_status', '=', False)]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Session Status Filters -->
+                    <filter string="📅 Scheduled" name="filter_scheduled" domain="[('session_status', '=', 'scheduled')]"/>
+                    <filter string="✅ Completed" name="filter_completed" domain="[('session_status', '=', 'completed')]"/>
+                    <filter string="🚫 No Show" name="filter_no_show" domain="[('session_status', '=', 'no_show')]"/>
+                    <filter string="❌ Cancelled" name="filter_cancelled" domain="[('session_status', '=', 'cancelled')]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Date Filters -->
+                    <filter string="📅 Future Sessions" name="filter_future" domain="[('session_date', '&gt;', context_today().strftime('%Y-%m-%d'))]"/>
+                    <filter string="⚠️ Missed Sessions" name="filter_missed" domain="[('session_date', '&lt;', context_today().strftime('%Y-%m-%d')), ('session_status', '=', 'scheduled')]"/>
+                    <filter string="📅 Today" name="filter_today" domain="[('session_date', '&gt;=', context_today().strftime('%Y-%m-%d')),                                       ('session_date', '&lt;', (context_today() + relativedelta(days=1)).strftime('%Y-%m-%d'))]"/>
+                    <filter string="📅 This Week" name="filter_this_week" domain="[('session_date', '&gt;=', (context_today() - relativedelta(days=context_today().weekday())).strftime('%Y-%m-%d')),                                       ('session_date', '&lt;', (context_today() - relativedelta(days=context_today().weekday()) + relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                    <filter string="📅 This Month" name="filter_this_month" domain="[('session_date', '&gt;=', context_today().strftime('%Y-%m-01')),                                       ('session_date', '&lt;', (context_today() + relativedelta(months=1)).strftime('%Y-%m-01'))]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Payment Method Filters -->
+                    <filter string="💵 Cash" name="filter_cash" domain="[('payment_method', '=', 'cash')]"/>
+                    <filter string="💳 Card" name="filter_card" domain="[('payment_method', '=', 'card')]"/>
+                    <filter string="📱 Mobile Banking" name="filter_mobile" domain="[('payment_method', '=', 'mobile_banking')]"/>
+                    
+                    <separator/>
+                    
+                    <!-- Group By Options -->
+                    
+                        <filter string="📊 Payment Status" name="group_payment_status" context="{'group_by': 'paid_status'}"/>
+                        <filter string="📊 Session Status" name="group_session_status" context="{'group_by': 'session_status'}"/>
+                        <filter string="👥 Customer" name="group_customer" context="{'group_by': 'patient_id'}"/>
+                        <filter string="🛍️ Service" name="group_service" context="{'group_by': 'service_name'}"/>
+                        <filter string="📋 Booking" name="group_booking" context="{'group_by': 'booking_id'}"/>
+                        <filter string="👨‍⚕️ Provider" name="group_provider" context="{'group_by': 'provider_id'}"/>
+                        <filter string="💳 Payment Method" name="group_payment_method" context="{'group_by': 'payment_method'}"/>
+                        <filter string="📅 Session Date" name="group_session_date" context="{'group_by': 'session_date:day'}"/>
+                        <filter string="📆 Session Month" name="group_session_month" context="{'group_by': 'session_date:month'}"/>
+                    </search>
+            </field>
+        </record>
+
+
+    </data>
+</odoo>

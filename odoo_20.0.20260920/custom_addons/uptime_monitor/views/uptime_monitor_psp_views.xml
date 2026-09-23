@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- List View -->
+        <record id="view_uptime_monitor_psp_list" model="ir.ui.view">
+            <field name="name">uptime.monitor.psp.list</field>
+            <field name="model">uptime.monitor.psp</field>
+            <field name="arch" type="xml">
+                <list string="Public Status Pages">
+                    <field name="name"/>
+                    <field name="friendly_name"/>
+                    <field name="custom_domain"/>
+                    <field name="standard_url" widget="url"/>
+                    <field name="status" widget="badge" decoration-success="status == 'active'" decoration-muted="status == 'inactive'"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="view_uptime_monitor_psp_form" model="ir.ui.view">
+            <field name="name">uptime.monitor.psp.form</field>
+            <field name="model">uptime.monitor.psp</field>
+            <field name="arch" type="xml">
+                <form string="Public Status Page">
+                    <header>
+                        <button name="action_open_public_page" string="Open Public Page" type="object" class="btn-primary" icon="open_in_new"/>
+                        <button name="action_sync_from_uptimerobot" string="Sync" type="object"/>
+                        <field name="status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <label for="name"/>
+                            <h1><field name="name" placeholder="Internal name"/></h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="friendly_name"/>
+                                <field name="custom_domain"/>
+                                <field name="standard_url" widget="url"/>
+                            </group>
+                            <group>
+                                <field name="sort"/>
+                                <field name="active"/>
+                                <field name="uptimerobot_id" readonly="1"/>
+                            </group>
+                        </group>
+                        <group string="Monitors">
+                            <field name="monitor_ids" widget="many2many_tags" nolabel="1"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="action_uptime_monitor_psp" model="ir.actions.act_window">
+            <field name="name">Public Status Pages</field>
+            <field name="res_model">uptime.monitor.psp</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+    </data>
+</odoo>

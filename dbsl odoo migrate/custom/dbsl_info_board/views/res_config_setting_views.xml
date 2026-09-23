@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.dbsl_info_board</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="DBSL Dashboard" string="DBSL Dashboard" name="dbsl_info_board" logo="dbsl_info_board/static/description/icon.png" groups="base.group_system">
+                    <block title="General">
+                        <setting help="Show the widget panel on the Dashboard.">
+                            <field name="show_widgets"/>
+                        </setting>
+                        <setting help="Show announcement bar on the Dashboard.">
+                            <field name="show_notices"/>
+                        </setting>
+                    </block>
+                    <block title="Islamic Features">
+                        <setting help="Display daily Salat (prayer) times on the Dashboard.">
+                            <field name="show_salat_times"/>
+                        </setting>
+                        <setting help="Display Ramadan schedule (Sehri/Iftar times, Ramadan day counter).">
+                            <field name="show_ramadan_info"/>
+                        </setting>
+                    </block>
+                    <block title="Calendar Systems">
+                        <setting help="Display Hijri (Arabic/Islamic) calendar date.">
+                            <field name="show_hijri_calendar"/>
+                            <div class="mt8" invisible="not show_hijri_calendar">
+                                <label for="hijri_offset"/>
+                                <field name="hijri_offset" class="oe_inline"/> days
+                            </div>
+                        </setting>
+                        <setting help="Display Bangla (Bengali) calendar date.">
+                            <field name="show_bangla_calendar"/>
+                            <div class="mt8" invisible="not show_bangla_calendar">
+                                <label for="bangla_offset"/>
+                                <field name="bangla_offset" class="oe_inline"/> days
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Employee Info">
+                        <setting help="Show employee's today check-in time.">
+                            <field name="show_check_in_time"/>
+                        </setting>
+                        <setting help="Show monthly time off summary.">
+                            <field name="show_time_off_summary"/>
+                        </setting>
+                        <setting help="Show upcoming public holidays and mandatory days.">
+                            <field name="show_holidays"/>
+                        </setting>
+                    </block>
+                    <block title="Business Stats">
+                        <setting help="Show project and task statistics.">
+                            <field name="show_project_stats"/>
+                        </setting>
+                        <setting help="Show sales and lead statistics.">
+                            <field name="show_sales_stats"/>
+                        </setting>
+                    </block>
+                    <block title="Wishes">
+                        <setting help="Show birthday wishes and special day greetings.">
+                            <field name="show_birthday_wishes"/>
+                        </setting>
+                    </block>
+                    <block title="Lunch Voting">
+                        <setting string="Enable Daily Lunch Voting"
+                                 help="Show a daily 'Do you want lunch today?' vote on the dashboard. At the close time the vendor is SMSed the total count.">
+                            <field name="lunch_voting_enabled"/>
+                            <div class="mt16" invisible="not lunch_voting_enabled">
+                                <label for="lunch_vote_open_time" class="o_form_label"/>
+                                <field name="lunch_vote_open_time" widget="float_time" class="oe_inline"/>
+                                <span class="ms-2 me-3">opens</span>
+                                <label for="lunch_vote_close_time" class="o_form_label"/>
+                                <field name="lunch_vote_close_time" widget="float_time" class="oe_inline"/>
+                                <span class="ms-2">closes</span>
+                                <div class="text-muted mt4">24-hour time. Voting is open between these times; after close the vote locks and the vendor SMS is sent.</div>
+                                <br/>
+
+                                <label for="lunch_vendor_mobile" class="o_form_label"/>
+                                <field name="lunch_vendor_mobile" placeholder="01XXXXXXXXX"/>
+                                <br/><br/>
+
+                                <label for="lunch_sms_template" class="o_form_label" string="Vendor SMS Template"/>
+                                <div class="text-muted mb4">Tokens: <code>{count}</code> <code>{company}</code> <code>{date}</code>.</div>
+                                <field name="lunch_sms_template" widget="text" placeholder="Total {count} people want lunch by {company}. Please provide timely."/>
+                                <br/>
+
+                                <label for="lunch_vote_image" class="o_form_label" string="Voting Image (optional)"/>
+                                <field name="lunch_vote_image" widget="image" class="oe_avatar"/>
+                                <br/>
+
+                                <label for="lunch_voting_user_ids" class="o_form_label" string="Who can vote"/>
+                                <div class="text-muted mb4">Only the selected users see the lunch vote. If empty, nobody sees it.</div>
+                                <field name="lunch_voting_user_ids" widget="many2many_tags"/>
+                                <br/><br/>
+
+                                <label for="lunch_full_amount" class="o_form_label" string="Full Lunch Amount"/>
+                                <field name="lunch_full_amount" class="oe_inline" style="width: 8ch;"/>
+                                <span class="ms-1">Taka — non-subsidised people pay this</span>
+                                <br/>
+                                <label for="lunch_company_amount" class="o_form_label" string="Company Pays (Subsidy)"/>
+                                <field name="lunch_company_amount" class="oe_inline" style="width: 8ch;"/>
+                                <span class="ms-1">Taka — company subsidy for selected people</span>
+                                <br/><br/>
+
+                                <label for="lunch_subsidy_user_ids" class="o_form_label" string="Subsidised users"/>
+                                <div class="text-muted mb4">The company pays the subsidy for these users — they are NOT shown the "you have to pay" note. Everyone else sees they must pay the full amount.</div>
+                                <field name="lunch_subsidy_user_ids" widget="many2many_tags"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

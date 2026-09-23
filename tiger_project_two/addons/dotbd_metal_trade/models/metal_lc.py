@@ -2,9 +2,10 @@ from collections import defaultdict
 
 from markupsafe import Markup, escape
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
+from .metal_access import require_feature
 from .product import _fmt, counts_text
 
 
@@ -41,6 +42,38 @@ class MetalLc(models.Model):
     ], default='draft', required=True, tracking=True)
     note = fields.Html('Notes')
 
+    shipment_ids = fields.One2many('metal.lc.shipment', 'lc_id', 'Shipments')
+    cost_line_ids = fields.One2many('metal.lc.cost.line', 'lc_id', 'Costs')
+    deposit_total = fields.Monetary('Security Deposit', currency_field='company_currency_id',
+                                    compute='_compute_cost_state', help="Margin paid to the bank, refundable.")
+    cost_committed = fields.Monetary('Import Costs Entered', currency_field='company_currency_id',
+                                     compute='_compute_cost_state')
+    cost_capitalized = fields.Monetary('Import Costs in the Goods', currency_field='company_currency_id',
+                                       compute='_compute_cost_state')
+    cost_pending = fields.Monetary('Import Costs Not Yet in the Goods', currency_field='company_currency_id',
+                                   compute='_compute_cost_state')
+    # the margin is a deposit: it is settled against the goods or refunded, and the refund must be checked
+    margin_settled = fields.Monetary('Margin Settled', currency_field='company_currency_id', tracking=True,
+                                     help="Part of the margin the bank used for the goods, as on the settlement advice.")
+    refund_amount = fields.Monetary('Refund Due', currency_field='company_currency_id', compute='_compute_refund',
+                                    store=True, help="Margin paid minus margin settled: what the bank owes back.")
+    refund_received = fields.Monetary('Refund Received', currency_field='company_currency_id', tracking=True)
+    refund_state = fields.Selection([
+        ('not_checked', 'Not Checked'),
+        ('verified', 'Verified'),
+        ('disputed', 'Disputed'),
+        ('written_off', 'Written Off'),
+    ], 'Refund Check', default='not_checked', required=True, tracking=True)
+    refund_checked_by = fields.Many2one('res.users', 'Checked By', readonly=True, copy=False)
+    refund_checked_on = fields.Date('Checked On', readonly=True, copy=False)
+    # optional journal entries (AD-23): settlement = the deposit pays the vendor; refund = the bank pays it back
+    mt_post_entries = fields.Boolean(related='company_id.mt_lc_post_entries')
+    margin_settled_booked = fields.Monetary('Settlement Booked', currency_field='company_currency_id', readonly=True,
+                                            copy=False)
+    refund_booked = fields.Monetary('Refund Booked', currency_field='company_currency_id', readonly=True, copy=False)
+    mt_move_ids = fields.Many2many('account.move', 'metal_lc_account_move_rel', 'lc_id', 'move_id',
+                                   'Margin Entries', readonly=True, copy=False)
+    shipment_count = fields.Integer(compute='_compute_counts')
     purchase_ids = fields.One2many('purchase.order', 'mt_lc_id', 'Purchase Orders')
     landed_cost_ids = fields.One2many('stock.landed.cost', 'mt_lc_id', 'Landed Costs')
     lot_ids = fields.One2many('stock.lot', 'mt_lc_id', 'Lots')
@@ -88,6 +121,7 @@ class MetalLc(models.Model):
         for lc in self:
             lines = lc._mt_done_lines()
             lc.purchase_count = len(lc.purchase_ids)
+            lc.shipment_count = len(lc.shipment_ids)
             lc.receipt_count = len(lc.purchase_ids.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming'))
             lc.delivery_count = len(lines.filtered(lambda l: l.location_dest_id.usage == 'customer').picking_id)
             lc.lot_count = len(lc.lot_ids)
@@ -159,11 +193,96 @@ class MetalLc(models.Model):
                 per_product[quant.product_id]['stock'] += quant.quantity
             remaining_counts = defaultdict(float)
             for product, uom, count in self.env['metal.stock.count.report'].sudo()._read_group(
-                    [('lc_id', '=', lc.id), ('count_uom_id', '!=', False)], ['product_id', 'count_uom_id'], ['count_qty:sum']):
+                    [('lc_id', 'in', lc.ids), ('count_uom_id', '!=', False)], ['product_id', 'count_uom_id'], ['count_qty:sum']):
                 remaining_counts[uom] += count
                 per_product_counts[product][uom] += count
             lc.remaining_count_text = counts_text(remaining_counts)
             lc.product_summary_html = lc._mt_summary_table(per_product, per_product_counts)
+
+    @api.depends('cost_line_ids.amount', 'cost_line_ids.state', 'cost_line_ids.is_deposit', 'margin_settled')
+    def _compute_refund(self):
+        for lc in self:
+            paid = sum(lc.cost_line_ids.filtered(lambda l: l.is_deposit and l.state != 'cancel').mapped('amount'))
+            lc.refund_amount = paid - lc.margin_settled
+
+    def action_mt_verify_refund(self):
+        """The accountant checked the bank statement: the refund is what the bank really paid back."""
+        for lc in self:
+            lc.write({'refund_state': 'verified', 'refund_checked_by': self.env.user.id,
+                      'refund_checked_on': fields.Date.context_today(lc)})
+            lc.message_post(body=lc.env._('Margin refund checked: %(due)s due, %(received)s received.',
+                                          due=lc.company_currency_id.format(lc.refund_amount),
+                                          received=lc.company_currency_id.format(lc.refund_received)))
+
+    def _mt_deposit_account(self):
+        self.ensure_one()
+        types = self.cost_line_ids.filtered(lambda l: l.is_deposit and l.state != 'cancel').cost_type_id
+        account = types.account_id[:1]
+        if not account:
+            raise UserError(self.env._("Set the account of the security deposit cost type first."))
+        return account
+
+    def _mt_book(self, amount, debit, credit, label, partner=False):
+        self.ensure_one()
+        journal = self.company_id.mt_lc_journal_id
+        if not journal:
+            raise UserError(self.env._("Choose the LC journal in Settings → Metal Trade first."))
+        move = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': journal.id, 'company_id': self.company_id.id,
+            'date': fields.Date.context_today(self), 'ref': '%s — %s' % (self.name, label),
+            'line_ids': [
+                Command.create({'name': label, 'account_id': debit.id, 'debit': amount,
+                                'partner_id': partner and partner.id}),
+                Command.create({'name': label, 'account_id': credit.id, 'credit': amount,
+                                'partner_id': partner and partner.id}),
+            ],
+        })
+        move.action_post()
+        self.mt_move_ids = [Command.link(move.id)]
+        self.message_post(body=self.env._('%(label)s booked: %(amount)s (%(move)s).', label=label,
+                                          amount=self.company_currency_id.format(amount), move=move.name))
+        return move
+
+    def action_mt_book_settlement(self):
+        require_feature(self.env, 'group_lc_manager', self.env._('Letters of Credit: manage'))
+        """The bank used part of the margin for the goods: it pays the vendor, so debit the vendor, credit the
+        deposit. Only the part not booked yet."""
+        self.ensure_one()
+        amount = self.margin_settled - self.margin_settled_booked
+        if self.company_currency_id.is_zero(amount):
+            raise UserError(self.env._("The settled margin is already booked."))
+        payable = self.partner_id.with_company(self.company_id).property_account_payable_id
+        self._mt_book(amount, payable, self._mt_deposit_account(), self.env._('Margin settled'), self.partner_id)
+        self.margin_settled_booked += amount
+
+    def action_mt_book_refund(self):
+        require_feature(self.env, 'group_lc_manager', self.env._('Letters of Credit: manage'))
+        """The bank paid the margin back: debit the bank, credit the deposit."""
+        self.ensure_one()
+        amount = self.refund_received - self.refund_booked
+        if self.company_currency_id.is_zero(amount):
+            raise UserError(self.env._("The refund received is already booked."))
+        bank = self.company_id.mt_lc_bank_account_id
+        if not bank:
+            raise UserError(self.env._("Choose the \"Paid by Bank From\" account in Settings → Metal Trade first."))
+        self._mt_book(amount, bank, self._mt_deposit_account(), self.env._('Margin refunded'))
+        self.refund_booked += amount
+
+    def action_mt_close_wizard(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lc_close')
+        action['context'] = {'default_lc_id': self.id}
+        return action
+
+    @api.depends('cost_line_ids.amount', 'cost_line_ids.state', 'cost_line_ids.capitalize')
+    def _compute_cost_state(self):
+        for lc in self:
+            lines = lc.cost_line_ids.filtered(lambda l: l.state != 'cancel')
+            lc.deposit_total = sum(lines.filtered(lambda l: l.is_deposit).mapped('amount'))
+            capitalising = lines.filtered('capitalize')
+            lc.cost_committed = sum(capitalising.mapped('amount'))
+            lc.cost_capitalized = sum(capitalising.filtered(lambda l: l.state == 'capitalized').mapped('amount'))
+            lc.cost_pending = lc.cost_committed - lc.cost_capitalized
 
     def _mt_unit_price(self, sale_line):
         """Untaxed sales price per product unit in company currency."""
@@ -249,6 +368,11 @@ class MetalLc(models.Model):
     def action_view_lots(self):
         self.ensure_one()
         return self._mt_window('stock.action_production_lot_form', [('mt_lc_id', '=', self.id)], {'default_mt_lc_id': self.id})
+
+    def action_view_shipments(self):
+        self.ensure_one()
+        return self._mt_window('dotbd_metal_trade.action_metal_lc_shipment', [('lc_id', '=', self.id)],
+                               {'default_lc_id': self.id})
 
     def action_view_landed_costs(self):
         self.ensure_one()

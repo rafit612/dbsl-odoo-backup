@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<odoo>
+
+
+    <!-- Message Logs List View (Read Only) -->
+
+    <record id="messenger_message_view_list" model="ir.ui.view">
+
+        <field name="name">messenger.message.view.list</field>
+
+        <field name="model">messenger.message</field>
+
+        <field name="arch" type="xml">
+
+            <list string="Message Logs" create="false" edit="false" default_order="received_at desc">
+
+                <field name="sender_id" string="Contact"/>
+
+                <field name="message_text" string="Received Message"/>
+
+                <field name="my_message_text" string="Sent Message"/>
+
+                <field name="received_at" string="Date/Time"/>
+
+                <field name="is_outgoing" string="Direction"/>
+
+                <field name="sent_to_facebook" string="Sent to FB"/>
+
+                <field name="mail_message_id" string="Odoo Message"/>
+
+            </list>
+
+        </field>
+
+    </record>
+
+
+    <!-- Message Log Form View (Read Only) -->
+
+    <record id="view_message_modal_form" model="ir.ui.view">
+
+        <field name="name">messenger.message.form</field>
+
+        <field name="model">messenger.message</field>
+
+        <field name="arch" type="xml">
+
+            <form string="Message Log" create="false" edit="false">
+
+                <sheet>
+
+                    <div class="oe_title">
+
+                        <h1>Message Details</h1>
+
+                    </div>
+
+                    <group>
+
+                        <group string="Contact Information">
+
+                            <field name="sender_id" readonly="1"/>
+
+                            <field name="is_outgoing" readonly="1"/>
+
+                        </group>
+
+                        <group string="Timing">
+
+                            <field name="received_at" readonly="1"/>
+
+                            <field name="sent_to_facebook" readonly="1"/>
+
+                        </group>
+
+                    </group>
+
+                    <group>
+
+                        <group string="Message Content">
+
+                            <field name="message_text" readonly="1" string="Received Text"/>
+
+                            <field name="my_message_text" readonly="1" string="Sent Text"/>
+
+                        </group>
+
+                        <group string="Integration">
+
+                            <field name="mail_message_id" readonly="1"/>
+
+                            <field name="facebook_message_id" readonly="1"/>
+
+                        </group>
+
+                    </group>
+
+                    <group string="Attachments">
+
+                        <field name="attachment_ids" readonly="1" widget="many2many_binary"/>
+
+                        <field name="attachment_data" readonly="1" widget="text"/>
+
+                    </group>
+
+                </sheet>
+
+            </form>
+
+        </field>
+
+    </record>
+
+
+    <!-- Message Log Action -->
+
+    <record id="messenger_message_action" model="ir.actions.act_window">
+
+        <field name="name">Message Logs</field>
+
+        <field name="res_model">messenger.message</field>
+
+        <field name="view_mode">list,form</field>
+
+        <field name="target">current</field>
+
+        <field name="help" type="html">
+
+            <p class="o_view_nocontent_smiling_face">
+
+                No message logs yet
+
+            </p>
+
+            <p>
+
+                All Facebook Messenger messages (sent and received) will be logged here automatically.
+
+                This is for reference and audit purposes only.
+
+            </p>
+
+            <p>
+
+                <strong>To send messages:</strong>
+                Use the Odoo Discuss app - messages are automatically sent to Facebook and logged here.
+
+            </p>
+
+        </field>
+
+    </record>
+
+
+</odoo>

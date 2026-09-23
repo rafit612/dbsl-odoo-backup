@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_source_wizard_form" model="ir.ui.view">
+        <field name="name">metal.source.wizard.form</field>
+        <field name="model">metal.source.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Get Stock from Another Warehouse">
+                <group>
+                    <field name="picking_id"/>
+                    <field name="warehouse_id"/>
+                    <field name="mode" widget="radio"/>
+                </group>
+                <div class="text-muted mb-2" invisible="mode != 'transfer'">
+                    An internal transfer brings the goods to this warehouse. When you validate it, this delivery is reserved again.
+                    Deliver what you have now and keep the rest as a backorder, or wait and send everything together.
+                </div>
+                <div class="text-muted mb-2" invisible="mode != 'direct'">
+                    A new delivery is created in the other warehouse for the same customer and sales order; this delivery is reduced.
+                </div>
+                <field name="line_ids">
+                    <list editable="bottom" create="0" delete="1">
+                        <field name="product_id"/>
+                        <field name="demand_qty"/>
+                        <field name="missing_qty"/>
+                        <field name="uom_id" string=""/>
+                        <field name="stock_hint"/>
+                        <field name="company_id" column_invisible="True"/>
+                        <field name="source_warehouse_id" domain="[('id', '!=', parent.warehouse_id), ('company_id', '=', company_id)]"
+                               options="{'no_create': True}"/>
+                        <field name="source_free_qty"/>
+                        <field name="qty"/>
+                        <field name="count_qty"/>
+                        <field name="count_uom_id" string=""/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
+                    <button string="Discard" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

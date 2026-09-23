@@ -1,0 +1,225 @@
+// Booking site. Restrained on purpose: the pages sit inside whatever theme the
+// customer has chosen, so this styles only what the templates add rather than
+// imposing a look of its own.
+
+.o_hotel_search {
+    background-color: var(--o-white, #fff);
+}
+
+// Availability result cards.
+#wrap .card {
+    .o_hotel_rate_night {
+        display: flex;
+        justify-content: space-between;
+        font-size: .875rem;
+    }
+}
+
+// The nightly breakdown is collapsed by default, so the eye lands on the
+// total; guests who want to check the arithmetic can open it.
+#wrap details > summary {
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &::before {
+        content: "\f0d7";
+        font-family: "FontAwesome";
+        margin-right: .35rem;
+    }
+}
+
+#wrap details[open] > summary::before {
+    content: "\f0d8";
+}
+
+// Availability calendar popup, opened from the arrival/departure fields.
+.o_hotel_date_input_active {
+    cursor: pointer;
+    background-image: none;
+    background-position: right .5rem center;
+    background-repeat: no-repeat;
+
+    &::after {
+        font-family: "FontAwesome";
+        content: "\f073";
+        float: right;
+        color: var(--o-color-4, #6c757d);
+    }
+}
+
+.o_hotel_calendar_popup {
+    width: 320px;
+    background-color: var(--o-white, #fff);
+    border-radius: .5rem;
+    border: 1px solid rgba(0, 0, 0, .1);
+    // A subtle shadow reads fine against empty space, but this popup opens
+    // directly over live page content (cards, buttons) — it needs enough
+    // separation to look like a layer above the page, not a smudge on it.
+    box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .18) !important;
+    overflow: hidden;
+
+    .o_hotel_calendar_header {
+        .btn {
+            padding: .25rem .5rem;
+            color: inherit;
+            flex: 0 0 auto;
+        }
+
+        .o_hotel_cal_title {
+            flex: 1 1 auto;
+            min-width: 0;
+
+            select {
+                min-width: 0;
+            }
+
+            .o_hotel_cal_month_select {
+                flex: 1 1 auto;
+            }
+
+            .o_hotel_cal_year_select {
+                flex: 0 0 5rem;
+            }
+        }
+    }
+
+    .o_hotel_cal_swatch {
+        display: inline-block;
+        width: .7rem;
+        height: .7rem;
+        border-radius: .2rem;
+        margin-right: .2rem;
+        vertical-align: middle;
+
+        // Distinct hues, not the same green at two strengths: two shades of
+        // one colour looked identical at swatch size in practice, which
+        // defeated the entire point of a three-tier legend. Amber reads as
+        // "still yes, but going" at a glance the way opacity did not.
+        &.available { background-color: var(--bs-success, #198754); opacity: .5; }
+        &.limited { background-color: var(--bs-warning, #ffc107); opacity: .7; }
+        &.booked { background-color: var(--bs-danger, #dc3545); opacity: .25; }
+        &.selected { background-color: var(--bs-primary, #714B67); }
+    }
+
+    .o_hotel_cal_row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+    }
+
+    .o_hotel_cal_cell {
+        text-align: center;
+        padding: .25rem 0;
+        min-height: 2.9rem;
+    }
+
+    .o_hotel_cal_weekday {
+        min-height: auto;
+        font-weight: 600;
+    }
+
+    .o_hotel_cal_day {
+        border-radius: .3rem;
+        cursor: default;
+
+        // The default focus ring can be nearly invisible against a
+        // coloured cell background — a keyboard user needs to be able to
+        // see which day they are about to activate.
+        &:focus-visible {
+            outline: 2px solid var(--bs-primary, #714B67);
+            outline-offset: 1px;
+        }
+
+        .o_hotel_cal_daynum {
+            font-size: .85rem;
+        }
+
+        &.available {
+            cursor: pointer;
+            background-color: rgba(25, 135, 84, .12);
+
+            &:hover {
+                background-color: rgba(25, 135, 84, .28);
+            }
+        }
+
+        // Still bookable, just down to the last few rooms of that type —
+        // amber, not a paler green, so it reads as its own tier rather than
+        // "available, but somehow dimmer".
+        &.limited {
+            cursor: pointer;
+            background-color: rgba(255, 193, 7, .18);
+            box-shadow: inset 0 0 0 1px rgba(255, 193, 7, .6);
+
+            &:hover {
+                background-color: rgba(255, 193, 7, .32);
+            }
+        }
+
+        &.booked {
+            background-color: rgba(220, 53, 69, .12);
+            color: var(--bs-danger, #dc3545);
+            text-decoration: line-through;
+        }
+
+        &.selected {
+            background-color: var(--bs-primary, #714B67);
+            color: #fff;
+            cursor: pointer;
+        }
+
+        &.in-range {
+            background-color: rgba(113, 75, 103, .15);
+        }
+
+        &.past {
+            color: var(--bs-secondary, #adb5bd);
+            opacity: .5;
+        }
+    }
+}
+
+// Floating "message us" button. Fixed so it stays put through scrolling
+// and page navigation, always on top so nothing on the page can cover it,
+// and sized/positioned to clear a phone's own gesture bar at the bottom.
+.o_hotel_whatsapp_widget {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1030;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #25d366;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease;
+
+    .oi {
+        font-size: 28px;
+    }
+
+    &:hover {
+        transform: scale(1.08);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+        color: #fff;
+    }
+
+    @media (max-width: 575.98px) {
+        right: 14px;
+        bottom: 14px;
+        width: 50px;
+        height: 50px;
+
+        .oi {
+            font-size: 24px;
+        }
+    }
+}

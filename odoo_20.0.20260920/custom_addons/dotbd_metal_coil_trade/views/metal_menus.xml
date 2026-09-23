@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ======================================================== Metal Trade app -->
+    <menuitem id="menu_metal_root" name="Metal Trade" sequence="46"
+              web_icon="dotbd_metal_coil_trade,static/description/icon.png" groups="base.group_user"/>
+    <menuitem id="menu_metal_sales_kiosk" name="Sales Kiosk" parent="menu_metal_root" sequence="1"
+              action="action_metal_sales_kiosk" groups="dotbd_metal_coil_trade.group_sales_kiosk"/>
+    <menuitem id="menu_metal_stock_kiosk" name="Inventory Kiosk" parent="menu_metal_root" sequence="2"
+              action="action_metal_stock_kiosk" groups="dotbd_metal_coil_trade.group_stock_kiosk"/>
+    <menuitem id="menu_metal_form_report" name="Coil &amp; Piece Stock" parent="menu_metal_root" sequence="10"
+              action="action_metal_stock_form_report"/>
+    <menuitem id="menu_metal_count_report" name="Stock by Lot and Form" parent="menu_metal_root" sequence="15"
+              action="action_metal_stock_count_report"/>
+    <menuitem id="menu_metal_process" name="Processing Orders" parent="menu_metal_root" sequence="20"
+              action="action_metal_process_order" groups="dotbd_metal_coil_trade.group_process_user"/>
+    <menuitem id="menu_metal_count_adjustment" name="Count Adjustments" parent="menu_metal_root" sequence="30"
+              action="action_metal_count_adjustment" groups="dotbd_metal_coil_trade.group_count_adjustment"/>
+    <menuitem id="menu_metal_config" name="Configuration" parent="menu_metal_root" sequence="90" groups="base.group_system"/>
+    <menuitem id="menu_metal_settings" name="Settings" parent="menu_metal_config" sequence="1" action="action_metal_settings"/>
+    <menuitem id="menu_metal_demo" name="Load Demo Data" parent="menu_metal_config" sequence="10" action="action_metal_demo_wizard"/>
+
+    <!-- ======================================================== Letters of Credit app -->
+    <menuitem id="menu_lc_root" name="Letters of Credit" sequence="47"
+              web_icon="dotbd_metal_coil_trade,static/description/lc_icon.png" groups="dotbd_metal_coil_trade.group_lc_user"/>
+    <menuitem id="menu_lc_lcs" name="Letters of Credit" parent="menu_lc_root" sequence="1" action="action_metal_lc"/>
+    <menuitem id="menu_lc_purchases" name="Purchase Orders" parent="menu_lc_root" sequence="10" action="action_metal_lc_purchase"
+              groups="purchase.group_purchase_user"/>
+    <menuitem id="menu_lc_costs" name="LC Costs" parent="menu_lc_root" sequence="20" action="action_metal_lc_landed_cost"
+              groups="stock.group_stock_manager"/>
+    <menuitem id="menu_lc_reporting" name="Reporting" parent="menu_lc_root" sequence="30"/>
+    <menuitem id="menu_lc_lots" name="LC Lots" parent="menu_lc_reporting" sequence="1" action="action_metal_lc_lots"/>
+    <menuitem id="menu_lc_stock" name="Stock by LC" parent="menu_lc_reporting" sequence="2" action="action_metal_lc_stock"/>
+    <menuitem id="menu_lc_config" name="Configuration" parent="menu_lc_root" sequence="90" groups="dotbd_metal_coil_trade.group_lc_manager"/>
+
+    <!-- ======================================================== Factory app (cutting floor) -->
+    <menuitem id="menu_factory_root" name="Factory" sequence="48"
+              web_icon="dotbd_metal_coil_trade,static/description/factory_icon.png"
+              groups="dotbd_metal_coil_trade.group_process_user"/>
+    <menuitem id="menu_factory_cutting" name="Cutting" parent="menu_factory_root" sequence="1"
+              action="action_metal_factory_cutting"/>
+    <menuitem id="menu_factory_stock" name="Coil &amp; Piece Stock" parent="menu_factory_root" sequence="10"
+              action="action_metal_stock_form_report"/>
+
+    <!-- ======================================================== shortcuts inside the standard apps -->
+    <menuitem id="menu_sale_metal_kiosk" name="Sales Kiosk" parent="sale.sale_order_menu" sequence="90"
+              action="action_metal_sales_kiosk" groups="dotbd_metal_coil_trade.group_sales_kiosk"/>
+    <menuitem id="menu_stock_metal_kiosk" name="Inventory Kiosk" parent="stock.menu_stock_warehouse_mgmt" sequence="90"
+              action="action_metal_stock_kiosk" groups="dotbd_metal_coil_trade.group_stock_kiosk"/>
+    <menuitem id="menu_stock_metal_process" name="Processing Orders" parent="stock.menu_stock_warehouse_mgmt" sequence="91"
+              action="action_metal_process_order" groups="dotbd_metal_coil_trade.group_process_user"/>
+    <menuitem id="menu_stock_metal_form_report" name="Coil &amp; Piece Stock" parent="stock.menu_warehouse_report" sequence="4"
+              action="action_metal_stock_form_report"/>
+    <menuitem id="menu_stock_metal_count_report" name="Stock by Lot and Form" parent="stock.menu_warehouse_report" sequence="5"
+              action="action_metal_stock_count_report"/>
+    <menuitem id="menu_purchase_metal_lc" name="Letters of Credit" parent="purchase.menu_procurement_management" sequence="20"
+              action="action_metal_lc" groups="dotbd_metal_coil_trade.group_lc_user"/>
+</odoo>

@@ -1,0 +1,179 @@
+// The availability board. A quarter of nights across is a lot of columns, so
+// the grid is dense on purpose: room label frozen on the left, everything else
+// as narrow as it can be and still be clickable.
+
+$o-hotel-av-cell-w: 26px;
+$o-hotel-av-cell-h: 30px;
+
+.o_hotel_availability {
+    // Colours are shared with the website calendar deliberately: the same
+    // product should not teach a guest one colour language and the front desk
+    // another.
+    --o-hotel-free: #{rgba(25, 135, 84, .16)};
+    --o-hotel-free-hover: #{rgba(25, 135, 84, .34)};
+    --o-hotel-reserved: #{rgba(255, 193, 7, .34)};
+    --o-hotel-booked: #{rgba(220, 53, 69, .26)};
+    --o-hotel-occupied: #{rgba(220, 53, 69, .5)};
+    --o-hotel-blocked: #{rgba(108, 117, 125, .3)};
+
+    .o_hotel_av_swatch {
+        display: inline-block;
+        width: .8rem;
+        height: .8rem;
+        border-radius: .2rem;
+        margin-right: .25rem;
+        vertical-align: middle;
+    }
+
+    // Horizontal scroll lives on the grid, never on the page. Every
+    // structural border and zebra tint below is a Bootstrap custom
+    // property, not a literal rgba(0,0,0,...): a black-tinted hairline or
+    // shading reads fine on white but disappears once the surface itself
+    // goes dark, so the grid needs the same theme-aware tokens the rest of
+    // the module's dark-mode fix already relies on (see hotel_dashboard.scss).
+    // --bs-emphasis-color-rgb flips from near-black to near-white with the
+    // theme, so a low-alpha tint of it reads as "a bit off the base
+    // surface" in either direction instead of only in light mode.
+    .o_hotel_av_scroll {
+        overflow-x: auto;
+        overflow-y: visible;
+        border: 1px solid var(--bs-border-color-translucent);
+        border-radius: .4rem;
+        background-color: $o-white;
+    }
+
+    .o_hotel_av_grid {
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: fixed;
+
+        th, td {
+            border-right: 1px solid var(--bs-border-color-translucent);
+            border-bottom: 1px solid var(--bs-border-color-translucent);
+        }
+
+        // The room column has to stay readable while the nights scroll past it.
+        .o_hotel_av_roomhead {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            min-width: 8.5rem;
+            max-width: 8.5rem;
+            padding: .25rem .5rem;
+            text-align: left;
+            background-color: $o-white;
+            box-shadow: 1px 0 0 var(--bs-border-color-translucent);
+            font-weight: normal;
+        }
+
+        thead .o_hotel_av_roomhead {
+            z-index: 3;
+        }
+
+        .o_hotel_av_month {
+            padding: .2rem .5rem;
+            text-align: left;
+            font-size: .75rem;
+            text-transform: uppercase;
+            letter-spacing: .02em;
+            color: var(--bs-secondary-color);
+            background-color: rgba(var(--bs-emphasis-color-rgb), .04);
+            white-space: nowrap;
+        }
+
+        .o_hotel_av_dayhead {
+            width: $o-hotel-av-cell-w;
+            min-width: $o-hotel-av-cell-w;
+            padding: .15rem 0;
+            text-align: center;
+            font-size: .65rem;
+            font-weight: 600;
+            color: var(--bs-secondary-color);
+            background-color: rgba(var(--bs-emphasis-color-rgb), .04);
+
+            .o_hotel_av_dow {
+                font-weight: normal;
+                opacity: .7;
+            }
+
+            &--weekend {
+                background-color: rgba(var(--bs-emphasis-color-rgb), .08);
+            }
+
+            &--today {
+                color: var(--bs-primary, #714B67);
+                box-shadow: inset 0 2px 0 var(--bs-primary, #714B67);
+            }
+        }
+    }
+
+    .o_hotel_av_cell {
+        width: $o-hotel-av-cell-w;
+        min-width: $o-hotel-av-cell-w;
+        height: $o-hotel-av-cell-h;
+        padding: 0;
+        cursor: default;
+
+        &--weekend {
+            box-shadow: inset 0 0 0 100px rgba(var(--bs-emphasis-color-rgb), .04);
+        }
+
+        &--today {
+            border-left: 2px solid var(--bs-primary, #714B67);
+        }
+
+        &--free {
+            background-color: var(--o-hotel-free);
+            cursor: pointer;
+
+            &:hover {
+                background-color: var(--o-hotel-free-hover);
+            }
+        }
+
+        &--reserved {
+            background-color: var(--o-hotel-reserved);
+            cursor: pointer;
+        }
+
+        &--booked {
+            background-color: var(--o-hotel-booked);
+            cursor: pointer;
+        }
+
+        &--occupied {
+            background-color: var(--o-hotel-occupied);
+            cursor: pointer;
+        }
+
+        &--blocked {
+            background-color: var(--o-hotel-blocked);
+            // Hatched, so "held back by us" never reads as "sold".
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(0, 0, 0, .12) 0 3px,
+                transparent 3px 6px
+            );
+        }
+
+        // The click-to-click selection in progress.
+        &--anchor {
+            box-shadow: inset 0 0 0 2px var(--bs-primary, #714B67);
+        }
+
+        &--candidate.o_hotel_av_cell--free:hover {
+            background-color: var(--bs-primary, #714B67);
+        }
+    }
+
+    .o_hotel_av_roomcard {
+        &--free {
+            border-left: 3px solid var(--bs-success, #198754);
+        }
+
+        &--taken {
+            border-left: 3px solid var(--bs-border-color);
+            opacity: .85;
+        }
+    }
+}

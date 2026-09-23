@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- ================================================================
+             WORKFLOW 1: US FDA Direct Route (Pathway A)
+             ================================================================ -->
+        <record id="workflow_fda_direct" model="pharma.proposal.workflow">
+            <field name="name">US FDA Direct Route</field>
+            <field name="code">FDA</field>
+            <field name="description">Full eCTD dossier submission to the US Food &amp; Drug Administration. Standard review ~10 months, Priority review ~6 months. Known for Fast Track, Breakthrough Therapy, and Accelerated Approval pathways.</field>
+            <field name="pathway_type">direct</field>
+            <field name="standard_tier">tier1</field>
+            <field name="ectd_mandatory" eval="True"/>
+            <field name="typical_timeline">6-10 Months</field>
+            <field name="regulatory_body">FDA (Food &amp; Drug Administration)</field>
+            <field name="sequence">1</field>
+        </record>
+
+        <!-- FDA Stages -->
+        <record id="stage_fda_draft" model="pharma.proposal.stage">
+            <field name="name">Draft</field>
+            <field name="sequence">10</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="is_starting" eval="True"/>
+            <field name="description">Initial proposal creation and internal review.</field>
+        </record>
+        <record id="stage_fda_preclinical" model="pharma.proposal.stage">
+            <field name="name">Preclinical Research</field>
+            <field name="sequence">20</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="description">Laboratory and animal testing to assess safety and biological activity.</field>
+            <field name="ectd_module">module4</field>
+            <field name="estimated_days">180</field>
+        </record>
+        <record id="stage_fda_ind" model="pharma.proposal.stage">
+            <field name="name">IND Filing</field>
+            <field name="sequence">30</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="description">Submission of Investigational New Drug (IND) application. FDA has 30-day silent approval.</field>
+            <field name="ectd_module">module1</field>
+            <field name="estimated_days">30</field>
+        </record>
+        <record id="stage_fda_clinical_1" model="pharma.proposal.stage">
+            <field name="name">Clinical Trial Phase I</field>
+            <field name="sequence">40</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="description">Safety and dosage testing with small group of healthy volunteers.</field>
+            <field name="ectd_module">module5</field>
+            <field name="estimated_days">365</field>
+        </record>
+        <record id="stage_fda_clinical_2" model="pharma.proposal.stage">
+            <field name="name">Clinical Trial Phase II</field>
+            <field name="sequence">50</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="description">Efficacy and side effects testing with hundreds of patients.</field>
+            <field name="ectd_module">module5</field>
+            <field name="estimated_days">730</field>
+        </record>
+        <record id="stage_fda_clinical_3" model="pharma.proposal.stage">
+            <field name="name">Clinical Trial Phase III</field>
+            <field name="sequence">60</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="description">Large-scale confirmatory trials with thousands of patients.</field>
+            <field name="ectd_module">module5</field>
+            <field name="estimated_days">1095</field>
+        </record>
+        <record id="stage_fda_nda" model="pharma.proposal.stage">
+            <field name="name">NDA Submission</field>
+            <field name="sequence">70</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="description">New Drug Application (NDA) submission to FDA for formal marketing request.</field>
+            <field name="ectd_module">module1</field>
+            <field name="estimated_days">60</field>
+        </record>
+        <record id="stage_fda_review" model="pharma.proposal.stage">
+            <field name="name">FDA Review</field>
+            <field name="sequence">80</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="description">Primary, secondary, and tertiary scientific reviews. Advisory committee review.</field>
+            <field name="estimated_days">300</field>
+        </record>
+        <record id="stage_fda_approved" model="pharma.proposal.stage">
+            <field name="name">Marketing Authorization Granted</field>
+            <field name="sequence">90</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="is_approved" eval="True"/>
+            <field name="description">FDA has approved the drug for marketing in the US.</field>
+        </record>
+        <record id="stage_fda_postmarket" model="pharma.proposal.stage">
+            <field name="name">Post-Market Surveillance (Phase IV)</field>
+            <field name="sequence">100</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="description">Monitoring safety and efficacy after marketing authorization.</field>
+            <field name="fold" eval="True"/>
+        </record>
+        <record id="stage_fda_cancelled" model="pharma.proposal.stage">
+            <field name="name">Cancelled / Rejected</field>
+            <field name="sequence">999</field>
+            <field name="workflow_id" ref="workflow_fda_direct"/>
+            <field name="is_cancelled" eval="True"/>
+            <field name="fold" eval="True"/>
+        </record>
+
+        <!-- ================================================================
+             WORKFLOW 2: EU EMA Centralized Route (Pathway A)
+             ================================================================ -->
+        <record id="workflow_ema_centralized" model="pharma.proposal.workflow">
+            <field name="name">EU EMA Centralized Procedure</field>
+            <field name="code">EMA</field>
+            <field name="description">Centralized Procedure: 1 application grants access to all 27 EU + EEA member states. Standard review 210 days (active) + clock stops. Uses PRIME scheme for priority medicines.</field>
+            <field name="pathway_type">direct</field>
+            <field name="standard_tier">tier1</field>
+            <field name="ectd_mandatory" eval="True"/>
+            <field name="typical_timeline">210 Days (+ Clock Stops)</field>
+            <field name="regulatory_body">EMA (European Medicines Agency)</field>
+            <field name="sequence">2</field>
+        </record>
+
+        <!-- EMA Stages -->
+        <record id="stage_ema_draft" model="pharma.proposal.stage">
+            <field name="name">Draft</field>
+            <field name="sequence">10</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="is_starting" eval="True"/>
+        </record>
+        <record id="stage_ema_preclinical" model="pharma.proposal.stage">
+            <field name="name">Preclinical Research</field>
+            <field name="sequence">20</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="ectd_module">module4</field>
+        </record>
+        <record id="stage_ema_cta" model="pharma.proposal.stage">
+            <field name="name">CTA Filing</field>
+            <field name="sequence">30</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="description">Clinical Trial Authorisation under EU Regulation No 536/2014.</field>
+            <field name="ectd_module">module1</field>
+        </record>
+        <record id="stage_ema_clinical" model="pharma.proposal.stage">
+            <field name="name">Clinical Trials (Phase I-III)</field>
+            <field name="sequence">40</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="ectd_module">module5</field>
+        </record>
+        <record id="stage_ema_maa" model="pharma.proposal.stage">
+            <field name="name">MAA Submission</field>
+            <field name="sequence">50</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="description">Marketing Authorisation Application submitted to EMA.</field>
+            <field name="ectd_module">module1</field>
+        </record>
+        <record id="stage_ema_validation" model="pharma.proposal.stage">
+            <field name="name">EMA Validation &amp; Review</field>
+            <field name="sequence">60</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="description">210-day active review period with clock stops.</field>
+            <field name="estimated_days">210</field>
+        </record>
+        <record id="stage_ema_approved" model="pharma.proposal.stage">
+            <field name="name">Marketing Authorization Granted</field>
+            <field name="sequence">70</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="is_approved" eval="True"/>
+        </record>
+        <record id="stage_ema_postmarket" model="pharma.proposal.stage">
+            <field name="name">Post-Market Surveillance</field>
+            <field name="sequence">80</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="fold" eval="True"/>
+        </record>
+        <record id="stage_ema_cancelled" model="pharma.proposal.stage">
+            <field name="name">Cancelled / Rejected</field>
+            <field name="sequence">999</field>
+            <field name="workflow_id" ref="workflow_ema_centralized"/>
+            <field name="is_cancelled" eval="True"/>
+            <field name="fold" eval="True"/>
+        </record>
+
+        <!-- ================================================================
+             WORKFLOW 3: WHO Reliance Pathway (Pathway C)
+             ================================================================ -->
+        <record id="workflow_reliance" model="pharma.proposal.workflow">
+            <field name="name">WHO Reliance Pathway</field>
+            <field name="code">RELIANCE</field>
+            <field name="description">Abbreviated review pathway for countries relying on WHO Prequalification or Tier 1 approvals (FDA/EMA). Typical 60-90 day approval based on reference country report.</field>
+            <field name="pathway_type">reliance</field>
+            <field name="standard_tier">tier4</field>
+            <field name="ectd_mandatory" eval="False"/>
+            <field name="typical_timeline">60-90 Days</field>
+            <field name="regulatory_body">Local RA (WHO Reliance)</field>
+            <field name="sequence">3</field>
+        </record>
+
+        <!-- Reliance Stages -->
+        <record id="stage_rel_draft" model="pharma.proposal.stage">
+            <field name="name">Draft</field>
+            <field name="sequence">10</field>
+            <field name="workflow_id" ref="workflow_reliance"/>
+            <field name="is_starting" eval="True"/>
+        </record>
+        <record id="stage_rel_preparation" model="pharma.proposal.stage">
+            <field name="name">Dossier Preparation</field>
+            <field name="sequence">20</field>
+            <field name="workflow_id" ref="workflow_reliance"/>
+            <field name="description">Prepare proof that the drug is already approved by a WHO Listed Authority (WLA).</field>
+        </record>
+        <record id="stage_rel_reference" model="pharma.proposal.stage">
+            <field name="name">Proof of Reference (WLA)</field>
+            <field name="sequence">30</field>
+            <field name="workflow_id" ref="workflow_reliance"/>
+            <field name="description">Submit proof of approval by a reference authority (FDA, EMA, etc.).</field>
+        </record>
+        <record id="stage_rel_verification" model="pharma.proposal.stage">
+            <field name="name">Local Verification</field>
+            <field name="sequence">40</field>
+            <field name="workflow_id" ref="workflow_reliance"/>
+            <field name="description">Local agency verifies the product is identical to the one approved abroad.</field>
+            <field name="estimated_days">60</field>
+        </record>
+        <record id="stage_rel_approved" model="pharma.proposal.stage">
+            <field name="name">Abbreviated Approval Granted</field>
+            <field name="sequence">50</field>
+            <field name="workflow_id" ref="workflow_reliance"/>
+            <field name="is_approved" eval="True"/>
+        </record>
+        <record id="stage_rel_cancelled" model="pharma.proposal.stage">
+            <field name="name">Cancelled / Rejected</field>
+            <field name="sequence">999</field>
+            <field name="workflow_id" ref="workflow_reliance"/>
+            <field name="is_cancelled" eval="True"/>
+            <field name="fold" eval="True"/>
+        </record>
+
+        <!-- ================================================================
+             WORKFLOW 4: Bangladesh DGDS Standard (Legacy)
+             ================================================================ -->
+        <record id="workflow_bangladesh_dgds" model="pharma.proposal.workflow">
+            <field name="name">Bangladesh DGDS Standard</field>
+            <field name="code">DGDS</field>
+            <field name="description">Traditional Bangladesh regulatory pathway through DGDS (Directorate General of Drug Administration) and DTL (Drug Testing Laboratory) approval.</field>
+            <field name="pathway_type">custom</field>
+            <field name="standard_tier">tier3</field>
+            <field name="ectd_mandatory" eval="False"/>
+            <field name="typical_timeline">3-6 Months</field>
+            <field name="regulatory_body">DGDS (Directorate General of Drug Administration)</field>
+            <field name="sequence">4</field>
+        </record>
+
+        <!-- Bangladesh Stages (mirrors V1 workflow) -->
+        <record id="stage_bd_new" model="pharma.proposal.stage">
+            <field name="name">New</field>
+            <field name="sequence">10</field>
+            <field name="workflow_id" ref="workflow_bangladesh_dgds"/>
+            <field name="is_starting" eval="True"/>
+        </record>
+        <record id="stage_bd_factory" model="pharma.proposal.stage">
+            <field name="name">Recipe Sent from Factory</field>
+            <field name="sequence">20</field>
+            <field name="workflow_id" ref="workflow_bangladesh_dgds"/>
+        </record>
+        <record id="stage_bd_dgds_submit" model="pharma.proposal.stage">
+            <field name="name">Recipe Submission to DGDS</field>
+            <field name="sequence">30</field>
+            <field name="workflow_id" ref="workflow_bangladesh_dgds"/>
+        </record>
+        <record id="stage_bd_dgds_approve" model="pharma.proposal.stage">
+            <field name="name">Approve Recipe (DGDS)</field>
+            <field name="sequence">40</field>
+            <field name="workflow_id" ref="workflow_bangladesh_dgds"/>
+        </record>
+        <record id="stage_bd_dtl_submit" model="pharma.proposal.stage">
+            <field name="name">Submission to DTL</field>
+            <field name="sequence">50</field>
+            <field name="workflow_id" ref="workflow_bangladesh_dgds"/>
+        </record>
+        <record id="stage_bd_dtl_approve" model="pharma.proposal.stage">
+            <field name="name">Approved (DTL)</field>
+            <field name="sequence">60</field>
+            <field name="workflow_id" ref="workflow_bangladesh_dgds"/>
+        </record>
+        <record id="stage_bd_annexure" model="pharma.proposal.stage">
+            <field name="name">Approved Annexure</field>
+            <field name="sequence">70</field>
+            <field name="workflow_id" ref="workflow_bangladesh_dgds"/>
+            <field name="is_approved" eval="True"/>
+        </record>
+        <record id="stage_bd_cancelled" model="pharma.proposal.stage">
+            <field name="name">Cancelled</field>
+            <field name="sequence">999</field>
+            <field name="workflow_id" ref="workflow_bangladesh_dgds"/>
+            <field name="is_cancelled" eval="True"/>
+            <field name="fold" eval="True"/>
+        </record>
+
+    </data>
+</odoo>

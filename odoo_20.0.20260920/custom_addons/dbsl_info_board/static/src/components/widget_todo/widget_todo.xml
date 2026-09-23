@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetTodo">
+        <div class="dbsl-todo-glass">
+            <div class="dbsl-todo-compose dbsl-glass">
+                <input type="text"
+                       class="dbsl-todo-compose-input"
+                       t-ref="this.inputRef"
+                       placeholder="Write here anything"
+                       autocomplete="off"
+                       t-on-keydown="(ev) => this.onKeydown(ev)"/>
+                <button class="dbsl-todo-compose-btn"
+                        t-att-disabled="this.state.busy"
+                        t-on-click="() => this.onAdd()">
+                    <span>Add to list</span>
+                    <i class="oi" data-icon="arrow_forward"/>
+                </button>
+            </div>
+
+            <div class="dbsl-todo-panel dbsl-glass">
+                <div class="dbsl-todo-head">
+                    <h3 class="dbsl-todo-title">
+                        Todo List
+                        <i class="oi ms-1" data-icon="description"/>
+                    </h3>
+                    <span t-if="this.state.todos.length" class="dbsl-todo-count">
+                        <t t-out="this.remaining"/> left
+                    </span>
+                </div>
+
+                <div t-if="!this.state.todos.length" class="dbsl-todo-empty">
+                    Nothing on your list yet.
+                </div>
+
+                <div class="dbsl-todo-items">
+                    <t t-foreach="this.state.todos" t-as="todo" t-key="todo.id">
+                        <div class="dbsl-todo-item" t-att-class="{ 'is-done': todo.is_done }">
+                            <span class="dbsl-todo-item-text" t-out="todo.name"/>
+                            <button class="dbsl-todo-item-del"
+                                    title="Remove"
+                                    t-on-click="() => this.onDelete(todo)">
+                                <i class="oi" data-icon="close"/>
+                            </button>
+                            <label class="dbsl-todo-check">
+                                <input type="checkbox"
+                                       t-att-checked="todo.is_done"
+                                       t-on-change="() => this.onToggle(todo)"/>
+                                <span class="dbsl-todo-check-box"/>
+                            </label>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

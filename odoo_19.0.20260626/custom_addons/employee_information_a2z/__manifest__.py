@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'A2Z Employee Information (Client Edition)',
-    'version': '19.0.1.7.0',
+    'version': '19.0.1.8.0',
     'category': 'Human Resources/Employees',
     'summary': 'A2Z Employee Information Form | Legacy Agent Code | MLM Designation & Commission on PDF | Installment Integration',
     'description': """
@@ -35,6 +35,7 @@
     ],
     'data': [
         # Security
+        'security/a2z_investment_delete_groups.xml',
         'security/ir.model.access.csv',
 
         # Data (A2Z endpoint config + 12-hourly fetch)
@@ -52,6 +53,7 @@
         'views/employee_query_views.xml',
         'views/withdrawal_purpose_views.xml',
         'views/commission_withdrawal_views.xml',
+        'views/investment_delete_views.xml',
 
         # Reports
         'report/employee_info_a2z_report.xml',

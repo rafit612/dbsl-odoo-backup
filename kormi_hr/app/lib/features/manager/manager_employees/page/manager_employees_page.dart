@@ -1,4 +1,5 @@
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
+import 'package:kormi_hr/core/const/pagination.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:lottie/lottie.dart';
@@ -113,12 +114,10 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    PaginationControls(
-                      canGoToPreviousPage: provider.canGoPrevious,
-                      canGoToNextPage: provider.canGoNext,
-                      onPreviousPage: () => provider.previousPage(),
-                      onNextPage: () => provider.nextPage(),
-                      paginationText: provider.paginationText,
+                    // The list grows as it is scrolled, so the arrows would
+                    // fight the scroll position; what is left is the count.
+                    CountBadge(
+                      text: provider.paginationText,
                       isDark: isDarkTheme,
                       theme: Theme.of(context),
                     ),
@@ -166,9 +165,34 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                   : RefreshIndicator(
                       onRefresh: provider.refreshEmployees,
                       child: ListView.separated(
-                        itemCount: provider.employees.length,
+                        // The trailing row is the spinner; the fetch starts
+                        // two rows earlier (see KormiPaging).
+                        itemCount:
+                            provider.employees.length +
+                            (provider.hasMoreEmployees ? 1 : 0),
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
+                          if (provider.hasMoreEmployees &&
+                              KormiPaging.shouldLoadMore(
+                                index,
+                                provider.employees.length,
+                              )) {
+                            Future.microtask(provider.loadMoreEmployees);
+                          }
+                          if (index >= provider.employees.length) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 20),
+                              child: Center(
+                                child: SizedBox(
+                                  height: 22,
+                                  width: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
                           final employee = provider.employees[index];
 
                           // Ported entry point — this list previously went

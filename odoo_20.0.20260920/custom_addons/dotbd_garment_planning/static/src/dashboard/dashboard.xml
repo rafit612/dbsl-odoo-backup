@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+<t t-name="dotbd_garment_planning.Chart"><div class="gp-chart"><canvas t-ref="canvas" role="img" aria-label="Chart; expand View values below for the data"/></div></t>
+<t t-name="dotbd_garment_planning.Dashboard">
+<div class="gp-dashboard" t-att-aria-busy="this.state.loading">
+    <header class="gp-hero">
+        <div><span class="gp-eyebrow">GARMENTS · MANAGEMENT OVERVIEW</span><h1>Your factory, at a glance</h1><p>Follow production. Resolve delays. Keep deliveries moving.</p></div>
+        <div class="gp-actions"><button class="btn btn-outline-light" t-on-click="this.toggleNav" t-att-aria-expanded="this.state.navOpen" aria-controls="gp_nav"><i class="oi me-2" data-icon="menu"/><t t-out="this.state.navOpen ? 'Hide menu' : 'Show menu'"/></button><button class="btn btn-light" t-on-click="this.refresh" t-att-disabled="this.state.loading"><i class="oi me-2" data-icon="refresh"/>Refresh</button><button class="btn btn-outline-light" t-on-click="this.print" t-att-disabled="!this.state.data || this.state.loading">Summary PDF</button></div>
+    </header>
+    <div t-attf-class="gp-body {{ this.state.navOpen ? '' : 'gp-body-wide' }}">
+    <aside t-if="this.state.navOpen" id="gp_nav" class="gp-nav" aria-label="Garments navigation">
+        <label class="gp-nav-search">Go to a screen
+            <input type="search" placeholder="Type to find…" t-custom-model="this.state.navQuery" t-on-keydown="this.navEnter"/>
+        </label>
+        <p t-if="this.state.navQuery and !this.navCount" class="gp-note">Nothing matches “<t t-out="this.state.navQuery"/>”.</p>
+        <nav t-foreach="this.navSections" t-as="section" t-key="section.id" class="gp-nav-group">
+            <h3 t-out="section.name"/>
+            <button t-foreach="section.items" t-as="item" t-key="item.id" class="gp-nav-item"
+                    t-on-click="() => this.openMenu(item)" t-out="item.name"/>
+        </nav>
+    </aside>
+    <div class="gp-main">
+    <section class="gp-filters" aria-label="Dashboard filters">
+        <label>Date basis<select t-custom-model="this.state.filters.date_basis"><option value="create_date">Order plan created</option><option value="commitment_date">Promised delivery</option></select></label>
+        <label>Quick range<select t-on-change="this.preset"><option value="">All dates</option><option value="month">This month</option><option value="30">Last 30 days</option></select></label>
+        <label>From<input type="date" t-custom-model="this.state.filters.date_from"/></label><label>To<input type="date" t-custom-model="this.state.filters.date_to"/></label>
+        <t t-foreach="[{key:'partner_id',label:'Customer'},{key:'style_id',label:'Style'},{key:'season_id',label:'Season'},{key:'production_manager_id',label:'Manager'},{key:'current_stage',label:'Stage'}]" t-as="filter" t-key="filter.key">
+            <label><t t-out="filter.label"/><AutoComplete value="this.filterLabel(filter.key)" placeholder="'All'"
+                    sources="this.filterSources(filter.key)" class="'gp-filter-pick'" autoSelect="true"/></label>
+        </t>
+        <label>Status<select t-custom-model="this.state.filters.state"><option value="">All active revisions</option><option value="running">Running</option><option value="done">Closed</option><option value="draft">Draft</option></select></label>
+        <label>Compare by<select t-custom-model="this.state.filters.group_by"><option value="current_stage">Stage</option><option value="partner_id">Customer</option><option value="style_id">Style</option><option value="season_id">Season</option><option value="production_manager_id">Manager</option></select></label>
+        <div class="gp-actions"><button class="btn btn-primary" t-on-click="this.refresh" t-att-disabled="this.state.loading">Apply filters</button><button class="btn btn-outline-secondary" t-on-click="this.reset" t-att-disabled="this.state.loading">Reset</button></div>
+    </section>
+    <div t-if="this.state.error" class="alert alert-danger" role="alert"><t t-out="this.state.error"/> <button class="btn btn-link" t-on-click="this.refresh">Retry</button></div>
+    <p t-if="this.state.loading" role="status" class="p-3">Updating your overview…</p>
+    <t t-if="this.state.data">
+        <div class="gp-scope"><span><strong t-out="this.state.data.company"/> · <t t-out="this.state.data.scope"/> · Updated <t t-out="this.state.data.generated_at"/> UTC</span><label><input type="checkbox" t-att-checked="this.state.auto" t-on-change="this.toggleAuto"/> Refresh every 60 seconds</label></div>
+        <p class="gp-note"><strong t-out="this.state.data.active_filters"/></p><p class="gp-note">Current lifecycle totals for the selected orders. Inventory shows current company stock independently of order filters. Apply filters to update the view.</p>
+        <div class="gp-kpis"><button t-foreach="this.cards" t-as="card" t-key="card.label" t-att-class="'gp-kpi ' + (card.warning ? 'gp-warning' : '')" t-on-click="this.openOrders"><span t-out="card.label"/><strong t-out="this.number(card.value)"/><small t-out="card.unit"/></button></div>
+        <p class="gp-note"><strong t-out="this.state.data.active_workorders"/> work orders currently in progress for this order cohort.</p><div class="gp-shortcuts"><button class="btn btn-link" t-on-click="this.openOrders">Explore orders <i class="oi" data-icon="arrow_forward"/></button><button class="btn btn-link" t-on-click="() => this.openReport('action_garment_tracking_report')">Production tracking</button><button class="btn btn-link" t-on-click="() => this.openReport('action_garment_wastage_report')">Wastage analysis</button><button class="btn btn-link" t-on-click="() => this.openReport('action_garment_vendor_performance')">Vendor performance</button></div>
+        <div t-if="!this.state.data.count" class="alert alert-info">No orders match these filters. Reset the filters or confirm a garment sales order to create a plan.</div>
+        <section class="gp-panel gp-board" t-if="this.state.data.count">
+            <div class="gp-section-heading"><div><h2>Order status board</h2><p class="gp-note">Every order, every stage, one glance. The same status pills as each order's own stage strip.</p></div></div>
+            <div class="gp-table-wrap">
+                <table class="gp-pipeline-table">
+                    <thead><tr><th>Order / customer</th><th t-foreach="this.state.data.pipeline_stages" t-as="stage" t-key="stage"><t t-out="stage"/></th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="this.rows" t-as="row" t-key="row.id">
+                            <td class="gp-pipeline-order"><button class="btn btn-link p-0" t-on-click="() => this.openPlan(row.id)" t-out="row.name"/><small class="d-block" t-out="row.customer"/></td>
+                            <td t-foreach="row.pipeline" t-as="cell" t-key="cell.key"><span t-attf-class="gp-pill gp-pill-{{cell.status}}" t-att-title="cell.status_label" t-out="cell.status_label"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <div class="gp-chart-grid"><section class="gp-panel" t-foreach="this.charts" t-as="chart" t-key="chart.key"><h2 t-out="chart.title"/><p class="gp-note" t-out="chart.note"/><GarmentChart spec="chart"/><details><summary>View values</summary><table class="table table-sm"><tbody><tr t-foreach="chart.rows" t-as="row" t-key="row_index"><td t-out="row.label"/><td class="text-end" t-out="row.value"/></tr></tbody></table></details></section></div>
+        <section class="gp-panel mt-3"><div class="gp-section-heading"><div><h2>Orders &amp; shipments</h2><p class="gp-note">Overdue orders first. WIP = ordered less produced; ready = produced less delivered, floored per order.</p></div><label>Find in these results<input type="search" placeholder="Order, customer or stage" t-custom-model="this.state.query"/></label></div><div class="gp-shortcuts"><span class="gp-badge" t-foreach="this.state.data.shipments" t-as="shipment" t-key="shipment.label"><t t-out="shipment.label"/>: <t t-out="shipment.value"/></span><button class="btn btn-link" t-on-click="() => this.openRecords('stock.picking', this.state.data.shipment_domain, 'Shipments')">Explore shipments</button></div><div class="gp-table-wrap"><table class="table"><thead><tr><th>Order / customer</th><th>Stage</th><th>Delivery due</th><th>Ordered pcs</th><th>Produced pcs</th><th>Delivered pcs</th><th>WIP pcs</th><th>Ready pcs</th><th>Late days</th></tr></thead><tbody><tr t-foreach="this.rows" t-as="row" t-key="row.id"><td><button class="btn btn-link p-0" t-on-click="() => this.openPlan(row.id)" t-out="row.name"/><small class="d-block" t-out="row.customer"/></td><td><span class="gp-badge" t-out="row.stage"/></td><td t-out="row.due || 'Not scheduled'"/><td t-out="this.number(row.ordered)"/><td t-out="this.number(row.produced)"/><td t-out="this.number(row.delivered)"/><td t-out="this.number(row.wip)"/><td t-out="this.number(row.ready)"/><td t-att-class="row.late ? 'text-danger fw-bold' : ''" t-out="row.late"/></tr></tbody></table></div></section>
+        <div class="gp-chart-grid mt-3"><section class="gp-panel"><h2>Quality &amp; defects</h2><p><strong t-out="this.state.data.open_rejections"/> open decisions · <t t-out="this.state.data.rejections"/> rejection cases</p><p class="gp-note">A case can have multiple defects; defect counts can exceed case counts.</p><table class="table"><tbody><tr t-foreach="this.state.data.defects" t-as="row" t-key="row.label"><td t-out="row.label"/><td t-out="row.value"/></tr></tbody></table><p t-if="!this.state.data.defects.length" class="gp-note">No defects recorded for these orders.</p><button class="btn btn-outline-primary" t-on-click="this.openQuality">Review quality decisions</button></section>
+        <section class="gp-panel"><h2>Financial &amp; commercial</h2><p class="gp-note">Sales values exclude tax. Estimated sales margin is not realized accounting profit. Each currency stays separate.</p><t t-if="this.state.data.can_cost"><table class="table"><thead><tr><th>Currency</th><th>Orders</th><th>Order value</th><th>Estimated margin</th></tr></thead><tbody><tr t-foreach="this.state.data.commercial" t-as="row" t-key="row.currency"><td t-out="row.currency"/><td t-out="row.orders"/><td t-out="this.number(row.untaxed)"/><td><t t-out="this.number(row.margin)"/><small t-if="!row.costed" class="d-block text-muted">No cost on the products, so this is the order value, not a margin</small></td></tr></tbody></table><h3 class="h6 mt-3">Posted invoices &amp; receivables</h3><p class="gp-note">Whole invoices linked to these orders, including tax and subtracting refunds. Shared invoices may also contain other orders.</p><table class="table"><thead><tr><th>Currency</th><th>Invoices</th><th>Net billed</th><th>Outstanding</th></tr></thead><tbody><tr t-foreach="this.state.data.invoices" t-as="invoice" t-key="invoice.currency"><td t-out="invoice.currency"/><td t-out="invoice.count"/><td t-out="this.number(invoice.billed)"/><td t-out="this.number(invoice.outstanding)"/></tr></tbody></table><p class="gp-note">Open an order's Profitability button for its project costs and profitability.</p></t><p t-else="" class="gp-note">Commercial values require the Garments Costing role.</p></section></div>
+        <section class="gp-panel mt-3"><div class="gp-section-heading"><div><h2>Inventory levels</h2><p class="gp-note">Current internal stock across selected companies. Shared stock is not allocated to this order cohort. Negative free quantities need attention.</p></div><button class="btn btn-outline-primary" t-on-click="this.openStock">Explore stock</button></div><div class="gp-table-wrap gp-stock"><table class="table"><thead><tr><th>Item</th><th>Unit</th><th>On hand</th><th>Reserved</th><th>Free</th></tr></thead><tbody><tr t-foreach="this.state.data.inventory" t-as="row" t-key="row.id"><td t-out="row.name"/><td t-out="row.unit"/><td t-out="this.number(row.on_hand)"/><td t-out="this.number(row.reserved)"/><td t-att-class="row.free &lt; 0 ? 'text-danger fw-bold' : ''" t-out="this.number(row.free)"/></tr></tbody></table></div><p t-if="!this.state.data.inventory.length" class="gp-note">No garment stock recorded in internal locations.</p></section>
+    </t>
+    </div>
+    </div>
+</div>
+</t>
+</templates>

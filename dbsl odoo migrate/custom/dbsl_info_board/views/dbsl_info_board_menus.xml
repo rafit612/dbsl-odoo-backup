@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sub-menus under Info Board root -->
+    <menuitem
+        id="dbsl_info_board_menu_notices"
+        name="Notices"
+        parent="dbsl_info_board_root"
+        action="dbsl_notice_action"
+        sequence="10"/>
+
+    <menuitem
+        id="dbsl_info_board_menu_islamic_services"
+        name="Islamic Services"
+        parent="dbsl_info_board_root"
+        action="dbsl_islamic_services_action"
+        sequence="50"/>
+
+    <!-- Configuration menu (admin only) -->
+    <menuitem
+        id="dbsl_info_board_menu_config"
+        name="Configuration"
+        parent="dbsl_info_board_root"
+        groups="base.group_system"
+        sequence="100"/>
+
+    <menuitem
+        id="dbsl_info_board_menu_config_salat"
+        name="Salat Times"
+        parent="dbsl_info_board_menu_config"
+        action="dbsl_salat_time_action"
+        sequence="10"/>
+
+    <menuitem
+        id="dbsl_info_board_menu_config_ramadan"
+        name="Ramadan Schedule"
+        parent="dbsl_info_board_menu_config"
+        action="dbsl_ramadan_schedule_action"
+        sequence="20"/>
+
+    <menuitem
+        id="dbsl_info_board_menu_config_notices"
+        name="Manage Notices"
+        parent="dbsl_info_board_menu_config"
+        action="dbsl_notice_admin_action"
+        sequence="30"/>
+
+    <menuitem
+        id="dbsl_info_board_menu_config_special_days"
+        name="Special Days"
+        parent="dbsl_info_board_menu_config"
+        action="dbsl_special_day_action"
+        sequence="40"/>
+
+    <menuitem
+        id="dbsl_info_board_menu_config_bookmarks"
+        name="My Bookmarks"
+        parent="dbsl_info_board_menu_config"
+        action="menu_bookmark_action_my_bookmarks"
+        sequence="50"/>
+</odoo>

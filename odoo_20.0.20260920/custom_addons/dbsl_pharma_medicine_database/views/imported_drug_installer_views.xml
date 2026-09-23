@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Imported Drug Installer Form View -->
+    <record id="view_imported_drug_installer_form" model="ir.ui.view">
+        <field name="name">imported.drug.installer.form</field>
+        <field name="model">imported.drug.installer</field>
+        <field name="arch" type="xml">
+            <form string="Install Imported Drug Database">
+                <header>
+                    <button name="action_install" string="🚀 Start Installation" type="object"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,installing,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <span invisible="state != 'draft'">
+                                🚢 Install Complete Imported Drug Database
+                            </span>
+                            <span invisible="state != 'installing'">
+                                ⚡ Installing Imported Drug Database...
+                            </span>
+                            <span invisible="state != 'done'">
+                                ✅ Installation Complete!
+                            </span>
+                            <span invisible="state != 'error'">
+                                ❌ Installation Error
+                            </span>
+                        </h1>
+                    </div>
+
+                    <div class="alert alert-info" role="alert" invisible="state != 'draft'">
+                        <strong>📋 Database Information:</strong><br/>
+                        • <strong>1,156+ Records</strong> of registered imported drugs in Bangladesh<br/>
+                        • Complete manufacturer and importer information<br/>
+                        • DAR registration numbers and validity dates<br/>
+                        • Automatic creation of missing manufacturers and importers<br/>
+                        • Data source: Official imported drug registry (2025)
+                    </div>
+
+                    <group name="installation_options" string="Installation Options" invisible="state != 'draft'">
+                        <field name="update_existing"/>
+                        <field name="create_missing_importers"/>
+                        <field name="create_missing_manufacturers"/>
+                    </group>
+
+                    <group name="progress" string="Installation Progress" invisible="state in ['draft']">
+                        <field name="total_records" readonly="1"/>
+                        <field name="processed_records" readonly="1"/>
+                        <field name="created_records" readonly="1"/>
+                        <field name="error_records" readonly="1"/>
+                        <field name="progress_percentage" widget="progressbar" readonly="1"/>
+                    </group>
+
+                    <group name="completion_actions" invisible="state != 'done'">
+                        <div class="alert alert-success" role="alert">
+                            <strong>🎉 Installation Completed Successfully!</strong><br/>
+                            Your imported drug database has been installed and is ready to use.
+                        </div>
+                        <button name="action_view_imported_drugs" string="📋 View Imported Drugs" type="object"
+                                class="btn-primary"/>
+                    </group>
+
+                    <group name="error_log" string="Error Log" invisible="not error_log">
+                        <field name="error_log" nolabel="1" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Imported Drug Installer Action -->
+    <record id="action_imported_drug_installer" model="ir.actions.act_window">
+        <field name="name">Install Imported Drug Database</field>
+        <field name="res_model">imported.drug.installer</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{}</field>
+    </record>
+</odoo>

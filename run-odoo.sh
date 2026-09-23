@@ -10,6 +10,7 @@
 #
 # Useful options:
 #   ./run-odoo.sh 5                 Run Odoo 19 Community
+#   ./run-odoo.sh 12                Run Odoo 20.0 Stable Enterprise
 #   ./run-odoo.sh 5 --reqs-only     Only install requirements for selected instance
 #   ./run-odoo.sh --all-reqs        Install requirements for all Odoo instances, then choose/run
 #   ./run-odoo.sh --all-reqs --reqs-only   Only install requirements for all instances and exit
@@ -25,7 +26,7 @@ set -uo pipefail
 BASE=/home/odoo-dbsl/Downloads/odoo
 PGBIN=/usr/lib/postgresql/18/bin
 PGDATA="$BASE/pgdata"
-PG_PORT=5432
+PG_PORT=5433
 
 REQ_MODE="selected"      # selected | all
 REQ_ONLY=0
@@ -42,7 +43,7 @@ WP_STARTED_BY_US=0
 usage() {
   cat <<USAGE
 Usage:
-  $0 [1-10|q] [--all-reqs] [--reqs-only] [--no-pip] [--no-wp]
+  $0 [1-12|q] [--all-reqs] [--reqs-only] [--no-pip] [--no-wp]
 
 Examples:
   $0 5
@@ -81,7 +82,7 @@ while [ $# -gt 0 ]; do
       usage
       exit 0
       ;;
-    q|[1-9]|10)
+    q|[1-9]|10|11|12)
       choice="$1"
       ;;
     *)
@@ -215,6 +216,8 @@ INSTANCES=(
   "8|Odoo 16 Community |odoo_16.0|odoo-16.0|odoo16ce|8069"
   "9|Odoo 20 Preview CE|odoo_19.5.20260831|odoo-19.5.post20260831|odoo195ce|8069"
   "10|Odoo 20 Preview EE|odoo_19.5+e.20260831|odoo-19.5+e.20260831|odoo195ee|8069"
+  "11|Odoo 20.0 Stable CE|odoo_20.0.20260920|odoo-20.0.post20260920|odoo200ce|8069"
+  "12|Odoo 20.0 Stable EE|odoo_20.0+e.20260920|odoo-20.0+e.20260920|odoo200ee|8069"
 )
 
 # ---- custom addon requirements helpers ----
@@ -460,7 +463,7 @@ select_instance() {
     done
     echo "   q) quit"
     echo
-    read -rp "Enter choice [1-10]: " choice
+    read -rp "Enter choice [1-12]: " choice
   fi
 
   [ "$choice" = "q" ] && { echo "Bye."; exit 0; }
@@ -472,7 +475,7 @@ select_instance() {
     [ "$choice" = "$num" ] && { sel="$row"; break; }
   done
   if [ -z "${sel:-}" ]; then
-    echo "Invalid choice: '$choice'. Pick 1-10." >&2
+    echo "Invalid choice: '$choice'. Pick 1-12." >&2
     exit 1
   fi
 }

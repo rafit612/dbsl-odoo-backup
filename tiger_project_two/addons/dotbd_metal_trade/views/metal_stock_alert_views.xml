@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_stock_alert_form" model="ir.ui.view">
+        <field name="name">metal.stock.alert.form</field>
+        <field name="model">metal.stock.alert</field>
+        <field name="arch" type="xml">
+            <form string="Low Stock Alert">
+                <header>
+                    <button name="action_check" type="object" string="Check Now" class="oe_highlight"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Mother coils at the factory"/></h1></div>
+                    <group>
+                        <group string="Watch">
+                            <field name="product_id"/>
+                            <field name="categ_id" invisible="product_id"/>
+                            <field name="count_uom_id" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Where">
+                            <field name="warehouse_id" options="{'no_create': True}"/>
+                            <field name="location_id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Minimum">
+                            <field name="min_weight"/>
+                            <field name="min_count"/>
+                        </group>
+                        <group string="Now">
+                            <field name="free_weight" decoration-danger="state == 'low'"/>
+                            <field name="free_count" decoration-danger="state == 'low'"/>
+                            <field name="last_alert"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="user_ids" widget="many2many_tags"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_stock_alert_list" model="ir.ui.view">
+        <field name="name">metal.stock.alert.list</field>
+        <field name="model">metal.stock.alert</field>
+        <field name="arch" type="xml">
+            <list string="Low Stock Alerts" decoration-danger="state == 'low'">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="warehouse_id" optional="show"/>
+                <field name="location_id" optional="show"/>
+                <field name="count_uom_id" optional="show"/>
+                <field name="min_weight"/>
+                <field name="free_weight"/>
+                <field name="min_count"/>
+                <field name="free_count"/>
+                <field name="user_ids" widget="many2many_tags" optional="show"/>
+                <field name="state" widget="badge" decoration-danger="state == 'low'" decoration-success="state == 'ok'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_stock_alert_search" model="ir.ui.view">
+        <field name="name">metal.stock.alert.search</field>
+        <field name="model">metal.stock.alert</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="warehouse_id"/>
+                <field name="location_id"/>
+                <filter name="low" string="Low" domain="[('state', '=', 'low')]"/>
+                <filter name="mine" string="Tells Me" domain="[('user_ids', 'in', uid)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_warehouse" string="Warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="group_location" string="Store / Factory" context="{'group_by': 'location_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_stock_alert" model="ir.actions.act_window">
+        <field name="name">Low Stock Alerts</field>
+        <field name="res_model">metal.stock.alert</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Set a minimum for a store or the factory</p>
+            <p>For example "fewer than 2 mother coils on the factory floor" or "less than 500 kg of 1.2 mm pieces in
+               the city store". The people you name are told once when free stock drops below it.</p>
+        </field>
+    </record>
+
+    <record id="ir_cron_metal_stock_alert" model="ir.cron">
+        <field name="name">Metal Trade: check low stock alerts</field>
+        <field name="model_id" ref="model_metal_stock_alert"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

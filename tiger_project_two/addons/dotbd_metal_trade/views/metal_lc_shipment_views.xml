@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_lc_shipment_form" model="ir.ui.view">
+        <field name="name">metal.lc.shipment.form</field>
+        <field name="model">metal.lc.shipment</field>
+        <field name="arch" type="xml">
+            <form string="LC Shipment">
+                <header>
+                    <button name="action_in_transit" type="object" string="In Transit" invisible="state != 'draft'"/>
+                    <button name="action_arrived" type="object" string="Arrived" invisible="state != 'in_transit'"/>
+                    <button name="action_received" type="object" string="Goods Received" invisible="state != 'arrived'"/>
+                    <button name="action_create_landed_cost" type="object" string="Add Costs" class="oe_highlight"
+                            invisible="state not in ('arrived', 'received')"
+                            help="A landed cost limited to this shipment's receipts."/>
+                    <button name="action_compute_shares" type="object" string="Spread the Cost"
+                            invisible="state in ('draft', 'closed')"
+                            help="Share the costs over the products by their value, as on the costing sheet."/>
+                    <button name="action_generate_landed_cost" type="object" string="Put Costs in the Goods"
+                            class="oe_highlight" invisible="state not in ('arrived', 'received')"
+                            help="Create one landed cost from the confirmed charges of this shipment."/>
+                    <button name="action_costed" type="object" string="Mark Costed" invisible="state != 'received'"/>
+                    <button name="action_close" type="object" string="Close" invisible="state != 'costed'"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_transit,arrived,received,costed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pickings" type="object" class="oe_stat_button" icon="fa-truck"
+                                invisible="not picking_count">
+                            <field name="picking_count" widget="statinfo" string="Receipts"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                        <h3><field name="code" readonly="1"/> of <field name="lc_id" readonly="1" class="oe_inline"/></h3>
+                    </div>
+                    <group>
+                        <group string="Shipment">
+                            <field name="supplier_invoice_ref"/>
+                            <field name="bl_number"/>
+                            <field name="bl_date"/>
+                            <field name="vessel"/>
+                            <field name="container_ref"/>
+                            <field name="partner_id" readonly="1"/>
+                        </group>
+                        <group string="Dates and Value">
+                            <field name="etd"/>
+                            <field name="eta"/>
+                            <field name="arrival_date"/>
+                            <label for="amount"/>
+                            <div class="o_row">
+                                <field name="amount" class="oe_inline"/>
+                                <field name="currency_id" class="oe_inline" groups="base.group_multi_currency"/>
+                                <span class="ms-2">×</span>
+                                <field name="exchange_rate" class="oe_inline"/>
+                                <span class="ms-2">=</span>
+                                <field name="amount_company" class="oe_inline"/>
+                            </div>
+                            <field name="be_number"/>
+                            <field name="be_date"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="company_currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Products &amp; Cost Sharing" name="lines">
+                            <div class="text-muted mb-2">
+                                Each product carries the costs in proportion to its own value, exactly like the costing
+                                sheet: share = product value ÷ shipment value.
+                            </div>
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="product_code" optional="show"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id" string=""/>
+                                    <field name="count_uom_id" optional="hide" options="{'no_create': True}"/>
+                                    <field name="count_qty" optional="hide"/>
+                                    <field name="price_unit"/>
+                                    <field name="amount_fc" sum="Amount"/>
+                                    <field name="amount_company" sum="Amount (Company)" optional="show"/>
+                                    <field name="value_share" widget="percentage" readonly="1" optional="show"/>
+                                    <field name="allocated_cost" sum="Allocated" readonly="1"/>
+                                    <field name="total_cost" sum="Total" readonly="1" optional="show"/>
+                                    <field name="landed_unit_cost" readonly="1"/>
+                                    <field name="purchase_line_id" column_invisible="True"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="company_currency_id" column_invisible="True"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="invoice_value"/>
+                                <field name="direct_cost_total"/>
+                                <field name="received_qty"/>
+                                <field name="received_count_text"/>
+                                <field name="receipt_value"/>
+                                <field name="value_variance" decoration-danger="value_variance != 0"/>
+                                <field name="cost_per_kg"/>
+                            </group>
+                        </page>
+                        <page string="Costs of this Shipment" name="cost_lines">
+                            <field name="cost_line_ids" context="{'default_lc_id': lc_id, 'default_shipment_id': id}">
+                                <list editable="bottom" decoration-success="state == 'capitalized'"
+                                      decoration-muted="state == 'cancel'">
+                                    <field name="date"/>
+                                    <field name="cost_type_id" options="{'no_create': True}"/>
+                                    <field name="name"/>
+                                    <field name="partner_id" optional="show"/>
+                                    <field name="payment_mode" optional="hide"/>
+                                    <field name="amount_fc" sum="Amount"/>
+                                    <field name="currency_id" groups="base.group_multi_currency"/>
+                                    <field name="rate" optional="hide" groups="base.group_multi_currency"/>
+                                    <field name="amount" sum="Total" optional="show"/>
+                                    <field name="capitalize"/>
+                                    <field name="provisional" optional="show"/>
+                                    <field name="state" widget="badge"/>
+                                    <button name="action_confirm" type="object" icon="fa-check" title="Confirm"
+                                            invisible="state != 'draft'"/>
+                                    <field name="lc_id" column_invisible="True"/>
+                                    <field name="company_currency_id" column_invisible="True"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="cost_committed"/>
+                                <field name="cost_capitalized"/>
+                                <field name="cost_pending" decoration-warning="cost_pending != 0"/>
+                            </group>
+                        </page>
+                        <page string="Profit" name="profit">
+                            <div class="text-muted mb-2">Live figures for this arrival, also while the LC is still open.</div>
+                            <group>
+                                <group>
+                                    <field name="sold_qty"/>
+                                    <field name="revenue"/>
+                                    <field name="cogs"/>
+                                    <field name="gross_profit"/>
+                                    <field name="margin_pct"/>
+                                </group>
+                                <group>
+                                    <field name="remaining_qty"/>
+                                    <field name="remaining_value"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Receipts" name="pickings">
+                            <field name="picking_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="scheduled_date"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Costs" name="costs">
+                            <field name="landed_cost_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Lots" name="lots">
+                            <field name="lot_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="product_qty"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_shipment_list" model="ir.ui.view">
+        <field name="name">metal.lc.shipment.list</field>
+        <field name="model">metal.lc.shipment</field>
+        <field name="arch" type="xml">
+            <list string="Shipments">
+                <field name="name"/>
+                <field name="code" optional="show"/>
+                <field name="lc_id"/>
+                <field name="bl_number" optional="show"/>
+                <field name="bl_date"/>
+                <field name="arrival_date" optional="show"/>
+                <field name="amount_company" sum="Goods Value"/>
+                <field name="direct_cost_total" sum="Costs" optional="show"/>
+                <field name="received_qty" sum="Received"/>
+                <field name="cost_per_kg" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state in ('costed', 'closed')"/>
+                <field name="company_currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_shipment_search" model="ir.ui.view">
+        <field name="name">metal.lc.shipment.search</field>
+        <field name="model">metal.lc.shipment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="lc_id"/>
+                <field name="bl_number"/>
+                <field name="partner_id"/>
+                <filter name="open" string="Not Costed Yet" domain="[('state', 'not in', ('costed', 'closed'))]"/>
+                <filter name="costed" string="Costed" domain="[('state', '=', 'costed')]"/>
+                <separator/>
+                <filter name="bl_date" string="B/L Date" date="bl_date"/>
+                <group>
+                    <filter name="group_lc" string="Letter of Credit" context="{'group_by': 'lc_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_lc_shipment" model="ir.actions.act_window">
+        <field name="name">Shipments</field>
+        <field name="res_model">metal.lc.shipment</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record a shipment of an LC</p>
+            <p>One Letter of Credit usually arrives in several shipments. Each one keeps its own bill of lading,
+               its own receipts and its own costs, so the duty of one container never lands on another.</p>
+        </field>
+    </record>
+</odoo>

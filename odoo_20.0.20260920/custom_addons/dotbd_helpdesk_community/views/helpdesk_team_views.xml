@@ -1,0 +1,440 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Team List View -->
+    <record id="view_helpdesk_team_tree" model="ir.ui.view">
+        <field name="name">helpdesk.team.list</field>
+        <field name="model">helpdesk.team</field>
+        <field name="arch" type="xml">
+            <list string="Helpdesk Teams" multi_edit="1" sample="1">
+                <field name="name" class="field_name" string="Name"/>
+                <field name="alias_name" string="Email Alias" widget="email" readonly="1"/>
+                <field name="team_leader_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="open_ticket_count" string="Open Tickets" optional="show"/>
+                <field name="active" widget="boolean_toggle" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Team Form View (settings-style like Enterprise) -->
+    <record id="view_helpdesk_team_form" model="ir.ui.view">
+        <field name="name">helpdesk.team.form</field>
+        <field name="model">helpdesk.team</field>
+        <field name="arch" type="xml">
+            <form string="Helpdesk Team" class="oe_form_configuration">
+                <sheet>
+                    <div class="oe_button_box" name="button_box" groups="base.group_user">
+                        <button name="action_view_tickets" type="object"
+                                icon="support" class="oe_stat_button">
+                            <field name="open_ticket_count" string="Tickets" widget="statinfo"/>
+                        </button>
+                        <field name="rating_count" invisible="1"/>
+                        <button name="action_open_rating" type="object"
+                                class="oe_stat_button" icon=""
+                                invisible="not use_rating or not rating_count">
+                            <i class="oi oi-fw o_button_icon text-success" data-icon="sentiment_satisfied"
+                               invisible="rating_percentage_satisfaction &lt; 66"
+                               title="Happy"/>
+                            <i class="oi oi-fw o_button_icon text-warning" data-icon="sentiment_neutral"
+                               invisible="rating_percentage_satisfaction &lt; 33 or rating_percentage_satisfaction &gt;= 66"
+                               title="Neutral"/>
+                            <i class="oi oi-fw o_button_icon text-danger" data-icon="sentiment_dissatisfied"
+                               invisible="rating_percentage_satisfaction &gt;= 33"
+                               title="Unhappy"/>
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="rating_percentage_satisfaction" nolabel="1"/>%
+                                </span>
+                                <span class="o_stat_text">Avg. Rating</span>
+                            </div>
+                        </button>
+                        <button name="action_view_sla_policy" type="object"
+                                icon="event_available" class="oe_stat_button"
+                                invisible="not use_sla">
+                            <field name="sla_policy_count" string="SLA Policies" widget="statinfo"/>
+                        </button>
+                        <button name="action_go_to_website" type="object"
+                                icon="public" class="oe_stat_button"
+                                invisible="not use_website_helpdesk_form">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Go to</span>
+                                <span class="o_stat_text">Website</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <field name="active" invisible="1"/>
+
+                    <div class="oe_title" id="title">
+                        <label for="name" string="Name"/>
+                        <h1 id="name">
+                            <field name="name" options="{'line_breaks': False}" widget="text"
+                                   placeholder="e.g. Customer Care"/>
+                        </h1>
+                    </div>
+
+                    <field name="description" placeholder="Describe your team to colleagues and customers..."/>
+
+                    <h2>Visibility &amp; Assignment</h2>
+                    <div class="row mt16 o_settings_container" id="productivity">
+                        <setting help="People to whom this team and its tickets will be visible">
+                            <field name="privacy_visibility" class="mt16 o_light_label" widget="radio"/>
+                            <div>
+                                <span class="text-muted o_row ps-1">
+                                    <i class="oi" data-icon="lightbulb"/>
+                                    <span class="ms-2">Grant portal users access to your helpdesk team
+                                    or tickets by adding them as followers. Customers automatically
+                                    get access to their tickets in their portal.</span>
+                                </span>
+                            </div>
+                        </setting>
+                        <div class="col-lg-6">
+                            <setting class="col-lg-12">
+                                <label for="message_partner_ids"/>
+                                <div class="text-muted">
+                                    Receive notifications whenever tickets are created, rated or discussed on in this team
+                                </div>
+                                <div class="mt16">
+                                    <span><b>Followers </b></span>
+                                    <field name="message_partner_ids" string="Follow All Team's Tickets"
+                                           widget="many2many_tags_email"/>
+                                </div>
+                            </setting>
+                            <setting class="col-lg-12"
+                                     help="Automate the assignment of new tickets to the right people, and make sure all tickets are being handled">
+                                <field name="auto_assign_enabled" string="Automatic Assignment"/>
+                                <div name="auto_assignment_settings" invisible="not auto_assign_enabled" class="mt16">
+                                    <field name="default_assignment_algorithm"
+                                           class="o_light_label w-100" widget="radio"/>
+                                    <div class="mt16 d-flex">
+                                        <label for="member_ids"/>
+                                        <field name="member_ids" widget="many2many_avatar_user"
+                                               class="ms-3"/>
+                                    </div>
+                                </div>
+                                <div invisible="auto_assign_enabled" class="mt16 d-flex">
+                                    <label for="member_ids"/>
+                                    <field name="member_ids" widget="many2many_avatar_user" class="ms-3"/>
+                                </div>
+                            </setting>
+                        </div>
+                    </div>
+
+                    <h2>Channels</h2>
+                    <div class="row mt16 o_settings_container" id="channels">
+                        <setting id="alias_channels" help="Create tickets by sending an email to an alias">
+                            <field name="use_alias" string="Email Alias"/>
+                            <div invisible="not use_alias" class="mt16">
+                                <div dir="ltr">
+                                    <strong>Alias </strong>
+                                    <field name="alias_name" placeholder="e.g. support" class="oe_inline w-25"/>
+                                    <span invisible="not alias_domain_id"> @ </span>
+                                    <field name="alias_domain_id" class="oe_inline"
+                                           placeholder="e.g. mycompany.com"
+                                           options="{'no_create': True, 'no_open': True}"/>
+                                    <br/>
+                                    <label for="alias_contact"/>
+                                    <field name="alias_contact" string="Accept Emails From"/>
+                                </div>
+                                <p class="text-muted o_row ps-1" invisible="not alias_email">
+                                    <i class="oi" data-icon="lightbulb" role="img"/>
+                                    <span class="ms-2">Emails sent to
+                                        <strong><field name="alias_email" class="oe_inline" readonly="1"/></strong>
+                                        create tickets in this team.</span>
+                                </p>
+                            </div>
+                        </setting>
+                        <setting help="Get in touch with your website visitors, and engage them with scripted chatbot conversations. Create and search tickets from your conversations.">
+                            <field name="use_website_helpdesk_livechat" string="Live Chat"/>
+                            <div invisible="not use_website_helpdesk_livechat">
+                                <div class="mt16">
+                                    <label for="livechat_channel_id" string="Channel"/>
+                                    <field name="livechat_channel_id" class="ms-2 oe_inline"
+                                           options="{'no_create': True}"/>
+                                </div>
+                                <p class="text-muted o_row ps-1 mt8">
+                                    <i class="oi" data-icon="lightbulb"/>
+                                    <span class="ms-2">
+                                        Type <b>/ticket</b> to create tickets<br/>
+                                        Type <b>/search_tickets</b> to find tickets
+                                    </span>
+                                </p>
+                            </div>
+                        </setting>
+                        <setting help="Team leader responsible for this team">
+                            <label for="team_leader_id"/>
+                            <div class="mt16">
+                                <field name="team_leader_id" widget="many2one_avatar_user"
+                                       options="{'no_open': True}"/>
+                            </div>
+                        </setting>
+                    </div>
+
+                    <h2>Help Center</h2>
+                    <div class="row mt16 o_settings_container" id="help_center">
+                        <setting help="Get tickets through an online form">
+                            <field name="use_website_helpdesk_form" string="Website Form"/>
+                            <div invisible="not use_website_helpdesk_form">
+                                <div class="mt16">
+                                    <label for="website_id"/>
+                                    <field name="website_id" class="ms-2 oe_inline"
+                                           options="{'no_create': True, 'no_open': True}"/>
+                                </div>
+                                <p class="text-muted o_row ps-1 mt8">
+                                    <i class="oi" data-icon="lightbulb"/>
+                                    <span class="ms-2">Add a form to any website page with the
+                                    form builder and set its action to
+                                    <strong>Create a Ticket</strong>. Submissions become
+                                    tickets automatically.</span>
+                                </p>
+                            </div>
+                        </setting>
+                    </div>
+
+                    <h2>Performance</h2>
+                    <div class="row mt16 o_settings_container">
+                        <setting id="sla" help="Make sure tickets are handled on time">
+                            <field name="use_sla" string="SLA Policies"/>
+                            <div class="mt16" invisible="not use_sla">
+                                <label for="resource_calendar_id" string="Working Hours"/>
+                                <field name="resource_calendar_id" options="{'no_create': True}"/>
+                            </div>
+                        </setting>
+                        <setting id="rating" help="Track customer satisfaction on tickets">
+                            <field name="use_rating" string="Customer Ratings"/>
+                            <div invisible="not use_rating">
+                                <p class="text-muted o_row ps-1">
+                                    <i class="oi" data-icon="lightbulb"/>
+                                    <span class="ms-2">A rating request is automatically sent by email
+                                    to the customer when their ticket is marked as resolved.</span>
+                                </p>
+                            </div>
+                        </setting>
+                    </div>
+
+                    <h2>Track &amp; Bill Time</h2>
+                    <div class="row mt16 o_settings_container" id="track_bill_time">
+                        <setting id="timesheet" help="Track the time spent on tickets">
+                            <field name="use_helpdesk_timesheet" string="Timesheets"/>
+                            <div class="mt16" invisible="not use_helpdesk_timesheet">
+                                <label for="project_id"/>
+                                <field name="project_id" class="ms-2 oe_inline"
+                                       options="{'no_create': True}"/>
+                            </div>
+                        </setting>
+                    </div>
+
+                    <h2>Self-Service</h2>
+                    <div class="row mt16 o_settings_container" id="self_service">
+                        <setting help="Allow your customers to close their own tickets">
+                            <field name="allow_portal_ticket_closing" string="Closure by Customers"/>
+                        </setting>
+                        <setting help="Close inactive tickets automatically">
+                            <field name="auto_close_ticket" string="Automatic Closing"/>
+                            <div class="content-group" invisible="not auto_close_ticket">
+                                <div class="mt16">
+                                    <label for="to_stage_id" string="Move to Stage"/>
+                                    <field name="to_stage_id" class="ms-2 oe_inline"
+                                           required="auto_close_ticket"/>
+                                </div>
+                                <div class="mt8">
+                                    <strong>After</strong>
+                                    <field name="auto_close_day" class="mx-2 oe_inline text-center"
+                                           required="auto_close_ticket"/>
+                                    <span>days of inactivity</span>
+                                </div>
+                                <div class="mt8">
+                                    <label for="from_stage_ids" string="In Stages"/>
+                                    <field name="from_stage_ids" widget="many2many_tags" class="ms-2"/>
+                                </div>
+                            </div>
+                        </setting>
+                    </div>
+
+                    <h2>After-Sales</h2>
+                    <div class="row mt16 o_settings_container" id="after_sales">
+                        <setting help="Grant discounts, free products or free shipping">
+                            <field name="use_coupons" string="Coupons"/>
+                        </setting>
+                        <setting help="Reimburse customers with a voucher code for future purchases">
+                            <field name="use_giftcards" string="Gift Cards"/>
+                        </setting>
+                        <setting help="Send broken products for repair">
+                            <field name="use_product_repairs" string="Repairs"/>
+                        </setting>
+                    </div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Team Search View -->
+    <record id="view_helpdesk_team_search" model="ir.ui.view">
+        <field name="name">helpdesk.team.search</field>
+        <field name="model">helpdesk.team</field>
+        <field name="arch" type="xml">
+            <search string="Helpdesk Teams">
+                <field name="name"/>
+                <separator/>
+                <filter string="Archived" domain="[('active', '=', False)]" name="archived"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Team Kanban Dashboard View -->
+    <record id="view_helpdesk_team_kanban" model="ir.ui.view">
+        <field name="name">helpdesk.team.dashboard</field>
+        <field name="model">helpdesk.team</field>
+        <field name="priority">200</field>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color" group_create="0" create="0" sample="1"
+                    js_class="helpdesk_team_kanban_view"
+                    action="action_view_tickets" type="object">
+                <field name="alias_name"/>
+                <field name="rating_count"/>
+                <field name="rating_percentage_satisfaction"/>
+                <field name="open_ticket_count"/>
+                <field name="active"/>
+                <templates>
+                    <t t-name="menu">
+                        <div class="container">
+                            <div class="row">
+                                <div class="col-6">
+                                    <h5 role="menuitem" class="o_kanban_card_manage_title">
+                                        <span>View</span>
+                                    </h5>
+                                    <div role="menuitem">
+                                        <a name="action_view_tickets" type="object">Tickets</a>
+                                    </div>
+                                </div>
+                                <div class="col-auto">
+                                    <h5 role="menuitem" class="o_kanban_card_manage_title">
+                                        <span>Reporting</span>
+                                    </h5>
+                                    <div role="menuitem" class="text-nowrap">
+                                        <a name="%(dotbd_helpdesk_community.action_helpdesk_ticket_analysis)d"
+                                           type="action" context="{'search_default_team': 1}">Tickets Analysis</a>
+                                    </div>
+                                    <div role="menuitem" class="text-nowrap">
+                                        <a name="%(dotbd_helpdesk_community.action_helpdesk_sla_status_analysis)d"
+                                           type="action" context="{'search_default_team': 1}">SLA Status Analysis</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div t-if="widget.editable" class="o_kanban_card_manage_settings row">
+                                <div role="menuitem" aria-haspopup="true" class="col-8">
+                                    <field name="color" widget="kanban_color_picker"/>
+                                </div>
+                                <div role="menuitem" class="col-4">
+                                    <a class="dropdown-item" role="menuitem" type="open">Settings</a>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-name="card" class="px-3">
+                        <field name="display_name" class="fw-bold fs-4"/>
+                        <small t-if="record.alias_name.value" class="ms-2">
+                            <i class="oi" data-icon="mail" title="Email alias" role="img"
+                               aria-label="Email alias"/>&#160;
+                            <field name="alias_name"/>
+                        </small>
+                        <div class="row mt-3" t-if="!selection_mode">
+                            <div class="col-4">
+                                <button class="btn btn-primary o_helpdesk_ticket_btn"
+                                        name="action_view_tickets" type="object">Tickets</button>
+                            </div>
+                            <div class="col-8">
+                                <a name="action_view_tickets" type="object"
+                                   title="Number of tickets closed in the past 7 days."
+                                   class="justify-content-between flex-nowrap d-inline-flex w-100 mb4">
+                                    <span>Tickets Closed</span>
+                                    <field name="ticket_closed" class="ms-3 text-nowrap"/>
+                                </a>
+                                <a name="action_open_rating" type="object"
+                                   t-if="record.rating_count.raw_value > 0"
+                                   title="Average rating"
+                                   class="justify-content-between flex-nowrap d-inline-flex w-100 mb4">
+                                    <span>Average Rating</span>
+                                    <span class="d-flex ms-3 text-nowrap">
+                                        <strong class="oi oi-fw mt4 text-success fw-bolder" data-icon="sentiment_satisfied"
+                                                t-if="record.rating_percentage_satisfaction.raw_value >= 66"
+                                                title="Happy" role="img" aria-label="Happy face"/>
+                                        <strong class="oi oi-fw mt4 text-warning fw-bolder" data-icon="sentiment_neutral"
+                                                t-elif="record.rating_percentage_satisfaction.raw_value >= 33"
+                                                title="Neutral" role="img" aria-label="Neutral face"/>
+                                        <strong class="oi oi-fw mt4 text-danger fw-bolder" data-icon="sentiment_dissatisfied"
+                                                t-else="" title="Unhappy" role="img"
+                                                aria-label="Unhappy face"/>
+                                        <field name="rating_percentage_satisfaction"
+                                               nolabel="1" class="me-1"/>%
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="row pt-5 mt-auto">
+                            <a name="action_view_tickets" type="object"
+                               class="d-flex flex-column align-items-center col">
+                                <field name="open_ticket_count" class="fw-bold"/>
+                                <span class="text-muted text-nowrap">Open</span>
+                            </a>
+                            <a name="action_view_tickets" type="object"
+                               class="d-flex flex-column align-items-center col border-start">
+                                <field name="unassigned_tickets" class="fw-bold"/>
+                                <span class="text-muted text-nowrap">Unassigned</span>
+                            </a>
+                            <a name="action_view_tickets" type="object"
+                               class="d-flex flex-column align-items-center col border-start">
+                                <field name="urgent_ticket" class="fw-bold"/>
+                                <span class="text-muted text-nowrap">Urgent</span>
+                            </a>
+                            <a name="action_view_tickets" type="object"
+                               class="d-flex flex-column align-items-center col border-start"
+                               title="Number of open tickets with at least one SLA failed.">
+                                <field name="sla_failed" class="fw-bold"/>
+                                <span class="text-muted text-nowrap">Failed</span>
+                            </a>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Team Action (config) -->
+    <record id="action_helpdesk_team" model="ir.actions.act_window">
+        <field name="name">Helpdesk Teams</field>
+        <field name="res_model">helpdesk.team</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_helpdesk_team_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No teams found. Let's create one!</p>
+            <p>Create teams to organize your tickets by expertise or region.</p>
+        </field>
+    </record>
+
+    <!-- Overview Dashboard Action -->
+    <record id="action_helpdesk_overview" model="ir.actions.act_window">
+        <field name="name">Overview</field>
+        <field name="res_model">helpdesk.team</field>
+        <field name="view_mode">kanban,form</field>
+        <field name="view_id" ref="view_helpdesk_team_kanban"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No teams found</p>
+            <p>Create teams to start managing helpdesk tickets.</p>
+        </field>
+    </record>
+
+    <!-- Customer Ratings Action -->
+    <record id="action_helpdesk_customer_ratings" model="ir.actions.act_window">
+        <field name="name">Customer Ratings</field>
+        <field name="res_model">rating.rating</field>
+        <field name="view_mode">list,form,graph</field>
+        <field name="domain">[('res_model', '=', 'helpdesk.ticket')]</field>
+        <field name="context">{}</field>
+    </record>
+
+</odoo>

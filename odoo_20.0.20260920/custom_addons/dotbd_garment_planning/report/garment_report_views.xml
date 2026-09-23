@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- RPT-1 Garment Production Planning -->
+    <record id="garment_plan_line_view_list_report" model="ir.ui.view">
+        <field name="name">garment.plan.line.list.report</field>
+        <field name="model">garment.plan.line</field>
+        <field name="arch" type="xml">
+            <list string="Production Planning" create="false" edit="false">
+                <field name="plan_id"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="colour_value_id"/>
+                <field name="size_value_id"/>
+                <field name="qty_pcs" sum="Total"/>
+                <field name="qty_dozen" sum="Total" optional="show"/>
+                <field name="current_stage" widget="badge"/>
+                <field name="production_id" optional="show"/>
+                <field name="qty_cut" sum="Total" optional="show"/>
+                <field name="qty_produced" sum="Total"/>
+                <field name="qty_delivered" sum="Total"/>
+                <field name="planned_completion_date"/>
+                <field name="actual_completion_date" optional="show"/>
+                <field name="delay_days"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_plan_line_view_pivot" model="ir.ui.view">
+        <field name="name">garment.plan.line.pivot</field>
+        <field name="model">garment.plan.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Production Planning">
+                <field name="partner_id" type="row"/>
+                <field name="current_stage" type="col"/>
+                <field name="qty_pcs" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="garment_plan_line_view_search" model="ir.ui.view">
+        <field name="name">garment.plan.line.search</field>
+        <field name="model">garment.plan.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plan_id"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="colour_value_id"/>
+                <field name="size_value_id"/>
+                <filter name="running" string="Running Plans" domain="[('plan_state', '=', 'running')]"/>
+                <group>
+                    <filter name="group_stage" string="Current Stage" context="{'group_by': 'current_stage'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_colour" string="Colour" context="{'group_by': 'colour_value_id'}"/>
+                    <filter name="group_size" string="Size" context="{'group_by': 'size_value_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garment_production_planning" model="ir.actions.act_window">
+        <field name="name">Production Planning</field>
+        <field name="res_model">garment.plan.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="view_id" ref="garment_plan_line_view_list_report"/>
+        <field name="context">{'search_default_running': 1}</field>
+    </record>
+
+    <!-- Yarn Procurement -->
+    <record id="purchase_order_line_view_list_yarn" model="ir.ui.view">
+        <field name="name">purchase.order.line.list.garment.yarn</field>
+        <field name="model">purchase.order.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Yarn Procurement" create="false" edit="false">
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="garment_plan_id"/>
+                <field name="product_id"/>
+                <field name="date_order" string="PO Date"/>
+                <field name="product_qty" string="Ordered" sum="Total"/>
+                <field name="uom_id" string="Unit"/>
+                <field name="qty_received" sum="Total"/>
+                <field name="garment_qty_balance"/>
+                <field name="price_subtotal" sum="Total" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="date_planned" string="Required Date"/>
+                <field name="garment_procurement_deadline"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_garment_yarn_procurement" model="ir.actions.act_window">
+        <field name="name">Yarn Procurement</field>
+        <field name="res_model">purchase.order.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="view_id" ref="purchase_order_line_view_list_yarn"/>
+        <field name="domain">[('garment_yarn_line_id', '!=', False)]</field>
+    </record>
+
+    <!-- DYE-08 Dye-mill vendor analysis -->
+    <record id="garment_dye_mill_report_view_pivot" model="ir.ui.view">
+        <field name="name">garment.dye.mill.report.pivot</field>
+        <field name="model">garment.dye.mill.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Dye-Mill Vendor Analysis">
+                <field name="dye_mill_id" type="row"/>
+                <field name="order_count" type="measure"/>
+                <field name="sent_kg" type="measure"/>
+                <field name="ordered_kg" type="measure"/>
+                <field name="received_kg" type="measure"/>
+                <field name="rejected_kg" type="measure"/>
+                <field name="wastage_kg" type="measure"/>
+                <field name="pending_kg" type="measure"/>
+                <field name="completion_days" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="garment_dye_mill_report_view_list" model="ir.ui.view">
+        <field name="name">garment.dye.mill.report.list</field>
+        <field name="model">garment.dye.mill.report</field>
+        <field name="arch" type="xml">
+            <list string="Dye-Mill Vendor Analysis">
+                <field name="dye_mill_id"/>
+                <field name="purchase_id"/>
+                <field name="plan_id"/>
+                <field name="colour_value_id"/>
+                <field name="product_id"/>
+                <field name="date_order"/>
+                <field name="date_received"/>
+                <field name="sent_kg" sum="Total"/>
+                <field name="ordered_kg" sum="Total"/>
+                <field name="received_kg" sum="Total"/>
+                <field name="rejected_kg" sum="Total"/>
+                <field name="wastage_kg" sum="Total"/>
+                <field name="pending_kg" sum="Total"/>
+                <field name="completion_days" avg="Average"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_dye_mill_report_view_search" model="ir.ui.view">
+        <field name="name">garment.dye.mill.report.search</field>
+        <field name="model">garment.dye.mill.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="dye_mill_id"/>
+                <field name="plan_id"/>
+                <field name="colour_value_id"/>
+                <filter name="pending" string="Pending" domain="[('pending_kg', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_mill" string="Dye Mill" context="{'group_by': 'dye_mill_id'}"/>
+                    <filter name="group_month" string="Order Month" context="{'group_by': 'date_order:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garment_dye_mill_report" model="ir.actions.act_window">
+        <field name="name">Dye-Mill Vendors</field>
+        <field name="res_model">garment.dye.mill.report</field>
+        <field name="view_mode">pivot,list</field>
+    </record>
+
+    <!-- RPT-3 Fabric Planning -->
+    <record id="action_garment_fabric_planning_report" model="ir.actions.act_window">
+        <field name="name">Fabric Planning</field>
+        <field name="res_model">garment.fabric.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="garment_fabric_plan_view_list"/>
+        <field name="context">{'create': False}</field>
+    </record>
+</odoo>

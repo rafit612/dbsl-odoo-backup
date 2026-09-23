@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Product: forms (Mother Coil / Coil / Piece) and a Coils & Pieces smart button -->
+    <record id="product_template_form_view_metal" model="ir.ui.view">
+        <field name="name">product.template.form.metal.trade</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_mt_view_form_stock" type="object" class="oe_stat_button" icon="inventory_2"
+                        invisible="not mt_form_ids or not id">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="mt_stock_forms_text"/></span>
+                        <span class="o_stat_text">Coils &amp; Pieces</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='general_information']/group" position="after">
+                <group name="mt_forms" string="Coil / Piece Forms" invisible="type != 'consu'">
+                    <div class="text-muted" colspan="2">
+                        How this product is stocked and sold besides its weight, e.g. Mother Coil 1000, Coil 82.5, Piece 5.
+                        The weight only pre-fills documents; the real weight is always typed.
+                    </div>
+                    <field name="mt_form_ids" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="count_uom_id" options="{'no_create': True}"/>
+                            <field name="weight"/>
+                        </list>
+                    </field>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inventory > Reporting > Stock: coils / pieces next to the kg columns -->
+    <record id="product_product_stock_tree_metal" model="ir.ui.view">
+        <field name="name">product.product.stock.list.metal.trade</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="stock.product_product_stock_tree"/>
+        <field name="arch" type="xml">
+            <field name="virtual_available" position="after">
+                <field name="mt_stock_on_hand_text" optional="show"/>
+                <field name="mt_stock_free_text" optional="hide"/>
+                <field name="mt_stock_incoming_text" optional="hide"/>
+                <field name="mt_stock_outgoing_text" optional="hide"/>
+                <field name="mt_stock_forecast_text" optional="hide"/>
+                <field name="mt_loose_weight" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_production_lot_form_metal" model="ir.ui.view">
+        <field name="name">stock.lot.form.metal.trade</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <field name="ref" position="after">
+                <field name="mt_lc_id"/>
+                <field name="mt_count_text"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_production_lot_tree_metal" model="ir.ui.view">
+        <field name="name">stock.lot.list.metal.trade</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_tree"/>
+        <field name="arch" type="xml">
+            <field name="ref" position="after">
+                <field name="mt_lc_id" optional="show"/>
+                <field name="mt_count_text" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Inventory > Reporting > Locations -->
+    <record id="view_stock_quant_tree_editable_metal" model="ir.ui.view">
+        <field name="name">stock.quant.list.editable.metal.trade</field>
+        <field name="model">stock.quant</field>
+        <field name="inherit_id" ref="stock.view_stock_quant_tree_editable"/>
+        <field name="arch" type="xml">
+            <field name="inventory_quantity_auto_apply" position="after">
+                <field name="mt_count_text" optional="show"/>
+                <field name="mt_lc_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_stock_landed_cost_form_metal" model="ir.ui.view">
+        <field name="name">stock.landed.cost.form.metal.trade</field>
+        <field name="model">stock.landed.cost</field>
+        <field name="inherit_id" ref="stock_landed_costs.view_stock_landed_cost_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date']" position="after">
+                <field name="mt_lc_id" readonly="state == 'done'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

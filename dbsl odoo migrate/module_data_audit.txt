@@ -1,0 +1,30 @@
+MODULE                                  OWN ROWS  TABLES  BIGGEST OWN TABLES
+----------------------------------------------------------------------------------------------------------------
+dotbd_hr_zk_attendance_suite               20084      42  zk.machine.attendance=12052, biometric.device.log=7355, dotbd.payslip.line=369
+employee_log_module_odoo_18                 2583       9  employee.log.process.snapshot=1540, employee.log.app.usage=692, employee.log.web.visit=336
+odoo_messenger_api                           583      11  messenger.ai.usage.log=460, messenger.security.event=59, messenger.ai.conversation=31
+document_management                          493       5  document.document=472, document.centralize.rule=18, document.tag=3
+dbsl_pharma_product_proposal                 426       8  pharma.country.standard=216, pharma.proposal.approval.history=105, pharma.proposal.stage=40
+mutho_sms_odoo                               409       3  mutho.sms.log=408, mutho.sms.service=1
+uptime_monitor                               281       7  uptime.monitor.status.log=256, uptime.monitor=25
+dbsl_info_board                              159       6  dbsl.lunch.vote=119, dbsl.ramadan.schedule=30, menu.bookmark=4
+odoo_chess                                   109       5  chess.move=61, chess.odoo.fact=41, chess.game=4
+auto_database_backup                          29       4  db.backup.history=24, db.backup.configure=5
+accounting_pdf_reports                        26      13  account.account.type=18, account.financial.report=8
+om_hr_payroll                                 22      12  hr.salary.rule.category=12, hr.salary.rule=8, hr.payroll.structure=1
+dotbd_kormi_hr                                21       6  kormi.notification=17, kormi.audit.log=3, kormi.config=1
+dbsl_birthday                                 20       2  birthday.notification.log=20
+qa_bug_tracker                                17       6  qa.bug.stage=9, qa.bug.report=5, qa.test.execution=1
+om_hr_payroll_account                          8       4  hr.salary.rule=8
+employee_purchase_requisition                  8       2  requisition.order=6, employee.purchase.requisition=2
+dbsl_payment_bkash                             4      14  bkash.refund=3, bkash.transaction.search=1
+om_account_followup                            4       4  followup.line=3, followup.followup=1
+om_account_budget                              0       3  (no own data)
+odoo-biometric-attendance                      0       1  (no own data)
+odoo_database_restore_manager                  0       2  (no own data)
+om_account_daily_reports                       0       3  (no own data)
+om_account_asset                               0       5  (no own data)
+chat_quick_reply                               0       0  (no own tables - pure extension)
+om_fiscal_year                                 0       2  (no own data)
+om_account_accountant                          0       0  (no own tables - pure extension)
+om_recurring_payments                          0       3  (no own data)

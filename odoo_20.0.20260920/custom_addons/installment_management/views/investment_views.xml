@@ -1,0 +1,912 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ===================== INVESTMENT TIER ===================== -->
+    <record id="view_investment_tier_list" model="ir.ui.view">
+        <field name="name">investment.tier.list</field>
+        <field name="model">investment.tier</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="min_amount"/>
+                <field name="max_amount"/>
+                <field name="default_royalty_percent"/>
+                <field name="min_duration_years"/>
+                <field name="designation_level_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_investment_tier_form" model="ir.ui.view">
+        <field name="name">investment.tier.form</field>
+        <field name="model">investment.tier</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_investments" type="object" class="oe_stat_button" icon="format_list_bulleted" invisible="investment_count == 0">
+                            <field name="investment_count" widget="statinfo" string="Investments"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Tier Name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                            <field name="designation_level_id"/>
+                        </group>
+                        <group>
+                            <field name="min_amount"/>
+                            <field name="max_amount"/>
+                            <field name="default_royalty_percent"/>
+                            <field name="min_duration_years"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_investment_tier" model="ir.actions.act_window">
+        <field name="name">Investment Tiers</field>
+        <field name="res_model">investment.tier</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ===================== INVESTMENT RECORD ===================== -->
+    <record id="view_investment_record_list" model="ir.ui.view">
+        <field name="name">investment.record.list</field>
+        <field name="model">investment.record</field>
+        <field name="arch" type="xml">
+            <list class="o_list_dbsl_modern o_list_dbsl_banner_investors">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="project_id"/>
+                <field name="internal_project_id" optional="hide"/>
+                <field name="amount" sum="Total"/>
+                <field name="start_date"/>
+                <field name="funding_date"/>
+                <field name="implementation_end_date" optional="show"/>
+                <field name="first_royalty_due_date" optional="show"/>
+                <field name="end_date"/>
+                <field name="funding_status" widget="badge"
+                       decoration-warning="funding_status == 'not_funded'"
+                       decoration-success="funding_status == 'posted'"
+                       decoration-danger="funding_status == 'cancelled'"/>
+                <field name="tier_id" optional="hide"/>
+                <field name="referrer_employee_id"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-success="state in ('confirmed','active','matured')"
+                       decoration-danger="state == 'terminated'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_investment_record_form" model="ir.ui.view">
+        <field name="name">investment.record.form</field>
+        <field name="model">investment.record</field>
+        <field name="arch" type="xml">
+            <form class="o_form_dbsl_modern">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_register_funding" string="Post Funding" type="object" class="oe_highlight"
+                            invisible="state not in ('draft','confirmed') or funding_status == 'posted'"/>
+                    <button name="action_activate" string="Activate" type="object" invisible="state != 'confirmed'"/>
+                    <button name="action_mature" string="Mark Matured" type="object" invisible="state not in ('confirmed','active')"/>
+                    <button name="action_terminate" string="Terminate" type="object" invisible="state in ('draft','matured','terminated')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,active,matured"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_royalty" type="object" class="oe_stat_button" icon="calendar_today">
+                            <field name="royalty_schedule_count" widget="statinfo" string="Royalty Schedule"/>
+                        </button>
+                        <button name="action_view_transfers" type="object" class="oe_stat_button" icon="shuffle">
+                            <field name="transfer_count" widget="statinfo" string="Transfers"/>
+                        </button>
+                        <button name="action_view_receipt_move" type="object" class="oe_stat_button" icon="book"
+                                invisible="not receipt_move_id">
+                            <span>Funding Entry</span>
+                        </button>
+                        <button name="action_view_amount_splits" type="object" class="oe_stat_button" icon="pie_chart"
+                                invisible="amount_split_count == 0">
+                            <field name="amount_split_count" widget="statinfo" string="Amount Splits"/>
+                        </button>
+                        <button name="action_view_commissions" type="object" class="oe_stat_button" icon="percent"
+                                invisible="commission_count == 0">
+                            <field name="commission_count" widget="statinfo" string="Commissions"/>
+                        </button>
+                        <button name="action_view_incharge_commissions" type="object" class="oe_stat_button" icon="account_circle"
+                                invisible="incharge_commission_count == 0">
+                            <field name="incharge_commission_count" widget="statinfo" string="In-charge"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="product_id"/>
+                            <field name="project_id"/>
+                            <field name="tier_id" invisible="product_id"/>
+                            <field name="referrer_employee_id"/>
+                        </group>
+                        <group>
+                            <field name="amount"/>
+                            <field name="start_date"/>
+                            <field name="funding_date"/>
+                            <field name="duration_years" invisible="product_id"/>
+                            <field name="end_date"/>
+                            <field name="funding_status"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Implementation">
+                            <field name="implementation_duration"/>
+                            <field name="implementation_duration_unit"/>
+                            <field name="implementation_start_date"/>
+                            <field name="implementation_end_date"/>
+                        </group>
+                        <group string="Royalty Rule">
+                            <field name="royalty_start_date"/>
+                            <field name="royalty_interval_value"/>
+                            <field name="royalty_interval_unit"/>
+                            <field name="royalty_tenure_value"/>
+                            <field name="royalty_tenure_unit"/>
+                            <field name="first_royalty_due_date"/>
+                            <field name="royalty_type"/>
+                            <field name="royalty_percentage" invisible="royalty_type != 'percent'"/>
+                            <field name="fixed_royalty_amount" invisible="royalty_type != 'fixed'"/>
+                            <field name="allow_investor_transfer"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Internal Allocation" groups="installment_management.group_installment_manager">
+                            <field name="original_project_id"/>
+                            <field name="original_product_id"/>
+                            <field name="internal_project_id"/>
+                            <field name="internal_product_id"/>
+                        </group>
+                        <group string="Accounting">
+                            <field name="receipt_journal_id"/>
+                            <field name="receipt_move_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Royalty Totals">
+                            <field name="total_royalty_paid"/>
+                            <field name="total_royalty_pending"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Royalty Schedule">
+                            <field name="royalty_line_ids" readonly="1" options="{'no_create': True, 'no_create_edit': True}">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="year_number"/>
+                                    <field name="period_number"/>
+                                    <field name="product_id"/>
+                                    <field name="project_id"/>
+                                    <field name="period_start"/>
+                                    <field name="period_end"/>
+                                    <field name="due_date"/>
+                                    <field name="royalty_rate"/>
+                                    <field name="expected_amount" sum="Royalty"/>
+                                    <field name="paid_amount"/>
+                                    <field name="paid_date"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Transfers" groups="installment_management.group_installment_manager">
+                            <field name="transfer_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="transfer_type"/>
+                                    <field name="old_project_id"/>
+                                    <field name="new_project_id"/>
+                                    <field name="effective_date"/>
+                                    <field name="visible_to_investor"/>
+                                    <field name="schedule_policy"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="In-charge">
+                            <div class="text-muted mb-2">
+                                Employees sharing the in-charge pool for this sale. Shares must total
+                                exactly 100% — each employee gets share% OF the pool (e.g. 50% of a 1% pool).
+                                Configure the pool on the product or project (project overrides).
+                            </div>
+                            <field name="incharge_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="employee_id"/>
+                                    <field name="share_percent" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Renewal Commissions" groups="installment_management.group_installment_manager">
+                            <div class="text-muted mb-2">
+                                Yearly renewal commission on the full investment amount, from year 2 until maturity,
+                                at the declining per-year rates frozen at confirmation.
+                            </div>
+                            <field name="renewal_line_ids" readonly="1">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="year_number"/>
+                                    <field name="due_date"/>
+                                    <field name="base_amount"/>
+                                    <field name="incharge_rate" optional="show"/>
+                                    <field name="commission_total" sum="Distributed"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Commission Structure" groups="installment_management.group_installment_manager">
+                            <div class="text-muted mb-2">
+                                Frozen at confirmation ("paid as sold"): later promotions or rate changes
+                                never modify commissions of this investment.
+                            </div>
+                            <field name="commission_structure_ids" readonly="1">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="cascade_level"/>
+                                    <field name="employee_id"/>
+                                    <field name="designation_id"/>
+                                    <field name="payment_type_id"/>
+                                    <field name="year_number" optional="show"/>
+                                    <field name="rate_type"/>
+                                    <field name="rate"/>
+                                    <field name="flat_amount"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes"><field name="note"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_investment_record_kanban" model="ir.ui.view">
+        <field name="name">investment.record.kanban</field>
+        <field name="model">investment.record</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_dbsl_invest">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="project_id"/>
+                <field name="amount"/>
+                <field name="first_royalty_due_date"/>
+                <field name="end_date"/>
+                <field name="state"/>
+                <field name="total_royalty_paid"/>
+                <field name="total_royalty_pending"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click">
+                            <div t-attf-class="dbsl-invest-tier bg-{{ ['emerald','sky','violet','amber','rose'][record.id.raw_value % 5] }}">
+                                <span><field name="tier_id"/></span>
+                            </div>
+                            <div class="dbsl-invest-name">
+                                <field name="partner_id"/>
+                                <div class="dbsl-invest-sub">
+                                    <field name="product_id"/> · <field name="project_id"/>
+                                </div>
+                            </div>
+                            <div class="dbsl-invest-amount"><field name="amount" widget="monetary"/></div>
+                            <div class="dbsl-invest-meta">
+                                <span><i class="oi" data-icon="schedule" title="Clock"/> Due <field name="first_royalty_due_date"/></span>
+                                <span class="dbsl-pill dbsl-pill-state"><field name="state"/></span>
+                            </div>
+                            <div class="dbsl-invest-royalty">
+                                <span>Paid: <field name="total_royalty_paid" widget="monetary"/></span>
+                                <span>Pending: <field name="total_royalty_pending" widget="monetary"/></span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_investment_record" model="ir.actions.act_window">
+        <field name="name">Investments</field>
+        <field name="res_model">investment.record</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No investments yet</p>
+            <p>Onboard your first investor to start tracking their stake, royalty schedule and referral commission cascade.</p>
+        </field>
+    </record>
+
+    <record id="view_project_real_estate_kanban" model="ir.ui.view">
+        <field name="name">project.project.kanban.real_estate</field>
+        <field name="model">project.project</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_dbsl_projects">
+                <field name="name"/>
+                <field name="project_code"/>
+                <field name="total_units"/>
+                <field name="units_sold"/>
+                <field name="capital_raised"/>
+                <field name="capital_target"/>
+                <field name="plan_count"/>
+                <field name="investment_count"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click">
+                            <div t-attf-class="dbsl-project-cover cover-{{ record.id.raw_value % 5 }}">
+                                <span class="dbsl-project-code"><field name="project_code"/></span>
+                            </div>
+                            <div class="dbsl-project-body">
+                                <div class="dbsl-project-name"><field name="name"/></div>
+                                <div class="dbsl-project-stats">
+                                    <div>
+                                        <div class="dbsl-stat-num"><field name="units_sold"/>/<field name="total_units"/></div>
+                                        <div class="dbsl-stat-label">Units</div>
+                                    </div>
+                                    <div>
+                                        <div class="dbsl-stat-num"><field name="capital_raised" widget="monetary"/></div>
+                                        <div class="dbsl-stat-label">Raised</div>
+                                    </div>
+                                    <div>
+                                        <div class="dbsl-stat-num"><field name="investment_count"/></div>
+                                        <div class="dbsl-stat-label">Investors</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ===================== ROYALTY CONFIG ===================== -->
+    <record id="view_royalty_config_list" model="ir.ui.view">
+        <field name="name">royalty.config.list</field>
+        <field name="model">royalty.config</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="project_id"/>
+                <field name="frequency"/>
+                <field name="profit_window_start_month"/>
+                <field name="profit_window_end_month"/>
+                <field name="investor_share_percent"/>
+                <field name="staff_share_percent"/>
+                <field name="total_payout_percent"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_royalty_config_form" model="ir.ui.view">
+        <field name="name">royalty.config.form</field>
+        <field name="model">royalty.config</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="frequency"/>
+                        </group>
+                        <group>
+                            <field name="profit_window_start_month" invisible="frequency != 'profit_window'"/>
+                            <field name="profit_window_end_month" invisible="frequency != 'profit_window'"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Distribution">
+                            <field name="investor_share_percent"/>
+                            <field name="staff_share_percent"/>
+                            <field name="total_payout_percent"/>
+                        </group>
+                    </group>
+                    <field name="note"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_royalty_config" model="ir.actions.act_window">
+        <field name="name">Royalty Configurations</field>
+        <field name="res_model">royalty.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ===================== ROYALTY LINE ===================== -->
+    <record id="view_royalty_line_list" model="ir.ui.view">
+        <field name="name">investment.royalty.line.list</field>
+        <field name="model">investment.royalty.line</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="record_id"/>
+                <field name="partner_id"/>
+                <field name="project_id"/>
+                <field name="product_id"/>
+                <field name="year_number"/>
+                <field name="period_number"/>
+                <field name="period_start"/>
+                <field name="period_end"/>
+                <field name="due_date"/>
+                <field name="royalty_rate"/>
+                <field name="expected_amount" sum="Royalty"/>
+                <field name="paid_amount"/>
+                <field name="paid_date"/>
+                <field name="state" widget="badge"
+                       decoration-warning="state == 'due'"
+                       decoration-success="state == 'paid'"
+                       decoration-muted="state in ('cancelled','skipped')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_royalty_line_form" model="ir.ui.view">
+        <field name="name">investment.royalty.line.form</field>
+        <field name="model">investment.royalty.line</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_mark_due" string="Mark Due" type="object" invisible="state != 'pending'"/>
+                    <button name="action_create_withdrawal_payment" string="Post Royalty Payment" type="object" class="oe_highlight"
+                            invisible="state not in ('pending','due')"/>
+                    <button name="action_skip" string="Hold" type="object" invisible="state not in ('pending','due')"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="record_id"/>
+                            <field name="partner_id"/>
+                            <field name="project_id"/>
+                            <field name="product_id"/>
+                        </group>
+                        <group>
+                            <field name="period_start"/>
+                            <field name="period_end"/>
+                            <field name="due_date"/>
+                            <field name="year_number"/>
+                            <field name="period_number"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Amount">
+                            <field name="royalty_rate"/>
+                            <field name="expected_amount"/>
+                            <field name="paid_amount"/>
+                            <field name="paid_date"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Accounting">
+                            <field name="payment_move_id"/>
+                            <field name="transfer_id"/>
+                        </group>
+                    </group>
+                    <field name="note"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_royalty_line" model="ir.actions.act_window">
+        <field name="name">Royalty Lines</field>
+        <field name="res_model">investment.royalty.line</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ===================== INVESTMENT TRANSFER ===================== -->
+    <record id="view_investment_transfer_list" model="ir.ui.view">
+        <field name="name">investment.transfer.list</field>
+        <field name="model">investment.transfer</field>
+        <field name="arch" type="xml">
+            <list default_order="transfer_date desc">
+                <field name="name"/>
+                <field name="record_id"/>
+                <field name="partner_id"/>
+                <field name="transfer_type"/>
+                <field name="old_project_id"/>
+                <field name="new_project_id"/>
+                <field name="old_product_id" optional="hide"/>
+                <field name="new_product_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="effective_date"/>
+                <field name="visible_to_investor"/>
+                <field name="schedule_policy"/>
+                <field name="state" widget="badge"
+                       decoration-info="state in ('draft','submitted')"
+                       decoration-warning="state == 'approved'"
+                       decoration-success="state == 'posted'"
+                       decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_investment_transfer_form" model="ir.ui.view">
+        <field name="name">investment.transfer.form</field>
+        <field name="model">investment.transfer</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" string="Submit" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight" invisible="state not in ('draft','submitted')"/>
+                    <button name="action_post_transfer" string="Post Transfer" type="object" class="oe_highlight" invisible="state != 'approved'"/>
+                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('draft','submitted','approved')"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state == 'posted'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="record_id"/>
+                            <field name="partner_id"/>
+                            <field name="transfer_type"/>
+                            <field name="visible_to_investor"/>
+                        </group>
+                        <group>
+                            <field name="transfer_date"/>
+                            <field name="effective_date"/>
+                            <field name="amount"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="From">
+                            <field name="old_project_id"/>
+                            <field name="old_product_id"/>
+                        </group>
+                        <group string="To">
+                            <field name="new_project_id"/>
+                            <field name="new_product_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Schedule">
+                            <field name="schedule_policy"/>
+                        </group>
+                        <group string="Approval">
+                            <field name="approved_by"/>
+                            <field name="approved_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Reason">
+                            <field name="reason"/>
+                        </page>
+                        <page string="Rule Snapshots">
+                            <group>
+                                <field name="old_rule_snapshot" nolabel="1"/>
+                                <field name="new_rule_snapshot" nolabel="1"/>
+                            </group>
+                        </page>
+                        <page string="Notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_investment_transfer" model="ir.actions.act_window">
+        <field name="name">Investment Transfers</field>
+        <field name="res_model">investment.transfer</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ===================== DESIGNATION COMMISSION RULE ===================== -->
+    <record id="view_designation_rule_list" model="ir.ui.view">
+        <field name="name">designation.commission.rule.list</field>
+        <field name="model">designation.commission.rule</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="designation_level_id"/>
+                <field name="project_id"/>
+                <field name="employee_count" string="Employees"/>
+                <field name="plan_count" string="Plans"/>
+                <field name="total_earned" string="Earned" widget="monetary" sum="Total Earned"/>
+                <field name="total_pending" string="Pending" widget="monetary" sum="Total Pending"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_designation_rule_form" model="ir.ui.view">
+        <field name="name">designation.commission.rule.form</field>
+        <field name="model">designation.commission.rule</field>
+        <field name="arch" type="xml">
+            <form class="o_form_dbsl_modern">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_employees" type="object"
+                                class="oe_stat_button" icon="group"
+                                invisible="employee_count == 0">
+                            <field name="employee_count" widget="statinfo" string="Employees"/>
+                        </button>
+                        <button name="action_view_plans" type="object"
+                                class="oe_stat_button" icon="list_alt"
+                                invisible="plan_count == 0">
+                            <field name="plan_count" widget="statinfo" string="Plans Sold"/>
+                        </button>
+                        <button name="action_view_commissions" type="object"
+                                class="oe_stat_button" icon="payments"
+                                invisible="commission_count == 0">
+                            <field name="commission_count" widget="statinfo" string="Commissions"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="designation_level_id"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Earnings Snapshot">
+                            <field name="total_earned" widget="monetary"/>
+                            <field name="total_pending" widget="monetary"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <!-- ── Sale Commissions (Booking / Down Payment / Installment) ── -->
+                        <page string="Sale Commissions" name="sale_commission_lines">
+                            <field name="commission_line_ids"
+                                   domain="[('payment_type_id.category', '=', 'sale')]"
+                                   context="{'default_scope_type': 'all'}">
+                                <list editable="bottom">
+                                    <field name="scope_type"/>
+                                    <field name="line_project_id"
+                                           invisible="scope_type != 'project'"
+                                           options="{'no_create_edit': True}"/>
+                                    <field name="product_categ_id"
+                                           invisible="scope_type != 'product_category'"
+                                           options="{'no_create_edit': True}"/>
+                                    <field name="product_id"
+                                           invisible="scope_type != 'product'"
+                                           domain="[('is_investment_product', '=', False)]"
+                                           options="{'no_create_edit': True}"/>
+                                    <field name="payment_type_id"
+                                           domain="[('category', '=', 'sale')]"
+                                           options="{'no_create_edit': True}"/>
+                                    <field name="rate_type"/>
+                                    <field name="rate" invisible="rate_type != 'percent'"
+                                           string="Rate (%)"/>
+                                    <field name="flat_amount" invisible="rate_type != 'flat'"/>
+                                </list>
+                            </field>
+                            <div class="alert alert-info" role="alert" style="margin-top:8px;">
+                                <i class="oi" data-icon="info" title="Info circle"/>
+                                <strong>Sale Commissions</strong> — Set the commission rate per payment type (Booking Money, Down Payment, Monthly Installment, Full Payment, etc.).
+                                Each level in the MLM chain earns their configured rate when a payment is received.
+                                Use <b>Scope</b> to apply the rate to all products, a specific project, product category, or a single product.
+                            </div>
+                        </page>
+
+                        <!-- ── Investment Commissions (Referral / Royalty) ── -->
+                        <page string="Investment Commissions" name="investment_commission_lines">
+                            <field name="commission_line_ids"
+                                   domain="[('payment_type_id.category', '=', 'investment')]"
+                                   context="{'default_scope_type': 'all'}">
+                                <list editable="bottom" open_form_view="1">
+                                    <field name="scope_type"/>
+                                    <field name="line_project_id"
+                                           invisible="scope_type != 'project'"
+                                           options="{'no_create_edit': True}"/>
+                                    <field name="product_categ_id"
+                                           invisible="scope_type != 'product_category'"
+                                           options="{'no_create_edit': True}"/>
+                                    <field name="product_id"
+                                           invisible="scope_type != 'product'"
+                                           domain="[('is_investment_product', '=', True)]"
+                                           options="{'no_create_edit': True}"/>
+                                    <field name="payment_type_id"
+                                           domain="[('category', '=', 'investment')]"
+                                           options="{'no_create_edit': True}"/>
+                                    <field name="rate_type"/>
+                                    <field name="rate" invisible="rate_type != 'percent'"/>
+                                    <field name="flat_amount" invisible="rate_type != 'flat'"/>
+                                    <field name="is_royalty" column_invisible="1"/>
+                                    <field name="is_invest_trail" column_invisible="1"/>
+                                    <field name="royalty_frequency"
+                                           invisible="not is_royalty"
+                                           optional="show"/>
+                                    <field name="royalty_duration_years"
+                                           invisible="not is_royalty"
+                                           optional="show"/>
+                                </list>
+                                <form string="Commission Line">
+                                    <group>
+                                        <group>
+                                            <field name="payment_type_id"
+                                                   domain="[('category', '=', 'investment')]"
+                                                   options="{'no_create_edit': True}"/>
+                                            <field name="scope_type"/>
+                                            <field name="line_project_id"
+                                                   invisible="scope_type != 'project'"/>
+                                            <field name="product_categ_id"
+                                                   invisible="scope_type != 'product_category'"/>
+                                            <field name="product_id"
+                                                   invisible="scope_type != 'product'"
+                                                   domain="[('is_investment_product', '=', True)]"/>
+                                        </group>
+                                        <group>
+                                            <field name="rate_type" invisible="is_invest_trail"/>
+                                            <field name="rate" invisible="is_invest_trail or rate_type != 'percent'"/>
+                                            <field name="flat_amount" invisible="is_invest_trail or rate_type != 'flat'"/>
+                                            <field name="is_invest_trail" invisible="1"/>
+                                        </group>
+                                    </group>
+                                    <group string="Yearly Renewal Rates (Year 2 onward, % of full investment amount)"
+                                           invisible="not is_invest_trail">
+                                        <field name="year_rate_ids" nolabel="1" colspan="2">
+                                            <list editable="bottom">
+                                                <field name="year_number"/>
+                                                <field name="rate"/>
+                                            </list>
+                                        </field>
+                                    </group>
+                                </form>
+                            </field>
+                            <div class="alert alert-warning" role="alert" style="margin-top:8px;">
+                                <i class="oi" data-icon="info" title="Info circle"/>
+                                <strong>Investment Commissions</strong> — Investment Sale (one-time at confirmation), Renewal Commission (declining yearly from year 2, open the line form to set per-year rates), Referral bonus, and Royalty (recurring) for investor products.
+                                For <b>Royalty</b> payment type: set Royalty Frequency and Duration. Selecting a specific product auto-fills rate and royalty settings from the product.
+                            </div>
+                        </page>
+                        <page string="Assigned Employees" name="assigned_employees">
+                            <field name="employee_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="department_id"/>
+                                    <field name="parent_id" string="Manager"/>
+                                    <field name="work_email"/>
+                                    <field name="work_phone"/>
+                                </list>
+                            </field>
+                            <div class="alert alert-secondary" role="alert" style="margin-top:8px;" invisible="employee_count != 0">
+                                <i class="oi" data-icon="info" title="Info circle"/> No employees are currently assigned to the
+                                <b><field name="designation_level_id" readonly="1" nolabel="1"/></b> job position.
+                                Assign employees from the HR module to populate this list.
+                            </div>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_designation_rule" model="ir.actions.act_window">
+        <field name="name">Designation Commission Rules</field>
+        <field name="res_model">designation.commission.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ===================== PROMOTION RULE & LOG ===================== -->
+    <record id="view_promotion_rule_list" model="ir.ui.view">
+        <field name="name">promotion.rule.list</field>
+        <field name="model">promotion.rule</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="from_designation_id"/>
+                <field name="to_designation_id"/>
+                <field name="min_plots_sold"/>
+                <field name="min_installments_paid"/>
+                <field name="evaluation_window_months"/>
+                <field name="auto_apply"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_promotion_rule_form" model="ir.ui.view">
+        <field name="name">promotion.rule.form</field>
+        <field name="model">promotion.rule</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="from_designation_id"/>
+                            <field name="to_designation_id"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="min_plots_sold"/>
+                            <field name="min_installments_paid"/>
+                            <field name="evaluation_window_months"/>
+                            <field name="auto_apply"/>
+                            <field name="requires_manager_approval"/>
+                        </group>
+                    </group>
+                    <field name="note"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_promotion_rule" model="ir.actions.act_window">
+        <field name="name">Promotion Rules</field>
+        <field name="res_model">promotion.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_promotion_log_list" model="ir.ui.view">
+        <field name="name">promotion.log.list</field>
+        <field name="model">promotion.log</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="employee_id"/>
+                <field name="from_designation_id"/>
+                <field name="to_designation_id"/>
+                <field name="plots_at_promotion"/>
+                <field name="promoted_on"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_promotion_log_form" model="ir.ui.view">
+        <field name="name">promotion.log.form</field>
+        <field name="model">promotion.log</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="oe_highlight" invisible="state != 'pending_approval'"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="state != 'pending_approval'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="employee_id"/>
+                            <field name="from_designation_id"/>
+                            <field name="to_designation_id"/>
+                        </group>
+                        <group>
+                            <field name="plots_at_promotion"/>
+                            <field name="promoted_on"/>
+                            <field name="triggered_by_rule_id"/>
+                            <field name="approved_by"/>
+                        </group>
+                    </group>
+                    <field name="note"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_promotion_log" model="ir.actions.act_window">
+        <field name="name">Promotion Log</field>
+        <field name="res_model">promotion.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

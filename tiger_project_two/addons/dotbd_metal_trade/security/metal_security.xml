@@ -119,10 +119,87 @@
     </record>
 
     <!-- multi-company -->
+    <record id="privilege_order_query" model="res.groups.privilege">
+        <field name="name">Order Query &amp; Demand Report</field>
+        <field name="description">Check availability for a customer and see the demand we could not serve</field>
+        <field name="category_id" ref="module_category_metal_trade"/>
+        <field name="sequence">55</field>
+    </record>
+    <record id="group_order_query" model="res.groups">
+        <field name="name">Use</field>
+        <field name="privilege_id" ref="privilege_order_query"/>
+        <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="privilege_weighbridge" model="res.groups.privilege">
+        <field name="name">Weighbridge</field>
+        <field name="description">Weigh lorries at the gate and print the two-copy ticket</field>
+        <field name="category_id" ref="module_category_metal_trade"/>
+        <field name="sequence">60</field>
+    </record>
+    <record id="group_weighbridge" model="res.groups">
+        <field name="name">Use</field>
+        <field name="privilege_id" ref="privilege_weighbridge"/>
+        <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="privilege_stock_alert" model="res.groups.privilege">
+        <field name="name">Low Stock Alerts</field>
+        <field name="description">Set minimum stock per store or factory and be told when it runs low</field>
+        <field name="category_id" ref="module_category_metal_trade"/>
+        <field name="sequence">65</field>
+    </record>
+    <record id="group_stock_alert" model="res.groups">
+        <field name="name">Use</field>
+        <field name="privilege_id" ref="privilege_stock_alert"/>
+        <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+    </record>
+    <record id="rule_metal_stock_alert_company" model="ir.rule">
+        <field name="name">Low Stock Alert: multi-company</field>
+        <field name="model_id" ref="model_metal_stock_alert"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_metal_order_query_company" model="ir.rule">
+        <field name="name">Order Query: multi-company</field>
+        <field name="model_id" ref="model_metal_order_query"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_metal_demand_request_company" model="ir.rule">
+        <field name="name">Demand Request: multi-company</field>
+        <field name="model_id" ref="model_metal_demand_request"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_metal_market_demand_company" model="ir.rule">
+        <field name="name">Market Demand: multi-company</field>
+        <field name="model_id" ref="model_metal_market_demand"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_metal_demand_shortage_company" model="ir.rule">
+        <field name="name">Unserved Demand: multi-company</field>
+        <field name="model_id" ref="model_metal_demand_shortage"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+
     <record id="rule_metal_lc_company" model="ir.rule">
         <field name="name">Letter of Credit: multi-company</field>
         <field name="model_id" ref="model_metal_lc"/>
         <field name="domain_force">[('company_id', 'parent_of', company_ids)]</field>
+    </record>
+    <record id="rule_metal_lc_shipment_company" model="ir.rule">
+        <field name="name">LC Shipment: multi-company</field>
+        <field name="model_id" ref="model_metal_lc_shipment"/>
+        <field name="domain_force">[('company_id', 'parent_of', company_ids)]</field>
+    </record>
+    <record id="rule_metal_packing_list_company" model="ir.rule">
+        <field name="name">Packing List: multi-company</field>
+        <field name="model_id" ref="model_metal_packing_list"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_metal_weighbridge_company" model="ir.rule">
+        <field name="name">Weighbridge: multi-company</field>
+        <field name="model_id" ref="model_metal_weighbridge_ticket"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
     <record id="rule_metal_process_order_company" model="ir.rule">
         <field name="name">Processing Order: multi-company</field>
@@ -142,6 +219,11 @@
     <record id="rule_metal_stock_count_report_company" model="ir.rule">
         <field name="name">Stock by Lot and Form: multi-company</field>
         <field name="model_id" ref="model_metal_stock_count_report"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_metal_delivery_report_company" model="ir.rule">
+        <field name="name">Delivery Report: multi-company</field>
+        <field name="model_id" ref="model_metal_delivery_report"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
     <record id="rule_metal_stock_form_report_company" model="ir.rule">

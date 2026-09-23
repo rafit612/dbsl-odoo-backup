@@ -1,0 +1,3 @@
+id,create_uid,write_uid,create_date,write_date,struct_id,employee_id,company_id,contract_id,payslip_run_id,name,number,state,date_from,date_to,note,paid,credit_note,journal_id,move_id,date
+2,2,2,2025-08-21 09:56:23.767407,2025-08-21 09:56:52.765709,,,1,,,,,draft,2026-03-01,2026-03-31,,,,3,,
+1,2,2,2025-07-24 06:18:58.8618,2025-08-25 05:34:05.35368,,,1,,,,,draft,2026-03-01,2026-03-31,,,,3,,

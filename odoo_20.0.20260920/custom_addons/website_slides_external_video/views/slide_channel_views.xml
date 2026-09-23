@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="slide_channel_view_form_external_video" model="ir.ui.view">
+        <field name="name">slide.channel.form.external.video</field>
+        <field name="model">slide.channel</field>
+        <field name="inherit_id" ref="website_slides.view_slide_channel_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_bunny_videos" type="object"
+                        icon="cloud" class="oe_stat_button"
+                        groups="website_slides.group_website_slides_officer"
+                        invisible="bunny_video_count == 0">
+                    <field name="bunny_video_count" widget="statinfo" string="Bunny Videos"/>
+                </button>
+                <button name="action_view_local_videos" type="object"
+                        icon="storage" class="oe_stat_button"
+                        groups="website_slides.group_website_slides_officer"
+                        invisible="local_video_count == 0">
+                    <field name="local_video_count" widget="statinfo" string="Odoo Videos"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='options']" position="inside">
+                <group>
+                    <group name="bunny_video" string="External Video (Bunny)">
+                        <field name="bunny_collection_id"/>
+                        <button name="action_view_bunny_videos" type="object"
+                                string="Sync / Browse Bunny Videos" class="btn-link ps-0"
+                                help="Fetch this course's videos from Bunny (using the Collection above, or no collection filter if empty) and browse them, with thumbnails, status and view counts."/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

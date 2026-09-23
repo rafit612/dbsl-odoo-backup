@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetLunch">
+        <div class="dbsl-lunch-vote">
+            <div class="dbsl-lunch-question">
+                <i class="oi me-2" data-icon="restaurant"/>Do you want lunch today?
+            </div>
+
+            <img t-if="imageUrl" t-att-src="imageUrl" class="dbsl-lunch-image" alt="Lunch"/>
+
+            <!-- Pay note: only shown to non-subsidised people -->
+            <div t-if="lunch.pay_note" class="alert alert-info py-1 px-2 mt-2 mb-0" role="alert">
+                <i class="oi me-1" data-icon="payments"/><small t-esc="lunch.pay_note"/>
+            </div>
+
+            <!-- Voting buttons -->
+            <div class="dbsl-lunch-actions mt-2">
+                <button type="button"
+                        t-attf-class="btn dbsl-lunch-btn me-2 {{ myChoice === 'yes' ? 'btn-success' : 'btn-outline-success' }}"
+                        t-att-disabled="!isOpen"
+                        t-on-click="() => this.onVote('yes')">
+                    <i class="oi me-1" data-icon="check"/>Yes
+                </button>
+                <button type="button"
+                        t-attf-class="btn dbsl-lunch-btn {{ myChoice === 'no' ? 'btn-danger' : 'btn-outline-danger' }}"
+                        t-att-disabled="!isOpen"
+                        t-on-click="() => this.onVote('no')">
+                    <i class="oi me-1" data-icon="close"/>No
+                </button>
+            </div>
+
+            <!-- Live vote totals -->
+            <div class="dbsl-lunch-totals d-flex justify-content-around mt-3 text-center">
+                <div class="dbsl-lunch-total">
+                    <div class="dbsl-lunch-total-value text-success" t-esc="lunch.yes_count || 0"/>
+                    <div class="dbsl-lunch-total-label">Yes</div>
+                </div>
+                <div class="dbsl-lunch-total">
+                    <div class="dbsl-lunch-total-value text-danger" t-esc="lunch.no_count || 0"/>
+                    <div class="dbsl-lunch-total-label">No</div>
+                </div>
+                <div class="dbsl-lunch-total">
+                    <div class="dbsl-lunch-total-value" t-esc="lunch.total_count || 0"/>
+                    <div class="dbsl-lunch-total-label">Total Votes</div>
+                </div>
+            </div>
+
+            <!-- Status line -->
+            <div class="dbsl-lunch-status mt-2">
+                <t t-if="notYet">
+                    <span class="dbsl-text-muted">
+                        <i class="oi me-1" data-icon="schedule"/>Voting opens at <t t-esc="openLabel"/>
+                    </span>
+                </t>
+                <t t-elif="isOpen">
+                    <span class="text-success">
+                        <i class="oi me-1" data-icon="circle"/>Voting open until <t t-esc="closeLabel"/>.
+                        <t t-if="myChoice"> You voted: <b t-esc="myChoice === 'yes' ? 'Yes' : 'No'"/> (you can change until close).</t>
+                        <t t-else=""> Please cast your vote.</t>
+                    </span>
+                </t>
+                <t t-else="">
+                    <span class="dbsl-text-muted">
+                        <i class="oi me-1" data-icon="lock"/>Voting closed.
+                        <t t-if="myChoice"> Your vote: <b t-esc="myChoice === 'yes' ? 'Yes' : 'No'"/>.</t>
+                        <t t-else=""> You did not vote.</t>
+                    </span>
+                </t>
+            </div>
+
+            <!-- Public report button: who ordered lunch today -->
+            <div class="dbsl-lunch-report mt-3" t-if="lunch.report_url">
+                <a t-att-href="lunch.report_url" target="_blank"
+                   class="btn btn-outline-secondary btn-sm">
+                    <i class="oi me-1" data-icon="format_list_bulleted"/>Report
+                </a>
+            </div>
+        </div>
+    </t>
+</templates>

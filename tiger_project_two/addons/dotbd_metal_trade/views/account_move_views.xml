@@ -5,6 +5,12 @@
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_mt_pay_with_previous_dues" type="object" string="Pay with Previous Dues"
+                        groups="dotbd_metal_trade.group_customer_due"
+                        invisible="state != 'posted' or move_type != 'out_invoice' or payment_state in ('paid', 'in_payment', 'reversed') or not mt_open_invoice_ids"
+                        help="One payment for this invoice and the customer's older unpaid invoices."/>
+            </xpath>
             <xpath expr="//sheet" position="before">
                 <div class="alert alert-warning mb-0" role="alert" groups="dotbd_metal_trade.group_customer_due"
                      invisible="move_type not in ('out_invoice', 'out_refund') or not partner_id or (not mt_previous_due and not mt_advance)">

@@ -22,19 +22,29 @@ WORKSPACES = {
     'rules': ('Salary rules & deductions', 'hr.salary.rule', ['name', 'code', 'category_id', 'sequence']),
     'contracts': ('Contracts', 'hr.contract', ['name', 'employee_id', 'date_start', 'date_end', 'wage', 'state']),
     'versions': ('Employee contracts', 'hr.version', ['display_name', 'employee_id', 'date_version', 'wage']),
+    # Dot BD payroll — the Community answer to Odoo's Enterprise payroll.
+    'dotbd_payslips': ('Payslips (Dot BD)', 'dotbd.payslip', ['name', 'employee_id', 'date_from', 'date_to', 'state', 'basic_wage', 'gross_amount', 'total_deductions', 'net_amount', 'paid_amount', 'remaining_amount']),
+    'dotbd_batches': ('Payslip batches (Dot BD)', 'dotbd.payslip.batch', ['name', 'date_from', 'date_to', 'state', 'employee_count', 'total_gross', 'total_deductions', 'total_net']),
+    'dotbd_templates': ('Salary templates', 'dotbd.salary.template', ['name', 'template_type', 'wage_type', 'currency_id']),
+    'timesheets': ('Timesheets', 'account.analytic.line', ['date', 'name', 'unit_amount', 'project_id', 'task_id', 'employee_id']),
     'devices': ('Attendance devices', 'biometric.device.details', ['name']),
     'device_logs': ('Device logs', 'biometric.device.log', ['display_name']),
-    'zk_logs': ('ZKTeco attendance logs', 'zk.machine.attendance', ['display_name']),
-    'hikvision_logs': ('Hikvision attendance logs', 'hikvision.machine.attendance', ['display_name']),
+    # These punch models have no name field, so display_name reads back as
+    # "zk.machine.attendance,12052" — the list has to ask for the punch itself.
+    'zk_logs': ('ZKTeco attendance logs', 'zk.machine.attendance', ['display_name', 'employee_id', 'punching_time', 'punch_type', 'attendance_type', 'device_id', 'device_id_num', 'processed']),
+    'hikvision_logs': ('Hikvision attendance logs', 'hikvision.machine.attendance', ['display_name', 'employee_id', 'punching_time', 'punch_type', 'attendance_type', 'device_id', 'device_id_num', 'processed']),
 }
 PAYROLL = {'payslips', 'batches', 'structures', 'rules', 'contracts', 'versions'}
+DOTBD_PAYROLL = {'dotbd_payslips', 'dotbd_batches', 'dotbd_templates'}
 DEVICES = {'devices', 'device_logs', 'zk_logs', 'hikvision_logs'}
-PORTAL = {'leave', 'allocations', 'public_days', 'mandatory_days'} | PAYROLL
+PORTAL = ({'leave', 'allocations', 'public_days', 'mandatory_days', 'timesheets'}
+          | PAYROLL | DOTBD_PAYROLL)
 
 
 def installed():
     return set(request.env['ir.module.module'].sudo().search([
-        ('name', 'in', list(SUITE_PREFIXES) + ['hr_payroll']), ('state', '=', 'installed')]).mapped('name'))
+        ('name', 'in', list(SUITE_PREFIXES) + ['hr_payroll', 'hr_timesheet']),
+        ('state', '=', 'installed')]).mapped('name'))
 
 
 def permitted(key, modules, grant):
@@ -44,18 +54,42 @@ def permitted(key, modules, grant):
     model = WORKSPACES[key][1]
     if model not in env:
         return False
+    cfg = env['kormi.config'].get_singleton()
     if key in PAYROLL and 'hr_payroll' not in modules:
+        return False
+    # Payroll is one screen in the app: whichever backend the settings pick.
+    if key in PAYROLL and cfg._payroll_backend() != 'native':
+        return False
+    if key in DOTBD_PAYROLL and cfg._payroll_backend() != 'dotbd':
+        return False
+    if key == 'timesheets' and not cfg._timesheets_enabled():
         return False
     if key in DEVICES and not modules.intersection(SUITE_PREFIXES):
         return False
     if env.user._is_internal():
         return env[model].has_access('read')
-    if key in {'batches', 'structures', 'rules'} and not (grant and grant.can_view_payroll_setup):
+    if key in ({'batches', 'structures', 'rules'} | {'dotbd_batches', 'dotbd_templates'}) \
+            and not (grant and grant.can_view_payroll_setup):
         return False
-    return bool(grant and key in PORTAL and (key not in PAYROLL or grant.can_view_payroll))
+    payroll_keys = PAYROLL | DOTBD_PAYROLL
+    return bool(grant and key in PORTAL
+                and (key not in payroll_keys or grant.can_view_payroll))
 
 
 def portal_domain(key, grant):
+    if key == 'timesheets':
+        # Own entries only: a portal grant is about attendance and payroll,
+        # never someone else's logged time.
+        return [('employee_id', '=', grant.employee_id.id)]
+    if key in DOTBD_PAYROLL:
+        ids = (grant._scoped_employee_ids() if grant.payroll_scope == 'scope'
+               else grant.employee_id.ids)
+        if key == 'dotbd_payslips':
+            return [('employee_id', 'in', ids)]
+        slips = request.env['dotbd.payslip'].sudo().search([('employee_id', 'in', ids)])
+        if key == 'dotbd_batches':
+            return [('id', 'in', slips.mapped('batch_id').ids)]
+        return [('id', 'in', slips.mapped('template_id').ids)]
     if key in PAYROLL:
         ids = grant._scoped_employee_ids() if grant.payroll_scope == 'scope' else grant.employee_id.ids
     else:
@@ -135,6 +169,22 @@ class KormiWorkspaces(http.Controller):
                              'group_attendance_admin')):
             entries.append({'key': 'suite_dashboard', 'label': 'Attendance dashboard',
                             'internal': True})
+        # One Payroll screen, drawn from whichever backend answers, plus
+        # Timesheets when that app is installed. The app reads
+        # capabilities.features to know which.
+        cfg = env['kormi.config'].get_singleton()
+        payroll_backend = cfg._payroll_backend()
+        payroll_model = {'native': 'hr.payslip', 'dotbd': 'dotbd.payslip'}.get(payroll_backend)
+        payroll_allowed = (
+            bool(payroll_model and payroll_model in env
+                 and env[payroll_model].has_access('read'))
+            if internal else bool(grant and grant.can_view_payroll))
+        if payroll_backend and payroll_allowed:
+            entries.append({'key': 'payroll', 'label': 'Payroll',
+                            'backend': payroll_backend, 'internal': internal})
+        if cfg._timesheets_enabled():
+            entries.append({'key': 'my_timesheets', 'label': 'My timesheets',
+                            'internal': internal})
         if review_available(env):
             if internal:
                 # Officers (write access) review others; plain employees are

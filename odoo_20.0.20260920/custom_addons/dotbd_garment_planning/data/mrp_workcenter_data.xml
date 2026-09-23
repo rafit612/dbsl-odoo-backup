@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Hourly costs are 0: the client enters real rates (used by the BOM cost structure). -->
+    <record id="workcenter_cutting" model="mrp.workcenter">
+        <field name="name">Cutting</field>
+        <field name="code">CUT</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="workcenter_sewing" model="mrp.workcenter">
+        <field name="name">Sewing</field>
+        <field name="code">SEW</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="workcenter_quality" model="mrp.workcenter">
+        <field name="name">Quality Check</field>
+        <field name="code">QC</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="workcenter_packing" model="mrp.workcenter">
+        <field name="name">Packing</field>
+        <field name="code">PACK</field>
+        <field name="sequence">40</field>
+    </record>
+</odoo>

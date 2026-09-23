@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.WidgetProjects">
+        <t t-if="props.projectStats">
+            <div class="dbsl-stat-row">
+                <div class="dbsl-stat-item">
+                    <span class="dbsl-stat-value text-success" t-esc="stats.completed_tasks"/>
+                    <span class="dbsl-stat-label">Done</span>
+                </div>
+                <div class="dbsl-stat-item">
+                    <span class="dbsl-stat-value text-primary" t-esc="stats.pending_tasks"/>
+                    <span class="dbsl-stat-label">Pending</span>
+                </div>
+                <div class="dbsl-stat-item">
+                    <span class="dbsl-stat-value text-danger" t-esc="stats.cancelled_tasks"/>
+                    <span class="dbsl-stat-label">Cancelled</span>
+                </div>
+            </div>
+            <!-- Removed bottom row to keep it simple as per new design or keep if needed -->
+             <div class="dbsl-stat-row mt-2" style="justify-content: center; gap: 20px;">
+                <div class="dbsl-stat-item">
+                    <span class="dbsl-stat-value" style="font-size: 18px;" t-esc="stats.completed_projects"/>
+                    <span class="dbsl-stat-label">Proj. Done</span>
+                </div>
+                <div class="dbsl-stat-item">
+                    <span class="dbsl-stat-value" style="font-size: 18px;" t-esc="stats.total_projects"/>
+                    <span class="dbsl-stat-label">Total Proj.</span>
+                </div>
+            </div>
+        </t>
+        <div t-else="" class="dbsl-text-muted text-center">No project data</div>
+    </t>
+</templates>

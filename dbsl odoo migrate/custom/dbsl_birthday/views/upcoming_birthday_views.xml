@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- Tree View for Upcoming Birthdays with Color Coding -->
+        <record id="view_upcoming_birthday_tree" model="ir.ui.view">
+            <field name="name">upcoming.birthday.tree</field>
+            <field name="model">upcoming.birthday</field>
+            <field name="arch" type="xml">
+                <list string="Birthdays This Year" create="false" edit="false" delete="false"
+                      decoration-danger="birthday_status == 'past'"
+                      decoration-success="birthday_status == 'today'"
+                      decoration-info="birthday_status == 'future'">
+                    <field name="name"/>
+                    <field name="birthday_this_year" string="Birthday Date"/>
+                    <field name="birthday_status" string="Status" widget="badge"
+                           decoration-danger="birthday_status == 'past'"
+                           decoration-success="birthday_status == 'today'"
+                           decoration-info="birthday_status == 'future'"/>
+                    <field name="days_until_birthday" string="Days Left"/>
+                    <field name="work_email"/>
+                    <field name="mobile_phone"/>
+                    <field name="department_id"/>
+                    <field name="is_birthday_admin" string="Admin"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Kanban View for Upcoming Birthdays -->
+        <record id="view_upcoming_birthday_kanban" model="ir.ui.view">
+            <field name="name">upcoming.birthday.kanban</field>
+            <field name="model">upcoming.birthday</field>
+            <field name="arch" type="xml">
+                <kanban create="false" edit="false" delete="false">
+                    <field name="name"/>
+                    <field name="birthday_this_year"/>
+                    <field name="days_until_birthday"/>
+                    <field name="work_email"/>
+                    <field name="department_id"/>
+                    <field name="is_birthday_admin"/>
+                    <field name="birthday_status"/>
+                    <templates>
+                        <t t-name="kanban-box">
+                            <div t-attf-class="oe_kanban_global_click #{record.birthday_status.raw_value == 'past' ? 'bg-danger-light' : record.birthday_status.raw_value == 'today' ? 'bg-success-light' : 'bg-info-light'}" style="padding: 8px;">
+                                <div class="o_kanban_record_top">
+                                    <div class="o_kanban_record_headings">
+                                        <strong class="o_kanban_record_title">
+                                            <field name="name"/>
+                                            <t t-if="record.is_birthday_admin.raw_value">
+                                                <span class="badge rounded-pill text-bg-warning ms-1">Admin</span>
+                                            </t>
+                                        </strong>
+                                        <br/>
+                                        <span class="text-muted">
+                                            <t t-if="record.department_id.value">
+                                                <field name="department_id"/>
+                                            </t>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="o_kanban_record_body mt-2">
+                                    <div>
+                                        <i class="fa fa-birthday-cake me-1"/>
+                                        <field name="birthday_this_year"/>
+                                    </div>
+                                    <div class="mt-1">
+                                        <t t-if="record.birthday_status.raw_value == 'today'">
+                                            <span class="badge text-bg-success">Today!</span>
+                                        </t>
+                                        <t t-elif="record.birthday_status.raw_value == 'past'">
+                                            <span class="badge text-bg-secondary">Passed</span>
+                                        </t>
+                                        <t t-elif="record.days_until_birthday.raw_value == 1">
+                                            <span class="badge text-bg-warning">Tomorrow</span>
+                                        </t>
+                                        <t t-elif="record.days_until_birthday.raw_value &lt;= 7">
+                                            <span class="badge text-bg-info">
+                                                In <field name="days_until_birthday"/> days
+                                            </span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="badge text-bg-primary">
+                                                In <field name="days_until_birthday"/> days
+                                            </span>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="o_kanban_record_bottom mt-2">
+                                    <div class="oe_kanban_bottom_left">
+                                        <t t-if="record.work_email.value">
+                                            <i class="fa fa-envelope me-1"/> <field name="work_email"/>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Calendar View for Birthdays -->
+        <record id="view_upcoming_birthday_calendar" model="ir.ui.view">
+            <field name="name">upcoming.birthday.calendar</field>
+            <field name="model">upcoming.birthday</field>
+            <field name="arch" type="xml">
+                <calendar string="Birthdays" date_start="birthday_this_year" color="department_id" mode="month" hide_time="true" event_open_popup="true">
+                    <field name="name"/>
+                    <field name="department_id"/>
+                    <field name="birthday_this_year"/>
+                    <field name="birthday_status"/>
+                </calendar>
+            </field>
+        </record>
+
+        <!-- Search View with Filters -->
+        <record id="view_upcoming_birthday_search" model="ir.ui.view">
+            <field name="name">upcoming.birthday.search</field>
+            <field name="model">upcoming.birthday</field>
+            <field name="arch" type="xml">
+                <search string="Search Birthdays">
+                    <field name="name"/>
+                    <field name="department_id"/>
+                    <field name="work_email"/>
+                    <separator/>
+                    <filter string="Today" name="today" domain="[('birthday_status', '=', 'today')]"/>
+                    <filter string="Upcoming" name="upcoming" domain="[('birthday_status', '=', 'future')]"/>
+                    <filter string="Past" name="past" domain="[('birthday_status', '=', 'past')]"/>
+                    <separator/>
+                    <filter string="This Week" name="this_week" domain="[('days_until_birthday', '&lt;=', 7), ('birthday_status', '!=', 'past')]"/>
+                    <filter string="This Month" name="this_month" domain="[('days_until_birthday', '&lt;=', 30), ('birthday_status', '!=', 'past')]"/>
+                    <separator/>
+                    <filter string="Admins Only" name="admins" domain="[('is_birthday_admin', '=', True)]"/>
+                    <group expand="0" string="Group By">
+                        <filter string="Status" name="group_status" context="{'group_by': 'birthday_status'}"/>
+                        <filter string="Department" name="group_dept" context="{'group_by': 'department_id'}"/>
+                        <filter string="Month" name="group_month" context="{'group_by': 'birthday_this_year:month'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action for Birthdays This Year -->
+        <record id="action_upcoming_birthdays" model="ir.actions.act_window">
+            <field name="name">Birthdays This Year</field>
+            <field name="res_model">upcoming.birthday</field>
+            <field name="view_mode">list,kanban,calendar</field>
+            <field name="search_view_id" ref="view_upcoming_birthday_search"/>
+            <field name="context">{'search_default_upcoming': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No birthdays found
+                </p>
+                <p>Employee birthdays will appear here once they have birthday dates set.</p>
+            </field>
+        </record>
+
+        <!-- Menu Items - Under Employees Module -->
+        <menuitem id="menu_birthday_root"
+            name="Birthdays"
+            parent="hr.menu_hr_root"
+            sequence="25"
+            groups="dbsl_birthday.group_birthday_user"/>
+
+        <menuitem id="menu_upcoming_birthdays"
+            name="All Birthdays"
+            parent="menu_birthday_root"
+            action="action_upcoming_birthdays"
+            sequence="10"
+            groups="dbsl_birthday.group_birthday_user"/>
+
+        <menuitem id="menu_send_notifications"
+            name="Send Notifications"
+            parent="menu_birthday_root"
+            action="action_send_birthday_notifications"
+            sequence="20"
+            groups="dbsl_birthday.group_birthday_manager"/>
+    </data>
+</odoo>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- IPN Management Menus -->
+    <menuitem id="menu_bkash_ipn"
+              name="Instant Payment Notifications"
+              parent="menu_bkash_root"
+              sequence="10"/>
+
+    <menuitem id="menu_bkash_ipn_all"
+              name="All IPN Logs"
+              parent="menu_bkash_ipn"
+              action="dbsl_payment_bkash.bkash_ipn_log_action"
+              sequence="1"/>
+
+    <menuitem id="menu_bkash_ipn_pending"
+              name="Pending Notifications"
+              parent="menu_bkash_ipn"
+              action="dbsl_payment_bkash.bkash_ipn_log_pending_action"
+              sequence="2"/>
+
+    <menuitem id="menu_bkash_ipn_failed"
+              name="Failed Notifications"
+              parent="menu_bkash_ipn"
+              action="dbsl_payment_bkash.bkash_ipn_log_failed_action"
+              sequence="3"/>
+
+</odoo>

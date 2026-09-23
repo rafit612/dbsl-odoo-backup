@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+access_bunny_video_upload_wizard_officer,bunny.video.upload.wizard.officer,website.slides.external.video.bunny.upload.wizard,website_slides.group_website_slides_officer,crud,
+access_bunny_video_officer,bunny.video.officer,website.slides.external.video.bunny.video,website_slides.group_website_slides_officer,crud,
+access_bunny_webhook_log_officer,bunny.webhook.log.officer,website.slides.external.video.bunny.webhook.log,website_slides.group_website_slides_officer,rd,
+access_local_video_officer,local.video.officer,website.slides.external.video.local,website_slides.group_website_slides_officer,crud,
+access_local_video_upload_wizard_officer,local.video.upload.wizard.officer,website.slides.external.video.local.upload.wizard,website_slides.group_website_slides_officer,crud,

@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- List View -->
+        <record id="view_uptime_monitor_list" model="ir.ui.view">
+            <field name="name">uptime.monitor.list</field>
+            <field name="model">uptime.monitor</field>
+            <field name="arch" type="xml">
+                <list string="Monitors" default_order="sequence, name">
+                    <field name="sequence" widget="handle"/>
+                    <field name="name" string="Monitor Name"/>
+                    <field name="url"/>
+                    <field name="monitor_type"/>
+                    <field name="status" widget="badge" decoration-success="status == '2'" decoration-danger="status == '9'" decoration-warning="status in ['1', '8']" decoration-info="status == '0'"/>
+                    <field name="status_label" optional="show"/>
+                    <field name="uptime_ratio" widget="progressbar" optional="show"/>
+                    <field name="response_time" optional="hide"/>
+                    <field name="last_check_datetime" optional="show"/>
+                    <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="show"/>
+                    <field name="last_sync_date" optional="hide"/>
+                    <field name="uptimerobot_id" optional="hide"/>
+                    <field name="color" column_invisible="1"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="view_uptime_monitor_form" model="ir.ui.view">
+            <field name="name">uptime.monitor.form</field>
+            <field name="model">uptime.monitor</field>
+            <field name="arch" type="xml">
+                <form string="Monitor">
+                    <header>
+                        <button name="action_create_in_uptimerobot" string="Create in UptimeRobot" type="object" class="btn-primary" invisible="uptimerobot_id != False"/>
+                        <button name="action_sync_from_uptimerobot" string="Sync from UptimeRobot" type="object" class="btn-secondary" invisible="uptimerobot_id == False"/>
+                        <button name="action_pause_monitor" string="Pause" type="object" class="btn-warning" invisible="status == '0' or uptimerobot_id == False"/>
+                        <button name="action_resume_monitor" string="Resume" type="object" class="btn-success" invisible="status != '0' or uptimerobot_id == False"/>
+                        <button name="action_reset_monitor" string="Reset Stats" type="object" invisible="uptimerobot_id == False"/>
+                        <button name="action_delete_from_uptimerobot" string="Delete from UptimeRobot" type="object" class="btn-danger" invisible="uptimerobot_id == False" confirm="Are you sure you want to delete this monitor from UptimeRobot?"/>
+                        <field name="status" widget="statusbar" options="{'clickable': '0'}"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_fetch_favicon" string="Fetch Favicon" type="object" class="oe_stat_button" icon="fa-refresh" help="Manually fetch website favicon"/>
+                        </div>
+                        <widget name="web_ribbon" title="Paused" bg_color="text-bg-warning" invisible="status != '0'"/>
+                        <widget name="web_ribbon" title="Down" bg_color="text-bg-danger" invisible="status != '9'"/>
+                        <widget name="web_ribbon" title="Up" bg_color="text-bg-success" invisible="status != '2'"/>
+                        <div class="oe_title">
+                            <div class="d-flex align-items-center mb-2">
+                                <field name="favicon" widget="image" class="oe_avatar" style="width: 48px; height: 48px; margin-right: 15px; border-radius: 6px;"/>
+                                <div style="flex: 1;">
+                                    <label for="name"/>
+                                    <h1>
+                                        <field name="name" placeholder="e.g., Production Website"/>
+                                    </h1>
+                                </div>
+                            </div>
+                        </div>
+                        <group>
+                            <group string="Monitor Details">
+                                <field name="monitor_type"/>
+                                <field name="url" widget="url" placeholder="https://example.com"/>
+                                <field name="interval"/>
+                                <field name="timeout"/>
+                                <field name="sequence"/>
+                                <field name="active"/>
+                            </group>
+                            <group string="Status &amp; Statistics">
+                                <field name="status_label"/>
+                                <field name="uptime_ratio" widget="percentage"/>
+                                <field name="response_time" widget="float"/>
+                                <field name="last_check_datetime"/>
+                                <field name="uptimerobot_id" readonly="1"/>
+                                <field name="last_sync_date" readonly="1"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Advanced Settings" name="advanced">
+                                <group>
+                                    <group string="Keyword Monitoring" invisible="monitor_type != 'keyword'">
+                                        <field name="keyword_type"/>
+                                        <field name="keyword_value"/>
+                                        <field name="keyword_case_type"/>
+                                    </group>
+                                    <group string="Port Monitoring" invisible="monitor_type != 'port'">
+                                        <field name="sub_type"/>
+                                        <field name="port"/>
+                                    </group>
+                                </group>
+                                <group>
+                                    <group string="SSL Certificate">
+                                        <field name="ssl_cert_days_left" readonly="1"/>
+                                        <field name="ssl_cert_expiry_date" readonly="1"/>
+                                    </group>
+                                    <group string="Analytics">
+                                        <field name="total_uptime_count" readonly="1"/>
+                                        <field name="total_downtime_count" readonly="1"/>
+                                        <field name="total_downtime_duration" readonly="1"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="Alert Contacts" name="alerts">
+                                <field name="alert_contact_ids" widget="many2many_tags"/>
+                            </page>
+                            <page string="Notifications" name="notifications">
+                                <group>
+                                    <group>
+                                        <field name="notify_on_down"/>
+                                    </group>
+                                </group>
+                                <group string="Users to Notify">
+                                    <field name="notify_user_ids" widget="many2many_tags" nolabel="1"
+                                           help="Select users who will receive notifications when this monitor goes down. If empty, all administrators will be notified."/>
+                                </group>
+                            </page>
+                            <page string="Tags" name="tags">
+                                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color', 'no_create_edit': True}"/>
+                            </page>
+                            <page string="Status History" name="status_history">
+                                <field name="id" invisible="1"/>
+                                <field name="status_log_ids" nolabel="1" readonly="1">
+                                    <list string="Status Change History" default_order="timestamp desc" create="0" edit="0" delete="0">
+                                        <field name="timestamp"/>
+                                        <field name="old_status" widget="badge"
+                                               decoration-success="old_status == '2'"
+                                               decoration-danger="old_status == '9'"
+                                               decoration-warning="old_status in ['1', '8']"
+                                               decoration-info="old_status == '0'"/>
+                                        <field name="new_status" widget="badge"
+                                               decoration-success="new_status == '2'"
+                                               decoration-danger="new_status == '9'"
+                                               decoration-warning="new_status in ['1', '8']"
+                                               decoration-info="new_status == '0'"/>
+                                        <field name="duration_hours"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- Kanban View -->
+        <record id="view_uptime_monitor_kanban" model="ir.ui.view">
+            <field name="name">uptime.monitor.kanban</field>
+            <field name="model">uptime.monitor</field>
+            <field name="arch" type="xml">
+                <kanban class="o_kanban_mobile" default_order="sequence, name">
+                    <field name="id"/>
+                    <field name="name"/>
+                    <field name="url"/>
+                    <field name="status"/>
+                    <field name="status_label"/>
+                    <field name="uptime_ratio"/>
+                    <field name="response_time"/>
+                    <field name="color"/>
+                    <field name="monitor_type"/>
+                    <field name="last_check_datetime"/>
+                    <templates>
+                        <t t-name="card">
+                            <div class="oe_kanban_content">
+                                <div class="o_kanban_record_top">
+                                    <div class="o_kanban_record_headings">
+                                        <strong class="o_kanban_record_title">
+                                            <field name="name"/>
+                                        </strong>
+                                        <div class="text-muted">
+                                            <field name="url"/>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <span t-attf-class="badge rounded-pill text-bg-#{record.status.raw_value == '2' ? 'success' : record.status.raw_value == '9' ? 'danger' : record.status.raw_value == '0' ? 'secondary' : 'warning'}">
+                                            <field name="status_label"/>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="o_kanban_record_body">
+                                    <div class="row g-0 mb-2">
+                                        <div class="col-6">
+                                            <span class="text-muted">Uptime:</span>
+                                            <strong class="ms-2">
+                                                <field name="uptime_ratio" widget="percentage"/>
+                                            </strong>
+                                        </div>
+                                        <div class="col-6">
+                                            <span class="text-muted">Response:</span>
+                                            <strong class="ms-2"><field name="response_time"/> ms</strong>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <span class="badge text-bg-primary">
+                                            <field name="monitor_type"/>
+                                        </span>
+                                    </div>
+                                    <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                                </div>
+                                <div class="o_kanban_record_bottom">
+                                    <div class="text-muted">
+                                        <i class="fa fa-clock-o"/> Last check: <field name="last_check_datetime" widget="relative"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Graph View -->
+        <record id="view_uptime_monitor_graph" model="ir.ui.view">
+            <field name="name">uptime.monitor.graph</field>
+            <field name="model">uptime.monitor</field>
+            <field name="arch" type="xml">
+                <graph string="Uptime Statistics" type="bar" sample="1">
+                    <field name="name"/>
+                    <field name="total_up_time_hours" type="measure"/>
+                    <field name="total_down_time_hours" type="measure"/>
+                    <field name="uptime_ratio" type="measure"/>
+                </graph>
+            </field>
+        </record>
+
+        <!-- Pivot View -->
+        <record id="view_uptime_monitor_pivot" model="ir.ui.view">
+            <field name="name">uptime.monitor.pivot</field>
+            <field name="model">uptime.monitor</field>
+            <field name="arch" type="xml">
+                <pivot string="Monitor Analytics" sample="1">
+                    <field name="monitor_type" type="row"/>
+                    <field name="status" type="col"/>
+                    <field name="uptime_ratio" type="measure"/>
+                    <field name="response_time" type="measure"/>
+                    <field name="total_up_time_hours" type="measure"/>
+                    <field name="total_down_time_hours" type="measure"/>
+                </pivot>
+            </field>
+        </record>
+
+        <!-- Search View -->
+        <record id="view_uptime_monitor_search" model="ir.ui.view">
+            <field name="name">uptime.monitor.search</field>
+            <field name="model">uptime.monitor</field>
+            <field name="arch" type="xml">
+                <search string="Monitors">
+                    <field name="name" string="Monitor" filter_domain="[('name', 'ilike', self), ('url', 'ilike', self)]"/>
+                    <field name="monitor_type"/>
+                    <field name="tag_ids" filter_domain="[('tag_ids', 'ilike', self)]"/>
+                    <separator/>
+                    <filter name="filter_up" string="Up" domain="[('status', '=', '2')]"/>
+                    <filter name="filter_down" string="Down" domain="[('status', '=', '9')]"/>
+                    <filter name="filter_paused" string="Paused" domain="[('status', '=', '0')]"/>
+                    <filter name="filter_seems_down" string="Seems Down" domain="[('status', '=', '8')]"/>
+                    <separator/>
+                    <filter name="filter_http" string="HTTP(s)" domain="[('monitor_type', '=', 'http')]"/>
+                    <filter name="filter_ping" string="Ping" domain="[('monitor_type', '=', 'ping')]"/>
+                    <filter name="filter_port" string="Port" domain="[('monitor_type', '=', 'port')]"/>
+                    <filter name="filter_keyword" string="Keyword" domain="[('monitor_type', '=', 'keyword')]"/>
+                    <separator/>
+                    <filter name="filter_active" string="Active" domain="[('active', '=', True)]"/>
+                    <filter name="filter_inactive" string="Inactive" domain="[('active', '=', False)]"/>
+                    <separator/>
+                    <filter name="filter_synced" string="Synced with UptimeRobot" domain="[('uptimerobot_id', '!=', False)]"/>
+                    <filter name="filter_not_synced" string="Not Synced" domain="[('uptimerobot_id', '=', False)]"/>
+                    <group expand="0" string="Group By">
+                        <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                        <filter name="group_type" string="Type" context="{'group_by': 'monitor_type'}"/>
+                        <filter name="group_tags" string="Tags" context="{'group_by': 'tag_ids'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="action_uptime_monitor" model="ir.actions.act_window">
+            <field name="name">Monitors</field>
+            <field name="res_model">uptime.monitor</field>
+            <field name="view_mode">list,kanban,graph,pivot,form</field>
+            <field name="context">{}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first monitor
+                </p>
+                <p>
+                    Monitor your websites, servers, and applications for uptime and performance.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

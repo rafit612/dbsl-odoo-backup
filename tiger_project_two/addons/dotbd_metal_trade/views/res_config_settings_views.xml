@@ -34,6 +34,24 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Letters of Credit" name="metal_lc_setting_container">
+                        <setting id="mt_lc_post_entries" string="Book LC charges in accounting" company_dependent="1"
+                                 help="Confirming an LC charge books it (debit: the clearing account, the deposit account or the expense account of its cost type; credit: bank, cash, loan or the payee). The landed cost then moves capitalised charges from the clearing account into the stock value. Leave off when your charges arrive as vendor bills.">
+                            <field name="mt_lc_post_entries"/>
+                            <div class="mt8" invisible="not mt_lc_post_entries">
+                                <div class="row"><label for="mt_lc_journal_id" class="col-lg-4 o_light_label"/>
+                                    <field name="mt_lc_journal_id" options="{'no_create': True}" required="mt_lc_post_entries"/></div>
+                                <div class="row"><label for="mt_lc_clearing_account_id" class="col-lg-4 o_light_label"/>
+                                    <field name="mt_lc_clearing_account_id" options="{'no_create': True}" required="mt_lc_post_entries"/></div>
+                                <div class="row"><label for="mt_lc_bank_account_id" class="col-lg-4 o_light_label"/>
+                                    <field name="mt_lc_bank_account_id" options="{'no_create': True}"/></div>
+                                <div class="row"><label for="mt_lc_cash_account_id" class="col-lg-4 o_light_label"/>
+                                    <field name="mt_lc_cash_account_id" options="{'no_create': True}"/></div>
+                                <div class="row"><label for="mt_lc_loan_account_id" class="col-lg-4 o_light_label"/>
+                                    <field name="mt_lc_loan_account_id" options="{'no_create': True}"/></div>
+                            </div>
+                        </setting>
+                    </block>
                     <block title="Printed Documents" name="metal_documents_setting_container">
                         <setting id="mt_invoice_show_previous_due" string="Previous due on quotations and invoices" company_dependent="1"
                                  help="Print the previous unpaid invoices, previous due and total due on quotations, pro-forma invoices and customer invoices.">

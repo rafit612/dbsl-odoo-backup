@@ -101,7 +101,11 @@ void main() {
     });
 
     test("Can Go next or Back", () {
+      // Derived from pageSize rather than written out, so changing how many
+      // rows a page holds does not break this.
+      final lastPage = (100 / provider.pageSize).ceil();
       provider.totalRecords = 100;
+      provider.currentPage = 1;
       expect(provider.canGoNext, true);
       expect(provider.canGoPrevious, false);
 
@@ -109,9 +113,16 @@ void main() {
       expect(provider.canGoNext, true);
       expect(provider.canGoPrevious, true);
 
-      provider.currentPage = 3;
+      provider.currentPage = lastPage;
       expect(provider.canGoNext, false);
       expect(provider.canGoPrevious, true);
+    });
+
+    test("hasMoreEmployees follows how many rows are held", () {
+      provider.totalRecords = 61;
+      expect(provider.hasMoreEmployees, true);
+      provider.totalRecords = provider.employees.length;
+      expect(provider.hasMoreEmployees, false);
     });
 
     test("Refresh Employees", () async {

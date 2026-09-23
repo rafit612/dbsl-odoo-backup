@@ -55,6 +55,37 @@
                         scheduled on the phone in the employee's time zone, so they arrive even when
                         the app is closed.
                     </div>
+                    <group string="Push Notifications (your own Firebase project)">
+                        <field name="push_enabled"/>
+                        <group invisible="not push_enabled">
+                            <field name="push_project_id" required="push_enabled"/>
+                            <field name="push_app_id" required="push_enabled"/>
+                            <field name="push_api_key" required="push_enabled"/>
+                            <field name="push_sender_id" required="push_enabled"/>
+                            <field name="push_service_account" password="True"
+                                   required="push_enabled"
+                                   placeholder="Paste the whole service account JSON file here"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="status" invisible="not push_enabled">
+                        <strong>What leaves this server.</strong> With push on, a notification's
+                        title and text, and the Firebase registration token of the phone it is
+                        going to, are sent to Google's Firebase servers so they can deliver it.
+                        They go to <em>your own</em> Firebase project, using the service account
+                        you paste above — never to DOT BD Solutions, and never to any other
+                        company using this app. Nothing else is sent: no employee names, no
+                        attendance, no salary. Turn this off and the app still shows the same
+                        notifications, but only while it is open.
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="push_enabled">
+                        Push is off. Notifications still reach the app, but only while it is
+                        open — it reads them from the in-app feed. To have them arrive with the
+                        app closed, create a Firebase project of your own
+                        (<em>console.firebase.google.com</em>), add an Android app with the
+                        package name <code>com.dotbdsolutions.kormihr</code>, and paste its
+                        values above. Your notifications then travel through your own project,
+                        under your own Google account.
+                    </div>
                     <group string="What the App Shows">
                         <group string="Payroll">
                             <field name="payroll_source"/>

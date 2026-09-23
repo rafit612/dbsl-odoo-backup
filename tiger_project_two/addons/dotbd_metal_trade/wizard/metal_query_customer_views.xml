@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_query_customer_form" model="ir.ui.view">
+        <field name="name">metal.query.customer.form</field>
+        <field name="model">metal.query.customer</field>
+        <field name="arch" type="xml">
+            <form string="Customer">
+                <group>
+                    <field name="summary" readonly="1" nolabel="1" colspan="2"/>
+                </group>
+                <group>
+                    <group>
+                        <field name="mode" widget="radio"/>
+                        <field name="partner_id" invisible="mode != 'existing'" required="mode == 'existing'"
+                               options="{'no_create': True}"
+                               context="{'search_default_customer': 1}"/>
+                        <field name="existing_phone" invisible="mode != 'existing' or not partner_id"/>
+                        <field name="partner_type" widget="radio"/>
+                    </group>
+                    <group>
+                        <field name="name" invisible="mode != 'new'" required="mode == 'new'"/>
+                        <field name="phone" placeholder="Mobile number"/>
+                        <field name="email" invisible="mode != 'new'"/>
+                        <field name="city" invisible="mode != 'new'"/>
+                    </group>
+                </group>
+                <div class="text-muted" invisible="mode != 'existing'">
+                    A mobile typed here is saved on the customer when the contact has none yet.
+                </div>
+                <field name="query_id" invisible="1"/>
+                <field name="decision" invisible="1"/>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"/>
+                    <button string="Back" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_metal_query_customer" model="ir.actions.act_window">
+        <field name="name">Customer</field>
+        <field name="res_model">metal.query.customer</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

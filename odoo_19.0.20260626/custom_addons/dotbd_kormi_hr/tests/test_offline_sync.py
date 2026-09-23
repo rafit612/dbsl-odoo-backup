@@ -52,7 +52,14 @@ class TestOfflineSync(HttpCase):
         self.assertEqual(att.kormi_source, 'mobile_offline')
         self.assertEqual((att.kormi_in_gps, att.kormi_out_gps), ('ok', 'unavailable'))
         self.assertTrue(att.kormi_in_synced_at and att.kormi_out_synced_at)
-        self.assertAlmostEqual(att.worked_hours, 2.0, delta=0.05)
+        # Two hours on the clock. Odoo 19+ takes the schedule's lunch break
+        # out of worked_hours when the window crosses it, so depending on the
+        # hour the suite runs this reads 2.0 or a little less — both prove the
+        # punches were applied oldest first (reversed, it would be negative).
+        self.assertGreater(att.worked_hours, 0.9)
+        self.assertLessEqual(att.worked_hours, 2.05)
+        self.assertAlmostEqual(
+            (att.check_out - att.check_in).total_seconds() / 3600, 2.0, delta=0.05)
         self.assertIn('recorded offline', att.kormi_offline_note)
         self.assertIn('no GPS fix', att.kormi_offline_note)
 

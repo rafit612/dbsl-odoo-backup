@@ -460,6 +460,9 @@ product**, so average cost spreads the 10 kg wastage over all 1,990 kg (600,000 
 | Stock from Other Warehouse | *Get Stock from Other Warehouse* |
 | Return Adjustment | *Adjust Returns* |
 | Match Order to Delivered | *Match Order to Delivered* |
+| Order Query & Demand Report | Order query, demand requests, market demand, LC planning, KPI dashboard |
+| Weighbridge | Weighbridge tickets |
+| Low Stock Alerts | Create and check alerts (everyone may read them) |
 
 All are **on for every internal user** after installation. Untick one on a user: the button or menu disappears, and the
 server also refuses it (*You are not allowed to use "Sales Kiosk"…*). Standard Sales / Inventory / Purchase rights still
@@ -470,6 +473,7 @@ apply as usual.
 - **New users get every feature** — untick to give features user by user; new users then get none.
 - **Manage Users** · **Give every feature to all users** (one click, e.g. after you added staff with it unticked).
 - **Previous due on quotations and invoices** (per company).
+- **Book LC charges in accounting** (per company, off by default) — Part 18.4.
 - **Load Demo Data**.
 
 ### Step 15.3 Several companies or branches
@@ -493,6 +497,204 @@ of the company and its branches, so a customer who buys from two branches shows 
 
 ---
 
+## Part 16 — A second product: short code, piece weight range, a second LC
+
+Parts 16–21 follow a second story with a new product and a new LC, so every number of Parts 1–15 stays as shown.
+
+### Step 16.1 Category prefix and short code
+1. *Inventory → Configuration → Product Categories → New*: `Stainless Coils` · Costing Method **Average Cost (AVCO)**
+   · **Short Code Prefix** `SS` → Save.
+2. *Inventory → Products → New*: `SS 304 Coil 2.0 mm` · Goods · Track Inventory **By Lots** · Unit kg · Sales Price
+   290 · Invoicing Policy *Delivered quantities* · Category *Stainless Coils*.
+3. Forms:
+
+| Form | Nominal Weight | Own Lot per Item | Min per Item | Max per Item |
+|---|---|---|---|---|
+| Coil | 1000 | ✔ | | |
+| Piece | 5 | | 4.6 | 5.4 |
+
+4. Save, then click **Generate Short Code** under *Internal Reference*.
+
+**Result:** the Internal Reference is **SS0001**. The next product of the category gets SS0002. You can still type your
+own code; the same code can never be used twice. To give codes to many products at once: product list → select →
+**Actions → Generate Short Codes**.
+
+### Step 16.2 The piece weight range
+1. *Sales → New*: customer *Rahman Steel House* · product *SS 304 Coil 2.0 mm* · Coil/Piece **Piece** · Coil/Piece
+   Qty `20` · Quantity `100` · Unit Price 300.
+2. The line shows **Allowed Weight 92 – 108 kg** (20 × 4.6 … 20 × 5.4).
+3. Change the Quantity to `130`. A warning appears at once, and saving is refused.
+4. Discard the quotation (or **Cancel** it).
+
+**Why.** 20 pieces cannot weigh 130 kg: either the count or the weight is a typing mistake. The same check runs again
+when a delivery or internal transfer is validated, where the real weight is typed. Coils have no range, because no two
+coils weigh the same.
+
+### Step 16.3 Second LC and its first shipment
+1. **Letters of Credit → New**: `LC-0925-002` · Beneficiary Shanghai Metals Co. · LC Amount `750000` → Save.
+2. Purchase order under the LC: *SS 304 Coil 2.0 mm*, Coil **3**, Quantity **3000**, Unit Price **250** → **Confirm
+   Order**. On the LC → **Mark as Opened**.
+3. **Letters of Credit → Shipments → New**: LC `LC-0925-002` · Supplier Invoice `INV-7781` · B/L Number `BL-5521`
+   · B/L Date 2026-09-10 · tab *Products & Cost Sharing*: *SS 304 Coil 2.0 mm*, Quantity 3000, Price 250 → Save.
+
+**Result:** the shipment is **S1** of the LC. A large LC often arrives in 3–4 shipments; each keeps its own receipts,
+its own coils and its own costs, so one shipment's duty never lands on another shipment's goods.
+
+---
+
+## Part 17 — Receive coil by coil from the packing list
+
+1. **Letters of Credit → Packing Lists → New**: Packing List No. `PL-7781` · LC `LC-0925-002` · Shipment S1 ·
+   B/L No. `BL-5521`.
+2. One line per coil, as on the supplier's list:
+
+| No. | Product | Size | N.W (kg) | G.W (kg) | Label No. | Container |
+|---|---|---|---|---|---|---|
+| 1 | SS 304 Coil 2.0 mm | 2.0*1219*COIL | 1010 | 1030 | K-2201 | TGHU8812345 |
+| 2 | SS 304 Coil 2.0 mm | 2.0*1219*COIL | 995 | 1015 | K-2202 | TGHU8812345 |
+| 3 | SS 304 Coil 2.0 mm | 2.0*1219*COIL | 990 | 1010 | K-2203 | TGHU8812345 |
+
+   Choosing the product fills its purchase order line. Save.
+3. When coil 1 is at the gate, click **Receive** on its line. The list becomes **Partly Received**; the receipt stays
+   open.
+4. **Receive** coils 2 and 3. The last coil validates the receipt by itself.
+5. The supplier shipped 2,995 kg instead of 3,000: the 5 kg left over wait on a backorder receipt. Nothing more is
+   coming, so open it (*Purchase order → Receipt*, the one still *Ready*) → **Cancel**.
+
+**Result:** 2,995 kg of SS 304 in stock as **3 Coil**, each coil its own lot named after its label (**K-2201**,
+**K-2202**, **K-2203**) with its real weight. The receipt belongs to shipment S1. A label can be used only once: typing
+K-2201 on another coil is refused. *Receive Coils by Label* (same menu) is the same list, one line per coil, for the
+store keeper.
+
+---
+
+## Part 18 — Import costs into the goods
+
+1. On the LC → tab **Costs** → add: *LC Margin (Deposit)* `75000` (no shipment — it belongs to the whole LC) →
+   ✔ (Confirm).
+2. On shipment S1 → tab **Costs of this Shipment** → add *Customs Duty* `60000` and *Clearing Agent* `15000`
+   (Payment: Cash) → confirm both.
+3. The shipment shows **Costs Not Yet in the Goods: 75,000** (the margin is a deposit, not a cost).
+4. Click **Put Costs in the Goods**. A landed cost opens with the two charges (**75,000**) on the shipment's receipt
+   → **Validate**.
+
+**Result:**
+
+| Where | Figure |
+|---|---|
+| Shipment: Costs in the Goods / Not Yet | 75,000 / 0 |
+| LC → Profit & Stock: Stock Value | **823,750** (748,750 goods + 75,000 costs) |
+| Product cost | **275.04** per kg (823,750 ÷ 2,995) |
+| LC → Margin & Refund: Security Deposit | 75,000 |
+
+**How the cost is shared.** Cost types (*Letters of Credit → Configuration → Import Cost Types*) are ordinary records:
+rename them, add your own. "Adds to the Goods" decides whether a charge raises the cost per kg; recoverable VAT and
+the margin never do. The split **By LC Invoice Value** shares a charge by each product's share of the shipment's
+invoice value, like a costing spreadsheet, even when the receipt was valued at another price.
+
+**Step 18.4 Booking the charges in accounting (optional).** *Metal Trade → Configuration → Settings → Letters of Credit
+→ Book LC charges in accounting* is **off** after installation, and stays off in this story. Switch it on only after your
+accountant has chosen the LC journal and the clearing, bank, cash and loan accounts, and has set an account on the
+deposit and expense cost types. Then:
+- confirming a charge books it: debit the clearing account (charges for the goods), the deposit account (margin) or
+  the expense account; credit bank / cash / loan, or the payee when the charge is *On Credit*;
+- **Put Costs in the Goods** moves the charges from the clearing account into the stock value;
+- on the LC, **Book Settlement** (the bank used the margin to pay the supplier: debit supplier, credit deposit) and
+  **Book Refund** (debit bank, credit deposit);
+- cancelling a confirmed charge reverses its entry.
+
+Leave it off when your import charges already arrive as vendor bills, or they would be counted twice.
+
+---
+
+## Part 19 — A customer asks for more than you have: the order query
+
+1. **Metal Trade → Order Query → New**: Warehouse *WH* · line *SS 304 Coil 2.0 mm* (search by name or by **SS0001**)
+   · Form Coil · Coils / Pieces `4` · Asked Weight `4000`.
+2. The line shows **Available 2,995**, **Short 1,005**, and *Where it is* per location.
+3. Click **Quote Available Stock**. The customer window opens: **New Customer** · Name `Northside Builders` · Mobile
+   `+1 555 0100` · Type B2B → **Confirm**. (For an existing customer, search by name or mobile; a missing mobile is
+   saved on the contact.)
+
+**Result:** a quotation for **2,995 kg / 3 Coil** for Northside Builders, and **1,005 kg** recorded in *Metal Trade →
+Demand Not Served* with reason *Quoted Only the Available Stock*.
+
+The other buttons: **Quote Full Demand** (quote all 4,000, record the 1,005 not in stock), **Pre-Order Quotation**
+(nothing in stock, whole demand recorded), **Customer Left** (no quotation, whole demand recorded). A delivery that
+goes out short without a backorder is recorded too. *Demand Report to Excel* exports the lot.
+
+---
+
+## Part 20 — Market demand, KPI dashboard and LC planning
+
+### Step 20.1 Two requests, one real demand
+1. *Contacts*: create `Harbour Tower Project` and `Rival Steel Traders` (companies).
+2. **Metal Trade → Demand Requests → New**: Requesting Party *Northside Builders* · Party Type *Direct Customer*
+   · End Customer *Harbour Tower Project* · Product SS 304 · Quantity `5000` · Confidence **High — confirmed** → Save.
+3. New request: *Rival Steel Traders* · Party Type **Competitor** · End Customer *Harbour Tower Project* · SS 304 ·
+   `5000` → Save.
+
+**Result:** both requests share one **Demand ID** (*Metal Trade → Market Demand*): Underlying Quantity **5,000**,
+Asked in Total **10,000**. Two traders asking for the same project's metal is one demand, not two. The second
+request is marked *Same as Another*.
+
+### Step 20.2 KPI dashboard
+**Metal Trade → KPI Dashboard**, Product *SS 304 Coil 2.0 mm*:
+
+| Tile | Value |
+|---|---|
+| Unique Market Demand | **1** (5,000 underlying) |
+| Requests | **2** (10,000 asked in total) |
+| Unique End Customers | 1 |
+| Direct Demand / Competitor Demand | 5,000 / 5,000 |
+| Linked / Duplicate | 2 |
+| Demand Not Served | **1,005** |
+
+Click any tile to open the records behind it. Change the period, category or product and click **Refresh**.
+
+### Step 20.3 LC planning
+**Metal Trade → LC Planning**: Category *Stainless Coils* → **Compute**.
+
+| Confirmed Demand | Current Stock | Short Of | Review |
+|---|---|---|---|
+| 5,000 | 2,995 | **2,005** | **Buy** |
+
+Potential (not yet confirmed) demand is shown apart, and goods already on a purchase order count as coming. The review
+is a suggestion; lead time, price and cash decide the final LC quantity. **Print** gives the PDF.
+
+---
+
+## Part 21 — Delivery, weighbridge, low-stock alert, delivery report
+
+### Step 21.1 A low-stock alert for the store
+**Metal Trade → Low Stock Alerts → New**: Product SS 304 · Form **Coil** · Warehouse *WH* · Minimum Coils/Pieces `1`
+· Tell: you → **Check Now**. Status **Enough** (3 coils free).
+
+Use a *Store / Factory* location instead of a warehouse to watch one place, e.g. "fewer than 2 mother coils on the
+factory floor" even while the godown is full. Free stock is on hand minus what open deliveries have reserved. The
+check runs every hour and tells the people once when stock drops below the minimum, not on every run.
+
+### Step 21.2 Deliver
+Confirm the Northside Builders quotation → **Delivery** → **Validate** (press **Skip** when asked which coil goes out).
+Delivered **2,995 kg**.
+
+### Step 21.3 Weighbridge ticket
+**Inventory → Operations → Weighbridge → New** (also in the *Factory* app): Transfer = the delivery · Vehicle
+`TRK-4471` · Goods `SS coil` · Gross Weight `14210` (loaded) · Tare Weight `11200` (empty).
+
+**Result:** Net Weight **3,010**, Weight on the Transfer 2,995, **Scale − Transfer 15**. **Close Ticket** posts the
+comparison on the delivery; **Print** gives one page with the two copies, *FOR KEEPING* and *FOR SUBMISSION*.
+
+### Step 21.4 The alert fires
+Back on the alert → **Check Now**: status **Low**, 0 coils free. The people in *Tell* receive a message (and e-mail).
+
+### Step 21.5 Delivery report
+**Inventory → Reporting → Delivery Report** (or *Metal Trade → Delivery Report*): rows **Warehouse**, then add
+**Store** to see both. SS 304 in WH: **2,995 kg, 3 Coil**. Customer returns count negative. The KPI dashboard now shows
+Delivered **2,995** and Low Stock Alerts **1**.
+
+---
+
 ## Appendix A — Test checklist
 
 | Requirement | Test in | Pass when |
@@ -512,6 +714,12 @@ of the company and its branches, so a customer who buys from two branches shows 
 | Kiosks (KSK-01, 02) | 13 | cards as described |
 | Access per user, default on, settings (SEC-01) | 15 | user loses feature after unticking |
 | Several companies / branches (SEC-02) | 15.3 | other company's stock and LC not visible; branch may use the head office LC |
+| Short code and piece weight range | 16 | SS0001; 130 kg for 20 pieces refused |
+| Shipments and packing list by label | 16.3, 17 | S1; 3 lots K-2201…K-2203, 2,995 kg |
+| Import costs per shipment | 18 | 75,000 in the goods, 275.04/kg, deposit 75,000 |
+| Order query and demand not served | 19 | quotation 2,995 kg; 1,005 kg recorded |
+| Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
+| Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
 
 ## Appendix B — Troubleshooting
 
@@ -529,6 +737,11 @@ of the company and its branches, so a customer who buys from two branches shows 
 | SMS question when validating | Standard Odoo SMS option | Confirm or Disable SMS |
 | Previous due not printed | Setting off, or no other open invoice | Part 15.2 |
 | Stock Value / Input Cost hidden | Only Inventory managers see values | Inventory: Administrator |
+| "cannot weigh … kg" on a quotation or delivery | Weight outside min × count … max × count of a piece form | Correct the weight or the number of pieces |
+| "Label … is already used" | Every coil keeps its own label | Check the label on the coil |
+| Put Costs in the Goods refused | Goods not received, or no confirmed cost that adds to the goods | Receive first; confirm the costs |
+| "Cannot book …: set … first" | LC charges are booked in accounting but an account is missing | Settings → Metal Trade; account on the cost type |
+| Alert never warns again | It warns once on the way down | It warns again after stock went back above the minimum |
 
 ## Appendix C — Words used
 

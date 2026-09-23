@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_metal" model="ir.ui.view">
+        <field name="name">purchase.order.form.metal.trade</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="mt_lc_id" context="{'default_partner_id': partner_id}"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list//field[@name='product_qty']" position="before">
+                <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                <field name="mt_count_uom_id" optional="show" options="{'no_create': True}"/>
+                <field name="mt_count_qty" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_view_tree_metal" model="ir.ui.view">
+        <field name="name">purchase.order.list.metal.trade</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_tree"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="mt_lc_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>

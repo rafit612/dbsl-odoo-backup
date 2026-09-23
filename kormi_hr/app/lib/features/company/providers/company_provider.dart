@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -245,6 +246,9 @@ class CompanyProvider extends ChangeNotifier {
   /// current selection or allowed companies. Use after switching company to
   /// avoid race conditions that reset selection.
   Future<void> refreshCompaniesList() async {
+    // Pulling to refresh, or tapping Retry, means "I do not trust what I
+    // am looking at" — so nothing held in memory may answer it.
+    RpcMemo.invalidate();
     _loading = true;
     notifyListeners();
 

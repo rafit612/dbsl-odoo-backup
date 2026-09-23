@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_process_order_form" model="ir.ui.view">
+        <field name="name">metal.process.order.form</field>
+        <field name="model">metal.process.order</field>
+        <field name="arch" type="xml">
+            <form string="Processing Order">
+                <header>
+                    <button name="action_process" string="Process" type="object" class="oe_highlight" invisible="state != 'draft'"
+                            groups="dotbd_metal_coil_trade.group_process_user"
+                            confirm="Stock will be taken from the input and the outputs added to stock. Continue?"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state != 'draft'" groups="dotbd_metal_coil_trade.group_process_user"/>
+                    <button name="action_draft" string="Reset to Draft" type="object" invisible="state != 'cancel'" groups="dotbd_metal_coil_trade.group_process_user"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_moves" type="object" class="oe_stat_button" icon="swap_horiz" string="Stock Moves" invisible="state != 'done'"/>
+                        <button name="action_view_scraps" type="object" class="oe_stat_button" icon="delete" string="Scrap"
+                                invisible="not scrap_ids"/>
+                        <field name="scrap_ids" invisible="1"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Input">
+                            <field name="warehouse_id" readonly="state != 'draft'"/>
+                            <field name="location_id" readonly="state != 'draft'" groups="stock.group_stock_multi_locations"/>
+                            <field name="product_id" readonly="state != 'draft'"/>
+                            <field name="tracking" invisible="1"/>
+                            <field name="mt_allowed_count_uom_ids" invisible="1"/>
+                            <field name="lot_id" readonly="state != 'draft'" invisible="tracking == 'none'" required="tracking != 'none'"
+                                   context="{'default_product_id': product_id}" options="{'no_create': True}"/>
+                            <field name="lc_id"/>
+                            <field name="count_uom_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <label for="available_qty" invisible="state != 'draft'"/>
+                            <div class="o_row" invisible="state != 'draft'">
+                                <field name="available_qty" class="oe_inline"/> <field name="uom_id" class="oe_inline"/>
+                            </div>
+                            <field name="available_text" invisible="state != 'draft' or not available_text"/>
+                        </group>
+                        <group string="Result">
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="user_id" readonly="state != 'draft'"/>
+                            <field name="output_qty"/>
+                            <field name="output_summary"/>
+                            <field name="finish_input" readonly="state != 'draft'"/>
+                            <field name="wastage_qty" readonly="state != 'draft' or finish_input"/>
+                            <field name="wastage_mode" readonly="state != 'draft'"/>
+                            <field name="wastage_product_id" readonly="state != 'draft'" options="{'no_create': True}"
+                                   invisible="wastage_mode != 'product'" required="wastage_mode == 'product' and wastage_qty > 0"/>
+                            <field name="scrap_value" invisible="state != 'done' or not wastage_qty" groups="stock.group_stock_manager"/>
+                            <field name="input_count" readonly="state != 'draft'" invisible="not count_uom_id"/>
+                            <field name="consumed_qty"/>
+                            <field name="remaining_qty" invisible="state == 'done'"/>
+                            <field name="input_value" invisible="state != 'done'" groups="stock.group_stock_manager"/>
+                            <field name="unit_cost" invisible="state != 'done'" groups="stock.group_stock_manager"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Outputs" name="outputs">
+                            <field name="output_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                                    <field name="count_uom_id" options="{'no_create': True}"/>
+                                    <field name="count_qty"/>
+                                    <field name="weight_qty"/>
+                                    <field name="uom_id" string=""/>
+                                    <field name="location_dest_id" optional="hide" groups="stock.group_stock_multi_locations"/>
+                                    <field name="lot_id" optional="show"/>
+                                    <field name="value" optional="hide" groups="stock.group_stock_manager"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_process_order_list" model="ir.ui.view">
+        <field name="name">metal.process.order.list</field>
+        <field name="model">metal.process.order</field>
+        <field name="arch" type="xml">
+            <list string="Processing Orders">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="warehouse_id" optional="show"/>
+                <field name="product_id"/>
+                <field name="count_uom_id" optional="show"/>
+                <field name="lot_id" optional="show"/>
+                <field name="lc_id" optional="show"/>
+                <field name="consumed_qty"/>
+                <field name="output_summary"/>
+                <field name="wastage_qty" optional="show"/>
+                <field name="wastage_mode" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_process_order_search" model="ir.ui.view">
+        <field name="name">metal.process.order.search</field>
+        <field name="model">metal.process.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="lc_id"/>
+                <filter name="draft" string="To Process" domain="[('state', '=', 'draft')]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_product" string="Input Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_lc" string="LC" context="{'group_by': 'lc_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_metal_process_order_kanban" model="ir.ui.view">
+        <field name="name">metal.process.order.kanban</field>
+        <field name="model">metal.process.order</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column">
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="fw-bold fs-5"><field name="product_id"/></div>
+                        <div class="text-muted"><field name="name"/> &#8226; <field name="date" widget="date"/></div>
+                        <div class="mt-1">
+                            <span invisible="not lot_id">Lot <field name="lot_id"/><br/></span>
+                            <span invisible="state != 'draft'">Cut: <field name="output_summary"/> (<field name="output_qty"/> kg)</span>
+                            <span invisible="state == 'draft'">Done: <field name="output_summary"/> (<field name="output_qty"/> kg)</span>
+                        </div>
+                        <footer class="pt-1">
+                            <field name="warehouse_id" class="text-muted"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_metal_factory_cutting" model="ir.actions.act_window">
+        <field name="name">Cutting</field>
+        <field name="res_model">metal.process.order</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record a cutting</p>
+            <p>Pick the coil and its lot, list the small coils and pieces you cut with their weight,
+               then press Process. Stock updates at once.</p>
+        </field>
+    </record>
+
+    <record id="action_metal_process_order" model="ir.actions.act_window">
+        <field name="name">Processing Orders</field>
+        <field name="res_model">metal.process.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record the cutting of a big coil</p>
+            <p>Choose the input and its lot, list the coils and pieces you cut with their weight,
+               and click Process. Cost and LC move to the new stock automatically.</p>
+        </field>
+    </record>
+</odoo>

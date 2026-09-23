@@ -102,6 +102,16 @@ def _internal_access(user, has_suite_group, grant=None):
     }
 
 
+
+def _payroll_access(env, cfg, user, grant):
+    backend = cfg._payroll_backend()
+    model = {'native': 'hr.payslip', 'dotbd': 'dotbd.payslip'}.get(backend)
+    if not model or model not in env:
+        return False
+    if user._is_internal():
+        return env[model].has_access('read')
+    return bool(grant and grant.can_view_payroll)
+
 class KormiAuthController(http.Controller):
 
     # ── Public: version / reachability probe ────────────────────────────────
@@ -481,6 +491,16 @@ class KormiAuthController(http.Controller):
             # _internal_access). None on the portal plane, where the grant rules.
             'access': (_internal_access(user, has_suite_group, grant)
                        if plane == 'internal' else None),
+            # What the app may draw beyond attendance: which payroll (if any)
+            # this database has, timesheets, and the time-off balance cards.
+            'features': {
+                'payroll': cfg._payroll_backend(),
+                # Whether this person may open it: their own Odoo rights on the
+                # payslip model, or a grant with payroll access.
+                'payroll_access': _payroll_access(env, cfg, user, grant),
+                'timesheets': cfg._timesheets_enabled(),
+                'leave_balance': bool(cfg.show_leave_balance and models_present['leave']),
+            },
             'config': {
                 'mobile_checkin_enabled': cfg.mobile_checkin_enabled,
                 'geofence_enforced': cfg.geofence_enabled,

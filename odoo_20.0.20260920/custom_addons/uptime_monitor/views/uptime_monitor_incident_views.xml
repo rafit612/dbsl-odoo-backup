@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- List View -->
+        <record id="view_uptime_incident_list" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.list</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <list string="Incidents" default_order="start_time desc" decoration-danger="status == 'ongoing'" decoration-success="status == 'resolved'">
+                    <field name="status" widget="badge" decoration-danger="status == 'ongoing'" decoration-success="status == 'resolved'"/>
+                    <field name="monitor_id"/>
+                    <field name="start_time"/>
+                    <field name="end_time"/>
+                    <field name="duration_display" string="Duration"/>
+                    <field name="severity" widget="badge"
+                           decoration-info="severity == 'minor'"
+                           decoration-warning="severity == 'moderate'"
+                           decoration-danger="severity in ['major', 'critical']"/>
+                    <button name="action_resolve" string="Resolve" type="object" class="btn-success" invisible="status == 'resolved'"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Kanban View -->
+        <record id="view_uptime_incident_kanban" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.kanban</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <kanban class="o_kanban_mobile" default_group_by="status">
+                    <field name="monitor_id"/>
+                    <field name="start_time"/>
+                    <field name="end_time"/>
+                    <field name="duration_display"/>
+                    <field name="severity"/>
+                    <field name="status"/>
+                    <field name="monitor_url"/>
+                    <templates>
+                        <t t-name="card">
+                            <div class="oe_kanban_card oe_kanban_global_click" t-attf-class="border-#{record.severity.raw_value}">
+                                <div class="o_kanban_card_header">
+                                    <div class="o_kanban_card_header_title">
+                                        <div class="o_primary">
+                                            <field name="monitor_name"/>
+                                        </div>
+                                        <div class="text-muted o_kanban_record_subtitle">
+                                            <field name="monitor_url"/>
+                                        </div>
+                                    </div>
+                                    <span t-if="record.status.raw_value == 'ongoing'" class="badge badge-danger">
+                                        Ongoing
+                                    </span>
+                                    <span t-if="record.status.raw_value == 'resolved'" class="badge badge-success">
+                                        Resolved
+                                    </span>
+                                </div>
+                                <div class="o_kanban_card_body">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <span class="o_text_bold">Started:</span>
+                                            <field name="start_time" widget="date"/>
+                                        </div>
+                                        <div class="col-6" t-if="record.end_time.raw_value">
+                                            <span class="o_text_bold">Ended:</span>
+                                            <field name="end_time" widget="date"/>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-6">
+                                            <span class="o_text_bold">Duration:</span>
+                                            <field name="duration_display"/>
+                                        </div>
+                                        <div class="col-6">
+                                            <span class="o_text_bold">Severity:</span>
+                                            <field name="severity" widget="badge"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="o_kanban_card_footer">
+                                    <button t-if="record.status.raw_value == 'ongoing'" name="action_resolve" type="object" class="btn btn-sm btn-success">
+                                        Resolve
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="view_uptime_incident_form" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.form</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <form string="Incident Details">
+                    <header>
+                        <button name="action_resolve" string="Resolve Incident" type="object" class="btn-success" invisible="status == 'resolved'"/>
+                        <field name="status" widget="statusbar" statusbar_visible="ongoing,resolved"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button class="oe_stat_button" type="object" name="action_view_monitor" icon="monitor">
+                                <field string="Monitor" name="monitor_id" widget="statinfo"/>
+                            </button>
+                        </div>
+                        <widget name="web_ribbon" title="Ongoing" bg_color="text-bg-danger" invisible="status == 'resolved'"/>
+                        <widget name="web_ribbon" title="Resolved" bg_color="text-bg-success" invisible="status == 'ongoing'"/>
+
+                        <div class="oe_title">
+                            <h1>
+                                <field name="display_name" readonly="1"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group string="Incident Information">
+                                <field name="monitor_id" readonly="1"/>
+                                <field name="monitor_url" readonly="1"/>
+                                <field name="severity" widget="badge"/>
+                            </group>
+                            <group string="Timeline">
+                                <field name="start_time" readonly="1"/>
+                                <field name="end_time" readonly="status == 'resolved'"/>
+                                <field name="duration_display" readonly="1"/>
+                                <field name="duration_hours" readonly="1" widget="float_time"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="Notes" name="notes">
+                                <field name="notes" placeholder="Add notes about this incident..."/>
+                            </page>
+                            <page string="Technical Details" name="technical">
+                                <group>
+                                    <group>
+                                        <field name="duration_seconds" readonly="1"/>
+                                        <field name="duration_minutes" readonly="1"/>
+                                    </group>
+                                    <group>
+                                        <field name="monitor_name" readonly="1"/>
+                                    </group>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids" groups="base.group_user"/>
+                        <field name="activity_ids"/>
+                        <field name="message_ids"/>
+                    </div>
+                </form>
+            </field>
+        </record>
+
+        <!-- Graph View - Bar Chart -->
+        <record id="view_uptime_incident_graph_bar" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.graph.bar</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <graph string="Incidents Over Time" type="bar" sample="1" stacked="False">
+                    <field name="start_time" interval="day"/>
+                    <field name="monitor_id" type="row"/>
+                </graph>
+            </field>
+        </record>
+
+        <!-- Graph View - Line Chart for Duration -->
+        <record id="view_uptime_incident_graph_line" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.graph.line</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <graph string="Incident Duration Trends" type="line" sample="1">
+                    <field name="start_time" interval="day"/>
+                    <field name="duration_minutes" type="measure"/>
+                </graph>
+            </field>
+        </record>
+
+        <!-- Graph View - Pie Chart by Severity -->
+        <record id="view_uptime_incident_graph_pie" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.graph.pie</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <graph string="Incidents by Severity" type="pie" sample="1">
+                    <field name="severity"/>
+                </graph>
+            </field>
+        </record>
+
+        <!-- Pivot View -->
+        <record id="view_uptime_incident_pivot" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.pivot</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <pivot string="Incident Analysis" sample="1">
+                    <field name="monitor_id" type="row"/>
+                    <field name="severity" type="col"/>
+                    <field name="duration_minutes" type="measure"/>
+                    <field name="duration_hours" type="measure"/>
+                </pivot>
+            </field>
+        </record>
+
+        <!-- Calendar View -->
+        <record id="view_uptime_incident_calendar" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.calendar</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <calendar string="Incident Calendar"
+                          date_start="start_time"
+                          date_stop="end_time"
+                          color="severity"
+                          mode="month"
+                          event_open_popup="true">
+                    <field name="monitor_id"/>
+                    <field name="severity"/>
+                    <field name="status"/>
+                </calendar>
+            </field>
+        </record>
+
+        <!-- Search View -->
+        <record id="view_uptime_incident_search" model="ir.ui.view">
+            <field name="name">uptime.monitor.incident.search</field>
+            <field name="model">uptime.monitor.incident</field>
+            <field name="arch" type="xml">
+                <search string="Incidents">
+                    <field name="monitor_id"/>
+                    <field name="monitor_name"/>
+                    <field name="monitor_url"/>
+                    <separator/>
+                    <filter name="filter_ongoing" string="🔴 Ongoing" domain="[('status', '=', 'ongoing')]"/>
+                    <filter name="filter_resolved" string="✅ Resolved" domain="[('status', '=', 'resolved')]"/>
+                    <separator/>
+                    <filter name="filter_minor" string="Minor" domain="[('severity', '=', 'minor')]"/>
+                    <filter name="filter_moderate" string="Moderate" domain="[('severity', '=', 'moderate')]"/>
+                    <filter name="filter_major" string="Major" domain="[('severity', '=', 'major')]"/>
+                    <filter name="filter_critical" string="Critical" domain="[('severity', '=', 'critical')]"/>
+                    <separator/>
+                    <filter name="filter_today" string="Today" domain="[('start_time', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0)))]"/>
+                    <filter name="filter_last_7_days" string="Last 7 Days" domain="[('start_time', '&gt;=', (context_today()-datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                    <filter name="filter_last_30_days" string="Last 30 Days" domain="[('start_time', '&gt;=', (context_today()-datetime.timedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                    <separator/>
+                    <group>
+                        <filter name="group_monitor" string="Monitor" context="{'group_by': 'monitor_id'}"/>
+                        <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                        <filter name="group_severity" string="Severity" context="{'group_by': 'severity'}"/>
+                        <filter name="group_date" string="Date" context="{'group_by': 'start_time:day'}"/>
+                        <filter name="group_week" string="Week" context="{'group_by': 'start_time:week'}"/>
+                        <filter name="group_month" string="Month" context="{'group_by': 'start_time:month'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action for All Incidents -->
+        <record id="action_uptime_incidents" model="ir.actions.act_window">
+            <field name="name">Incidents</field>
+            <field name="res_model">uptime.monitor.incident</field>
+            <field name="view_mode">kanban,list,calendar,graph,pivot,form</field>
+            <field name="context">{
+                'search_default_filter_last_30_days': 1,
+            }</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No incidents recorded yet
+                </p>
+                <p>
+                    Incidents are automatically created when monitors go down and resolved when they come back up.
+                </p>
+            </field>
+        </record>
+
+        <!-- Action for Ongoing Incidents -->
+        <record id="action_uptime_incidents_ongoing" model="ir.actions.act_window">
+            <field name="name">🔴 Ongoing Incidents</field>
+            <field name="res_model">uptime.monitor.incident</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[('status', '=', 'ongoing')]</field>
+            <field name="context">{}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No ongoing incidents - All systems operational! 🎉
+                </p>
+            </field>
+        </record>
+
+        <!-- Action for Incident Analysis (Graphs) -->
+        <record id="action_uptime_incidents_analysis" model="ir.actions.act_window">
+            <field name="name">Incident Analysis</field>
+            <field name="res_model">uptime.monitor.incident</field>
+            <field name="view_mode">graph,pivot</field>
+            <field name="context">{
+                'search_default_filter_last_30_days': 1,
+            }</field>
+        </record>
+
+    </data>
+</odoo>

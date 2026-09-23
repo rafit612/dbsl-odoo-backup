@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Starting set of import charges. Rename them, add your own, switch off the ones you never use:
+         they are ordinary records, so every trade can use its own words. -->
+    <record id="cost_type_lc_margin" model="metal.lc.cost.type">
+        <field name="name">LC Margin (Deposit)</field>
+        <field name="level">lc</field>
+        <field name="sequence">5</field>
+        <field name="capitalize" eval="False"/>
+        <field name="is_deposit" eval="True"/>
+    </record>
+    <record id="cost_type_bank_charge" model="metal.lc.cost.type">
+        <field name="name">Bank Charge &amp; Commission</field>
+        <field name="level">lc</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="cost_type_amendment" model="metal.lc.cost.type">
+        <field name="name">Amendment Charge</field>
+        <field name="level">lc</field>
+        <field name="sequence">15</field>
+    </record>
+    <record id="cost_type_premium" model="metal.lc.cost.type">
+        <field name="name">LC Premium</field>
+        <field name="level">lc</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="cost_type_insurance" model="metal.lc.cost.type">
+        <field name="name">Insurance Premium</field>
+        <field name="level">shipment</field>
+        <field name="sequence">25</field>
+    </record>
+    <record id="cost_type_customs_duty" model="metal.lc.cost.type">
+        <field name="name">Customs Duty</field>
+        <field name="level">shipment</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="cost_type_import_vat" model="metal.lc.cost.type">
+        <field name="name">Import VAT (Recoverable)</field>
+        <field name="level">shipment</field>
+        <field name="sequence">35</field>
+        <field name="capitalize" eval="False"/>
+        <field name="note">Recoverable tax: followed on the shipment but never added to the cost of the goods.</field>
+    </record>
+    <record id="cost_type_clearing_agent" model="metal.lc.cost.type">
+        <field name="name">Clearing Agent</field>
+        <field name="level">shipment</field>
+        <field name="sequence">40</field>
+    </record>
+    <record id="cost_type_port_charges" model="metal.lc.cost.type">
+        <field name="name">Port &amp; Terminal Charges</field>
+        <field name="level">shipment</field>
+        <field name="sequence">45</field>
+    </record>
+    <record id="cost_type_carriage" model="metal.lc.cost.type">
+        <field name="name">Inland Carriage</field>
+        <field name="level">shipment</field>
+        <field name="sequence">50</field>
+    </record>
+    <record id="cost_type_labour" model="metal.lc.cost.type">
+        <field name="name">Labour &amp; Unloading</field>
+        <field name="level">shipment</field>
+        <field name="sequence">55</field>
+    </record>
+    <record id="cost_type_other" model="metal.lc.cost.type">
+        <field name="name">Other Import Charge</field>
+        <field name="level">shipment</field>
+        <field name="sequence">90</field>
+    </record>
+</odoo>

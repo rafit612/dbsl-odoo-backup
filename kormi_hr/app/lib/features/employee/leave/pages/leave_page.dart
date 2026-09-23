@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/const/pagination.dart';
 import 'package:lottie/lottie.dart';
 import 'package:kormi_hr/features/employee/leave/widget/my_calender_widget.dart';
 import 'package:provider/provider.dart';
@@ -120,9 +121,32 @@ class _LeavePageState extends State<LeavePage> {
         return RefreshIndicator(
           onRefresh: provider.refreshMyTimeOff,
           child: ListView.separated(
-            itemCount: provider.timeOffList.length,
+            // The extra row at the end is only the spinner; the fetch itself
+            // starts two rows earlier (see KormiPaging).
+            itemCount:
+                provider.timeOffList.length +
+                (provider.hasMoreTimeOff ? 1 : 0),
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
+              if (provider.hasMoreTimeOff &&
+                  KormiPaging.shouldLoadMore(
+                    index,
+                    provider.timeOffList.length,
+                  )) {
+                Future.microtask(provider.loadMoreMyTimeOff);
+              }
+              if (index >= provider.timeOffList.length) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                );
+              }
               final item = provider.timeOffList[index];
 
               return WidgetMyTimeOffPage(

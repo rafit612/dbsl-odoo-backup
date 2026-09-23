@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- RedX Configuration Form View -->
+        <record id="view_redx_configuration_form" model="ir.ui.view">
+            <field name="name">redx.configuration.form</field>
+            <field name="model">redx.configuration</field>
+            <field name="arch" type="xml">
+                <form string="RedX Configuration">
+                    <header>
+                        <button name="test_api_connection" type="object" string="Test Connection"
+                                class="btn-primary" icon="power"/>
+                        <button name="action_sync_areas" type="object" string="🔄 Get Areas"
+                                class="btn-info" icon="location_on"/>
+                        <button name="action_sync_pickup_stores" type="object" string="🏪 Get Pickup Stores"
+                                class="btn-success" icon="business"/>
+                        <button name="action_sync_areas_by_postal_code" type="object" string="📍 Sync by Postal Code"
+                                class="btn-secondary"/>
+                        <button name="action_sync_areas_by_district" type="object" string="🌍 Sync by District"
+                                class="btn-secondary"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button class="oe_stat_button" type="object" name="action_view_pickup_stores" icon="business">
+                                <div class="o_field_widget o_stat_info">
+                                    <span class="o_stat_text">Pickup</span>
+                                    <span class="o_stat_text">Stores</span>
+                                </div>
+                            </button>
+                        </div>
+
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name"/>
+                            </h1>
+                        </div>
+
+                        <group>
+                            <group name="basic_info">
+                                <field name="active" widget="boolean_toggle"/>
+                                <field name="company_id" />
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="🔑 API Configuration" name="api_config">
+                                <group>
+                                    <group name="api_credentials" string="API Credentials">
+                                        <field name="api_key" password="True" placeholder="Your RedX API Access Token"/>
+                                        <field name="secret_key" password="True" placeholder="Secret key for webhooks"/>
+                                        <field name="base_url" placeholder="https://openapi.redx.com.bd/v1.0.0-beta"/>
+                                    </group>
+                                    <group name="merchant_info" string="Merchant Information">
+                                        <field name="merchant_id" placeholder="Your RedX Merchant ID"/>
+                                        <field name="pickup_area_id"
+                                               options="{'no_create': True, 'no_open': True}"
+                                               placeholder="Default pickup area..."/>
+                                    </group>
+                                </group>
+
+                                <div class="alert alert-info" role="alert">
+                                    <strong>🔧 Setup Instructions:</strong>
+                                    <ul>
+                                        <li><strong>API Access Token:</strong> Get this from your RedX merchant dashboard</li>
+                                        <li><strong>Base URL:</strong> Use production URL for live operations</li>
+                                        <li><strong>Test Connection:</strong> Click the button above to verify your credentials</li>
+                                        <li><strong>Sync Areas:</strong> Import all available delivery areas from RedX</li>
+                                    </ul>
+                                </div>
+                            </page>
+
+                            <page string="🔗 Webhook Configuration" name="webhook_config">
+                                <group>
+                                    <group name="webhook_settings" string="Webhook Settings">
+                                        <field name="webhook_url" readonly="1" widget="url"/>
+                                        <field name="webhook_secret" placeholder="Set a secure secret for webhook verification"/>
+                                    </group>
+                                </group>
+
+                                <div class="alert alert-warning" role="alert">
+                                    <strong>⚠️ Webhook Setup Instructions:</strong>
+                                    <ol>
+                                        <li>Copy the webhook URL above</li>
+                                        <li>Go to your RedX merchant dashboard</li>
+                                        <li>Add the webhook URL in the notification settings</li>
+                                        <li>Set the webhook secret for security</li>
+                                        <li>Test the webhook using the test endpoint</li>
+                                    </ol>
+                                    <p><strong>Test URL:</strong> <code>/redx/webhook/test</code></p>
+                                </div>
+                            </page>
+
+                            <page string="📊 API Documentation" name="api_docs">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h3>🚀 Available Endpoints</h3>
+                                        <ul class="list-unstyled">
+                                            <li><strong>Create Parcel:</strong> <code>POST /v1.0.0-beta/parcel</code></li>
+                                            <li><strong>Track Parcel:</strong> <code>GET /v1.0.0-beta/parcel/track/{tracking_id}</code></li>
+                                            <li><strong>Cancel Parcel:</strong> <code>PUT /v1.0.0-beta/parcel/cancel/{tracking_id}</code></li>
+                                            <li><strong>Get Areas:</strong> <code>GET /v1.0.0-beta/areas</code></li>
+                                            <li><strong>Calculate Charge:</strong> <code>POST /v1.0.0-beta/parcel/charge-calculate</code></li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h3>🔔 Webhook Events</h3>
+                                        <ul class="list-unstyled">
+                                            <li><span class="badge badge-info">pickup_pending</span> Pickup Pending</li>
+                                            <li><span class="badge badge-warning">picked_up</span> Picked Up</li>
+                                            <li><span class="badge badge-primary">in_transit</span> In Transit</li>
+                                            <li><span class="badge badge-success">delivered</span> Delivered</li>
+                                            <li><span class="badge badge-secondary">returned</span> Returned</li>
+                                            <li><span class="badge badge-danger">cancelled</span> Cancelled</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <!-- RedX Configuration Tree View -->
+        <record id="view_redx_configuration_tree" model="ir.ui.view">
+            <field name="name">redx.configuration.tree</field>
+            <field name="model">redx.configuration</field>
+            <field name="arch" type="xml">
+                <list string="RedX Configurations">
+                    <field name="name"/>
+                    <field name="active" widget="boolean_toggle"/>
+                    <field name="merchant_id"/>
+                    <field name="pickup_area_id"/>
+                    <field name="webhook_url" widget="url"/>
+                    <field name="company_id" />
+                </list>
+            </field>
+        </record>
+
+        <!-- RedX Configuration Action -->
+        <record id="action_redx_configuration" model="ir.actions.act_window">
+            <field name="name">RedX Configuration</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">redx.configuration</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create your first RedX configuration
+                </p>
+                <p>
+                    Configure your RedX courier integration settings including API credentials,
+                    webhook URLs, and default pickup areas.
+                </p>
+            </field>
+        </record>
+
+        <!-- RedX Area Form View -->
+        <record id="view_redx_area_form" model="ir.ui.view">
+            <field name="name">redx.area.form</field>
+            <field name="model">redx.area</field>
+            <field name="arch" type="xml">
+                <form string="RedX Area">
+                    <sheet>
+                        <group>
+                            <group name="basic_info">
+                                <field name="area_id" readonly="1"/>
+                                <field name="area_name"/>
+                                <field name="area_type" widget="radio"/>
+                                <field name="postcode"/>
+                            </group>
+                            <group name="charges">
+                                <field name="home_delivery_charge"/>
+                                <field name="office_delivery_charge"/>
+                                <field name="config_id" readonly="1"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- RedX Area Tree View -->
+        <record id="view_redx_area_tree" model="ir.ui.view">
+            <field name="name">redx.area.tree</field>
+            <field name="model">redx.area</field>
+            <field name="arch" type="xml">
+                <list string="RedX Areas" create="false" edit="false" delete="false">
+                    <field name="area_id"/>
+                    <field name="area_name"/>
+                    <field name="area_type" widget="badge"
+                           decoration-info="area_type == 'inside_dhaka'"
+                           decoration-warning="area_type == 'sub_area'"
+                           decoration-muted="area_type == 'outside_dhaka'"/>
+                    <field name="postcode"/>
+                    <field name="home_delivery_charge"/>
+                    <field name="office_delivery_charge"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- RedX Area Search View -->
+        <record id="view_redx_area_search" model="ir.ui.view">
+            <field name="name">redx.area.search</field>
+            <field name="model">redx.area</field>
+            <field name="arch" type="xml">
+                <search string="Search RedX Areas">
+                    <field name="area_name"/>
+                    <field name="area_type"/>
+                    <field name="postcode"/>
+
+                    <filter string="Inside Dhaka" name="inside_dhaka" domain="[('area_type', '=', 'inside_dhaka')]"/>
+                    <filter string="Sub Area" name="sub_area" domain="[('area_type', '=', 'sub_area')]"/>
+                    <filter string="Outside Dhaka" name="outside_dhaka" domain="[('area_type', '=', 'outside_dhaka')]"/>
+
+                    <group>
+                        <filter string="Area Type" name="group_area_type" context="{'group_by': 'area_type'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- RedX Area Action -->
+        <record id="action_redx_area" model="ir.actions.act_window">
+            <field name="name">RedX Areas</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">redx.area</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_redx_area_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No RedX areas found
+                </p>
+                <p>
+                    Use the "Sync Areas" button in RedX Configuration to import
+                    delivery areas from RedX API.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

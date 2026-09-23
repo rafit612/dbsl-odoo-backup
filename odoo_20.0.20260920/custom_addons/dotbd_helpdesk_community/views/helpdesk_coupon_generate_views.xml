@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_helpdesk_coupon_generate_form" model="ir.ui.view">
+        <field name="name">helpdesk.coupon.generate.form</field>
+        <field name="model">helpdesk.coupon.generate</field>
+        <field name="arch" type="xml">
+            <form string="Generate a Coupon">
+                <group>
+                    <field name="ticket_id" readonly="1"/>
+                    <field name="program_type" widget="radio" options="{'horizontal': True}"/>
+                    <field name="program_id"/>
+                    <field name="points"/>
+                    <field name="expiration_date"/>
+                </group>
+                <footer>
+                    <button name="action_generate" string="Generate" type="object"
+                            class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"
+                            data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+requisition_user_rule,Requisition User Rule,employee.purchase.requisition,employee_purchase_requisition.employee_requisition_user,crud,"[('confirm_id', '=', user.id)]"
+department_head_rule,Department Head Rule,employee.purchase.requisition,employee_purchase_requisition.employee_requisition_head,crud,"[('user_id','=',user.id)]"
+requisition_manager_rule,Requisition Manager Rule,employee.purchase.requisition,employee_purchase_requisition.employee_requisition_manager,crud,
+requisition_company_rule,Purchase Requisition Company Rule,employee.purchase.requisition,,crud,"[('company_id', '=', company_id)]"
+access_requisition_order,employee.purchase.requisition,requisition.order,base.group_user,crud,

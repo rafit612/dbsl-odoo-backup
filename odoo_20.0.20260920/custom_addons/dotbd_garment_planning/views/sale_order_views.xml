@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_garment" model="ir.ui.view">
+        <field name="name">sale.order.form.garment</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="garment_plan_id" invisible="1"/>
+                <button name="action_view_garment_plan" type="object" class="oe_stat_button" icon="factory"
+                        invisible="not garment_plan_id" groups="dotbd_garment_planning.group_garment_user">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Garment Plan</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']" position="after">
+                <field name="garment_qty_dozen" optional="show" string="Dozens"/>
+            </xpath>
+            <xpath expr="//page[@name='other_information']" position="before">
+                <page string="Export" name="garment_export">
+                    <group>
+                        <group>
+                            <field name="is_export"/>
+                            <field name="export_country_id" invisible="not is_export"/>
+                            <field name="export_reference" invisible="not is_export"/>
+                            <field name="export_cost_center" invisible="not is_export"/>
+                        </group>
+                        <group invisible="not is_export">
+                            <field name="shipment_ref"/>
+                            <field name="lc_contract_ref"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_tree_garment" model="ir.ui.view">
+        <field name="name">sale.order.list.garment</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="garment_plan_id" optional="hide"/>
+                <field name="is_export" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,587 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Commission Product Sale Reports
+LOCATION: healthcare_system/report/commission_product_sale_report.xml
+-->
+<odoo>
+    <data>
+        
+        <!-- Commission Product Sale Receipt Report Action -->
+        <record id="action_report_commission_sale_receipt" model="ir.actions.report">
+            <field name="name">Sale Receipt</field>
+            <field name="model">hospital.commission.product.sale</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.commission_sale_receipt_template</field>
+            <field name="binding_model_id" ref="model_hospital_commission_product_sale"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Simple Product Sale Receipt Report Action -->
+        <record id="action_report_simple_sale_receipt" model="ir.actions.report">
+            <field name="name">Simple Receipt</field>
+            <field name="model">hospital.commission.product.sale</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.simple_sale_receipt_template</field>
+            <field name="binding_model_id" ref="model_hospital_commission_product_sale"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Commission Summary Report Action -->
+        <record id="action_report_commission_summary" model="ir.actions.report">
+            <field name="name">Commission Summary</field>
+            <field name="model">hospital.commission.product.sale</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.commission_summary_template</field>
+            <field name="binding_model_id" ref="model_hospital_commission_product_sale"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Commission Sales Summary Report Action (for multiple records) -->
+        <record id="action_report_all_sales_summary" model="ir.actions.report">
+            <field name="name">All Sales Summary</field>
+            <field name="model">hospital.commission.product.sale</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">healthcare_system.all_sales_summary_template</field>
+            <field name="binding_model_id" ref="model_hospital_commission_product_sale"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!-- Commission Product Sale Receipt Template -->
+        <template id="commission_sale_receipt_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="sale">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            
+                            <!-- Header -->
+                            <div class="row">
+                                <div class="col-12 text-center">
+                                    <h2>COMMISSION PRODUCT SALE RECEIPT</h2>
+                                    <p class="text-muted">Sale Reference: <span t-field="sale.display_name"/></p>
+                                    <div class="alert alert-info">
+                                        <strong>📦 Commission Product Sale</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Customer Information -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <strong>Customer Information:</strong><br/>
+                                    <span t-field="sale.final_customer_name"/><br/>
+                                    <span t-if="sale.final_customer_phone">Contact: <span t-field="sale.final_customer_phone"/><br/></span>
+                                    <span t-if="sale.customer_type == 'registered'">Patient ID: <span t-field="sale.patient_id.patient_id"/><br/></span>
+                                    <span t-if="sale.customer_address">Address: <span t-field="sale.customer_address"/></span>
+                                </div>
+                                <div class="col-6">
+                                    <strong>Sale Information:</strong><br/>
+                                    Sale Date: <span t-field="sale.sale_date"/><br/>
+                                    Salesperson: <span t-field="sale.sale_person.name"/><br/>
+                                    Status: <span t-field="sale.state"/><br/>
+                                    Customer Type: <span t-field="sale.customer_type"/>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Products Table -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <strong>Products Sold:</strong>
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Product</th>
+                                                <th>Code</th>
+                                                <th>Qty</th>
+                                                <th>Unit Price</th>
+                                                <th>Subtotal</th>
+                                                <th>Commission</th>
+                                                <th>Vendor</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="sale.sale_line_ids" t-as="line">
+                                                <td><span t-field="line.product_name"/></td>
+                                                <td><span t-field="line.product_code"/></td>
+                                                <td><span t-field="line.quantity"/></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-field="line.unit_price" t-options='{"widget": "float", "precision": 2}'/></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-field="line.subtotal" t-options='{"widget": "float", "precision": 2}'/></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-field="line.commission_amount" t-options='{"widget": "float", "precision": 2}'/></td>
+                                                <td><span t-field="line.vendor_name"/></td>
+                                                <td>
+                                                    <span t-if="line.is_delivered" class="badge badge-success">Delivered</span>
+                                                    <span t-else="" class="badge badge-warning">Pending</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Totals -->
+                            <div class="row">
+                                <div class="col-8"></div>
+                                <div class="col-4">
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td><strong>Total Sale Amount:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="sale.total_amount" t-options='{"widget": "float", "precision": 2}'/></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Total Commission:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="sale.total_commission" t-options='{"widget": "float", "precision": 2}'/></td>
+                                        </tr>
+                                        <tr t-if="sale.paid_amount > 0">
+                                            <td><strong>Paid Amount:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="sale.paid_amount" t-options='{"widget": "float", "precision": 2}'/></td>
+                                        </tr>
+                                        <tr t-if="sale.balance_amount > 0">
+                                            <td><strong>Balance Due:</strong></td>
+                                            <td class="text-right"><strong><span t-esc="o.currency_id.symbol"/><span t-field="sale.balance_amount" t-options='{"widget": "float", "precision": 2}'/></strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Payment & Delivery Status -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <div class="alert alert-info">
+                                        <strong>Payment Status:</strong> <span t-field="sale.payment_status"/>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="alert alert-info">
+                                        <strong>Delivery Status:</strong> <span t-field="sale.delivery_status"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Notes -->
+                            <div class="row mt-3" t-if="sale.notes">
+                                <div class="col-12">
+                                    <strong>Notes:</strong><br/>
+                                    <span t-field="sale.notes"/>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="row mt-5">
+                                <div class="col-12 text-center">
+                                    <p class="text-muted">
+                                        <em>Thank you for your business!</em><br/>
+                                        This receipt was generated on <span t-esc="datetime.datetime.now().strftime('%d %B %Y at %I:%M %p')"/>
+                                    </p>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <!-- Commission Summary Template -->
+        <template id="commission_summary_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="sale">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            
+                            <!-- Header -->
+                            <div class="row">
+                                <div class="col-12 text-center">
+                                    <h2>COMMISSION SUMMARY REPORT</h2>
+                                    <p class="text-muted">Sale Reference: <span t-field="sale.display_name"/></p>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Sale Overview -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="row">
+                                        <div class="col-3">
+                                            <div class="card text-center">
+                                                <div class="card-body">
+                                                    <h4><span t-esc="o.currency_id.symbol"/><span t-field="sale.total_amount" t-options='{"widget": "float", "precision": 2}'/></h4>
+                                                    <small class="text-muted">Total Sale</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="card text-center">
+                                                <div class="card-body">
+                                                    <h4><span t-esc="o.currency_id.symbol"/><span t-field="sale.total_commission" t-options='{"widget": "float", "precision": 2}'/></h4>
+                                                    <small class="text-muted">Total Commission</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="card text-center">
+                                                <div class="card-body">
+                                                    <h4><span t-field="sale.payment_status"/></h4>
+                                                    <small class="text-muted">Payment Status</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="card text-center">
+                                                <div class="card-body">
+                                                    <h4><span t-field="sale.delivery_status"/></h4>
+                                                    <small class="text-muted">Delivery Status</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Product Commission Breakdown -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <h4>Commission Breakdown by Product</h4>
+                                    <table class="table table-bordered">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>Product</th>
+                                                <th>Category</th>
+                                                <th>Quantity</th>
+                                                <th>Sale Amount</th>
+                                                <th>Commission Type</th>
+                                                <th>Commission Rate</th>
+                                                <th>Commission Amount</th>
+                                                <th>Vendor</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="sale.sale_line_ids" t-as="line">
+                                                <td><span t-field="line.product_name"/></td>
+                                                <td><span t-field="line.product_category_id.name"/></td>
+                                                <td><span t-field="line.quantity"/></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-field="line.subtotal" t-options='{"widget": "float", "precision": 2}'/></td>
+                                                <td><span t-field="line.commission_type"/></td>
+                                                <td>
+                                                    <span t-if="line.commission_type == 'percentage'">
+                                                        <span t-field="line.commission_rate"/>%
+                                                    </span>
+                                                    <span t-else="">
+                                                        <span t-esc="o.currency_id.symbol"/><span t-field="line.commission_rate" t-options='{"widget": "float", "precision": 2}'/>
+                                                    </span>
+                                                </td>
+                                                <td><strong><span t-esc="o.currency_id.symbol"/><span t-field="line.commission_amount" t-options='{"widget": "float", "precision": 2}'/></strong></td>
+                                                <td><span t-field="line.vendor_name"/></td>
+                                            </tr>
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="table-info">
+                                                <td colspan="6"><strong>Total Commission Earned:</strong></td>
+                                                <td><strong><span t-esc="o.currency_id.symbol"/><span t-field="sale.total_commission" t-options='{"widget": "float", "precision": 2}'/></strong></td>
+                                                <td></td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Customer Information -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <div class="card">
+                                        <div class="card-header"><strong>Customer Details</strong></div>
+                                        <div class="card-body">
+                                            <strong>Name:</strong> <span t-field="sale.final_customer_name"/><br/>
+                                            <strong>Contact:</strong> <span t-field="sale.final_customer_phone"/><br/>
+                                            <strong>Type:</strong> <span t-field="sale.customer_type"/><br/>
+                                            <span t-if="sale.patient_id">
+                                                <strong>Patient ID:</strong> <span t-field="sale.patient_id.patient_id"/><br/>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="card">
+                                        <div class="card-header"><strong>Sale Details</strong></div>
+                                        <div class="card-body">
+                                            <strong>Sale Date:</strong> <span t-field="sale.sale_date"/><br/>
+                                            <strong>Salesperson:</strong> <span t-field="sale.sale_person.name"/><br/>
+                                            <strong>Status:</strong> <span t-field="sale.state"/><br/>
+                                            <strong>Reference:</strong> <span t-field="sale.display_name"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Commission Performance Metrics -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="alert alert-success">
+                                        <h5><i class="oi" data-icon="show_chart"></i> Performance Metrics</h5>
+                                        <div class="row">
+                                            <div class="col-4">
+                                                <strong>Commission Rate:</strong>
+                                                <span t-esc="'{:.1f}%'.format((sale.total_commission / sale.total_amount * 100) if sale.total_amount > 0 else 0)"/>
+                                            </div>
+                                            <div class="col-4">
+                                                <strong>Products Sold:</strong>
+                                                <span t-esc="len(sale.sale_line_ids)"/> items
+                                            </div>
+                                            <div class="col-4">
+                                                <strong>Total Quantity:</strong>
+                                                <span t-esc="sum(line.quantity for line in sale.sale_line_ids)"/> units
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <!-- Simple Product Sale Receipt Template (No Commission Details) -->
+        <template id="simple_sale_receipt_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="sale">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            
+                            <!-- Header -->
+                            <div class="row">
+                                <div class="col-12 text-center">
+                                    <h2>PRODUCT SALE RECEIPT</h2>
+                                    <p class="text-muted">Receipt No: <span t-field="sale.display_name"/></p>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Customer Information -->
+                            <div class="row mt-4">
+                                <div class="col-6">
+                                    <strong>Customer Information:</strong><br/>
+                                    <span t-field="sale.final_customer_name"/><br/>
+                                    <span t-if="sale.final_customer_phone">Contact: <span t-field="sale.final_customer_phone"/><br/></span>
+                                    <span t-if="sale.customer_type == 'registered'">Patient ID: <span t-field="sale.patient_id.patient_id"/><br/></span>
+                                    <span t-if="sale.customer_address">Address: <span t-field="sale.customer_address"/></span>
+                                </div>
+                                <div class="col-6">
+                                    <strong>Sale Information:</strong><br/>
+                                    Sale Date: <span t-field="sale.sale_date"/><br/>
+                                    Salesperson: <span t-field="sale.sale_person.name"/><br/>
+                                    Payment Method: <span t-field="sale.payment_method"/><br/>
+                                    Status: <span t-field="sale.state"/>
+                                </div>
+                            </div>
+
+                            <hr/>
+
+                            <!-- Products Table -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <strong>Products Purchased:</strong>
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Product</th>
+                                                <th>Code</th>
+                                                <th>Quantity</th>
+                                                <th>Unit Price</th>
+                                                <th>Total</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="sale.sale_line_ids" t-as="line">
+                                                <td><span t-field="line.product_name"/></td>
+                                                <td><span t-field="line.product_code"/></td>
+                                                <td><span t-field="line.quantity"/></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-field="line.unit_price" t-options='{"widget": "float", "precision": 2}'/></td>
+                                                <td><span t-esc="o.currency_id.symbol"/><span t-field="line.subtotal" t-options='{"widget": "float", "precision": 2}'/></td>
+                                                <td>
+                                                    <span t-if="line.is_delivered" class="badge badge-success">Delivered</span>
+                                                    <span t-else="" class="badge badge-warning">Pending</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Totals -->
+                            <div class="row">
+                                <div class="col-8"></div>
+                                <div class="col-4">
+                                    <table class="table table-sm">
+                                        <tr>
+                                            <td><strong>Total Amount:</strong></td>
+                                            <td class="text-right"><strong><span t-esc="o.currency_id.symbol"/><span t-field="sale.total_amount" t-options='{"widget": "float", "precision": 2}'/></strong></td>
+                                        </tr>
+                                        <tr t-if="sale.paid_amount > 0">
+                                            <td><strong>Paid Amount:</strong></td>
+                                            <td class="text-right"><span t-esc="o.currency_id.symbol"/><span t-field="sale.paid_amount" t-options='{"widget": "float", "precision": 2}'/></td>
+                                        </tr>
+                                        <tr t-if="sale.balance_amount > 0">
+                                            <td><strong>Balance Due:</strong></td>
+                                            <td class="text-right"><strong class="text-danger"><span t-esc="o.currency_id.symbol"/><span t-field="sale.balance_amount" t-options='{"widget": "float", "precision": 2}'/></strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Payment & Delivery Status -->
+                            <div class="row mt-4">
+                                <div class="col-4">
+                                    <div class="alert alert-info">
+                                        <strong>Payment Status:</strong> <span t-field="sale.payment_status"/>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="alert alert-success">
+                                        <strong>Delivery Status:</strong> <span t-field="sale.delivery_status"/>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="alert alert-secondary">
+                                        <strong>Payment Method:</strong> <span t-field="sale.payment_method"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Notes -->
+                            <div class="row mt-3" t-if="sale.notes">
+                                <div class="col-12">
+                                    <strong>Notes:</strong><br/>
+                                    <span t-field="sale.notes"/>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="row mt-5">
+                                <div class="col-12 text-center">
+                                    <p class="text-muted">
+                                        <em>Thank you for your business!</em><br/>
+                                        This receipt was generated on <span t-esc="datetime.datetime.now().strftime('%d %B %Y at %I:%M %p')"/>
+                                    </p>
+                                    <hr/>
+                                    <small>For any queries, please contact us with this receipt number.</small>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <!-- All Sales Summary Template -->
+        <template id="all_sales_summary_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        
+                        <!-- Header -->
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <h2>COMMISSION PRODUCT SALES SUMMARY</h2>
+                                <p class="text-muted">Report Generated on: <span t-esc="datetime.datetime.now().strftime('%d %B %Y at %I:%M %p')"/></p>
+                            </div>
+                        </div>
+
+                        <hr/>
+
+                        <!-- Summary Statistics -->
+                        <div class="row mt-4">
+                            <div class="col-3">
+                                <div class="card text-center">
+                                    <div class="card-body">
+                                        <h4><span t-esc="len(docs)"/></h4>
+                                        <small class="text-muted">Total Sales</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card text-center">
+                                    <div class="card-body">
+                                        <h4><span t-esc="o.currency_id.symbol"/><span t-esc="'{:,.2f}'.format(sum(sale.total_amount for sale in docs))"/></h4>
+                                        <small class="text-muted">Total Revenue</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card text-center">
+                                    <div class="card-body">
+                                        <h4><span t-esc="o.currency_id.symbol"/><span t-esc="'{:,.2f}'.format(sum(sale.total_commission for sale in docs))"/></h4>
+                                        <small class="text-muted">Total Commission</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card text-center">
+                                    <div class="card-body">
+                                        <h4><span t-esc="o.currency_id.symbol"/><span t-esc="'{:,.2f}'.format(sum(sale.paid_amount for sale in docs))"/></h4>
+                                        <small class="text-muted">Total Collected</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr/>
+
+                        <!-- Sales Table -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h4>Sales Details</h4>
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Sale Date</th>
+                                            <th>Reference</th>
+                                            <th>Customer</th>
+                                            <th>Items</th>
+                                            <th>Sale Amount</th>
+                                            <th>Commission</th>
+                                            <th>Payment Method</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="docs" t-as="sale">
+                                            <td><span t-field="sale.sale_date" t-options='{"widget": "date"}'/></td>
+                                            <td><span t-field="sale.display_name"/></td>
+                                            <td><span t-field="sale.final_customer_name"/></td>
+                                            <td><span t-esc="len(sale.sale_line_ids)"/> items</td>
+                                            <td><span t-esc="o.currency_id.symbol"/><span t-field="sale.total_amount" t-options='{"widget": "float", "precision": 2}'/></td>
+                                            <td><span t-esc="o.currency_id.symbol"/><span t-field="sale.total_commission" t-options='{"widget": "float", "precision": 2}'/></td>
+                                            <td><span t-field="sale.payment_method"/></td>
+                                            <td><span t-field="sale.state"/></td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot class="table-info">
+                                        <tr>
+                                            <th colspan="4"><strong>TOTALS:</strong></th>
+                                            <th><span t-esc="o.currency_id.symbol"/><span t-esc="'{:,.2f}'.format(sum(sale.total_amount for sale in docs))"/></th>
+                                            <th><span t-esc="o.currency_id.symbol"/><span t-esc="'{:,.2f}'.format(sum(sale.total_commission for sale in docs))"/></th>
+                                            <th colspan="2"></th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

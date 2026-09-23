@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Shared inline video player. Called with `video_embed_url` (already
+        resolved by hotel.video.mixin) and, as a fallback for a link the
+        mixin did not recognise as YouTube/Vimeo, the raw `video_url`.
+        A 16:9 box via the padding-top trick rather than a fixed height, so
+        it holds its shape at any card width instead of the iframe spilling
+        out of a narrow column.
+    -->
+    <template id="website_video_embed" name="Inline Video Player">
+        <div t-if="video_embed_url" class="ratio ratio-16x9 mb-3">
+            <iframe t-att-src="video_embed_url" title="Video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen="allowfullscreen" frameborder="0"></iframe>
+        </div>
+        <div t-elif="video_url" class="mb-3">
+            <a t-att-href="video_url" target="_blank" rel="noreferrer"
+               class="btn btn-sm btn-outline-secondary">
+                <i class="oi" data-icon="play_arrow"></i> Watch the video
+            </a>
+        </div>
+    </template>
+
+    <!--
+        Shared photo+video slider. Called with `slides` (a plain list of
+        dicts built server-side — see WebsiteHotel._room_media_slides — each
+        {'kind': 'image', 'src': ..., 'alt': ...} or
+        {'kind': 'video', 'embed_url': ...}) and `carousel_id` (must be
+        unique on the page, since Bootstrap's carousel JS is wired by id).
+        No auto-advance: a guest paused on a video does not want the slider
+        yanking them to the next photo underneath it.
+    -->
+    <template id="website_media_carousel" name="Photo &amp; Video Slider">
+        <div t-if="slides" t-att-id="carousel_id" class="carousel slide mb-3">
+            <div class="carousel-inner rounded overflow-hidden">
+                <div t-foreach="slides" t-as="slide"
+                     t-attf-class="carousel-item #{'active' if slide_index == 0 else ''}">
+                    <img t-if="slide['kind'] == 'image'" class="d-block w-100"
+                         style="object-fit:cover;max-height:520px;"
+                         t-att-src="slide['src']" t-att-alt="slide.get('alt')"/>
+                    <div t-else="" class="ratio ratio-16x9">
+                        <iframe t-att-src="slide['embed_url']" title="Video"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen="allowfullscreen" frameborder="0"></iframe>
+                    </div>
+                </div>
+            </div>
+            <t t-if="len(slides) &gt; 1">
+                <button class="carousel-control-prev" type="button"
+                        t-attf-data-bs-target="##{carousel_id}" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon"></span>
+                </button>
+                <button class="carousel-control-next" type="button"
+                        t-attf-data-bs-target="##{carousel_id}" data-bs-slide="next">
+                    <span class="carousel-control-next-icon"></span>
+                </button>
+                <div class="carousel-indicators" role="tablist" style="position:relative;margin-top:8px;">
+                    <button t-foreach="slides" t-as="slide" type="button" role="tab"
+                            t-attf-data-bs-target="##{carousel_id}"
+                            t-attf-data-bs-slide-to="#{slide_index}"
+                            t-attf-class="#{'active' if slide_index == 0 else ''}"
+                            style="background-color:#6c757d;"
+                            t-att-aria-current="'true' if slide_index == 0 else None"
+                            t-att-aria-selected="'true' if slide_index == 0 else 'false'"
+                            t-attf-aria-label="Slide #{slide_index + 1}"/>
+                </div>
+            </t>
+        </div>
+    </template>
+
+    <!-- ================= Packages ================= -->
+    <template id="website_hotel_packages" name="Packages">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="o_hotel_hero text-center py-5"
+                         style="background:linear-gradient(135deg,#fff2dc,#f8f9ff);">
+                    <div class="container">
+                        <h1>Packages</h1>
+                        <p class="lead text-muted">
+                            Bundled offers at <t t-out="hotel_property.name"/> —
+                            book the room and everything below is already
+                            arranged.
+                        </p>
+                    </div>
+                </section>
+                <section class="container py-5">
+                    <div class="row g-4">
+                        <div class="col-md-6" t-foreach="packages" t-as="pkg">
+                            <div class="card h-100 shadow-sm">
+                                <img t-if="pkg.image_1920" class="card-img-top"
+                                     t-attf-src="/web/image/hotel.package/#{pkg.id}/image_1920/700x400"
+                                     style="object-fit:cover;height:240px;"
+                                     t-att-alt="pkg.name"/>
+                                <div class="card-body">
+                                    <h4 class="card-title"><t t-out="pkg.name"/></h4>
+                                    <p class="text-muted" t-if="pkg.short_description">
+                                        <t t-out="pkg.short_description"/>
+                                    </p>
+                                    <div t-if="pkg.image_ids" class="row g-1 mb-2">
+                                        <div class="col-3" t-foreach="pkg.image_ids" t-as="img">
+                                            <img class="img-fluid rounded"
+                                                 t-attf-src="/web/image/hotel.package.image/#{img.id}/image_1920/200x140"
+                                                 style="object-fit:cover;width:100%;height:60px;"
+                                                 t-att-alt="img.name or pkg.name"/>
+                                        </div>
+                                    </div>
+                                    <t t-call="dotbd_hotel_management.website_video_embed"
+                                       video_embed_url="pkg.video_embed_url"
+                                       video_url="pkg.video_url"/>
+                                    <ul class="small mb-0 ps-3">
+                                        <li t-foreach="pkg.line_ids" t-as="inc">
+                                            <t t-out="inc.name"/>
+                                            <span t-if="inc.discount_percent &gt;= 100"
+                                                  class="text-success">(complimentary)</span>
+                                            <span t-elif="inc.discount_percent"
+                                                  class="text-success">
+                                                (<t t-out="int(inc.discount_percent)"/>% off)
+                                            </span>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <a href="/hotel" class="btn btn-sm btn-primary">
+                                        Book a Room With This Package
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p t-if="not packages" class="text-muted">
+                        No packages are published yet.
+                    </p>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Spa: catalogue ================= -->
+    <template id="website_spa_home" name="Spa &amp; Wellness">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="o_hotel_hero text-center py-5"
+                         style="background:linear-gradient(135deg,#e8e6fb,#f8f9ff);">
+                    <div class="container">
+                        <h1>Spa &amp; Wellness</h1>
+                        <p class="lead text-muted">
+                            Unwind at <t t-out="hotel_property.name"/> — book a
+                            treatment for your stay, or just for the day.
+                        </p>
+                    </div>
+                </section>
+                <section class="container py-5">
+                    <div class="row g-4">
+                        <div class="col-md-4" t-foreach="services" t-as="svc">
+                            <div class="card h-100 shadow-sm">
+                                <img t-if="svc.image_1920" class="card-img-top"
+                                     t-attf-src="/web/image/hotel.spa.service/#{svc.id}/image_1920/600x400"
+                                     style="object-fit:cover;height:220px;"
+                                     t-att-alt="svc.name"/>
+                                <div class="card-body">
+                                    <span class="badge text-bg-light mb-2">
+                                        <t t-out="dict(svc._fields['category'].selection).get(svc.category)"/>
+                                    </span>
+                                    <h5 class="card-title"><t t-out="svc.name"/></h5>
+                                    <p class="text-muted small mb-2" t-if="svc.short_description">
+                                        <t t-out="svc.short_description"/>
+                                    </p>
+                                    <div class="small text-muted mb-2">
+                                        <i class="oi" data-icon="schedule"></i>
+                                        <t t-out="svc.duration_minutes"/> minutes
+                                    </div>
+                                    <div class="fs-5">
+                                        <span t-field="svc.price"
+                                              t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <a t-attf-href="/spa/#{svc.id}" class="btn btn-sm btn-primary">
+                                        Book This Treatment
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p t-if="not services" class="text-muted">
+                        No treatments are published yet.
+                    </p>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Spa: detail + booking form ================= -->
+    <template id="website_spa_detail" name="Spa Service">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="container py-5">
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <t t-call="dotbd_hotel_management.website_media_carousel"
+                               carousel_id="'spa-media-%s' % service.id"
+                               slides="media_slides"/>
+                            <h1><t t-out="service.name"/></h1>
+                            <p class="text-muted">
+                                <i class="oi" data-icon="schedule"></i>
+                                <t t-out="service.duration_minutes"/> minutes
+                            </p>
+                            <div t-field="service.description"/>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="card shadow-sm">
+                                <div class="card-body">
+                                    <h4 class="mb-1">
+                                        <span t-field="service.price"
+                                              t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                    </h4>
+                                    <p class="text-muted small">per person</p>
+                                    <div t-if="error" class="alert alert-danger" t-out="error"/>
+                                    <form t-attf-action="/spa/#{service.id}/book" method="post">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Date</label>
+                                            <input type="date" name="appointment_date" class="form-control"
+                                                   t-att-min="today.strftime('%Y-%m-%d')" required="required"/>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Time</label>
+                                            <input type="time" name="appointment_time" class="form-control"
+                                                   value="10:00" required="required"/>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Your Name</label>
+                                            <input type="text" name="name" class="form-control" required="required"/>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Email</label>
+                                            <input type="email" name="email" class="form-control"/>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small">Phone</label>
+                                            <input type="tel" name="phone" class="form-control"/>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary w-100">
+                                            Book &amp; Pay Online
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Spa: confirmation ================= -->
+    <template id="website_spa_confirmation" name="Spa Appointment Confirmed">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="container py-5 text-center">
+                    <i class="oi oi-2x text-success mb-3" data-icon="check_circle"></i>
+                    <h1>Appointment Confirmed</h1>
+                    <p class="lead"><t t-out="booking.service_id.name"/></p>
+                    <p class="text-muted">
+                        <span t-field="booking.start_datetime"/> at <t t-out="hotel_property.name"/>
+                    </p>
+                    <p>Reference: <strong><t t-out="booking.name"/></strong></p>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Activities: catalogue ================= -->
+    <template id="website_activities_home" name="Activities &amp; Rides">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="o_hotel_hero text-center py-5"
+                         style="background:linear-gradient(135deg,#dcf5e7,#f8f9ff);">
+                    <div class="container">
+                        <h1>Activities &amp; Rides</h1>
+                        <p class="lead text-muted">
+                            Rides, water park entry and adventures at
+                            <t t-out="hotel_property.name"/> — buy tickets
+                            online, whether or not you are staying with us.
+                        </p>
+                    </div>
+                </section>
+                <section class="container py-5">
+                    <div class="row g-4">
+                        <div class="col-md-4" t-foreach="ticket_types" t-as="tt">
+                            <div class="card h-100 shadow-sm">
+                                <img t-if="tt.image_1920" class="card-img-top"
+                                     t-attf-src="/web/image/hotel.activity.ticket.type/#{tt.id}/image_1920/600x400"
+                                     style="object-fit:cover;height:220px;"
+                                     t-att-alt="tt.name"/>
+                                <div class="card-body">
+                                    <span class="badge text-bg-light mb-2">
+                                        <t t-out="dict(tt._fields['category'].selection).get(tt.category)"/>
+                                    </span>
+                                    <h5 class="card-title"><t t-out="tt.name"/></h5>
+                                    <p class="text-muted small mb-2" t-if="tt.short_description">
+                                        <t t-out="tt.short_description"/>
+                                    </p>
+                                    <div class="fs-5">
+                                        <span t-field="tt.price"
+                                              t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                        <span class="text-muted fs-6"> / ticket</span>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <a t-attf-href="/activities/#{tt.id}" class="btn btn-sm btn-primary">
+                                        Buy Tickets
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p t-if="not ticket_types" class="text-muted">
+                        No activities are published yet.
+                    </p>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Activities: detail + purchase form ================= -->
+    <template id="website_activity_detail" name="Activity">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="container py-5">
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <t t-call="dotbd_hotel_management.website_media_carousel"
+                               carousel_id="'activity-media-%s' % ticket_type.id"
+                               slides="media_slides"/>
+                            <h1><t t-out="ticket_type.name"/></h1>
+                            <div t-field="ticket_type.description"/>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="card shadow-sm">
+                                <div class="card-body">
+                                    <h4 class="mb-1">
+                                        <span t-field="ticket_type.price"
+                                              t-options='{"widget": "monetary", "display_currency": hotel_property.currency_id}'/>
+                                    </h4>
+                                    <p class="text-muted small">per ticket</p>
+                                    <div t-if="error" class="alert alert-danger" t-out="error"/>
+                                    <form t-attf-action="/activities/#{ticket_type.id}/buy" method="post">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Date</label>
+                                            <input type="date" name="activity_date" class="form-control"
+                                                   t-att-min="today.strftime('%Y-%m-%d')" required="required"/>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Tickets</label>
+                                            <input type="number" name="quantity" class="form-control"
+                                                   value="1" min="1" max="20" required="required"/>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Your Name</label>
+                                            <input type="text" name="name" class="form-control" required="required"/>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label small">Email</label>
+                                            <input type="email" name="email" class="form-control"/>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small">Phone</label>
+                                            <input type="tel" name="phone" class="form-control"/>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary w-100">
+                                            Buy &amp; Pay Online
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- ================= Activities: e-ticket confirmation ================= -->
+    <template id="website_activity_confirmation" name="Tickets Confirmed">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="container py-5 text-center">
+                    <i class="oi oi-2x text-success mb-3" data-icon="check_circle"></i>
+                    <h1>Tickets Confirmed</h1>
+                    <p class="lead">
+                        <t t-out="ticket.quantity"/> &#215; <t t-out="ticket.ticket_type_id.name"/>
+                    </p>
+                    <p class="text-muted">
+                        <span t-field="ticket.activity_date"/> at <t t-out="hotel_property.name"/>
+                    </p>
+                    <p>Reference: <strong><t t-out="ticket.name"/></strong></p>
+                    <p t-if="ticket.ticket_code">
+                        Show this code at the gate:
+                        <span class="badge text-bg-dark fs-5"><t t-out="ticket.ticket_code"/></span>
+                    </p>
+                </section>
+            </div>
+        </t>
+    </template>
+
+</odoo>

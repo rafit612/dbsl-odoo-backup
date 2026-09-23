@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Export packing list (client blueprint points 49 and 50) -->
+    <record id="action_report_garment_packing_list" model="ir.actions.report">
+        <field name="name">Packing List</field>
+        <field name="model">garment.packing.plan</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_packing_list</field>
+        <field name="print_report_name">'Packing List - %s' % object.name</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_packing_plan"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_packing_list">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page gp-report">
+                        <h3 class="text-center">PACKING LIST</h3>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <strong>Buyer:</strong> <span t-field="o.partner_id"/><br/>
+                                <strong>Sales Order:</strong> <span t-field="o.sale_order_id"/><br/>
+                                <strong>Garment Plan:</strong> <span t-field="o.plan_id"/><br/>
+                                <strong>Export Reference:</strong> <span t-field="o.export_reference"/>
+                            </div>
+                            <div class="col-6">
+                                <strong>Packing List:</strong> <span t-field="o.name"/><br/>
+                                <strong>Destination:</strong> <span t-field="o.export_country_id"/><br/>
+                                <strong>Packing Date:</strong> <span t-field="o.packing_date"/><br/>
+                                <strong>Shipment Date:</strong> <span t-field="o.shipment_date"/><br/>
+                                <strong>Delivery:</strong> <span t-field="o.picking_id"/>
+                            </div>
+                        </div>
+                        <table class="table table-sm o_main_table">
+                            <thead><tr>
+                                <th>Carton No.</th><th>Shipping Mark</th><th>Contents (colour / size x pcs)</th>
+                                <th class="text-end">Pieces</th><th class="text-end">Net KG</th>
+                                <th class="text-end">Gross KG</th><th class="text-end">L x W x H (cm)</th>
+                                <th class="text-end">CBM</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="o.carton_ids" t-as="carton">
+                                    <td><span t-field="carton.carton_no"/></td>
+                                    <td><span t-field="carton.shipping_mark"/></td>
+                                    <td>
+                                        <t t-foreach="carton.line_ids" t-as="content">
+                                            <span t-esc="content.colour_value_id.name"/>
+                                            <t t-if="content.size_value_id"> / <span t-esc="content.size_value_id.name"/></t>
+                                            x <span t-field="content.qty_pieces"/><br/>
+                                        </t>
+                                    </td>
+                                    <td class="text-end"><span t-field="carton.qty_pieces"/></td>
+                                    <td class="text-end"><span t-field="carton.net_kg"/></td>
+                                    <td class="text-end"><span t-field="carton.gross_kg"/></td>
+                                    <td class="text-end">
+                                        <span t-field="carton.length_cm"/> x <span t-field="carton.width_cm"/> x <span t-field="carton.height_cm"/>
+                                    </td>
+                                    <td class="text-end"><span t-field="carton.cbm"/></td>
+                                </tr>
+                            </tbody>
+                            <tfoot><tr class="fw-bold">
+                                <td colspan="2">Total — <span t-field="o.carton_count"/> cartons</td>
+                                <td/>
+                                <td class="text-end"><span t-field="o.qty_packed"/></td>
+                                <td class="text-end"><span t-field="o.net_kg"/></td>
+                                <td class="text-end"><span t-field="o.gross_kg"/></td>
+                                <td/>
+                                <td class="text-end"><span t-field="o.cbm"/></td>
+                            </tr></tfoot>
+                        </table>
+                        <p class="mt-4"><span t-field="o.note"/></p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

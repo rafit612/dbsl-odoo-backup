@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         TASK FORM — ADD BUG &amp; TEST CASE SMART BUTTONS
+    ══════════════════════════════════════════════════════════════ -->
+    <record id="qa_task_view_form_inherit" model="ir.ui.view">
+        <field name="name">project.task.form.qa_bug_tracker</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+
+            <!-- Add bug + test case buttons in button_box -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_bugs" type="object"
+                        class="oe_stat_button" icon="fa-bug"
+                        invisible="bug_count == 0">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Bugs</span>
+                        <span class="o_stat_value">
+                            <field name="open_bug_count"/> / <field name="bug_count"/>
+                        </span>
+                    </div>
+                </button>
+                <button name="action_view_test_cases" type="object"
+                        class="oe_stat_button" icon="fa-check-square-o"
+                        invisible="test_case_count == 0">
+                    <field name="test_case_count" widget="statinfo" string="Test Cases"/>
+                </button>
+            </xpath>
+
+            <!-- Add "Report Bug" and "Create Test Case" buttons in header -->
+            <xpath expr="//header" position="inside">
+                <button name="action_create_bug" type="object"
+                        string="🐛 Report Bug"
+                        class="btn-warning"
+                        invisible="not id"/>
+                <button name="action_create_test_case" type="object"
+                        string="✅ Create Test Case"
+                        class="btn-info"
+                        invisible="not id"/>
+            </xpath>
+
+            <!-- Add QA checkbox near tags -->
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="is_qa_task"/>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

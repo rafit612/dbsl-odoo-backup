@@ -18,8 +18,18 @@ class ConnectivityService {
   ConnectivityService._();
   static final ConnectivityService instance = ConnectivityService._();
 
-  static const _retryEvery = Duration(seconds: 8);
+  /// While offline the server is re-checked often, so the app comes back the
+  /// moment the network does. While online it is checked rarely: every real
+  /// request already reports success or failure through [reportSuccess] and
+  /// [reportNetworkFailure], so the probe is only there to notice a link that
+  /// died silently — Wi-Fi still associated, router uplink gone. At eight
+  /// seconds it was 72% of all traffic the app sent.
+  static const _retryWhenOffline = Duration(seconds: 8);
+  static const _retryWhenOnline = Duration(seconds: 60);
   static const _probeTimeout = Duration(seconds: 5);
+
+  /// A probe is pointless if a real request answered this recently.
+  static const _trustRecentSuccess = Duration(seconds: 30);
 
   final Connectivity _connectivity = Connectivity();
   final StreamController<bool> _internetController =
@@ -35,6 +45,8 @@ class ConnectivityService {
 
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   Timer? _retryTimer;
+  Duration? _retryInterval;
+  DateTime? _lastSuccess;
   bool _probing = false;
   int _revision = 0;
   String? _currentServerUrl;
@@ -52,14 +64,24 @@ class ConnectivityService {
     _connectivitySub = _connectivity.onConnectivityChanged.listen((_) {
       probeNow();
     });
-    _retryTimer ??= Timer.periodic(_retryEvery, (_) => probeNow());
+    _rearm();
     probeNow();
+  }
+
+  /// (Re)start the timer at the interval the current state calls for.
+  void _rearm() {
+    final wanted = online.value ? _retryWhenOnline : _retryWhenOffline;
+    if (_retryTimer != null && _retryInterval == wanted) return;
+    _retryTimer?.cancel();
+    _retryInterval = wanted;
+    _retryTimer = Timer.periodic(wanted, (_) => probeNow());
   }
 
   /// A request reached the server.
   int get requestRevision => _revision;
 
   void reportSuccess({int? revision}) {
+    _lastSuccess = DateTime.now();
     if (revision != null && revision != _revision) return;
     _revision++;
     _setOnline(true);
@@ -73,11 +95,13 @@ class ConnectivityService {
   }
 
   void _setOnline(bool value) {
-    // Continue probing while online: Wi-Fi can remain connected after the
-    // router loses its uplink, so connectivity_plus may emit no event.
-    _retryTimer ??= Timer.periodic(_retryEvery, (_) => probeNow());
-    if (online.value == value) return;
+    if (online.value == value) {
+      _rearm();
+      return;
+    }
     online.value = value;
+    // Offline wants a fast retry, online a slow one.
+    _rearm();
     _internetController.add(value);
     _serverController.add(value);
     if (value) _reconnected.add(null);
@@ -86,6 +110,14 @@ class ConnectivityService {
   /// Check now and update [online].
   Future<void> probeNow() async {
     if (_probing) return;
+    // A request got through a moment ago; asking /web/health as well would
+    // only add traffic while a page is loading.
+    final last = _lastSuccess;
+    if (online.value &&
+        last != null &&
+        DateTime.now().difference(last) < _trustRecentSuccess) {
+      return;
+    }
     _probing = true;
     final revision = _revision;
     try {

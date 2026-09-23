@@ -1,0 +1,59 @@
+from collections import defaultdict
+
+from odoo import api, fields, models
+
+from .product import counts_text
+
+
+class StockLot(models.Model):
+    _inherit = 'stock.lot'
+
+    mt_lc_id = fields.Many2one('metal.lc', 'Letter of Credit', index='btree_not_null',
+                               help="LC under which this stock was imported. Cut coils and pieces keep it.")
+    mt_count_text = fields.Char('Coils / Pieces On Hand', compute='_compute_mt_count_text')
+
+    def _compute_mt_count_text(self):
+        data = self.env['metal.stock.count.report'].sudo()._read_group(
+            [('lot_id', 'in', self.ids), ('count_uom_id', '!=', False)], ['lot_id', 'count_uom_id'], ['count_qty:sum'])
+        per_lot = defaultdict(lambda: defaultdict(float))
+        for lot, uom, qty in data:
+            per_lot[lot.id][uom] += qty
+        for lot in self:
+            lot.mt_count_text = counts_text(per_lot[lot.id])
+
+    @api.model
+    def _mt_find_lc_lot(self, lc, product, company):
+        return self.search([
+            ('name', '=', lc.name), ('product_id', '=', product.id),
+            '|', ('company_id', '=', False), ('company_id', 'in', company.parent_ids.ids),
+        ], limit=1)
+
+
+class StockQuant(models.Model):
+    _inherit = 'stock.quant'
+
+    mt_count_text = fields.Char('Coils / Pieces', compute='_compute_mt_count_text')
+    mt_lc_id = fields.Many2one(related='lot_id.mt_lc_id', string='LC')
+
+    def _compute_mt_count_text(self):
+        data = self.env['metal.stock.count.report'].sudo()._read_group(
+            [('product_id', 'in', self.product_id.ids), ('location_id', 'in', self.location_id.ids),
+             ('count_uom_id', '!=', False)],
+            ['product_id', 'location_id', 'lot_id', 'count_uom_id'], ['count_qty:sum'])
+        per_key = defaultdict(lambda: defaultdict(float))
+        for product, location, lot, uom, qty in data:
+            per_key[(product.id, location.id, lot.id)][uom] += qty
+        for quant in self:
+            quant.mt_count_text = counts_text(per_key[(quant.product_id.id, quant.location_id.id, quant.lot_id.id)])
+
+
+class StockLandedCost(models.Model):
+    _inherit = 'stock.landed.cost'
+
+    mt_lc_id = fields.Many2one('metal.lc', 'Letter of Credit', index='btree_not_null',
+                               domain="[('company_id', 'parent_of', company_id)]")
+
+    @api.onchange('mt_lc_id')
+    def _onchange_mt_lc_id(self):
+        if self.mt_lc_id and not self.picking_ids:
+            self.picking_ids = self.mt_lc_id._mt_receipts()

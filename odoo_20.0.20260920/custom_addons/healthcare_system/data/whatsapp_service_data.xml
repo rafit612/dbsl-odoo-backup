@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Default WhatsApp Service Configuration -->
+        <record id="default_whatsapp_service" model="hospital.whatsapp.service">
+            <field name="name">WhatsApp Notification Service</field>
+            <field name="api_url">https://graph.facebook.com/v18.0</field>
+            <field name="api_token">YOUR_WHATSAPP_API_TOKEN_HERE</field>
+            <field name="phone_number_id">YOUR_PHONE_NUMBER_ID_HERE</field>
+            <field name="active" eval="False"/>
+            <field name="send_on_registration" eval="True"/>
+            <field name="webhook_verify_token">hospital_webhook_default_token</field>
+            <field name="webhook_secret">YOUR_WEBHOOK_SECRET_HERE</field>
+            <field name="welcome_template">🏥 Welcome to {hospital_name}!
+
+Hi {patient_name},
+
+Thank you for registering with us! Your patient ID is: {patient_id}
+
+📋 Registration Details:
+• Patient ID: {patient_id}
+• Registration Date: {registration_date}
+• Contact: {contact_number}
+
+We look forward to serving you with our healthcare services!
+
+For any queries, please contact us at this number.
+
+Best regards,
+{hospital_name} Team</field>
+        </record>
+    </data>
+</odoo>

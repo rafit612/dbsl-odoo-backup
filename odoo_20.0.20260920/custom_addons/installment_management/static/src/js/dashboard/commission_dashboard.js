@@ -1,0 +1,577 @@
+/** @odoo-module **/
+
+import { registry } from "@web/core/registry";
+import { Component, onWillStart, proxy, usePlugin } from "@odoo/owl";
+import { useService } from "@web/core/utils/hooks";
+import { rpc } from "@web/core/network/rpc";
+import { CommissionChart } from "./chart_component";
+import { Sparkline, ProgressRing, Funnel, Gauge } from "./primitives";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
+
+export class CommissionDashboard extends Component {
+    setup() {
+        this.orm = useService("orm");
+        this.action = usePlugin(ActionPlugin);
+        // Resolve current user name once at setup. The "user" service exists in
+        // Odoo 19 but isn't reachable inside templates via env.services.user;
+        // we copy what we need onto component state instead.
+        let userName = "there";
+        try {
+            const userService = this.env && this.env.services ? this.env.services.user : null;
+            if (userService && userService.name) userName = userService.name;
+        } catch (_) { /* ignore */ }
+        this.userName = userName;
+        this.state = proxy({
+            statistics: {},
+            analytics: [],
+            topPerformers: [],
+            topCustomers: [],
+            topProducts: [],
+            employeeTargets: [],
+            generationStats: {},
+            recordsStats: {},
+            withdrawalStats: {},
+            customerAnalytics: {},
+            investmentAnalytics: {},
+            selectedPeriod: 'month',
+            dateFrom: null,
+            dateTo: null,
+            loading: true,
+            theme: this._readSavedTheme(),
+        });
+
+        onWillStart(async () => {
+            await this.loadData();
+        });
+    }
+
+    _readSavedTheme() {
+        try {
+            const saved = window.localStorage.getItem('dbsl_dashboard_theme');
+            if (saved === 'dark' || saved === 'light') {
+                return saved;
+            }
+            // Auto-pick from OS preference for first visit
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                return 'dark';
+            }
+        } catch (_) {
+            /* localStorage unavailable, fall back */
+        }
+        return 'light';
+    }
+
+    toggleTheme() {
+        this.state.theme = this.state.theme === 'dark' ? 'light' : 'dark';
+        try {
+            window.localStorage.setItem('dbsl_dashboard_theme', this.state.theme);
+        } catch (_) {
+            /* ignore */
+        }
+    }
+
+    async loadData() {
+        this.state.loading = true;
+
+        try {
+            // Build params with date filters
+            const params = {
+                date_from: this.state.dateFrom || null,
+                date_to: this.state.dateTo || null,
+            };
+
+            const [statistics, analytics, topPerformers, topCustomers, topProducts, employeeTargets, generationStats, recordsStats, withdrawalStats, customerAnalytics, investmentAnalytics] = await Promise.all([
+                rpc('/commission/dashboard/statistics', params),
+                rpc('/commission/dashboard/analytics', {
+                    ...params,
+                    period: this.state.selectedPeriod
+                }),
+                rpc('/commission/dashboard/top_performers', {
+                    ...params,
+                    period: this.state.selectedPeriod,
+                    limit: 10
+                }),
+                rpc('/commission/dashboard/top_customers', {
+                    ...params,
+                    limit: 5
+                }),
+                rpc('/commission/dashboard/top_products', {
+                    ...params,
+                    limit: 10
+                }),
+                rpc('/commission/dashboard/employee_targets', {
+                    ...params,
+                    limit: 10
+                }),
+                rpc('/commission/dashboard/generation_stats', params),
+                rpc('/commission/dashboard/records_stats', params),
+                rpc('/commission/dashboard/withdrawal_stats', params),
+                rpc('/commission/dashboard/customer_analytics', params),
+                rpc('/commission/dashboard/investment_analytics', params),
+            ]);
+
+            this.state.statistics = statistics;
+            this.state.analytics = analytics;
+            this.state.topPerformers = topPerformers;
+            this.state.topCustomers = topCustomers;
+            this.state.topProducts = topProducts;
+            this.state.employeeTargets = employeeTargets;
+            this.state.generationStats = generationStats;
+            this.state.recordsStats = recordsStats;
+            this.state.withdrawalStats = withdrawalStats;
+            this.state.customerAnalytics = customerAnalytics;
+            this.state.investmentAnalytics = investmentAnalytics;
+        } catch (error) {
+            console.error('Error loading dashboard data:', error);
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    async onPeriodChange(event) {
+        this.state.selectedPeriod = event.target.value;
+        await this.loadData();
+    }
+
+    async onDateChange() {
+        // Reload data when date filter changes
+        await this.loadData();
+    }
+
+    async clearDateFilter() {
+        this.state.dateFrom = null;
+        this.state.dateTo = null;
+        await this.loadData();
+    }
+
+    async downloadPDF() {
+        try {
+            // Build query params
+            const params = new URLSearchParams({
+                period: this.state.selectedPeriod,
+            });
+
+            if (this.state.dateFrom) {
+                params.append('date_from', this.state.dateFrom);
+            }
+            if (this.state.dateTo) {
+                params.append('date_to', this.state.dateTo);
+            }
+
+            // Open PDF download URL in new window
+            const url = `/commission/dashboard/download_pdf?${params.toString()}`;
+            window.open(url, '_blank');
+        } catch (error) {
+            console.error('Error downloading PDF:', error);
+        }
+    }
+
+    async createNewPlan() {
+        // Open form to create new installment plan
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'New Installment Plan',
+            res_model: 'installment.plan',
+            views: [[false, 'form']],
+            target: 'current',
+            context: {
+                'default_state': 'draft',
+            }
+        });
+    }
+
+    async openAction(xmlId) {
+        try {
+            await this.action.doAction(xmlId);
+        } catch (error) {
+            console.error(`Failed to open action ${xmlId}:`, error);
+        }
+    }
+
+    formatCurrency(value) {
+        // Abbreviate large figures the way they are read in Bangladesh
+        // (Lakh / Crore) so KPI cards never overflow. Small amounts stay exact.
+        const v = Number(value) || 0;
+        const sign = v < 0 ? '-' : '';
+        const abs = Math.abs(v);
+        const trim = (n) => n.toFixed(2).replace(/\.?0+$/, '');
+        if (abs >= 1e7) {
+            return `${sign}BDT ${trim(abs / 1e7)} Cr`;
+        }
+        if (abs >= 1e5) {
+            return `${sign}BDT ${trim(abs / 1e5)} Lakh`;
+        }
+        return `${sign}BDT ${new Intl.NumberFormat('en-BD', {
+            maximumFractionDigits: 0,
+        }).format(abs)}`;
+    }
+
+    formatNumber(value) {
+        return new Intl.NumberFormat('en-BD').format(value);
+    }
+
+    async openCommissionRecords(state = null) {
+        const domain = state ? [['state', '=', state]] : [];
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Commission Records',
+            res_model: 'commission.record',
+            views: [[false, 'list'], [false, 'form']],
+            domain: domain,
+            target: 'current',
+        });
+    }
+
+    async openCommissionWithdrawals(state = null) {
+        const domain = state ? [['state', '=', state]] : [];
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Commission Withdrawals',
+            res_model: 'commission.withdrawal',
+            views: [[false, 'list'], [false, 'form']],
+            domain: domain,
+            target: 'current',
+        });
+    }
+
+    async openInvoices(paymentState = null) {
+        const domain = paymentState ? [['payment_state', '=', paymentState]] : [];
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Invoices',
+            res_model: 'account.move',
+            views: [[false, 'list'], [false, 'form']],
+            domain: [['move_type', '=', 'out_invoice'], ...domain],
+            target: 'current',
+        });
+    }
+
+    async openInstallmentPlans(state = null) {
+        const domain = state ? [['state', '=', state]] : [];
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Installment Plans',
+            res_model: 'installment.plan',
+            views: [[false, 'list'], [false, 'form']],
+            domain: domain,
+            target: 'current',
+        });
+    }
+
+    async openInstallmentSchedules(state = null) {
+        let domain = [];
+        if (state === 'paid') {
+            domain = [['state', '=', 'paid']];
+        } else if (state === 'unpaid') {
+            domain = [['state', '=', 'pending']];
+        } else if (state === 'overdue') {
+            domain = [['state', '=', 'overdue']];
+        }
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Payment Schedules',
+            res_model: 'installment.schedule',
+            views: [[false, 'list'], [false, 'form'], [false, 'calendar']],
+            domain: domain,
+            target: 'current',
+        });
+    }
+
+    async openPaymentReceipts() {
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Payment Receipts',
+            res_model: 'installment.payment.receipt',
+            views: [[false, 'list'], [false, 'form']],
+            target: 'current',
+        });
+    }
+
+    async openRefunds() {
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Refunds',
+            res_model: 'installment.payment.refund',
+            views: [[false, 'list'], [false, 'form']],
+            target: 'current',
+        });
+    }
+
+    async openUpfrontPayments(paid = null) {
+        let domain = [];
+        if (paid === true) {
+            domain = [['is_paid', '=', true]];
+        } else if (paid === false) {
+            domain = [['is_paid', '=', false]];
+        }
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Upfront Payments',
+            res_model: 'installment.payment.structure',
+            views: [[false, 'list'], [false, 'form']],
+            domain: domain,
+            target: 'current',
+        });
+    }
+
+    async generateCommissions() {
+        // Check if there are invoices in "in_payment" state
+        const generationStats = this.state.generationStats;
+        const inPaymentCount = generationStats?.by_payment_state?.in_payment?.count || 0;
+
+        if (inPaymentCount > 0) {
+            // Show warning dialog
+            const confirmed = window.confirm(
+                `Warning: There are ${inPaymentCount} invoice(s) with "In Payment" status.\n\n` +
+                `Commissions for these invoices will be created as PENDING.\n\n` +
+                `Do you want to proceed?`
+            );
+
+            if (!confirmed) {
+                return;
+            }
+        }
+
+        this.state.loading = true;
+
+        try {
+            const result = await rpc('/commission/dashboard/generate_commissions', {
+                force: false
+            });
+
+            let message = `Commission Generation Complete!\n\n`;
+            message += `Total Invoices: ${result.total}\n`;
+            message += `Generated: ${result.generated}\n`;
+            message += `Skipped (duplicates): ${result.skipped}\n`;
+            message += `Errors: ${result.errors}\n\n`;
+            message += `Paid Invoices: ${result.paid_count}\n`;
+            message += `In Payment: ${result.in_payment_count}\n`;
+
+            if (result.error_messages && result.error_messages.length > 0) {
+                message += `\nErrors:\n`;
+                result.error_messages.forEach(err => {
+                    message += `- ${err.invoice}: ${err.error}\n`;
+                });
+            }
+
+            alert(message);
+
+            // Reload data
+            await this.loadData();
+        } catch (error) {
+            console.error('Error generating commissions:', error);
+            alert('Error generating commissions: ' + error.message);
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    async approveCommissions() {
+        const pendingCount = this.state.recordsStats?.by_state?.pending?.count || 0;
+
+        if (pendingCount === 0) {
+            alert('No pending commissions to approve.');
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `You are about to approve ${pendingCount} pending commission(s).\n\n` +
+            `Do you want to proceed?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        this.state.loading = true;
+
+        try {
+            const result = await rpc('/commission/dashboard/approve_commissions');
+
+            let message = `Commission Approval Complete!\n\n`;
+            message += `Total Pending: ${result.total}\n`;
+            message += `Approved: ${result.approved}\n`;
+            message += `Errors: ${result.errors}\n`;
+
+            if (result.error_messages && result.error_messages.length > 0) {
+                message += `\nErrors:\n`;
+                result.error_messages.forEach(err => {
+                    message += `- ${err.employee} (${err.commission}): ${err.error}\n`;
+                });
+            }
+
+            alert(message);
+
+            // Reload data
+            await this.loadData();
+        } catch (error) {
+            console.error('Error approving commissions:', error);
+            alert('Error approving commissions: ' + error.message);
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    async approveWithdrawals() {
+        const submittedCount = this.state.withdrawalStats?.by_state?.submitted?.count || 0;
+
+        if (submittedCount === 0) {
+            alert('No submitted withdrawals to approve.');
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `You are about to approve ${submittedCount} submitted withdrawal(s).\n\n` +
+            `Do you want to proceed?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        this.state.loading = true;
+
+        try {
+            const result = await rpc('/commission/dashboard/approve_withdrawals');
+
+            let message = `Withdrawal Approval Complete!\n\n`;
+            message += `Total Submitted: ${result.total}\n`;
+            message += `Approved: ${result.approved}\n`;
+            message += `Errors: ${result.errors}\n`;
+
+            if (result.error_messages && result.error_messages.length > 0) {
+                message += `\nErrors:\n`;
+                result.error_messages.forEach(err => {
+                    message += `- ${err.employee} (${err.withdrawal}): ${err.error}\n`;
+                });
+            }
+
+            alert(message);
+
+            // Reload data
+            await this.loadData();
+        } catch (error) {
+            console.error('Error approving withdrawals:', error);
+            alert('Error approving withdrawals: ' + error.message);
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    async openCustomerAnalytics(classification = null) {
+        let domain = [['installment_plan_ids', '!=', false]];
+        let name = 'Customer Analytics';
+        if (classification === 'good') {
+            domain.push(['payment_classification', 'in', ['fully_paid_on_time', 'paying_on_time', 'repeat_customer']]);
+            name = 'Good Standing Customers';
+        } else if (classification === 'bad') {
+            domain.push(['payment_classification', 'in', ['defaulter', 'partial_defaulter', 'non_payer']]);
+            name = 'Defaulter Customers';
+        } else if (classification) {
+            domain.push(['payment_classification', '=', classification]);
+            name = `Customers - ${classification}`;
+        }
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: name,
+            res_model: 'res.partner',
+            views: [[false, 'list'], [false, 'kanban'], [false, 'form']],
+            domain: domain,
+            target: 'current',
+        });
+    }
+
+    async openMassCommunication() {
+        await this.action.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Mass Communication',
+            res_model: 'customer.mass.communication.wizard',
+            views: [[false, 'form']],
+            target: 'new',
+        });
+    }
+
+    getClassificationColor(classification) {
+        const colors = {
+            'fully_paid_on_time': '#28a745',
+            'paying_on_time': '#20c997',
+            'repeat_customer': '#17a2b8',
+            'late_payer': '#ffc107',
+            'chronic_late': '#ff9800',
+            'partial_defaulter': '#fd7e14',
+            'defaulter': '#dc3545',
+            'non_payer': '#6f42c1',
+        };
+        return colors[classification] || '#6c757d';
+    }
+
+    getClassificationLabel(classification) {
+        const labels = {
+            'fully_paid_on_time': 'Fully Paid On Time',
+            'paying_on_time': 'Paying On Time',
+            'repeat_customer': 'Repeat Customer',
+            'late_payer': 'Late Payer',
+            'chronic_late': 'Chronic Late',
+            'partial_defaulter': 'Partial Defaulter',
+            'defaulter': 'Defaulter',
+            'non_payer': 'Non-Payer',
+        };
+        return labels[classification] || classification;
+    }
+
+    async syncPaymentStatus() {
+        const confirmed = window.confirm(
+            `This will sync payment status with invoice payment status for:\n` +
+            `1. Installment schedules (monthly payments)\n` +
+            `2. Payment structures (booking money, down payment)\n\n` +
+            `This is useful when accountants reconcile payments from the Accounting module.\n\n` +
+            `Do you want to proceed?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        this.state.loading = true;
+
+        try {
+            const result = await rpc('/commission/dashboard/sync_payment_status');
+
+            let message = `Payment Status Sync Complete!\n\n`;
+            message += `📅 Installment Schedules:\n`;
+            message += `  - Checked: ${result.total_schedules}\n`;
+            message += `  - Synced: ${result.synced_schedules}\n\n`;
+            message += `💰 Payment Structures:\n`;
+            message += `  - Checked: ${result.total_structures}\n`;
+            message += `  - Synced: ${result.synced_structures}\n\n`;
+            message += `❌ Errors: ${result.errors}\n`;
+
+            if (result.error_messages && result.error_messages.length > 0) {
+                message += `\nError Details:\n`;
+                result.error_messages.slice(0, 5).forEach(err => {
+                    message += `- [${err.type}] ${err.record}: ${err.error}\n`;
+                });
+                if (result.error_messages.length > 5) {
+                    message += `... and ${result.error_messages.length - 5} more errors\n`;
+                }
+            }
+
+            alert(message);
+
+            // Reload data
+            await this.loadData();
+        } catch (error) {
+            console.error('Error syncing payment status:', error);
+            alert('Error syncing payment status: ' + error.message);
+        } finally {
+            this.state.loading = false;
+        }
+    }
+}
+
+CommissionDashboard.template = "installment_management.CommissionDashboard";
+CommissionDashboard.components = { CommissionChart, Sparkline, ProgressRing, Funnel, Gauge };
+
+console.log("Registering commission_dashboard_action");
+registry.category("actions").add("commission_dashboard_action", CommissionDashboard, { force: true });
+console.log("Dashboard action registered successfully");

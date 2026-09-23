@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_hotel_key_card_list" model="ir.ui.view">
+        <field name="name">hotel.key.card.list</field>
+        <field name="model">hotel.key.card</field>
+        <field name="arch" type="xml">
+            <list string="Key Cards" class="o_hotel_view"
+                  decoration-danger="state == 'lost'"
+                  decoration-muted="state in ('returned', 'expired', 'cancelled')">
+                <field name="name"/>
+                <field name="room_id"/>
+                <field name="guest_name"/>
+                <field name="card_number"/>
+                <field name="card_kind"/>
+                <field name="valid_from"/>
+                <field name="valid_until"/>
+                <field name="issued_by" optional="show"/>
+                <field name="booking_id" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'issued'"
+                       decoration-danger="state == 'lost'"
+                       decoration-muted="state in ('returned', 'expired', 'cancelled')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hotel_key_card_form" model="ir.ui.view">
+        <field name="name">hotel.key.card.form</field>
+        <field name="model">hotel.key.card</field>
+        <field name="arch" type="xml">
+            <form string="Key Card" class="o_hotel_view">
+                <header>
+                    <button name="action_issue" type="object" string="Issue Card"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_return" type="object" string="Handed Back"
+                            invisible="state != 'issued'"/>
+                    <button name="action_mark_lost" type="object"
+                            string="Report Lost"
+                            invisible="state not in ('draft', 'issued')"
+                            confirm="This raises a replacement charge on the guest's bill. Continue?"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,issued,returned"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_charge" type="object"
+                                class="oe_stat_button" icon="attach_money"
+                                invisible="not lost_item_charge_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Charge</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <h3><field name="card_number" readonly="1"
+                                   placeholder="Allocated when issued"/></h3>
+                    </div>
+                    <div class="alert alert-info" role="alert"
+                         invisible="state != 'draft'">
+                        Issuing writes an encoder job and records the card. It
+                        does not drive the lock directly — every vendor uses
+                        their own encoder, so a site with real hardware plugs
+                        its driver in behind this button.
+                    </div>
+                    <group>
+                        <group string="For">
+                            <field name="property_id"/>
+                            <field name="room_id"/>
+                            <field name="booking_id"/>
+                            <field name="guest_id"/>
+                            <field name="guest_name" readonly="1"/>
+                        </group>
+                        <group string="Validity">
+                            <field name="card_kind"/>
+                            <field name="valid_from"/>
+                            <field name="valid_until"/>
+                            <field name="issued_at" readonly="1"/>
+                            <field name="issued_by" readonly="1"/>
+                            <field name="returned_at" readonly="1"/>
+                            <field name="encoder_reference" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_hotel_key_card_search" model="ir.ui.view">
+        <field name="name">hotel.key.card.search</field>
+        <field name="model">hotel.key.card</field>
+        <field name="arch" type="xml">
+            <search string="Key Cards">
+                <field name="card_number"/>
+                <field name="room_id"/>
+                <field name="guest_name"/>
+                <field name="booking_id"/>
+                <filter name="live" string="Currently valid"
+                        domain="[('state', '=', 'issued')]"/>
+                <filter name="lost" string="Reported lost"
+                        domain="[('state', '=', 'lost')]"/>
+                <separator/>
+                <filter name="not_returned" string="Not handed back"
+                        domain="[('state', '=', 'issued'),
+                                 ('valid_until', '&lt;', datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                <group>
+                    <filter name="group_room" string="Room"
+                            context="{'group_by': 'room_id'}"/>
+                    <filter name="group_state" string="Status"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_kind" string="Card type"
+                            context="{'group_by': 'card_kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_hotel_key_card" model="ir.actions.act_window">
+        <field name="name">Key Cards</field>
+        <field name="res_model">hotel.key.card</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_live': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Track the cards you cut</p>
+            <p>Which card was issued for which room, valid between when, by
+               whom, and whether it came back. A lost card raises its
+               replacement charge on the guest's bill in one click.</p>
+        </field>
+    </record>
+
+</odoo>

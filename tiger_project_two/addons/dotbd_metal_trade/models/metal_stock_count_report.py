@@ -208,3 +208,69 @@ class MetalStockFormReport(models.Model):
                   JOIN product_product pp ON pp.id = x.product_id
               GROUP BY x.product_id, pp.product_tmpl_id, x.warehouse_id, x.company_id, x.count_uom_id
             )""", SQL.identifier(self._table)))
+
+
+class MetalDeliveryReport(models.Model):
+    """Goods delivered to customers per warehouse, per store (location) or both, in kg and coils/pieces.
+
+    One row per done move line leaving an internal location for a customer; customer returns come back negative so
+    the totals are what the customer kept.
+    """
+    _name = 'metal.delivery.report'
+    _description = 'Delivery Report'
+    _auto = False
+    _order = 'date desc, id desc'
+    _depends = {
+        'stock.move.line': ['product_id', 'location_id', 'location_dest_id', 'lot_id', 'quantity_product_uom',
+                            'mt_count_qty', 'mt_count_uom_id', 'state', 'company_id', 'date', 'picking_id', 'move_id'],
+        'stock.move': ['sale_line_id'],
+        'stock.picking': ['partner_id'],
+        'stock.location': ['usage', 'warehouse_id', 'company_id'],
+        'sale.order.line': ['order_id'],
+        'sale.order': ['user_id', 'team_id'],
+        'product.product': ['product_tmpl_id'],
+        'product.template': ['categ_id'],
+    }
+
+    date = fields.Datetime(readonly=True)
+    product_id = fields.Many2one('product.product', readonly=True)
+    product_tmpl_id = fields.Many2one('product.template', readonly=True)
+    categ_id = fields.Many2one('product.category', 'Product Category', readonly=True)
+    warehouse_id = fields.Many2one('stock.warehouse', readonly=True)
+    location_id = fields.Many2one('stock.location', 'Store', readonly=True, help="The location the goods left from.")
+    lot_id = fields.Many2one('stock.lot', 'Lot', readonly=True)
+    partner_id = fields.Many2one('res.partner', 'Customer', readonly=True)
+    picking_id = fields.Many2one('stock.picking', 'Transfer', readonly=True)
+    order_id = fields.Many2one('sale.order', 'Sales Order', readonly=True)
+    user_id = fields.Many2one('res.users', 'Salesperson', readonly=True)
+    company_id = fields.Many2one('res.company', readonly=True)
+    count_uom_id = fields.Many2one('uom.uom', 'Form', readonly=True, help="Empty = loose weight")
+    kind = fields.Selection([('delivery', 'Delivery'), ('return', 'Return')], readonly=True)
+    weight_qty = fields.Float('Weight', digits='Product Unit', readonly=True, aggregator='sum')
+    count_qty = fields.Float('Coil/Piece Qty', digits='Product Unit', readonly=True, aggregator='sum')
+
+    def init(self):
+        tools.drop_view_if_exists(self.env.cr, self._table)
+        self.env.cr.execute(SQL("""
+            CREATE OR REPLACE VIEW %s AS (
+                SELECT ml.id, ml.date, ml.product_id, pp.product_tmpl_id, pt.categ_id,
+                       store.warehouse_id, store.id AS location_id, ml.lot_id,
+                       COALESCE(p.partner_id, so.partner_id) AS partner_id, ml.picking_id,
+                       so.id AS order_id, so.user_id, ml.company_id, ml.mt_count_uom_id AS count_uom_id,
+                       CASE WHEN src.usage = 'internal' THEN 'delivery' ELSE 'return' END AS kind,
+                       CASE WHEN src.usage = 'internal' THEN 1 ELSE -1 END * ml.quantity_product_uom AS weight_qty,
+                       CASE WHEN src.usage = 'internal' THEN 1 ELSE -1 END * COALESCE(ml.mt_count_qty, 0) AS count_qty
+                  FROM stock_move_line ml
+                  JOIN stock_location src ON src.id = ml.location_id
+                  JOIN stock_location dst ON dst.id = ml.location_dest_id
+                  JOIN stock_location store ON store.id = CASE WHEN src.usage = 'internal' THEN src.id ELSE dst.id END
+                  JOIN product_product pp ON pp.id = ml.product_id
+                  JOIN product_template pt ON pt.id = pp.product_tmpl_id
+             LEFT JOIN stock_move m ON m.id = ml.move_id
+             LEFT JOIN sale_order_line sol ON sol.id = m.sale_line_id
+             LEFT JOIN sale_order so ON so.id = sol.order_id
+             LEFT JOIN stock_picking p ON p.id = ml.picking_id
+                 WHERE ml.state = 'done'
+                   AND ((src.usage = 'internal' AND dst.usage = 'customer')
+                     OR (src.usage = 'customer' AND dst.usage = 'internal'))
+            )""", SQL.identifier(self._table)))

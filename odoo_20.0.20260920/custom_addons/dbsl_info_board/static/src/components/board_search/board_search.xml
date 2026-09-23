@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="dbsl_info_board.BoardSearch">
+        <div class="dbsl-board-search">
+            <i class="oi dbsl-board-search-icon" data-icon="search"/>
+            <input type="text"
+                   class="dbsl-board-search-input"
+                   t-ref="this.inputRef"
+                   placeholder="Search menus, records and apps…"
+                   autocomplete="off"
+                   t-on-input="() => this.onInput()"
+                   t-on-click="() => this.onClick()"
+                   t-on-keydown="(ev) => this.onKeydown(ev)"/>
+            <span class="dbsl-board-search-hint">Ctrl K</span>
+        </div>
+    </t>
+</templates>

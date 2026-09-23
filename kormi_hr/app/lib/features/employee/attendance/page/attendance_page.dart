@@ -26,7 +26,8 @@ class _AttendancePageState extends State<AttendancePage> {
     Future.microtask(() async {
       final attendance = context.read<AttendanceProvider>();
       final dashboard = context.read<DashboardProvider>();
-      final employeeId = dashboard.employeeId;
+      final employeeId = await dashboard.ensureEmployeeId();
+      if (!mounted) return;
 
       if (employeeId == null) {
         attendance.changeInitialLoading();
@@ -59,7 +60,7 @@ class _AttendancePageState extends State<AttendancePage> {
                 provider.hasLoadedOnce = false;
                 final attendance = context.read<AttendanceProvider>();
                 final dashboard = context.read<DashboardProvider>();
-                final employeeId = dashboard.employeeId;
+                final employeeId = await dashboard.ensureEmployeeId();
                 if (employeeId == null) return;
                 attendance.hasLoadedOnce = false;
                 await attendance.refreshAttendance(

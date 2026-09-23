@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_demand_planning_form" model="ir.ui.view">
+        <field name="name">metal.demand.planning.form</field>
+        <field name="model">metal.demand.planning</field>
+        <field name="arch" type="xml">
+            <form string="LC Planning">
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                    <group>
+                        <field name="warehouse_id" options="{'no_create': True}"/>
+                        <field name="categ_id" options="{'no_create': True}"/>
+                        <field name="include_incoming"/>
+                    </group>
+                </group>
+                <div class="text-muted" invisible="computed">
+                    Press Compute to see, per product, what the market asked for against what you hold.
+                </div>
+                <field name="computed" invisible="1"/>
+                <field name="line_ids" invisible="not computed" readonly="1">
+                    <list string="Demand vs Stock" create="false" delete="false"
+                          decoration-danger="review == 'buy'" decoration-warning="review == 'watch'"
+                          decoration-success="review == 'ok'">
+                        <field name="product_code" string="Code"/>
+                        <field name="product_id"/>
+                        <field name="categ_id" optional="hide"/>
+                        <field name="confirmed_qty" sum="Confirmed"/>
+                        <field name="potential_qty" sum="Potential"/>
+                        <field name="stock_qty" sum="Stock"/>
+                        <field name="incoming_qty" sum="Coming" optional="show"/>
+                        <field name="shortfall" sum="Short of"/>
+                        <field name="uom_id" string=""/>
+                        <field name="review" widget="badge" decoration-danger="review == 'buy'"
+                               decoration-warning="review == 'watch'" decoration-success="review == 'ok'"/>
+                        <field name="request_count" optional="show"/>
+                        <field name="customer_count" optional="show"/>
+                        <field name="direct_qty" optional="hide"/>
+                        <field name="competitor_qty" optional="hide"/>
+                    </list>
+                </field>
+                <div class="text-muted mt-2" invisible="not computed">
+                    The colour is a suggestion only. Lead time, minimum order quantity, goods already on the way,
+                    price and working capital are still the purchase team's call.
+                </div>
+                <footer>
+                    <button name="action_compute" type="object" string="Compute" class="btn-primary"/>
+                    <button name="action_print" type="object" string="Print" invisible="not computed"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_metal_demand_planning" model="ir.actions.act_window">
+        <field name="name">LC Planning — Demand vs Stock</field>
+        <field name="res_model">metal.demand.planning</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

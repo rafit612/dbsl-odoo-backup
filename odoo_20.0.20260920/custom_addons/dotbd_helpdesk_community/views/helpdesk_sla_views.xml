@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_helpdesk_sla_policy_tree" model="ir.ui.view">
+        <field name="name">helpdesk.sla.policy.tree</field>
+        <field name="model">helpdesk.sla.policy</field>
+        <field name="arch" type="xml">
+            <list string="SLA Policies" decoration-muted="active == False">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="priority_selection" string="Priority"/>
+                <field name="ticket_type_ids" widget="many2many_tags" string="Types"/>
+                <field name="team_ids" widget="many2many_tags" string="Teams"/>
+                <field name="response_time" string="Response (h)"/>
+                <field name="resolution_time" string="Resolution (h)"/>
+                <field name="ticket_count" string="Tickets"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_helpdesk_sla_policy_form" model="ir.ui.view">
+        <field name="name">helpdesk.sla.policy.form</field>
+        <field name="model">helpdesk.sla.policy</field>
+        <field name="arch" type="xml">
+            <form string="SLA Policy">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_tickets" type="object"
+                                class="oe_stat_button" icon="confirmation_number">
+                            <field name="ticket_count" widget="statinfo" string="Tickets"/>
+                        </button>
+                        <button name="action_view_tickets" type="object"
+                                class="oe_stat_button" icon="check_circle">
+                            <field name="met_count" widget="statinfo" string="SLA Met"/>
+                        </button>
+                        <button name="action_view_tickets" type="object"
+                                class="oe_stat_button" icon="warning">
+                            <field name="breached_count" widget="statinfo" string="Breached"/>
+                        </button>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="name" placeholder="Enter SLA policy name..." required="1"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                            <field name="description" placeholder="Enter description..."/>
+                        </group>
+                        <group>
+                            <field name="response_time" string="Response Time (h)" required="1"/>
+                            <field name="resolution_time" string="Resolution Time (h)" required="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Assignment Rules" name="rules">
+                            <group>
+                                <group string="Priority">
+                                    <field name="priority_all" widget="boolean_toggle"/>
+                                    <field name="priority_selection"
+                                           invisible="priority_all == True"/>
+                                </group>
+                                <group string="Ticket Types">
+                                    <field name="ticket_type_all" widget="boolean_toggle"/>
+                                    <field name="ticket_type_ids" widget="many2many_tags"
+                                           invisible="ticket_type_all == True"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Teams">
+                                    <field name="team_all" widget="boolean_toggle"/>
+                                    <field name="team_ids" widget="many2many_tags"
+                                           invisible="team_all == True"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Working Hours" name="working_hours">
+                            <group>
+                                <group string="Calendar">
+                                    <field name="working_hours_id"/>
+                                    <field name="timezone"/>
+                                </group>
+                                <group string="Stage Exclusions (Pause SLA)">
+                                    <field name="exclude_stage_ids" widget="many2many_tags" nolabel="1"
+                                           help="SLA timer pauses while ticket is in any of these stages."/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_helpdesk_sla_policy_search" model="ir.ui.view">
+        <field name="name">helpdesk.sla.policy.search</field>
+        <field name="model">helpdesk.sla.policy</field>
+        <field name="arch" type="xml">
+            <search string="SLA Policies">
+                <field name="name"/>
+                <field name="ticket_type_ids" string="Ticket Types"/>
+                <field name="team_ids" string="Teams"/>
+                <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Priority" name="group_priority" context="{'group_by': 'priority_selection'}"/>
+                    <filter string="Ticket Type" name="group_ticket_type" context="{'group_by': 'ticket_type_ids'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_helpdesk_sla_policy" model="ir.actions.act_window">
+        <field name="name">SLA Policies</field>
+        <field name="res_model">helpdesk.sla.policy</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_helpdesk_sla_policy_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first SLA policy!</p>
+            <p>SLA policies define response and resolution time targets for tickets.</p>
+        </field>
+    </record>
+</odoo>

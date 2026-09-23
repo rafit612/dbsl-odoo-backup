@@ -20,3 +20,38 @@ access_metal_source_wizard_line,metal.source.wizard.line,model_metal_source_wiza
 access_metal_return_adjust_wizard,metal.return.adjust.wizard,model_metal_return_adjust_wizard,group_return_adjust,1,1,1,1
 access_metal_return_adjust_line,metal.return.adjust.line,model_metal_return_adjust_line,group_return_adjust,1,1,1,1
 access_metal_demo_wizard,metal.demo.wizard,model_metal_demo_wizard,base.group_system,1,1,1,1
+access_metal_coil_picker,metal.coil.picker,model_metal_coil_picker,base.group_user,1,1,1,1
+access_metal_coil_picker_line,metal.coil.picker.line,model_metal_coil_picker_line,base.group_user,1,1,1,1
+access_metal_lot_choice,metal.lot.choice,model_metal_lot_choice,base.group_user,1,1,1,1
+access_metal_lot_choice_line,metal.lot.choice.line,model_metal_lot_choice_line,base.group_user,1,1,1,1
+access_metal_lc_link_purchase,metal.lc.link.purchase,model_metal_lc_link_purchase,base.group_user,1,1,1,1
+access_metal_demand_shortage_user,metal.demand.shortage user,model_metal_demand_shortage,base.group_user,1,0,0,0
+access_metal_demand_shortage_query,metal.demand.shortage query user,model_metal_demand_shortage,group_order_query,1,1,1,1
+access_metal_order_query_user,metal.order.query user,model_metal_order_query,group_order_query,1,1,1,1
+access_metal_order_query_line_user,metal.order.query.line user,model_metal_order_query_line,group_order_query,1,1,1,1
+access_metal_query_customer,metal.query.customer,model_metal_query_customer,group_order_query,1,1,1,1
+access_metal_demand_export,metal.demand.export,model_metal_demand_export,group_order_query,1,1,1,1
+access_metal_lc_shipment_user,metal.lc.shipment user,model_metal_lc_shipment,group_lc_user,1,1,1,0
+access_metal_lc_shipment_manager,metal.lc.shipment manager,model_metal_lc_shipment,group_lc_manager,1,1,1,1
+access_metal_lc_shipment_line_user,metal.lc.shipment.line user,model_metal_lc_shipment_line,group_lc_user,1,1,1,1
+access_metal_lc_shipment_read,metal.lc.shipment read,model_metal_lc_shipment,base.group_user,1,0,0,0
+access_metal_lc_cost_type_user,metal.lc.cost.type user,model_metal_lc_cost_type,group_lc_user,1,0,0,0
+access_metal_lc_cost_type_manager,metal.lc.cost.type manager,model_metal_lc_cost_type,group_lc_manager,1,1,1,1
+access_metal_lc_cost_line_user,metal.lc.cost.line user,model_metal_lc_cost_line,group_lc_user,1,1,1,1
+access_metal_packing_list_user,metal.packing.list user,model_metal_packing_list,group_lc_user,1,1,1,1
+access_metal_packing_list_line_user,metal.packing.list.line user,model_metal_packing_list_line,group_lc_user,1,1,1,1
+access_metal_packing_list_read,metal.packing.list read,model_metal_packing_list,stock.group_stock_user,1,0,0,0
+access_metal_packing_list_line_read,metal.packing.list.line read,model_metal_packing_list_line,stock.group_stock_user,1,0,0,0
+access_metal_lc_close,metal.lc.close,model_metal_lc_close,group_lc_manager,1,1,1,1
+access_metal_demand_request_user,metal.demand.request user,model_metal_demand_request,group_order_query,1,1,1,1
+access_metal_demand_request_read,metal.demand.request read,model_metal_demand_request,base.group_user,1,0,0,0
+access_metal_market_demand_user,metal.market.demand user,model_metal_market_demand,group_order_query,1,1,1,1
+access_metal_market_demand_read,metal.market.demand read,model_metal_market_demand,base.group_user,1,0,0,0
+access_metal_demand_planning,metal.demand.planning,model_metal_demand_planning,group_order_query,1,1,1,1
+access_metal_demand_planning_line,metal.demand.planning.line,model_metal_demand_planning_line,group_order_query,1,1,1,1
+access_metal_weighbridge_user,metal.weighbridge.ticket user,model_metal_weighbridge_ticket,group_weighbridge,1,1,1,0
+access_metal_weighbridge_manager,metal.weighbridge.ticket manager,model_metal_weighbridge_ticket,stock.group_stock_manager,1,1,1,1
+access_metal_delivery_report_user,metal.delivery.report user,model_metal_delivery_report,stock.group_stock_user,1,0,0,0
+access_metal_stock_alert_read,metal.stock.alert read,model_metal_stock_alert,base.group_user,1,0,0,0
+access_metal_stock_alert_user,metal.stock.alert user,model_metal_stock_alert,group_stock_alert,1,1,1,1
+access_metal_kpi_dashboard,metal.kpi.dashboard,model_metal_kpi_dashboard,group_order_query,1,1,1,0

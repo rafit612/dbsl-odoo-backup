@@ -1,4 +1,5 @@
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
+import 'package:kormi_hr/core/notifications/kormi_notification_center.dart';
 import 'dart:async';
 import 'package:kormi_hr/core/services/connectivity_service.dart';
 import 'package:kormi_hr/features/employee/dashboard/provider/dashboard_provider.dart';
@@ -59,6 +60,11 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
   @override
   void initState() {
     super.initState();
+    // Tell the notification host that home is on screen, after this first
+    // frame so a pop-up is never drawn over the hand-over from splash.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) KormiNotificationCenter.homeReady.value = true;
+    });
     _currentIndex = widget.initialIndex;
     _vehicleId = widget.vehicleId;
     _activityTabIndex = widget.activityTabIndex;
@@ -91,6 +97,7 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
 
   @override
   void dispose() {
+    KormiNotificationCenter.homeReady.value = false;
     _reconnectSub?.cancel();
     super.dispose();
   }
@@ -163,6 +170,9 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return [
+      // Every notification, with the unread count; the pop-ups only ever
+      // show one at a time and point here when there are more.
+      const KormiNotificationBell(),
       if (!KormiAccess.usesPortalPlane)
         CompanySelectorWidget(
           onCompanyChanged: () async {

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_lc_cost_type_list" model="ir.ui.view">
+        <field name="name">metal.lc.cost.type.list</field>
+        <field name="model">metal.lc.cost.type</field>
+        <field name="arch" type="xml">
+            <list string="Cost Types" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code" optional="hide"/>
+                <field name="level"/>
+                <field name="capitalize"/>
+                <field name="is_deposit"/>
+                <field name="split_method"/>
+                <field name="product_id" optional="hide" options="{'no_create': True}"/>
+                <field name="account_id" optional="hide" options="{'no_create': True}"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_metal_lc_cost_type" model="ir.actions.act_window">
+        <field name="name">Import Cost Types</field>
+        <field name="res_model">metal.lc.cost.type</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Name the charges of your trade</p>
+            <p>Duty, insurance, clearing agent, labour... Use your own words: these are ordinary records.
+               "Adds to the Goods" decides whether the charge raises the cost per kg; a deposit is followed
+               and refunded instead.</p>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_cost_line_list" model="ir.ui.view">
+        <field name="name">metal.lc.cost.line.list</field>
+        <field name="model">metal.lc.cost.line</field>
+        <field name="arch" type="xml">
+            <list string="Costs" editable="bottom" decoration-muted="state == 'cancel'"
+                  decoration-success="state == 'capitalized'">
+                <field name="date"/>
+                <field name="cost_type_id" options="{'no_create': True}"/>
+                <field name="name"/>
+                <field name="shipment_id" options="{'no_create': True}"/>
+                <field name="partner_id" optional="show"/>
+                <field name="reference" optional="hide"/>
+                <field name="payment_mode" optional="show"/>
+                <field name="amount_fc" sum="Amount"/>
+                <field name="currency_id" groups="base.group_multi_currency"/>
+                <field name="rate" optional="hide" groups="base.group_multi_currency"/>
+                <field name="amount" sum="Amount (Company)" optional="show"/>
+                <field name="capitalize"/>
+                <field name="provisional" optional="show"/>
+                <field name="credit_account_id" optional="hide" options="{'no_create': True}"/>
+                <field name="move_id" optional="hide"/>
+                <field name="state" widget="badge"/>
+                <button name="action_confirm" type="object" icon="fa-check" title="Confirm"
+                        invisible="state != 'draft'"/>
+                <field name="company_currency_id" column_invisible="True"/>
+                <field name="company_id" column_invisible="True"/>
+                <field name="lc_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+</odoo>

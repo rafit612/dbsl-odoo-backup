@@ -142,6 +142,152 @@ Access: new models get ACLs for sales, stock and purchase users/managers; LC cre
 - Views hide buttons/menus with `groups=`; every feature entry point also calls `require_feature()` (a hidden button is not
   a security boundary). Models readable by all internal users (LC on lots, count reports); writes need the feature group.
 
+## AD-18 One LC, several shipments (client 2026-09-21)
+
+`metal.lc.shipment` sits between the LC and the goods: own B/L, invoice reference, exchange rate, receipts, lots and
+landed costs, with states draft → in transit → arrived → received → costed → closed. `metal.lc.shipment.line` is the
+client's costing-sheet row (qty, price, amount, share, allocated cost, landed cost per unit) and
+`action_compute_shares()` fills it exactly like their formula: share = product value ÷ shipment value.
+
+`stock.picking`, `stock.lot` and `stock.landed.cost` carry `mt_shipment_id`, so `action_create_landed_cost()` on the
+shipment covers **only that shipment's receipts** — the smearing of AD-4 is gone.
+
+Lot naming: `_mt_lot_base()` returns the plain LC number while the LC has one shipment and `<LC>/<S2, S3…>` after
+that, so existing single-shipment data keeps its names. The lot is settled in `_mt_fill_lc_lots()` **at validation**,
+not at confirmation: the receipt's move lines are prepared before anybody chooses the shipment, and a lot pre-filled
+from another shipment is dropped there.
+
+## AD-19 Import costs are data, spread by invoice value (client 2026-09-21)
+
+`metal.lc.cost.type` holds the kinds of charge (12 English starter records, `noupdate`, renameable), never fields:
+local words such as the client's own terms stay out of the code, which goes to the Apps Store. Each type says whether
+it **adds to the goods** (`capitalize`), whether it is a **security deposit** (margin: followed, never capitalised)
+and how it is split. `metal.lc.cost.line` is one real charge on the LC or on one shipment, with its own currency and
+rate, states draft → confirmed → capitalised.
+
+`metal.lc.shipment.action_generate_landed_cost()` groups the confirmed capitalising charges into **one standard
+`stock.landed.cost`** on that shipment's receipts, creating each type's service product on first use. Validation of
+the landed cost marks the charges capitalised and refreshes the sheet grid.
+
+The split method **By LC Invoice Value** (`mt_by_invoice_value`) overrides `stock.landed.cost.compute_landed_cost()`:
+after Odoo computes its own split, lines of that method are re-spread by the shipment line value share (the sheet's
+M), pro rata inside one product by quantity, with the rounding remainder on the last line like Odoo does. Reason:
+Odoo's "By Value" uses the receipt's value, which is not the invoice value while the bill is unposted, after a rate
+change, or when the shipment came short. With no sheet lines, Odoo's own split stays.
+
+Packing lists (`metal.packing.list`) keep the supplier's columns. Receiving a line replaces the receipt's single
+placeholder line with **one move line per coil**, `lot_name` = the label, quantity = the net weight; the last coil of
+a purchase order validates the receipt. A label is refused when it is already a lot or waiting on an unvalidated
+receipt line.
+
+## AD-21 Running profit per shipment and a checked close (client testing guide, steps 3 and 6)
+
+`metal.lc.shipment._compute_profit()` applies the LC's own price and value helpers (`_mt_unit_price`,
+`_mt_line_value`) to the shipment's lots, so each arrival shows revenue, cost of goods sold, gross profit and stock
+left while the LC is still open. Outputs of a cutting inherit `mt_shipment_id` from the input lot
+(`metal.process.order._mt_output_lot`), otherwise coils cut from a shipment's mother coil would drop out of its profit.
+
+The margin is a deposit: `refund_amount = margin paid − margin settled`, `refund_received` from the bank, and a
+`refund_state` (not checked → verified / disputed / written off) with who checked it and when — the client's sheet
+has every row "NOT CHECKED". `metal.lc.close` refuses to close while a shipment is not costed or costs are still
+outside the goods, asks for explicit confirmation when the refund is unchecked (the name goes into the history), and
+prints `report_metal_lc_reconciliation`: value of the credit, shipments, costs by type, margin, stock and profit.
+
+## AD-23 LC charges in accounting are optional and go through a clearing account (2026-09-23)
+
+The client's sheet has five posting stages, but the accountant has not yet said whether the LC margin is an advance
+for the goods or a refundable deposit, nor whether the supplier's bill is booked in Odoo. So the postings ship
+behind `res.company.mt_lc_post_entries`, **off by default**, and use the least risky shape:
+
+- confirming a `metal.lc.cost.line` books one entry in the LC journal: debit the company clearing account for a
+  charge that goes into the goods (or the cost type's own account), the cost type's account for a deposit or an
+  expense; credit the bank / cash / loan account of the company, or the payee's payable when paid on credit;
+- the landed cost line gets `account_id` = that same debit account, so Odoo's own landed-cost posting
+  (`stock_landed_costs/models/stock_landed_cost.py:352-358`) credits the clearing account and debits stock
+  valuation — stage 5 of the sheet without our own valuation code;
+- the margin is treated as a **deposit that becomes an advance**: "Book Settlement" = Dr vendor payable / Cr
+  deposit, "Book Refund" = Dr bank / Cr deposit. It is never capitalised, so a vendor bill for the goods is not
+  double counted;
+- cancelling or resetting a booked charge reverses its entry.
+
+No "goods in transit" stage: it double-counts the goods unless that account is the stock input account, and the
+standard receipt already books it.
+
+## AD-24 Operations: weighbridge, low-stock alerts, delivery report (2026-09-23)
+
+- `metal.weighbridge.ticket` is a document of its own, optionally linked to a transfer; it never changes stock.
+  The weight on the transfer stays what the store validated; the ticket shows the difference.
+- `metal.stock.alert` computes free stock from the count ledger (`metal.stock.count.report`) minus reserved
+  quantities of open outgoing moves, per warehouse or location subtree, optionally per form. It warns on the
+  transition ok → low only (state kept on the rule), so an hourly cron does not flood inboxes. Standard reorder
+  rules are not used: they buy or produce, and they know kg, not mother coils on the factory floor.
+- `metal.delivery.report` is a SQL view over done move lines between internal and customer locations; returns are
+  negative, the "store" is the internal location the goods left from.
+- The piece weight range lives on `metal.product.form` (`min_weight`/`max_weight` per item); the sale line refuses
+  to save outside `min × count … max × count`, and `button_validate` refuses it again for outgoing and internal
+  transfers, where the real weight is typed.
+
+## AD-22 Market demand is de-duplicated (Khairul, 2026-09-22)
+
+A request is what one party asks (`metal.demand.request`: requesting party, party type, end customer, product,
+quantity, confidence, stock available now). The **demand** behind it is `metal.market.demand`: when a request names
+an end customer and an open demand already exists for the same product and end customer within 30 days, it joins
+that demand instead of creating one. The demand keeps `quantity` = the biggest ask (what the market really needs)
+and `asked_total` = the sum of the requests (the echo), so the KPI is honest: three traders asking 1,000 kg for one
+project is 1,000 kg of market demand, not 3,000.
+
+`metal.demand.planning` turns open demands into the client's LC planning table: per product, confirmed demand
+(confidence high) against potential demand, current free stock, goods already on a confirmed purchase order, the
+shortfall, and a suggested review (buy / watch / covered). The suggestion is deliberately advisory — lead time, MOQ,
+price and working capital stay with the purchase team.
+
+`coverage` on a request is computed (stock moves constantly) with a `search=` method, because a stored value would
+be stale; the method handles Odoo 19's `in` + OrderedSet normalisation.
+
+## AD-20 Demand we could not serve is data, not a calculation (client 2026-09-21)
+
+Odoo forgets a sale that never happened, so lost demand is captured as records in `metal.demand.shortage`
+(product, short code snapshot, form, asked / served / short, customer, salesperson, warehouse, reason, links).
+Two producers write it: `sale.order._mt_sync_to_delivered()` (the single place where ordered becomes delivered) and
+the four decisions of `metal.order.query`. The report is then plain Odoo list / pivot / graph with group-by, plus an
+Excel export through the bundled `xlsxwriter`; no SQL view is needed because the rows are already one per event.
+
+The short code is Odoo's own `default_code` (unique per company, still editable) with a **Generate** button that
+continues the numbering of the category prefix — no second code field to keep in sync.
+
+The rest of a partly cut mother coil is moved to a **leftover form** by two count adjustments (input form −1,
+leftover form +1), so one physical coil is never counted twice and the report can separate mother / child / leftover.
+
+## AD-15 One lot per coil (client 2026-09-21)
+
+Coils never weigh the same, so a form can be marked `metal.product.form.mt_track_single` ("Own Lot per Item").
+For such forms every physical item gets **its own lot** with its own weight:
+
+- receipt: the button *Split into Coils* turns one move into one line per coil, named `<LC>-01, -02...`
+  (`stock.lot._mt_next_lot_names`), each weighed by the store before validating;
+- sale: *Choose Coils* (`metal.coil.picker`) lists the free coils with lot, location, LC and weight; the ticked ones
+  set the line weight to their real total and are kept in `sale.order.line.mt_lot_ids`;
+- confirmation: `sale.order.action_confirm` reserves exactly those lots (`_mt_reserve_chosen_coils`, move lines are
+  created per lot, which reserves the quant) and asks once (`metal.lot.choice`) when no coil was chosen — skippable;
+- delivery: `button_validate` asks the same question when the order stayed silent, then validates with
+  `mt_lot_asked` in the context. Programmatic callers (tests, demo loader, walkthrough) answer it like the SMS popup.
+- Pieces keep one shared lot: only forms ticked as single-tracked are split.
+
+## AD-16 The order follows what really left (client 2026-09-21)
+
+`sale.order._mt_sync_to_delivered()` sets ordered = delivered both ways, keeps the agreed price (AD-13), moves the
+coil count and updates **draft** invoices; posted invoices are left alone and the chatter says to create the invoice
+or credit note from the order. It is reached from three places: the *Match Order to Delivered* button, the new
+*No Backorder + Update Sales Order* button on the backorder popup, and automatically at `_action_done` when more
+was delivered than ordered.
+
+## AD-17 Previous due is never a priced line
+
+A priced line would book the same money as new revenue and leave the old invoice open. The order gets a **note line**
+(`display_type='line_note'`, `mt_is_due_note`) listing the unpaid invoices, and the invoice gets
+*Pay with Previous Dues*, which opens the standard payment register over this invoice plus the customer's open ones
+(`group_payment`), so one payment settles them all.
+
 ## AD-14 Multi-company and branches
 
 Two Odoo patterns, each used where it belongs (checked against core: `stock` keeps strict company equality,

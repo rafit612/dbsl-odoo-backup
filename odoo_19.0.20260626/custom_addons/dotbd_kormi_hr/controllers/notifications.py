@@ -47,14 +47,18 @@ class KormiNotificationController(http.Controller):
         }
 
     @http.route('/kormi/api/v1/notifications/feed', type=JSON, auth='user')
-    def feed(self, limit=30, **kw):
+    def feed(self, limit=30, offset=0, **kw):
         user = request.env.user
         Notification = request.env['kormi.notification'].sudo()
         Notification._sync_applicants(user)
         # A new_applicants row with no applicants is only a watermark.
         mine = [('user_id', '=', user.id),
                 '|', ('kind', '!=', 'new_applicants'), ('applicant_count', '>', 0)]
-        records = Notification.search(mine, limit=max(1, min(int(limit or 30), 100)))
+        # offset lets the notifications page load older ones as it scrolls;
+        # the pop-up poll never passes it and keeps reading the newest.
+        records = Notification.search(
+            mine, limit=max(1, min(int(limit or 30), 100)),
+            offset=max(0, int(offset or 0)))
         emp = self._employee()
         return ok({
             'notifications': [self._payload(r) for r in records],

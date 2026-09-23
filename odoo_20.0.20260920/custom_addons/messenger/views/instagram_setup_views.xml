@@ -1,0 +1,181 @@
+<?xml version="1.0"?>
+<odoo>
+
+    <!-- Instagram Setup List View -->
+    <record id="instagram_setup_view_list" model="ir.ui.view">
+        <field name="name">instagram.setup.view.list</field>
+        <field name="model">instagram.setup</field>
+        <field name="arch" type="xml">
+            <list string="Instagram Setup">
+                <field name="name"/>
+                <field name="app_id"/>
+                <field name="active" widget="boolean_toggle"/>
+                <field name="instagram_account_count"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Instagram Setup Form View -->
+    <record id="view_instagram_setup_form" model="ir.ui.view">
+        <field name="name">instagram.setup.form</field>
+        <field name="model">instagram.setup</field>
+        <field name="arch" type="xml">
+            <form string="Instagram Setup">
+                <header>
+                    <button name="action_test_connection"
+                            string="Test Connection"
+                            type="object"
+                            class="oe_highlight"/>
+                    <button name="action_generate_instagram_login_url"
+                            string="Connect Instagram Account"
+                            type="object"
+                            class="btn-primary"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_instagram_accounts"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="oi_instagram">
+                            <field name="instagram_account_count" widget="statinfo" string="Instagram Accounts"/>
+                        </button>
+                    </div>
+
+                    <widget name="web_ribbon" title="Inactive" bg_color="text-bg-danger" invisible="active"/>
+
+                    <div class="oe_title">
+                        <h1>Instagram Business API Setup</h1>
+                    </div>
+
+                    <div class="alert alert-info" role="alert">
+                        <h4>Setup Instructions</h4>
+                        <ol>
+                            <li>
+                                <strong>Create a Facebook App:</strong>
+                                Go to <a href="https://developers.facebook.com/apps" target="_blank">Facebook Developers</a>
+                                and create a new app or use existing one
+                            </li>
+                            <li>
+                                <strong>Add Instagram Product:</strong>
+                                Add the Instagram product to your app in the Meta Developer Console
+                            </li>
+                            <li>
+                                <strong>Configure Instagram Business Login:</strong>
+                                <ul>
+                                    <li>Set up Instagram Business Login in your app</li>
+                                    <li>Add Instagram accounts and generate access tokens</li>
+                                    <li>Configure webhook subscriptions</li>
+                                </ul>
+                            </li>
+                            <li>
+                                <strong>Configure Webhook:</strong>
+                                <ul>
+                                    <li>Webhook URL: <code id="webhook_url_display">Check Callback URL field below</code></li>
+                                    <li>Verify Token: Use the token from the "Webhook Verify Token" field below</li>
+                                    <li>Subscribe to: <code>messages</code>, <code>messaging_postbacks</code></li>
+                                </ul>
+                            </li>
+                            <li>
+                                <strong>Fill App Credentials:</strong>
+                                Enter your Instagram App ID, App Secret, and Access Token below
+                            </li>
+                            <li>
+                                <strong>OAuth Callback:</strong>
+                                Set the redirect URI in your app settings: <code>https://yourdomain.com/instagram_callback</code>
+                            </li>
+                            <li>
+                                <strong>Complete App Review:</strong>
+                                Submit your app for review to get advanced permissions for Instagram API
+                            </li>
+                        </ol>
+                        <p>
+                            <strong>Note:</strong> Instagram Direct Messages will automatically appear in Odoo Discuss as livechat conversations.
+                            You can reply directly from Odoo Discuss.
+                        </p>
+                    </div>
+
+                    <group>
+                        <group string="Instagram App Configuration">
+                            <field name="active"/>
+                            <field name="name"/>
+                            <field name="app_id" placeholder="Enter your Instagram/Facebook App ID"/>
+                            <field name="app_secret" widget="password" placeholder="Enter your App Secret"/>
+                        </group>
+                        <group string="API Configuration">
+                            <field name="graph_url" placeholder="https://graph.instagram.com/v21.0/"/>
+                            <field name="redirect_uri" placeholder="https://yourdomain.com/instagram_callback"/>
+                            <field name="callback_url"
+                                   widget="CopyClipboardChar"
+                                   string="Webhook Callback URL"
+                                   help="Copy this URL and paste it in your Meta App webhook settings"/>
+                        </group>
+                    </group>
+
+                    <group string="Authentication">
+                        <group>
+                            <field name="access_token"
+                                   widget="password"
+                                   placeholder="Enter your Instagram access token"
+                                   help="Generate this from Meta Developer Console after setting up Instagram Business Login"/>
+                        </group>
+                        <group>
+                            <field name="verify_token"
+                                   placeholder="Enter a custom verify token"
+                                   help="Use this exact token when configuring webhooks in Meta Developer Console"/>
+                        </group>
+                    </group>
+
+                    <div class="alert alert-warning" role="alert">
+                        <p><strong>Important:</strong></p>
+                        <ul>
+                            <li>Ensure your app has Instagram Business Login configured</li>
+                            <li>Access token must be a long-lived token from Instagram Business Account</li>
+                            <li><strong>Graph API URL:</strong> Use <code>https://graph.instagram.com/v21.0/</code> for Instagram messaging API</li>
+                            <li>Webhook must be set to "Live" mode to receive messages</li>
+                            <li>You can configure multiple Instagram setups for different accounts</li>
+                            <li>Each setup will be identified by its name in Discuss conversations</li>
+                        </ul>
+                    </div>
+
+                    <group string="Integration Status" name="integration_status">
+                        <div class="alert alert-success" role="alert" invisible="not active">
+                            <i class="oi" data-icon="check_circle"/> This Instagram setup is currently <strong>Active</strong>
+                        </div>
+                        <div class="alert alert-warning" role="alert" invisible="active">
+                            <i class="oi" data-icon="warning"/> This Instagram setup is currently <strong>Inactive</strong>.
+                            Activate it to start receiving Instagram messages.
+                        </div>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Instagram Setup Action -->
+    <record id="action_instagram_setup" model="ir.actions.act_window">
+        <field name="name">Instagram Setup</field>
+        <field name="res_model">instagram.setup</field>
+        <field name="view_mode">list,form</field>
+        <field name="target">current</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Instagram Business API Setup
+            </p>
+            <p>
+                Configure Instagram Business API to receive and send Direct Messages through Odoo Discuss.
+            </p>
+        </field>
+    </record>
+
+    <!-- Instagram Setup Menu Item -->
+    <menuitem
+        id="instagram_setup_menu"
+        name="Instagram Setup"
+        action="action_instagram_setup"
+        parent="messenger.messenger_configuration_menu"
+        sequence="20"
+    />
+
+</odoo>

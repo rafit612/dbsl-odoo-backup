@@ -6,6 +6,9 @@
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header/button[@name='action_cancel']" position="before">
+                <button name="action_mt_split_coils" type="object" string="Split into Coils"
+                        invisible="state in ('done', 'cancel') or picking_type_code != 'incoming'"
+                        help="One line per coil, each with its own lot, so every coil keeps its own weight."/>
                 <button name="action_mt_source_stock" string="Get Stock from Other Warehouse" type="object"
                         invisible="picking_type_code != 'outgoing' or state not in ('confirmed', 'waiting', 'assigned') or not mt_has_shortage"
                         class="btn-secondary" groups="dotbd_metal_trade.group_source_stock"/>
@@ -33,12 +36,13 @@
             </xpath>
             <xpath expr="//field[@name='move_ids']/list/field[@name='product_uom_qty']" position="before">
                 <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
-                <field name="mt_count_uom_id" optional="show" options="{'no_create': True}" readonly="state == 'done'"/>
-                <field name="mt_count_qty" optional="show" readonly="state == 'done'"/>
+                <field name="mt_count_uom_id" options="{'no_create': True}" readonly="state == 'done'"/>
+                <field name="mt_count_qty" string="Coils / Pieces" readonly="state == 'done'"/>
             </xpath>
             <xpath expr="//field[@name='move_ids']/list/field[@name='quantity']" position="after">
                 <field name="mt_count_done" optional="show" column_invisible="parent.state == 'draft'"/>
                 <field name="mt_stock_hint" optional="show" column_invisible="parent.picking_type_code == 'incoming'"/>
+                <field name="mt_location_hint" optional="hide" column_invisible="parent.picking_type_code == 'incoming'"/>
             </xpath>
         </field>
     </record>

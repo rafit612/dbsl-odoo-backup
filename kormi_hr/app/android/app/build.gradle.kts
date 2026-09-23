@@ -26,9 +26,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
-    }
 
     defaultConfig {
         applicationId = "com.dotbdsolutions.kormihr"
@@ -73,4 +70,13 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+// AGP 9 turned the old kotlinOptions/jvmTarget DSL into an error. The Kotlin
+// JVM target lives here instead, and has to keep matching the Java 11 source
+// and target compatibility set in compileOptions above.
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
 }

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_investment_form_a2z_delete" model="ir.ui.view">
+        <field name="name">investment.record.form.a2z.delete</field>
+        <field name="model">investment.record</field>
+        <field name="inherit_id" ref="installment_management.view_investment_record_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_terminate']" position="after">
+                <button name="action_a2z_open_delete_wizard" string="Delete Investment" type="object"
+                        class="btn-danger" invisible="state == 'deleted'"
+                        groups="employee_information_a2z.group_feature_investment_delete"/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_terminate']" position="attributes">
+                <attribute name="invisible">state in ('draft','matured','terminated','deleted')</attribute>
+            </xpath>
+            <xpath expr="//sheet/div[@name='button_box']" position="after">
+                <widget name="web_ribbon" title="Deleted" bg_color="text-bg-danger"
+                        invisible="state != 'deleted'"/>
+                <field name="active" invisible="1"/>
+                <div class="alert alert-danger" role="alert" invisible="state != 'deleted'">
+                    <strong>Deleted</strong> by <field name="a2z_deleted_by" readonly="1" class="oe_inline"/>
+                    on <field name="a2z_deleted_on" readonly="1" class="oe_inline"/>.
+                    <div><strong>Reason:</strong> <field name="a2z_delete_reason" readonly="1" nolabel="1"/></div>
+                    <field name="a2z_delete_summary" readonly="1" nolabel="1"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_a2z_investment_delete_wizard" model="ir.ui.view">
+        <field name="name">a2z.investment.delete.wizard.form</field>
+        <field name="model">a2z.investment.delete.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Delete Investment">
+                <field name="blocked" invisible="1"/>
+                <field name="has_paid_out" invisible="1"/>
+                <div class="alert alert-warning" role="alert">
+                    Deleting <strong><field name="investment_id" readonly="1" class="oe_inline"
+                    options="{'no_open': True}"/></strong> undoes everything it caused.
+                    This cannot be undone from here.
+                </div>
+                <h5>What will happen</h5>
+                <field name="plan_html" nolabel="1" readonly="1"/>
+                <div invisible="not has_paid_out" class="mt-3">
+                    <h5>Commission already paid to employees</h5>
+                    <p class="text-muted">This money has already been withdrawn. Recover it from their
+                        balances (a debit "Correction" adjustment per employee — their balance goes down,
+                        and below zero it is recovered from their next commissions), or leave it as paid.</p>
+                    <field name="paid_out_html" nolabel="1" readonly="1"/>
+                    <group>
+                        <field name="adjust_paid_out" widget="radio" required="has_paid_out"/>
+                    </group>
+                </div>
+                <group>
+                    <field name="reason" required="1" placeholder="e.g. Entered twice — the real one is INV/2026/00441"/>
+                </group>
+                <footer>
+                    <button name="action_delete" string="Delete Investment" type="object"
+                            class="btn-danger" invisible="blocked"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

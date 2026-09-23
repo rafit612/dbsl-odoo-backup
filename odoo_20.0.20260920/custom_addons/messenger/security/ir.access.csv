@@ -1,0 +1,9 @@
+id,name,model_id,group_id/id,operation,domain
+access_messenger_sender,messenger.sender,messenger.sender,base.group_everyone,crud,
+access_messenger_message,messenger.message,messenger.message,base.group_everyone,crud,
+access_messenger_setup,messenger.setup,messenger.setup,base.group_everyone,crud,
+access_instagram_setup,instagram.setup,instagram.setup,base.group_everyone,crud,
+access_messenger_setup_helper,messenger.setup.helper,messenger.setup.helper,base.group_everyone,r,
+access_messenger_page,messenger.page,messenger.page,base.group_everyone,crud,
+access_messenger_instagram,messenger.instagram.account,messenger.instagram.account,base.group_everyone,crud,
+access_messenger_queue,messenger.queue,messenger.queue,base.group_everyone,crud,
