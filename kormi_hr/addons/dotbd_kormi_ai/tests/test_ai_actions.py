@@ -213,6 +213,16 @@ class TestAiActions(HttpCase):
         if grace:
             self.assertEqual(got['Arr Grace']['verdict'], 'in_grace', got['Arr Grace'])
             self.assertEqual(got['Arr Late']['past_grace_by'], '30 min')
+        # A longer range: one summary line per person, same verdicts.
+        data, reply = self._propose(self.hr, 'arrivals', {
+            'date_from': str(day - timedelta(days=5)), 'date_to': str(day),
+            'employee_ids': [e.id for e in people.values()]}, 'And the whole week?')
+        summary = {r['employee']: r for r in reply['people']}
+        self.assertEqual(summary['Arr Late']['late'], 1, reply)
+        self.assertEqual(summary['Arr OnTime']['on_time'], 1)
+        self.assertEqual(summary['Arr OnTime']['absent'], 5, 'scheduled every day, came once')
+        if grace:
+            self.assertEqual(summary['Arr Grace']['in_grace'], 1, summary['Arr Grace'])
 
     # ── check-out: closes, corrects an automatic one, never checks in ───────
     def test_check_out_never_checks_in(self):

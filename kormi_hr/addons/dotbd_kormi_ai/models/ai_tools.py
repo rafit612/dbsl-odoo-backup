@@ -69,7 +69,9 @@ SPECS = [
      'period, not counted as late), late (past the grace: minutes late and minutes past the '
      'grace), absent, on_leave or off_day. Uses the installed attendance suite (ZKTeco, '
      'Hikvision or both) and its grace period, else Odoo schedules. Use it for "who came on '
-     'time", "who came within grace", "who was late and by how much".',
+     'time", "who came within grace", "who was late and by how much". Up to 3 days gives one '
+     'row per person per day; a longer range (a week, a month) gives a per-person summary — '
+     'call it ONCE for the whole range, never day by day.',
      _schema({'date_from': DATE, 'date_to': DATE, 'employee_ids': IDS,
               'department': {'type': 'string'},
               'verdict': {'type': 'string', 'enum': ['all', 'on_time', 'in_grace', 'late',
@@ -428,6 +430,8 @@ class KormiAiTools(models.AbstractModel):
         if (end - start).days > 30:
             start = end - timedelta(days=30)
         emps, Att = self._people(employee_ids, department)
+        if (end - start).days >= 3:
+            return self._arrivals_summary(emps, Att, start, end, verdict)
         # Each person-day is a schedule lookup: keep a month of a big
         # workforce from taking minutes (ask for fewer days or people then).
         shortened = False
@@ -502,6 +506,119 @@ class KormiAiTools(models.AbstractModel):
             'truncated': len(rows) > MAX_ROWS * 2,
             'shortened': shortened and 'Too many people for the whole period; showing from %s. '
                          'Ask for fewer days or one department.' % start,
+        }
+
+    def _arrivals_summary(self, emps, Att, start, end, verdict='all'):
+        """Several days: one read of the check-ins, verdicts from the
+        attendance suite's stored late fields (what payroll uses) or, without
+        a suite, from the weekly schedule — and a per-person summary instead
+        of hundreds of rows."""
+        suite = installed_suite(self.env) or False
+        grace = self._grace(suite)
+        if not suite and 'overtime_employee_threshold' in self.env.company._fields:
+            grace = int(self.env.company.overtime_employee_threshold or 0)
+        today = fields.Date.today()
+        end = min(end, today)
+        emps = emps.sudo()
+        fields_ = Att._fields
+        stored = suite and 'tolerance_late_time' in fields_ and 'late_check_in' in fields_
+        rows = Att.search([('employee_id', 'in', emps.ids),
+                           ('check_in', '>=', datetime.combine(start - timedelta(days=1), time.min)),
+                           ('check_in', '<', datetime.combine(end + timedelta(days=2), time.min))],
+                          order='check_in')
+        first = {}
+        for att in rows:
+            zone = pytz.timezone(att.employee_id.tz or self.env.user.tz or 'UTC')
+            local = pytz.UTC.localize(att.check_in).astimezone(zone)
+            key = (att.employee_id.id, local.date())
+            if start <= local.date() <= end and key not in first:
+                first[key] = (att, local)
+        leaves = set()
+        if 'hr.leave' in self.env and emps:
+            for leave in self.env['hr.leave'].sudo().search([
+                    ('employee_id', 'in', emps.ids), ('state', '=', 'validate'),
+                    ('request_date_from', '<=', end), ('request_date_to', '>=', start)]):
+                day = max(leave.request_date_from, start)
+                while day <= min(leave.request_date_to, end):
+                    leaves.add((leave.employee_id.id, day))
+                    day += timedelta(days=1)
+        holidays = set()
+        for h in self.env['resource.calendar.leaves'].sudo().search([
+                ('resource_id', '=', False), ('date_from', '<=', datetime.combine(end, time.max)),
+                ('date_to', '>=', datetime.combine(start, time.min))]):
+            day = max(h.date_from.date(), start)
+            while day <= min(h.date_to.date(), end):
+                holidays.add(day)
+                day += timedelta(days=1)
+
+        def schedule(emp):
+            """weekday → earliest start hour, from the working schedule."""
+            cal = emp.resource_calendar_id
+            out = {}
+            for line in cal.attendance_ids if cal else []:
+                if 'day_period' in line._fields and line.day_period == 'lunch':
+                    continue
+                wd = int(line.dayofweek)
+                out[wd] = min(out.get(wd, 24.0), line.hour_from)
+            return out
+
+        def span(minutes):
+            h, m = divmod(int(minutes or 0), 60)
+            return ('%dh %dm' % (h, m)) if h else ('%d min' % m)
+
+        people, totals = [], Counter()
+        for emp in emps:
+            plan = schedule(emp)
+            stat = Counter()
+            late_min = past_min = 0
+            day = start
+            while day <= end:
+                hit = first.get((emp.id, day))
+                if hit:
+                    att, local = hit
+                    if stored:
+                        actual, past = int(att.late_check_in or 0), int(att.tolerance_late_time or 0)
+                    elif day.weekday() in plan:
+                        h = plan[day.weekday()]
+                        due = local.replace(hour=int(h), minute=int(round((h % 1) * 60)), second=0)
+                        actual = max(0, int((local - due).total_seconds() // 60))
+                        past = max(0, actual - grace)
+                    else:
+                        actual = past = 0
+                    kind = 'late' if past > 0 else ('in_grace' if actual > 0 else 'on_time')
+                    late_min += actual if kind in ('late', 'in_grace') else 0
+                    past_min += past
+                elif (emp.id, day) in leaves:
+                    kind = 'on_leave'
+                elif day.weekday() in plan and day not in holidays and day < today:
+                    kind = 'absent'
+                else:
+                    kind = None
+                if kind:
+                    stat[kind] += 1
+                    totals[kind] += 1
+                day += timedelta(days=1)
+            if verdict not in (None, 'all') and not stat.get(verdict):
+                continue
+            people.append({'employee': emp.name, 'department': emp.department_id.name or '',
+                           'on_time': stat['on_time'], 'in_grace': stat['in_grace'],
+                           'late': stat['late'], 'absent': stat['absent'],
+                           'on_leave': stat['on_leave'],
+                           'late_total': span(late_min) if late_min else None,
+                           'past_grace_total': span(past_min) if past_min else None,
+                           '_past': past_min})
+        people.sort(key=lambda r: (-r['late'], -r['_past'], r['employee']))
+        for r in people:
+            r.pop('_past')
+        return {
+            'period': [str(start), str(end)],
+            'rules': suite[1] if suite else 'Odoo working schedule',
+            'grace_minutes': grace,
+            'totals': dict(totals),
+            'how_to_show': 'A table per person: on time, within grace, late (days), total minutes '
+                           'late and past the grace, absent and on-leave days, most often late '
+                           'first. Mention the grace period.',
+            'people': people[:MAX_ROWS],
         }
 
     def _tool_today_overview(self):

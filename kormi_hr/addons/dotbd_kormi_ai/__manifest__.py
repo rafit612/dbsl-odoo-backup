@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'kormiDotHRM AI Assistant',
-    'version': '1.3.9',
+    'version': '1.3.10',
     'summary': 'Ask HR questions in the kormiDotHRM app — attendance, time off, payroll, people',
     'description': """
 An assistant for administrators, HR and managers in the kormiDotHRM app. It
