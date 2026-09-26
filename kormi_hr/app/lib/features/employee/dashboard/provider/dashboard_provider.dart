@@ -393,6 +393,18 @@ class DashboardProvider extends ChangeNotifier {
       final position = located
           ? await MobileAttendanceService.tryPosition()
           : null;
+      // The route toggles: if this person is in already (another phone, the
+      // web, a device), "check in" would check them OUT. Ask first.
+      final state = await AdministratorDashboardService().getAttendanceState();
+      if (state is Map && state['attendance_state'] == 'checked_in') {
+        await getAttendeeState();
+        unawaited(fetchToday());
+        WorkdayRefreshBus.notify();
+        if (context.mounted) {
+          CustomSnackbar.showError(context, 'You are already checked in.');
+        }
+        return;
+      }
       final success = await AdministratorDashboardService.checkIn(
         employeeId!,
         latitude: position?.latitude,
@@ -517,6 +529,24 @@ class DashboardProvider extends ChangeNotifier {
       final position = located
           ? await MobileAttendanceService.tryPosition()
           : null;
+      // Odoo's check-in/out route is a toggle: if something already closed
+      // this attendance (Odoo's automatic check-out, a device, another
+      // phone), "check out" would check the person back IN. Ask first.
+      final state = await AdministratorDashboardService().getAttendanceState();
+      if (state is Map && state['attendance_state'] == 'checked_out') {
+        await getAttendeeState();
+        unawaited(fetchToday());
+        WorkdayRefreshBus.notify();
+        if (context.mounted) {
+          CustomSnackbar.showError(
+            context,
+            'You are already checked out — your attendance was closed '
+            'already (for example by Odoo\'s automatic check-out). '
+            'Check in again if you are still working.',
+          );
+        }
+        return;
+      }
       final success = await AdministratorDashboardService.checkOut(
         employeeId!,
         latitude: position?.latitude,

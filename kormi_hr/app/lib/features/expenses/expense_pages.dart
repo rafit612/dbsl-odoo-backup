@@ -522,7 +522,7 @@ class ExpenseFormPage extends StatefulWidget {
 }
 
 class _ExpenseFormPageState extends State<ExpenseFormPage> {
-  late final Future<KormiResult> _meta = KormiApi.expensesMeta();
+  late Future<KormiResult> _meta = KormiApi.expensesMeta();
   final _name = TextEditingController();
   final _amount = TextEditingController();
   final _notes = TextEditingController();
@@ -540,6 +540,72 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
   Map<String, Object?>? _vendor;
   final Set<int> _taxes = {};
   bool _managerTouched = false;
+
+  /// An expense administrator adds a category (a product that can be
+  /// expensed) without leaving the form; common ones are one tap away.
+  Future<void> _addCategory(List<String> suggested) async {
+    final name = TextEditingController();
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('New expense category'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: name,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                hintText: 'e.g. Transport',
+              ),
+            ),
+            if (suggested.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final s in suggested)
+                    ActionChip(
+                      label: Text(s),
+                      onPressed: () => Navigator.pop(context, s),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, name.text.trim()),
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    if (picked == null || picked.isEmpty || !mounted) return;
+    final r = await KormiApi.call('/expenses/category/create', {
+      'name': picked,
+    });
+    if (!mounted) return;
+    if (!r.ok) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(r.displayMessage)));
+      return;
+    }
+    setState(() {
+      _category = (r.data['id'] as num?)?.toInt();
+      _meta = KormiApi.expensesMeta();
+    });
+  }
 
   @override
   void initState() {
@@ -820,13 +886,28 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
             .where((c) => c['id'] == _category)
             .firstOrNull;
         final fixed = category?['fixed_cost'] == true;
+        final canCreate = meta['can_create_category'] == true;
+        final suggested = [
+          for (final n in (meta['suggested_categories'] as List? ?? const []))
+            '$n',
+        ];
         if (categories.isEmpty) {
-          return const KormiEmpty(
+          return KormiEmpty(
             icon: Icons.category_outlined,
             title: 'No expense categories',
-            body:
-                'Ask your Odoo administrator to add expense categories '
-                '(Expenses ‣ Configuration ‣ Expense Categories).',
+            body: canCreate
+                ? 'Expense categories are products marked "Can be expensed". '
+                      'Add the ones your company uses.'
+                : 'Expense categories are products marked "Can be expensed". '
+                      'Ask your Odoo administrator to add some '
+                      '(Expenses ‣ Configuration ‣ Expense Categories).',
+            action: canCreate
+                ? KormiButton(
+                    label: 'Add a category',
+                    fullWidth: false,
+                    onPressed: () => _addCategory(suggested),
+                  )
+                : null,
           );
         }
         return ListView(
@@ -845,8 +926,18 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                if (canCreate)
+                  const DropdownMenuItem(
+                    value: -1,
+                    child: Text(
+                      '＋ Add a category…',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
               ],
-              onChanged: (v) => setState(() => _category = v),
+              onChanged: (v) => v == -1
+                  ? _addCategory(suggested)
+                  : setState(() => _category = v),
             ),
             const SizedBox(height: KormiSpace.md),
             KormiField(

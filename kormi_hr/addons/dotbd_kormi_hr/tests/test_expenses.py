@@ -88,6 +88,23 @@ class TestExpenses(HttpCase):
         result = self.call(self.portal, 'meta')
         self.assertEqual(result.get('error'), 'internal_only')
 
+    def test_category_create_admin_only(self):
+        refused = self.call(self.staff, 'category/create', name='Kormi Fuel')
+        self.assertEqual(refused.get('error'), 'access_denied')
+        admin = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Exp Admin', 'login': 'kormi.exp.admin@example.com', 'password': PW,
+            ('group_ids' if 'group_ids' in self.env['res.users']._fields else 'groups_id'): [
+                (6, 0, [self.env.ref('base.group_user').id,
+                        self.env.ref('hr_expense.group_hr_expense_manager').id])]})
+        self.env['hr.employee'].create({'name': 'Exp Admin', 'user_id': admin.id})
+        made = self.call(admin, 'category/create', name='Kormi Fuel')['data']
+        self.assertFalse(made['existing'])
+        product = self.env['product.product'].browse(made['id'])
+        self.assertTrue(product.can_be_expensed)
+        again = self.call(admin, 'category/create', name='kormi fuel')['data']
+        self.assertEqual(again['id'], made['id'], 'no duplicate')
+        self.assertTrue(self.call(admin, 'meta')['data']['can_create_category'])
+
     def test_meta_lists_categories_and_flow(self):
         data = self.call(self.staff, 'meta')['data']
         names = [c['name'] for c in data['categories']]

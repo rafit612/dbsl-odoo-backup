@@ -214,6 +214,55 @@ class TestAiActions(HttpCase):
             self.assertEqual(got['Arr Grace']['verdict'], 'in_grace', got['Arr Grace'])
             self.assertEqual(got['Arr Late']['past_grace_by'], '30 min')
 
+    # ── check-out: closes, corrects an automatic one, never checks in ───────
+    def test_check_out_never_checks_in(self):
+        from datetime import datetime, timedelta
+        Att = self.env['hr.attendance'].sudo()
+        before = Att.search_count([('employee_id', '=', self.worker.id)])
+        # Nothing open: refused, nothing created.
+        data, reply = self._propose(self.hr, 'propose_check_in', {
+            'employee': 'Act Worker', 'action': 'check_out'})
+        self.assertFalse(reply['ready'], reply)
+        self.assertTrue(any('not checked in' in m for m in reply['missing']), reply)
+        self.assertEqual(Att.search_count([('employee_id', '=', self.worker.id)]), before)
+        # Open: closed at the time asked.
+        start = datetime.now().replace(microsecond=0) - timedelta(hours=3)
+        open_att = Att.create({'employee_id': self.worker.id, 'check_in': start})
+        data, reply = self._propose(self.hr, 'propose_check_in', {
+            'employee': 'Act Worker', 'action': 'check_out'})
+        self.assertTrue(reply['ready'], reply)
+        done = self._call(self.hr, '/action/confirm', action_id=reply['action_id'])['data']
+        self.assertTrue(done['ok'], done)
+        self.assertTrue(open_att.check_out)
+        self.assertEqual(Att.search_count([('employee_id', '=', self.worker.id)]), before + 1)
+        # Closed by Odoo's automatic check-out: offered as a correction.
+        if 'out_mode' in Att._fields:
+            open_att.write({'out_mode': 'auto_check_out',
+                            'check_out': start + timedelta(hours=1)})
+            data, reply = self._propose(self.hr, 'propose_check_in', {
+                'employee': 'Act Worker', 'action': 'check_out'})
+            self.assertTrue(reply['ready'], reply)
+            self.assertTrue(any('automatic check-out' in w for w in reply['warnings']), reply)
+            self._call(self.hr, '/action/confirm', action_id=reply['action_id'])
+            self.assertGreater(open_att.check_out, start + timedelta(hours=2))
+            self.assertEqual(open_att.out_mode, 'manual')
+
+    # ── expense: suggestions when the category is not found ─────────────────
+    def test_expense_category_suggestions(self):
+        if 'hr.expense' not in self.env:
+            self.skipTest('hr_expense is not installed')
+        self.env['product.product'].create({'name': 'Kormi Transport', 'can_be_expensed': True,
+                                            'type': 'service'})
+        data, reply = self._propose(self.hr, 'propose_expense', {
+            'employee': 'Act Hr', 'category': 'Transprt', 'amount': 120})
+        self.assertFalse(reply['ready'])
+        options = next(c['options'] for c in reply['choices'] if c['field'] == 'Category')
+        self.assertIn('Kormi Transport', options)
+        # Not an expense administrator: cannot create a category.
+        data, reply = self._propose(self.hr, 'propose_expense', {
+            'employee': 'Act Hr', 'category': 'Kormi Fuel', 'amount': 50, 'new_category': True})
+        self.assertTrue(any('only expense administrators' in m for m in reply['missing']), reply)
+
     # ── call: people resolved, the phone places the call ────────────────────
     def test_call_hands_over_to_the_phone(self):
         data, reply = self._propose(self.hr, 'propose_call', {'people': ['Act Buddy'], 'video': False})

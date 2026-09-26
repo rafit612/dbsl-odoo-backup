@@ -160,14 +160,20 @@ PROPOSE = {
                  'department). Returns a full preview of every payslip before anything is made.',
                  {'month': {'type': 'string', 'description': 'YYYY-MM'},
                   'employees': {'type': 'array', 'items': S}, 'department': S, 'action_id': AID}),
-    'check_in': ('Propose a manual check-in (and optional check-out) for an employee who '
-                 'could not check in themselves (field work, no internet).',
-                 {'employee': S, 'check_in': {'type': 'string', 'description': 'HH:MM or '
+    'check_in': ('Propose a manual check-in or check-out for an employee who could not do it '
+                 'themselves (field work, no internet). For "check me out" use '
+                 'action=check_out: it closes the open attendance, or corrects today\'s one '
+                 'when Odoo closed it automatically — it never creates a new check-in.',
+                 {'employee': S,
+                  'action': {'type': 'string', 'enum': ['check_in', 'check_out']},
+                  'check_in': {'type': 'string', 'description': 'HH:MM or '
                   'YYYY-MM-DD HH:MM, local time; empty = now'}, 'check_out': S, 'note': S,
                   'action_id': AID}),
     'expense': ('Propose an expense (from a message, voice or an attached receipt).',
                 {'employee': S, 'category': S, 'amount': {'type': 'number'}, 'date': DATE,
                  'description': S, 'paid_by': {'type': 'string', 'enum': ['employee', 'company']},
+                 'new_category': {'type': 'boolean', 'description': 'true only when the person '
+                                  'asked to create a new expense category with that name'},
                  'action_id': AID, 'file_ids': FILES}),
     'call': ('Propose calling people or meeting a whole department in Kormi Chat. Checks '
              'they exist and whether a group with them already exists.',

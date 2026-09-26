@@ -67,6 +67,8 @@ def expense_access(user):
         # Every employee's expenses (company KPIs on the dashboard).
         'can_see_all_expenses': group(GROUP_ALL) or group(GROUP_ADMIN),
         'expenses_read_only': False,
+        # Expense administrators may add a category from the phone.
+        'can_create_category': group(GROUP_ADMIN) or user.has_group('base.group_system'),
     }
 
 
@@ -308,6 +310,8 @@ class KormiExpenseController(http.Controller):
             'default_payment_mode': Expense.default_get(['payment_mode']).get('payment_mode', 'own_account'),
             # Enterprise reads the receipt (amount, date, vendor) by itself.
             'receipt_scan': 'extract_state' in Expense._fields,
+            'suggested_categories': [n for n in self.SUGGESTED_CATEGORIES
+                                     if n.lower() not in {p.name.lower() for p in categories}],
             'job_limits': 'is_expense_exceeding_job_position_limit' in Expense._fields,
             # Odoo's form: who may file for others, pick the manager, taxes.
             'form': {
@@ -576,6 +580,43 @@ class KormiExpenseController(http.Controller):
         return env['account.tax'].search([
             ('type_tax_use', '=', 'purchase'),
             ('company_id', 'in', env.company.ids + env.company.parent_ids.ids)])
+
+    # Common expense categories offered when a company has none (or few).
+    SUGGESTED_CATEGORIES = ('Transport', 'Fuel', 'Meals', 'Mobile & Internet',
+                            'Office Supplies', 'Repairs & Maintenance', 'Travel & Accommodation',
+                            'Courier & Delivery', 'Other')
+
+    @http.route('/kormi/api/v1/expenses/category/create', type=JSON, auth='user')
+    def category_create(self, name=None, unit_price=0.0, **kw):
+        """An expense category (a product that can be expensed), made by an
+        expense administrator from the phone."""
+        denied = self._denied()
+        if denied:
+            return denied
+        env = request.env
+        if not expense_access(env.user)['can_create_category']:
+            return err('access_denied', 'Only expense administrators can add categories.')
+        name = (name or '').strip()
+        if not name:
+            return err('bad_request', 'A category needs a name.')
+        Product = env['product.product']
+        existing = Product.search([('can_be_expensed', '=', True), ('name', '=ilike', name),
+                                   ('company_id', 'in', [env.company.id, False])], limit=1)
+        if existing:
+            return ok({'id': existing.id, 'name': existing.display_name, 'existing': True})
+        vals = {'name': name, 'can_be_expensed': True, 'purchase_ok': True, 'sale_ok': False,
+                'standard_price': float(unit_price or 0)}
+        vals['type'] = 'service'
+        try:
+            # Only after the Expense Administrator check above: Odoo 19/20
+            # give that group no product rights, so this one narrow record (a
+            # service marked "Can be expensed") is made on their behalf.
+            product = env['product.template'].sudo().create(vals).product_variant_id
+        except USER_ERRORS as exc:
+            return err('refused', str(exc.args[0] if exc.args else exc)[:300])
+        return ok({'id': product.id, 'name': product.display_name, 'existing': False,
+                   'fixed_cost': bool(product.standard_price),
+                   'unit_price': product.standard_price})
 
     @http.route('/kormi/api/v1/expenses/choices', type=JSON, auth='user')
     def choices(self, kind=None, search=None, **kw):

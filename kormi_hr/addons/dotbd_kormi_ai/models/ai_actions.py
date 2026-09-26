@@ -490,7 +490,7 @@ class KormiAiActions(models.AbstractModel):
             self.env.invalidate_all()
             return {'error': str(exc.args[0] if exc.args else exc)[:200]}
 
-    def _propose_check_in(self, employee='', check_in='', check_out='', note=''):
+    def _propose_check_in(self, employee='', check_in='', check_out='', note='', action=''):
         missing, choices, warnings = [], [], []
         emp = self._employee(employee, missing, choices)
         tz = (emp.sudo().tz if emp else None) or self.env.user.tz or 'UTC'
@@ -508,33 +508,108 @@ class KormiAiActions(models.AbstractModel):
                 except ValueError:
                     continue
             return None
+        local = (lambda v: pytz.utc.localize(v).astimezone(pytz.timezone(tz)).strftime('%d %b %H:%M')
+                 if v else '')
+        Att = self.env['hr.attendance'].sudo()
+        # "Check me out" is never a new check-in: close the open attendance,
+        # or — when Odoo's automatic check-out already closed today's — offer
+        # to correct that record's check-out time.
+        if action == 'check_out' or (check_out and not check_in):
+            end = parse(check_out) or fields.Datetime.now()
+            if check_out and not parse(check_out):
+                missing.append('Check-out time (HH:MM)')
+            target, mode = Att, None
+            if emp:
+                target = Att.search([('employee_id', '=', emp.id), ('check_out', '=', False)],
+                                    order='check_in desc', limit=1)
+                mode = 'close' if target else None
+                if not target:
+                    last = Att.search([('employee_id', '=', emp.id)], order='check_in desc', limit=1)
+                    auto = last and 'out_mode' in last._fields and last.out_mode == 'auto_check_out'
+                    if auto and last.check_in.date() >= (end - timedelta(days=1)).date():
+                        target, mode = last, 'correct'
+                        warnings.append(
+                            'Not checked in now: Odoo\'s automatic check-out closed the %s check-in '
+                            'at %s (more than the scheduled hours plus the tolerance). Confirm to '
+                            'set its check-out to %s instead.' % (
+                                local(last.check_in), local(last.check_out), local(end)))
+                    else:
+                        missing.append('%s is not checked in, so there is nothing to check out '
+                                       '(tell the person; do not check them in)' % emp.name)
+            if target and end <= target.check_in:
+                missing.append('Check-out must be after the check-in at %s' % local(target.check_in))
+            payload = {'employee_id': emp.id if emp else None, 'mode': mode,
+                       'attendance_id': target.id if target else None,
+                       'check_out': str(end), 'note': note}
+            preview = [('Employee', emp.name if emp else employee),
+                       ('Checked in', local(target.check_in) if target else ''),
+                       ('Check out', local(end)),
+                       ('Note', note or 'From the HR assistant')]
+            return payload, preview, missing, choices, warnings
+
         start = parse(check_in) or (fields.Datetime.now() if not check_in else None)
         end = parse(check_out)
         if check_in and not start:
             missing.append('Check-in time (HH:MM)')
-        if emp:
-            open_att = self.env['hr.attendance'].sudo().search(
-                [('employee_id', '=', emp.id), ('check_out', '=', False)], limit=1)
-            if open_att and not end:
-                warnings.append('%s is already checked in since %s.' % (emp.name, open_att.check_in))
+        if emp and not end:
+            open_att = Att.search([('employee_id', '=', emp.id), ('check_out', '=', False)],
+                                  limit=1)
+            if open_att:
+                missing.append('%s is already checked in since %s — check out first' % (
+                    emp.name, local(open_att.check_in)))
         payload = {'employee_id': emp.id if emp else None, 'check_in': str(start) if start else None,
                    'check_out': str(end) if end else None, 'note': note}
-        local = (lambda v: pytz.utc.localize(v).astimezone(pytz.timezone(tz)).strftime('%d %b %H:%M')
-                 if v else '')
         preview = [('Employee', emp.name if emp else employee), ('Check in', local(start)),
                    ('Check out', local(end)), ('Note', note or 'Added from the HR assistant')]
         return payload, preview, missing, choices, warnings
 
     def _propose_expense(self, employee='', category='', amount=0, date='', description='',
-                         paid_by='employee'):
+                         paid_by='employee', new_category=False):
         missing, choices, warnings = [], [], []
         if 'hr.expense' not in self.env:
             return {}, [], ['Expenses is not installed'], [], []
         emp = self._employee(employee, missing, choices) if employee else self.env.user.employee_id
         if not emp:
             missing.append('Employee')
-        cat = self._find('product.product', category, 'Category', [('can_be_expensed', '=', True)],
-                         missing, choices, True)
+        Product = self.env['product.product']
+        expensable = [('can_be_expensed', '=', True),
+                      ('company_id', 'in', [False] + self.env.companies.ids)]
+        admin = (self.env.user.has_group('hr_expense.group_hr_expense_manager')
+                 or self.env.user.has_group('base.group_system'))
+        cat, create_name = None, None
+        if category and new_category:
+            if not admin:
+                missing.append('Category: only expense administrators can add a new one — '
+                               'choose an existing category')
+            else:
+                cat = Product.search(expensable + [('name', '=ilike', category)], limit=1) or None
+                create_name = None if cat else category.strip()
+                if create_name:
+                    warnings.append('A new expense category "%s" will be created.' % create_name)
+        else:
+            cat_missing = []
+            cat = self._find('product.product', category, 'Category', expensable,
+                             cat_missing, choices, False)
+            if not cat and not any(c['field'] == 'Category' for c in choices):
+                # Suggest: the closest names first, else the most used.
+                import difflib
+                pool = Product.search(expensable, order='name')
+                names = list(dict.fromkeys(pool.mapped('name')))
+                close = difflib.get_close_matches(category or '', names, n=6, cutoff=0.3) \
+                    if category else []
+                options = close or names[:8]
+                if options:
+                    choices.append({'field': 'Category', 'options': options})
+                if category:
+                    missing.append('Category ("%s" not found — pick one of the suggestions%s)' % (
+                        category, ', or say "create a new category %s"' % category
+                        if admin else ''))
+                elif not options:
+                    missing.append('Category (none exist yet%s)' % (
+                        ' — say "create a new category …"' if admin else
+                        ' — ask an expense administrator to add them'))
+                else:
+                    missing.append('Category')
         try:
             amount = float(str(amount).replace(',', '')) if amount else 0
         except ValueError:
@@ -543,10 +618,13 @@ class KormiAiActions(models.AbstractModel):
             missing.append('Amount')
         day = _d(date) or fields.Date.today()
         payload = {'employee_id': emp.id if emp else None, 'product_id': cat.id if cat else None,
+                   'new_category': create_name,
                    'total_amount_currency': amount, 'date': str(day),
                    'name': description or (cat.name if cat else ''),
                    'payment_mode': 'company_account' if str(paid_by).startswith('comp') else 'own_account'}
-        preview = [('Employee', emp.name if emp else employee), ('Category', cat.display_name if cat else category),
+        preview = [('Employee', emp.name if emp else employee),
+                   ('Category', cat.display_name if cat else (create_name and '%s (new)' % create_name)
+                    or category),
                    ('Amount', amount or ''), ('Date', day), ('Description', description),
                    ('Paid by', 'Company' if payload['payment_mode'] == 'company_account' else 'Employee')]
         return payload, preview, missing, choices, warnings
@@ -735,6 +813,23 @@ class KormiAiActions(models.AbstractModel):
             if p['employee_id'] != grant.employee_id.id:
                 raise AccessError('You can check in only yourself.')
             Att = Att.sudo()
+        if p.get('mode') in ('close', 'correct'):
+            attendance = Att.browse(p['attendance_id']).exists()
+            if not attendance or attendance.employee_id.id != p['employee_id']:
+                raise UserError('That attendance is no longer there.')
+            if p['mode'] == 'close' and attendance.check_out:
+                raise UserError('Already checked out.')
+            vals = {'check_out': p['check_out']}
+            if 'out_mode' in attendance._fields:
+                vals['out_mode'] = 'manual'
+            attendance.write(vals)
+            emp = attendance.sudo().employee_id
+            self.env['kormi.audit.log'].sudo()._record(
+                'attendance.manual', outcome='applied', employee=emp, record=attendance.sudo(),
+                note='Check-out %s by %s via the HR assistant. %s' % (
+                    'corrected' if p['mode'] == 'correct' else 'recorded', self.env.user.name,
+                    p.get('note') or ''))
+            return {'message': 'Checked out %s.' % emp.name}
         vals = {'employee_id': p['employee_id'], 'check_in': p['check_in']}
         if p.get('check_out'):
             vals['check_out'] = p['check_out']
@@ -746,6 +841,16 @@ class KormiAiActions(models.AbstractModel):
         return {'message': 'Checked in %s.' % emp.name}
 
     def _do_expense(self, p, action):
+        p = dict(p)
+        new_category = p.pop('new_category', None)
+        if new_category:
+            user = self.env.user
+            if not (user.has_group('hr_expense.group_hr_expense_manager')
+                    or user.has_group('base.group_system')):
+                raise AccessError('Only expense administrators can add a category.')
+            p['product_id'] = self.env['product.template'].sudo().create({
+                'name': new_category, 'can_be_expensed': True, 'type': 'service',
+                'purchase_ok': True, 'sale_ok': False}).product_variant_id.id
         expense = self.env['hr.expense'].create(p)
         if action.attachment_ids:
             action.attachment_ids.sudo().write({'res_model': 'hr.expense', 'res_id': expense.id})
